@@ -16,7 +16,7 @@
 | `bed:continued` | act | scene.ts | - |
 | `bed:ended` | act, alone, came, outcome, turns | scene.ts, marriage.ts | bodystate.ts, cage.ts, hernight.ts, look.ts, memories.ts, mind.ts, nerve.ts, rhythm.ts, terms.ts |
 | `bed:her_ending` | how | scene.ts | bodystate.ts |
-| `bed:lead` | given, taken | marriage.ts | bodystate.ts |
+| `bed:lead` | given, kept, taken | marriage.ts | bodystate.ts |
 | `bed:said` | what | marriage.ts | bodystate.ts |
 | `bed:save` | do, of, ok | marriage.ts | - |
 | `bed:started` | act, public, shift, third | marriage.ts | hisnight.ts, crowd.ts, herside.ts, marriage.ts, mind.ts, rhythm.ts, terms.ts |

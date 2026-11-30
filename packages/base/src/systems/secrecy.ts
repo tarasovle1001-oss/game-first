@@ -292,12 +292,14 @@ export function registerSecrecy(api: ModApi) {
   // Once she has the upper hand, some nights she decides what happens in the bedroom.
   api.events.on("phase:enter", (ctx, e) => {
     const b = bs(ctx.state);
-    if (e.payload!.phase !== "night" || b.mode !== "open" || !b.night) return;
+    // [01.12 Alexey] in a hidden marriage too: teasing him and sitting on his face are between the two of them; only "ignore" (she tells him
+    // about her evening with a guest and turns away) needs him to know
+    if (e.payload!.phase !== "night" || !b.night) return;
     const L = S.lead;
     if (b.power < L.tease || !ctx.rng.chance(b.power * L.chancePerPower)) return;
     // the kink switches: ignoring and teasing him are denial, sitting on his face is facesitting; with both off she does not lead
     const denial = !actOff(ctx.state, "tease_denial"), sit = !actOff(ctx.state, "facesitting");
-    const kind = b.power >= L.ignore && denial ? "fd_ignore" : b.power >= L.facesit && sit ? "fd_facesit" : denial ? "fd_tease" : sit ? "fd_facesit" : null;
+    const kind = b.power >= L.ignore && denial && b.mode === "open" ? "fd_ignore" : b.power >= L.facesit && sit ? "fd_facesit" : denial ? "fd_tease" : sit ? "fd_facesit" : null;
     if (!kind) return;
     // [01.12] something to talk over is already waiting: her night pushes it aside, but not more than two nights running
     if (b.approach?.kind === "retro") {

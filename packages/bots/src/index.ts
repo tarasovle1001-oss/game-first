@@ -54,12 +54,14 @@ export const lovingStrategy: Strategy = (actions, state, roll) => {
     // an attentive husband: slows down while she is behind, lets go once she has come
     const sex = bs(state).night!.sex!;
     const pick = (d: string) => bed.find((a) => a.payload?.do === d);
+    // she runs it: he follows (and begs once he is close)
+    if (sex.lead) return (sex.his >= 80 ? pick("beg") : undefined) ?? pick("follow") ?? bed[0]!;
     // he listens: gives her what she asks for, wraps it up when she wants it over, and helps himself once she is gone
     if (sex.asks === "finish") return pick("finish") ?? pick("hand") ?? pick("faster")!;
     if (sex.asks && roll() < 0.7) return pick("give") ?? pick("keep")!;
     if (sex.out) return pick("finish") ?? pick("hand") ?? pick("faster")!;
     if (sex.came > 0) return pick("finish") ?? pick("faster")!;
-    return (sex.his > sex.hers ? pick("slower") : pick("keep"))!;
+    return (sex.his > sex.hers ? pick("slower") : pick("keep")) ?? bed[0]!;
   }
   // the stage after: the attentive one gives her what she asks for most nights, sees to her sometimes, otherwise holds her
   const rest = actions.filter((a) => a.type === "base/rest");

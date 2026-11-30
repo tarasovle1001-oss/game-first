@@ -92,11 +92,12 @@ const PROBES: Probe[] = [
   { id: "group_hidden", presets: PRESETS, viewAll: true, play: ownerStrategy, watch: ["group_dp", "group_spitroast_hand", "patron_fin_anus", "patron_fin_held"],
     after: (s, p) => { const f = bs(s).shift?.fin; if (f && f.until !== bs(p).shift?.fin?.until) count(`fin ${f.act}->${f.place}`); } },
   { id: "lead", presets: { hungry: P("hungry"), domme: DOMME }, mode: "open", play: leader, watch: ["lead_ruined", "lead_snowball", "lead_lick_clean", "fd_tease", "fd_facesit", "fd_ignore"],
-    after: (s, p) => { const sc = bs(s).night?.scene; if (sc && sc !== bs(p).night?.scene && /^(lead_|fd_)/.test(sc)) count(`night scene ${sc} (fin ${bs(s).night?.fin ?? "-"}, shown ${pictureScene(engine, s)?.type})`); for (const e of s.log.slice(p.log.length > s.log.length ? 0 : p.log.length)) if (e.key.startsWith("log.bed.lead.end") || e.key.startsWith("log.bed.ruin")) count(`${e.key} (act ${bs(p).night?.sex?.act}, open ${Math.round(bs(p).heroine.traits.openness / 10) * 10}, power ${Math.round(bs(p).power / 10) * 10})`); const pw = bs(s).power; if (pw >= 50) count("moves with power>=50"); if (pw >= 40) count("moves with power>=40"); count("moves"); } },
+    after: (s, p) => { const sc = bs(s).night?.scene; if (sc && sc !== bs(p).night?.scene && /^(lead_|fd_)/.test(sc)) count(`night scene ${sc} (fin ${bs(s).night?.fin ?? "-"}, shown ${pictureScene(engine, s)?.type})`); for (const e of s.log.slice(p.log.length > s.log.length ? 0 : p.log.length)) if (e.key.startsWith("log.bed.lead.end") || e.key.startsWith("log.bed.ruin") || e.key === "log.bed.lead.takes") count(`${e.key} (act ${bs(p).night?.sex?.act}, open ${Math.round(bs(p).heroine.traits.openness / 10) * 10}, power ${Math.round(bs(p).power / 10) * 10})`); const pw = bs(s).power; if (pw >= 50) count("moves with power>=50"); if (pw >= 40) count("moves with power>=40"); count("moves"); } },
   { id: "anal_back", presets: { hungry: P("hungry"), curious: P("curious"), domme: DOMME }, play: analBack, watch: ["fin_back", "anal"] },
   { id: "join_after", presets: { hungry: P("hungry"), domme: DOMME }, mode: "open", play: joiner, watch: ["join_after", "came_join_after", "join_hand", "join_husband"], after: (s, p) => { for (const e of s.log.slice(p.log.length > s.log.length ? 0 : p.log.length)) if (/join|third|bed\.his|came/.test(e.key) && bs(p).night?.third) count(e.key); } },
 ];
 
+PROBES.push({ ...PROBES.find((x) => x.id === "lead")!, id: "lead_hidden", mode: "hidden" });
 const only = process.env.PROBE?.split(",");
 for (const pr of PROBES) {
   if (only && !only.includes(pr.id)) continue;

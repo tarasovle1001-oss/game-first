@@ -1,8 +1,15 @@
 # Stage 5: who leads in bed, what happens after he comes, the state of her body zone by zone,
 # what is left on her and who notices.
 lead:                 # she runs the scene
-  takesAtPower: 50    # once it is in the open and she has this much power, some nights she simply takes over
-  takesChance: 0.5
+  takesAtPower: 50    # from here taking the lead back from her costs something (she sulks)
+  takesChance: 0.5    # (old: the chance in the open from takesAtPower; now takesFrom/takesPerPower)
+  takesFrom: 15       # [01.12 Alexey] in any marriage: from this power some nights she simply takes over...
+  takesPerPower: 0.008 # ...with this chance per point above it (power 50 = 28%, 80 = 52%)
+  takesMax: 0.6
+  takesConfidence: 0.005 # a sure woman takes over sooner: per point of confidence above 50 (on top of power), also below takesFrom
+  keepFrom: 50        # [01.12] he takes it back: from this power she may simply not give it back
+  keepPerPower: 0.012 # chance per point above keepFrom (+ cruelKeep with a cruel streak)
+  cruelKeep: 0.2
   cruelTakes: 0.8     # with a cruel streak
   ordinaryShare: 0.18 # when she changes what they do, this often she takes them to something ordinary rather than something done to him
   variety: 2          # how strongly she prefers the best option over the next ones (1 = by reward, higher = pickier); she does not repeat herself within one scene
@@ -17,9 +24,9 @@ lead:                 # she runs the scene
   takeBack: { resent: 1.5, anger: 4 }   # only when she has real power
   ending: { ruined: 0.25, snowball: 0.3, lickClean: 0.5 }  # chances, each gated by power and who she is
   ruinedPower: 60
-  snowballPower: 50
-  snowballOpenness: 60
-  lickPower: 40
+  snowballPower: 40
+  snowballOpenness: 55
+  lickPower: 30
   power: 2            # what an ending on her terms adds to her power
 her:                  # who she is in bed with him, by her power over him (0..100): how she speaks, why she starts, what he owes her
   cruelFrom: 12       # her power over him from which a cruel streak starts to show

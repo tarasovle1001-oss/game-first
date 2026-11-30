@@ -312,9 +312,9 @@ export function registerMarriage(api: ModApi) {
     // she came to play, or to collect: the scene is hers from the start, in any mode
     const hers = b.night?.why === "play" || b.night?.why === "punish";
     if (!hers) {
-      if (b.mode !== "open") return;
-      if (b.power < LEAD.takesAtPower && !cruel) return;
-      if (!ctx.rng.chance(cruel ? LEAD.cruelTakes : LEAD.takesChance)) return;
+      // [01.12 Alexey] in either marriage: who leads in bed is between the two of them, not about the guests
+      const sure = Math.max(0, b.heroine.traits.confidence - 50) * LEAD.takesConfidence;
+      if (!ctx.rng.chance(cruel ? LEAD.cruelTakes : Math.min(LEAD.takesMax, Math.max(0, b.power - LEAD.takesFrom) * LEAD.takesPerPower + sure))) return;
     }
     sex.lead = true;
     onTop(ctx);
@@ -622,6 +622,14 @@ export function registerMarriage(api: ModApi) {
           break;
         }
         case "take_back":
+          // [01.12] with enough power over him she may not let go: asking is not getting
+          if (b.power >= LEAD.keepFrom && ctx.rng.chance(Math.min(0.85, (b.power - LEAD.keepFrom) * LEAD.keepPerPower + (cruelNow(b) ? LEAD.cruelKeep : 0)))) {
+            b.power = clamp(b.power + 0.5);
+            ctx.log("log.bed.lead.keeps");
+            ctx.emit("bed:lead", { given: false, kept: true });
+            herTurn(ctx);
+            break;
+          }
           sex.lead = false;
           if (b.power >= LEAD.takesAtPower) {
             feel(ctx, 0, LEAD.takeBack.resent ?? 0);
