@@ -76,6 +76,7 @@
 | `her:gigolo` | came | day.ts | memories.ts |
 | `her:owed` | n, why | hernight.ts | - |
 | `her:remarked` | id, spoken | herside.ts | - |
+| `her:shown` | id | terms.ts | - |
 | `her:started` | act, patron, seen | encounters.ts | - |
 | `her:turned_down` | weight | scene.ts | hernight.ts, mind.ts |
 | `her:woken` | - | rhythm.ts | mind.ts |

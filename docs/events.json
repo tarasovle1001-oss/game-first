@@ -882,6 +882,15 @@
    "spoken"
   ]
  },
+ "her:shown": {
+  "emittedIn": [
+   "base/src/systems/terms.ts"
+  ],
+  "listenedIn": [],
+  "payload": [
+   "id"
+  ]
+ },
  "her:started": {
   "emittedIn": [
    "base/src/systems/encounters.ts"

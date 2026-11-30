@@ -88,6 +88,7 @@ dares:                # "I dare you", tonight, with a man and a reason
   refused: { annoy: 6, resent: 1 }
   flashHeat: 15
   flashTip: 8
+  own: { margin: 10, chance: 0.03, perMargin: 0.05 } # [01.12] she does it herself, unasked: this far past the line, per ten minutes in the hall with guests (+ per point beyond), each once an evening
 about:                # talking over what happened
   liked: { expect: 30, arousal: 4, shockFidelity: 65, shock: { mood: -3, resent: 2 } }
   disliked: { expect: -30, guilt: 6, resentIfLiked: 2 }

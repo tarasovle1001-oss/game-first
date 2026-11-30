@@ -17,7 +17,7 @@ import { changeHeroine } from "./heroine";
 import { feel, trustOf } from "./mind";
 import type { Emotion } from "./mind";
 import { EMOTIONS } from "./mind";
-import { HALL, husbandSees } from "./places";
+import { HALL, husbandSees, ticksDone } from "./places";
 import { TIP_FORMULA } from "./shift";
 import type { TipInput } from "./shift";
 
@@ -448,6 +448,44 @@ export function registerTerms(api: ModApi) {
     },
   });
 
+  /** A flash or a walk across the hall: what the room sees and what it does to her. `own`: nobody asked, it was her idea. */
+  const showBare = (ctx: Ctx, d: (typeof T.dares.list)[number], own = false) => {
+    const b = bs(ctx.state);
+    const h = b.heroine;
+    const D = T.dares;
+    const bare = d.bare as Exclude<Bare, "none">;
+        for (const v of b.shift!.visits) {
+          const p = b.patrons[v.patron];
+          if (!p) continue;
+          v.heat = clamp((v.heat ?? 0) + D.flashHeat);
+          v.sawBare = bare;
+          p.memory.interest = clamp(p.memory.interest + content.manners.talk.bare.allure[bare]!);
+        }
+        b.gossip = clamp(b.gossip + content.manners.talk.bare.gossip[bare]!);
+        if (d.id === "walk_naked") h.bare = "all";
+        h.traits.openness = clamp(h.traits.openness + content.manners.talk.bare.openness.hall);
+        fx(ctx, D.done, "dare", h.latents.exhibitionist ? 1 : 0.6);
+        if (h.latents.exhibitionist) feel(ctx, "shame", -D.done.shame!);
+        ctx.log(own ? `log.dare.${d.id}.own` : `log.dare.${d.id}`, undefined, own && b.mode === "hidden" && !husbandSees(ctx.state, HALL) ? ["unseen"] : undefined);
+        if (d.id === "flash" || d.id === "walk_naked") b.shift!.show = { type: d.id, until: b.shift!.tick + 3, turn: ctx.state.turn };
+  };
+  // [01.12 Alexey] open enough, drunk enough, worked up enough: she does it without being asked, once an evening each
+  api.events.on("shift:tick", (ctx) => {
+    const b = bs(ctx.state);
+    const sh = b.shift;
+    const O = T.dares.own;
+    if (!sh || b.encounter || b.night || sh.show || ctx.state.where[WIFE] !== HALL || ticksDone(sh)) return;
+    if (!sh.visits.some((v) => v.stay > 0 && v.out === undefined && ctx.state.where[v.patron] === HALL)) return;
+    for (const d of T.dares.list) {
+      if (!d.bare || (b.dared ?? []).includes(d.id) || (b.selfShown ?? []).includes(d.id) || dareOff(ctx.state, d.id)) continue;
+      const over = bareMargin(ctx.state, d.bare as Exclude<Bare, "none">, "hall") + (d.margin ?? 0) - O.margin;
+      if (over < 0 || !ctx.rng.chance(Math.min(0.5, O.chance + over * O.perMargin * O.chance))) continue;
+      b.selfShown = [...(b.selfShown ?? []), d.id];
+      showBare(ctx, d, true);
+      ctx.emit("her:shown", { id: d.id });
+      return;
+    }
+  });
   // --- 5. dares -------------------------------------------------------------------------------------
   const dareTargets = (state: GameState): { id: string; name: number }[] => {
     const b = bs(state);
@@ -496,20 +534,7 @@ export function registerTerms(api: ModApi) {
         // a look, not a way of working: easier than staying like that
         const where = eyesOn(ctx.state, HALL);
         if (bareMargin(ctx.state, d.bare as Exclude<Bare, "none">, where) + (d.margin ?? 0) + bonus < 0) return no();
-        for (const v of b.shift!.visits) {
-          const p = b.patrons[v.patron];
-          if (!p) continue;
-          v.heat = clamp((v.heat ?? 0) + D.flashHeat);
-          v.sawBare = d.bare as Bare;
-          p.memory.interest = clamp(p.memory.interest + content.manners.talk.bare.allure[d.bare]!);
-        }
-        b.gossip = clamp(b.gossip + content.manners.talk.bare.gossip[d.bare]!);
-        if (d.id === "walk_naked") h.bare = "all";
-        h.traits.openness = clamp(h.traits.openness + content.manners.talk.bare.openness.hall);
-        fx(ctx, D.done, "dare", h.latents.exhibitionist ? 1 : 0.6);
-        if (h.latents.exhibitionist) feel(ctx, "shame", -D.done.shame!);
-        ctx.log(`log.dare.${d.id}`);
-        if (d.id === "flash" || d.id === "walk_naked") b.shift!.show = { type: d.id, until: b.shift!.tick + 3 };
+        showBare(ctx, d);
         ctx.emit("couple:dare", { id: d.id, ok: true });
         return;
       }
@@ -533,6 +558,7 @@ export function registerTerms(api: ModApi) {
   api.events.on("phase:enter", (ctx, e) => {
     if (e.payload!.phase !== "shift") return;
     bs(ctx.state).dared = [];
+    bs(ctx.state).selfShown = [];
     bs(ctx.state).daresToday = 0;
   });
 

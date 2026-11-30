@@ -76,7 +76,13 @@ const joiner: Strategy = (actions, s, r) => {
   }
   return snoopStrategy(actions, s, r);
 };
+const logs = (re: RegExp) => (s: GameState, p: GameState) => { for (const e of s.log.slice(p.log.length > s.log.length ? 0 : p.log.length)) if (re.test(e.key)) count(e.key); };
+const takesBath: Strategy = (actions, s, r) => { const w = of(actions, "base/wash-together"); if (w.length && bs(s).day?.her?.calls) return w[0]!; return lovingStrategy(actions, s, r); };
 const PROBES: Probe[] = [
+  { id: "self_show", presets: PRESETS, viewAll: true, play: ownerStrategy, watch: ["flash", "walk_naked"], after: logs(/^log\.dare\..*own/) },
+  { id: "self_show_open", presets: PRESETS, mode: "open", viewAll: true, play: ownerStrategy, watch: ["flash", "walk_naked"], after: logs(/^log\.dare\..*own/) },
+  { id: "self_bath", presets: PRESETS, play: takesBath, watch: ["bath_together", "bath_walkin"], after: logs(/^log\.bath\.(calls|own)/) },
+  { id: "shop_alone", presets: PRESETS, viewAll: true, play: ownerStrategy, watch: ["her_shop_toy"] },
   { id: "dares", presets: PRESETS, play: dares, watch: ["flash", "walk_naked"], after: (s, p) => { const sh = bs(s).shift?.show; if (sh && sh.type !== bs(p).shift?.show?.type) count(`dare done ${sh.type}`); } },
   { id: "dares_open", presets: PRESETS, mode: "open", play: dares, watch: ["flash", "walk_naked"], after: (s, p) => { const sh = bs(s).shift?.show; if (sh && sh.type !== bs(p).shift?.show?.type) count(`dare done ${sh.type}`); } },
   { id: "shop", presets: PRESETS, play: shop, watch: ["her_shop_toy"] },

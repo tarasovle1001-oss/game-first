@@ -101,6 +101,20 @@ function herNext(ctx: Ctx) {
     ctx.log(told ? "log.her.trip" : "log.her.trip.note", { where: `loc.${says}` });
     return;
   }
+  // [01.12] once an afternoon she takes a shower of her own accord; wanting him, she may call him in (from anywhere but town)
+  const R = content.day.rhythm.bath;
+  if (day.her && !day.washed && day.her.task !== "wash" && day.left > R.own.minutes + 30 && ctx.rng.chance(R.own.chance)) {
+    day.washed = true;
+    day.her = { task: "wash", left: R.own.minutes };
+    ctx.state.where[WIFE] = "home.bathroom";
+    const h = b.heroine;
+    const hearing = !inTown(ctx.state.where[HUSBAND]) && ctx.state.where[HUSBAND] !== "home.bathroom";
+    if (hearing && h.marriage.desire >= R.call.desire && ctx.rng.chance(Math.min(0.9, R.call.chance + (h.marriage.desire - R.call.desire) * R.call.perDesire))) {
+      day.her.calls = true;
+      ctx.log("log.bath.calls");
+    } else ctx.log("log.bath.own", undefined, inTown(ctx.state.where[HUSBAND]) ? ["unseen"] : undefined);
+    return;
+  }
   const options = D.herDay.tasks.filter((t) => t.id !== day.her?.task);
   // the day starts behind the bar, then one thing after another
   const t = day.her ? ctx.rng.pick(options) : D.herDay.tasks.find((x) => x.id === "bar")!;
@@ -188,6 +202,13 @@ function nextToy(state: GameState) {
     .sort((x, y) => x.size - y.size)
     .find((t) => !b.toys.includes(t.id) && t.size > Math.max(biggest, fit - 1) && t.size >= D.shop.solo.firstSize && t.size <= fit + D.shop.toyStretchAbove);
 }
+/** [01.12] The size of the toy she would be weighing at the shelf: the next one up, or the biggest she has. */
+export const shopToyClass = (state: GameState) => {
+  const next = nextToy(state);
+  const b = bs(state);
+  const size = next?.size ?? Math.max(D.shop.solo.firstSize, ...D.shop.toys.filter((t) => b.toys.includes(t.id)).map((t) => t.size));
+  return String(toyClass(size));
+};
 /** She stands at the shelf with one in her hands, weighing it: the picture of that moment. */
 function holdsToy(ctx: Ctx, size: number) {
   glance(ctx, "her_shop_toy", SEXSHOP, [{ id: WIFE, role: "wife" }], { tsize: String(toyClass(size)) });

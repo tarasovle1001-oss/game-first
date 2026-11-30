@@ -389,11 +389,17 @@ export function registerRhythm(api: ModApi) {
     labelKey: "action.wash_together",
     enumerate(state) {
       const b = bs(state);
-      const ok = state.time.phase === "prep" && b.day?.her?.task === "wash" && !b.day.busy && state.where[HUSBAND] === BATH && state.where[WIFE] === BATH && b.washedWith !== state.time.day;
+      // there with her, or she called him in and he can hear her (anywhere but town)
+      const there = state.where[HUSBAND] === BATH || (!!b.day?.her?.calls && !(state.where[HUSBAND] ?? "").startsWith("town."));
+      const ok = state.time.phase === "prep" && b.day?.her?.task === "wash" && !b.day.busy && there && state.where[WIFE] === BATH && b.washedWith !== state.time.day;
       return ok ? [{ type: WASH_TOGETHER }] : [];
     },
     apply(ctx) {
       const b = bs(ctx.state);
+      if (ctx.state.where[HUSBAND] !== BATH) {
+        ctx.state.where[HUSBAND] = BATH; // up the stairs to her
+        ctx.log("log.bath.goes");
+      }
       b.washedWith = ctx.state.time.day;
       b.husband.washed = stamp(ctx.state);
       b.husband.cumOn = 0;

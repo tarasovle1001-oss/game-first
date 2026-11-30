@@ -3,10 +3,11 @@
 import type { ModApi } from "@tc/core";
 import { bs, HUSBAND, WIFE } from "../state";
 import { content } from "../content";
-import { HALL, husbandSees } from "./places";
+import { HALL } from "./places";
 const SAUNA = "cafe.sauna";
 import { actById, onScreen } from "./encounters";
-import { detail, freshGlance } from "./glance";
+import { detail, ENDING_MOVES, freshGlance } from "./glance";
+import { shopToyClass } from "./day";
 import { dressOf } from "./dress";
 
 /** What she has come to him with -> the picture of it. */
@@ -102,7 +103,7 @@ export function registerPictures(api: ModApi) {
     match(state) {
       const sh = bs(state).shift;
       const s = sh?.show;
-      if (!sh || !s || sh.tick >= s.until || bs(state).encounter || !husbandSees(state, HALL)) return null;
+      if (!sh || !s || (sh.tick >= s.until && state.turn - (s.turn ?? -99) >= ENDING_MOVES) || bs(state).encounter || !onScreen(state, HALL)) return null;
       const guests = sh.visits.map((v) => v.patron);
       // him at a guest's table has no picture of its own since 26.11 (Alexey): the screen shows what she is busy with,
       // and the two men at the table are a close-up beside it - look.ts detailsFor, table_sit. The layout stays (claude/scenes-archive.md).
@@ -137,7 +138,18 @@ export function registerPictures(api: ModApi) {
       // in the shower she is naked (Alexey 29.11: no clothes in the shower; the pack draws her naked, a towel key would miss it)
       // [01.12] walking in on her is his scene: only when he is in the bathroom (the frame is his eyes in the doorway). Her shower on her own
       // has no picture yet (her_shower - next generation); until then nothing of the shower when he is elsewhere
-      if (task === "wash") return b.washedWith === state.time.day || state.where[HUSBAND] === at ? { type: b.washedWith === state.time.day ? "bath_together" : "bath_walkin", location: at, participants: both, tags: { outfit: "naked", bare: "all" } } : null;
+      // [01.12 Alexey] at the shelf of the sex shop on her own: a scene whoever looks - if he can see it (he is there, or the player watches everything)
+      if (task === "away" && at === "town.sexshop") {
+        if (!onScreen(state, at)) return null;
+        const tags: Record<string, string> = { tsize: shopToyClass(state) };
+        return { type: "her_shop_toy", location: at, participants: [{ id: WIFE, role: "wife" }], tags };
+      }
+      if (task === "wash") {
+        const naked: Record<string, string> = { outfit: "naked", bare: "all" };
+        if (b.washedWith === state.time.day || state.where[HUSBAND] === at) return { type: b.washedWith === state.time.day ? "bath_together" : "bath_walkin", location: at, participants: both, tags: naked };
+        // [01.12 Alexey] her shower without him: her portrait, naked, in the bathroom (her_shower to be drawn), wherever he is, like her other chores
+        return { type: "portrait", location: at, participants: [{ id: WIFE, role: "wife" }], tags: naked };
+      }
       return TASK[task] ? { type: TASK[task]!, location: at, participants: both } : null;
     },
   });

@@ -529,7 +529,7 @@ export const daySchema = z
           })
           .strict(),
         worry: z.object({ cashBelow: z.number(), debtFrom: z.number(), mood: z.number(), hardDebt: z.number(), hardMood: z.number(), herShare: z.number() }).strict(),
-        bath: z.object({ washMinutes: z.number().int(), steps: z.object({ minutes: z.number().int(), soap: z.number(), closer: z.number(), hers: z.number(), closerDesire: z.number(), hersDesire: z.number() }).strict(), washMood: z.number(), washEnergy: z.number(), napMinutes: z.number(), napEnergy: z.number(), sendMinutes: z.number().int(), sendAnnoy: z.number(), walkIn: z.object({ margin: z.number(), arousal: z.number(), annoy: z.number() }).strict() }).strict(),
+        bath: z.object({ washMinutes: z.number().int(), steps: z.object({ minutes: z.number().int(), soap: z.number(), closer: z.number(), hers: z.number(), closerDesire: z.number(), hersDesire: z.number() }).strict(), washMood: z.number(), washEnergy: z.number(), napMinutes: z.number(), napEnergy: z.number(), sendMinutes: z.number().int(), sendAnnoy: z.number(), walkIn: z.object({ margin: z.number(), arousal: z.number(), annoy: z.number() }).strict(), own: z.object({ chance: z.number().min(0).max(1), minutes: z.number().int() }).strict(), call: z.object({ desire: z.number(), chance: z.number().min(0).max(1), perDesire: z.number() }).strict() }).strict(),
       })
       .strict(),
   })
@@ -755,7 +755,7 @@ export const termsSchema = z
     cumObeys: z.number(),
     ask: z.object({ maxSure: z.number(), fromTier: z.number(), trust: z.number(), honesty: z.number(), upToTierHidden: z.number(), tellPerTier: z.number(), heard: z.record(z.string(), z.number()), heardShare: z.number(), retroEvery: z.number(), polite: z.record(z.string(), z.number()), politeRead: z.number(), perDay: z.number(), yes: nums, later: nums, no: nums, explain: nums, because: nums, relent: nums, reluctant: z.object({ fidelity: z.number(), upToTier: z.number(), chance: z.number(), yes: nums, yesTakes: nums, no: nums, later: nums }).strict() }).strict(),
     stance: z.object({ free: nums, polite: nums, away: nums, hidden: z.number(), likedFrom: z.number(), likedResent: z.number(), praise: nums, own: nums }).strict(),
-    dares: z.object({ list: z.array(z.object({ id, act: id.optional(), bare: z.enum(["top", "bottom", "all"]).optional(), margin: z.number().optional() }).strict()), reasons: nums, curiousPerOpenness: z.number(), herPick: z.number(), fromHim: z.number(), perEvening: z.number(), done: nums, refused: nums, flashHeat: z.number(), flashTip: z.number() }).strict(),
+    dares: z.object({ list: z.array(z.object({ id, act: id.optional(), bare: z.enum(["top", "bottom", "all"]).optional(), margin: z.number().optional() }).strict()), reasons: nums, curiousPerOpenness: z.number(), herPick: z.number(), fromHim: z.number(), perEvening: z.number(), done: nums, refused: nums, flashHeat: z.number(), flashTip: z.number(), own: z.object({ margin: z.number(), chance: z.number().min(0).max(1), perMargin: z.number().min(0) }).strict() }).strict(),
     about: z.object({ liked: z.object({ expect: z.number(), arousal: z.number(), shockFidelity: z.number(), shock: nums }).strict(), disliked: nums, never: nums, tell: nums, protect: nums }).strict(),
     promises: z.record(z.string(), z.object({ days: z.number().int(), kept: z.number(), broken: z.number(), contempt: z.number() }).strict()),
     press: z.object({ base: z.number(), perLowConfidence: z.number(), submissive: z.number(), perTrust: z.number(), gaveIn: nums, snapped: nums }).strict(),

@@ -243,7 +243,7 @@ export interface Shift {
   cleanUntil?: number; // minute she is done cleaning herself up
   marksSeen?: boolean;
   meet?: { patron: string; to: string; until: number; act: string }; // she went after a guest who stepped out
-  show?: { type: string; until: number; patron?: string }; // a short thing on the floor that is the picture for a few minutes
+  show?: { type: string; until: number; patron?: string; turn?: number }; // a short thing on the floor that is the picture for a few minutes
   marksGuests?: boolean;
   dry?: number; // ten-minute steps he has been on his feet with nothing left
   collapse?: boolean; // ...long enough: he drops at the next step of whatever he is doing (shift.ts: sleepItOff)
@@ -315,7 +315,7 @@ export interface BaseState {
   directive: Directive; // how he asked her to behave tonight
   expect: Record<string, number>; // act id -> what she thinks he allows, -100..100; absent = no idea
   told: { day: number; key: string; params?: Record<string, string | number> }[]; // what he has said or shown, newest last
-  day: { left: number; done: string[]; arrivals: number; herOut?: boolean; browse?: boolean; busy?: { id: string; left: number; spent?: number }; her?: { task: string; left: number }; tripped?: boolean; cover?: string; coverSeen?: boolean; metAtShop?: boolean; opening?: boolean } | null; // this afternoon: minutes left, what is done, tonight's extra flow
+  day: { left: number; done: string[]; arrivals: number; herOut?: boolean; browse?: boolean; busy?: { id: string; left: number; spent?: number }; her?: { task: string; left: number; calls?: boolean }; tripped?: boolean; washed?: boolean; cover?: string; coverSeen?: boolean; metAtShop?: boolean; opening?: boolean } | null; // this afternoon: minutes left, what is done, tonight's extra flow
   clean: number; // 0..100, how the room looks
   owned: string[]; // outfits she has
   toys: string[];
@@ -358,6 +358,7 @@ export interface BaseState {
   asksToday?: number;
   stanceSaid?: string[];
   dared?: string[];
+  selfShown?: string[]; // [01.12] what she showed the hall tonight of her own accord (flash, walk_naked)
   daresToday?: number;
   aboutSaid?: number;
   promises?: { kind: string; day: number; due: number; topic?: string }[];
