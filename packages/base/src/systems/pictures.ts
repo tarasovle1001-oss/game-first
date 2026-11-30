@@ -109,7 +109,10 @@ export function registerPictures(api: ModApi) {
       // and the two men at the table are a close-up beside it - look.ts detailsFor, table_sit. The layout stays (claude/scenes-archive.md).
       if (s.type === "table_sit") return null;
       if (state.where[WIFE] !== HALL) return null;
-      return { type: s.type, location: HALL, participants: [{ id: WIFE, role: "wife" }, ...guests.slice(0, 2).map((id, i) => ({ id, role: i ? "patron2" : "patron" }))], tags: { bare: s.type === "walk_naked" ? "all" : "top" } }; // [01.12] was bare=flash: no such value, every flash fell back to her portrait
+      // [01.12] the frame is her and two men at a table whoever is in the hall (with one guest the second is the room behind him);
+      // was bare=flash (no such value) and one man with one guest: both missed every frame and fell back to her portrait
+      const two = [guests[0] ?? "crowd", guests[1] ?? guests[0] ?? "crowd"];
+      return { type: s.type, location: HALL, participants: [{ id: WIFE, role: "wife" }, { id: two[0]!, role: "patron" }, { id: two[1]!, role: "patron2" }], tags: (s.type === "walk_naked" ? { bare: "all", outfit: "naked" } : { bare: "top" }) as Record<string, string> };
     },
   });
   // (a guest talking money with the husband has no picture of its own since 25.11: the room stays, the money changing

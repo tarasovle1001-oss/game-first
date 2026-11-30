@@ -4157,3 +4157,4 @@ log.bed.invite.no: "You nod to {name} - come here. She catches your eye and shak
 log.bed.invite.yes: "You wave {name} over. She goes still for a second, then nods - and he is there, his hands on her."
 log.bed.invite.eager: "You wave {name} over, and she reaches for him herself without letting go of you."
 action.bed.invite: "Wave {name} over"
+log.crowd.she_invites: "She catches {name}'s eye and, without stopping, crooks a finger at him: come here."

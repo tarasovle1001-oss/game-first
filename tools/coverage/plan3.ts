@@ -4,7 +4,6 @@
 //   -> ctx_gen2.json (key -> title, prompt), keys_gen2_<frames>.json (Anima, by frames per key), moss_gen2.json (scenes of three+), plan_gen2.txt
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { promptFor } from "../../packages/base/src";
-import { sceneKey } from "../../packages/core/src";
 import type { SceneDesc } from "../../packages/core/src";
 
 const [wantF = "bots-want.json", stemsF = "/tmp/alpha1_stems.txt", OUT = "/tmp/gen2"] = process.argv.slice(2);

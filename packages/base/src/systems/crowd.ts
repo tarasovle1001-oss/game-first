@@ -198,6 +198,12 @@ export function registerCrowd(api: ModApi) {
     if (isIntimate(act) && (enc.men?.length ?? 0) < C.joinMax) {
       const ready = crowd.find((id) => sh.tick - (enc.crowdSince![id] ?? sh.tick) >= C.joinAfter && (sh.visits.find((v) => v.patron === id)?.heat ?? 0) >= C.joinHeat);
       if (ready && ctx.rng.chance(C.joinPerMinute)) tryJoin(ctx, enc, ready, 0);
+      // [01.12, as in the other game] bold and worked up, she waves one of the watchers in herself
+      else if (bold(ctx.state) && h.arousal >= C.herInvite.arousal && !flagOff(ctx.state, "crowd_join") && ctx.rng.chance(C.herInvite.chance)) {
+        const id = crowd[0]!;
+        ctx.log("log.crowd.she_invites", { name: `@name:${b.patrons[id]?.name ?? 0}` }, tags);
+        tryJoin(ctx, enc, id, C.herInvite.bonus);
+      }
     }
     void h;
   });
