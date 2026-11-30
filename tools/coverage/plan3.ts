@@ -35,7 +35,7 @@ const report: string[] = [];
 const add = (key: string, frames: number, views: number, why: string) => {
   if (ctx[key] || frames <= 0) return;
   const d = descOf(key);
-  ctx[key] = { title: title(d.type), prompt: promptFor(d).positive, views };
+  ctx[key] = { title: title(d.type), prompt: promptFor(d).positive, views, fallback: true }; // fallback: gen.mjs takes keys the game plan file does not list
   if (MOSS(key)) moss.push({ key, n: views, frames });
   else (anima[frames] ??= []).push(key);
   report.push(`${why}\t${frames}\t${views}\t${key}`);
@@ -45,9 +45,9 @@ const add = (key: string, frames: number, views: number, why: string) => {
 let fromBots = 0;
 for (const w of want) {
   const type = w.key.split("/")[0]!;
-  if (SKIP.has(type) || w.n < 3 || (ENOUGH.has(type) && w.kind !== "portrait")) continue;
+  if (SKIP.has(type) || w.n < 5 || (ENOUGH.has(type) && w.kind !== "portrait")) continue;
   if (have.has(stem(w.key))) continue;
-  const frames = w.n >= 40 ? 3 : w.n >= 10 ? 2 : 1;
+  const frames = w.n >= 60 ? 3 : w.n >= 15 ? 2 : 1;
   add(w.key, frames, w.n, w.kind === "portrait" ? "portrait" : "near");
   fromBots++;
 }
@@ -63,6 +63,11 @@ for (const face of ["plain", "happy", "aroused"]) add(`her_shower/wife/home.bath
 writeFileSync(`${OUT}/ctx_gen2.json`, JSON.stringify(ctx));
 for (const [f, keys] of Object.entries(anima)) writeFileSync(`${OUT}/keys_gen2_${f}.json`, JSON.stringify(keys));
 writeFileSync(`${OUT}/moss_gen2.json`, JSON.stringify(moss));
+// one keys file + frames per key + the round spec (round.mjs spec_gen2.json; renting the machine is a separate step)
+const all = Object.entries(anima).flatMap(([f, keys]) => keys.map((k) => [k, +f] as const));
+writeFileSync(`${OUT}/keys_gen2.json`, JSON.stringify(all.map(([k]) => k)));
+writeFileSync(`${OUT}/keysper_gen2.json`, JSON.stringify(Object.fromEntries(all)));
+writeFileSync(`${OUT}/spec_gen2.json`, JSON.stringify({ name: "gen2", box: "g2", seed0: 5600000, chunk: 400, gen: "--per 2 --keysonly keys_gen2.json --keysper keysper_gen2.json --plan plan-b61.json --ctx ctx_gen2.json" }));
 const frames = Object.entries(anima).reduce((a, [f, k]) => a + +f * k.length, 0);
 const byScene = new Map<string, number>();
 for (const [f, keys] of Object.entries(anima)) for (const k of keys) byScene.set(k.split("/")[0]!, (byScene.get(k.split("/")[0]!) ?? 0) + +f);
