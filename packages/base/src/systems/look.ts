@@ -309,6 +309,8 @@ export const SCENE_ALIAS: Record<string, string> = {
 export const withLook = (state: GameState, desc0: SceneDesc): SceneDesc => {
   const desc = SCENE_ALIAS[desc0.type] ? { ...desc0, type: SCENE_ALIAS[desc0.type]! } : desc0;
   const tags = { ...lookTags(state, desc), ...(desc.tags ?? {}) };
+  // [01.12] the MOSS stub has the last word: the scene's own outfit tag (dressOf) used to win and every such key missed the naked frames
+  if (MOSS_NAKED.test(desc.type)) Object.assign(tags, { outfit: "naked", bare: "all" });
   // through a see-through chemise no panties is a different picture - unless the act has her lower half bared anyway
   const zones = content.acts.find((a) => a.scene === desc.type)?.zones ?? [];
   const shows = !!tags.outfit && !!sheerOf(tags.outfit) && tags.under === "off" && !zones.includes("vagina") && !zones.includes("anus");
