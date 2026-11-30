@@ -210,6 +210,21 @@ const TOY_HIS = new Set(["dildo_him", "came_dildo_him"]);
 const HIDDEN = new Set(["inside", "anus", "thighs"]);
 const level = (table: [number, string][], value: number) => table.filter(([from]) => value >= from).length;
 
+/** [30.11 Claude, Alexey "делай, в игре посмотрю"] faces the questionnaire added (blocks.json faces in the generator): smug where she
+ *  leads, bored / annoyed when he is quick or she does not want him, the face of the scene where it names one. Strong states win. */
+const SHE_LEADS = new Set<string>((content.intimacy as unknown as { bedroom: { she_leads?: string[] } }).bedroom.she_leads ?? []);
+const QUICK = new Set(["premature_finish", "came_too_soon_foreplay", "went_soft"]);
+const NAMED: Record<string, string> = { caught_him_pity: "pity", caught_him_playful: "playful", caught_him_surprised: "surprised", faking_it: "fake" };
+function sceneFace(state: GameState, type: string, face: string): string {
+  if (NAMED[type]) return NAMED[type]!;
+  if (face === "scared" || face === "angry" || face === "ecstatic") return face;
+  const base = type.replace(/^came_/, "");
+  if (QUICK.has(type)) return face === "annoyed" ? "annoyed" : (state.time.day + state.turn) % 2 ? "bored" : "annoyed";
+  if (SHE_LEADS.has(base) || base.startsWith("lead_")) return face === "annoyed" ? face : "smug";
+  const sex = bs(state).night?.sex;
+  if (sex && !bs(state).night?.third && sex.turns > 2 && sex.hers < 25 && face !== "annoyed") return "bored";
+  return face;
+}
 /** [30.11 stub] scenes of three with her husband: MOSS pictures, naked only (see lookTags). */
 const MOSS_NAKED = /^(came_)?join_/;
 export function lookTags(state: GameState, desc: SceneDesc): Record<string, string> {
@@ -245,7 +260,7 @@ export function lookTags(state: GameState, desc: SceneDesc): Record<string, stri
     delete out.under;
     delete out.skirt;
   }
-  out.face = faceOf(state);
+  out.face = sceneFace(state, desc.type, faceOf(state));
   // what is under her clothes is not in the picture: it would only multiply pictures that look the same
   const lower = bare === "all" || bare === "bottom" || ((h.panties === "off" || h.panties === "aside") && !!h.skirtUp) || intimate;
   const marks = Object.entries(h.cum ?? {})
@@ -285,7 +300,14 @@ export function pictureScene(engine: EngineView, state: GameState): SceneDesc | 
   return desc ? withLook(state, desc) : null;
 }
 /** Adds her look to any scene description; tags the scene already set win. */
-export const withLook = (state: GameState, desc: SceneDesc): SceneDesc => {
+/** [30.11 Claude, Alexey] merged scenes: the same picture under one name (the scenes stay in the game, the pack draws one). */
+export const SCENE_ALIAS: Record<string, string> = {
+  fd_facesit: "facesitting", patron_moment_sit_on_lap: "patron_lap_dance", join_mouth: "join_husband",
+  // ALPHA CUT (30.11): no good frames yet, the nearest drawn picture stands in - remove with the pictures
+  group_airtight: "group_dp", group_spitroast_hand: "group_spitroast",
+};
+export const withLook = (state: GameState, desc0: SceneDesc): SceneDesc => {
+  const desc = SCENE_ALIAS[desc0.type] ? { ...desc0, type: SCENE_ALIAS[desc0.type]! } : desc0;
   const tags = { ...lookTags(state, desc), ...(desc.tags ?? {}) };
   // through a see-through chemise no panties is a different picture - unless the act has her lower half bared anyway
   const zones = content.acts.find((a) => a.scene === desc.type)?.zones ?? [];

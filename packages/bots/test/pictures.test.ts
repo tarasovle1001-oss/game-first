@@ -335,7 +335,8 @@ describe("pictures: what a key carries after the picture chat looked (22.11)", (
     expect(two.tags!.men).toBeUndefined();
     const same = content.look.group.same;
     const three = withLook(s, { type: "group_airtight", location: "cafe.staff", participants: [her, { id: "a", role: "patron" }, { id: "b", role: "patron2" }, { id: "c", role: "patron3" }], tags: { men: "3" } });
-    expect(three.type).toBe(same.group_airtight ?? "group_airtight");
+    expect(three.type).toBe("group_dp"); // 30.11 alpha cut (look.ts SCENE_ALIAS): airtight has no frames, group_dp stands in; was same.group_airtight ?? "group_airtight"
+    void same;
     // her husband joining: his own pictures, he is in the roles
     const join = withLook(s, { type: "join_take", location: "cafe.staff", participants: [her, { id: "a", role: "patron" }, { id: "husband", role: "husband" }], tags: {} });
     expect(sceneKey(join)).toMatch(/^join_take\/husband\+patron\+wife\//);

@@ -20,8 +20,11 @@ export function offItems(state: GameState): KinkItem[] {
 }
 const anyOff = (state: GameState, pick: (i: KinkItem) => readonly string[] | undefined, id: string) => offItems(state).some((i) => pick(i)?.includes(id));
 
+/** [30.11 Claude] ALPHA CUT (Alexey): scenes of three with her husband that no model draws yet - off for everyone, the game picks among
+ *  the others. Remove an act from here once its pictures exist (see claude/tz-shows-core.md in the project). */
+export const ALPHA_CUT_ACTS = new Set(["join_dp", "join_two_mouths", "join_hold"]);
 /** An act the player turned off: nobody offers it, nobody does it. */
-export const actOff = (state: GameState, act: string) => anyOff(state, (i) => i.acts, act);
+export const actOff = (state: GameState, act: string) => ALPHA_CUT_ACTS.has(act) || anyOff(state, (i) => i.acts, act);
 /** Where a man finishes, turned off: he finishes somewhere else. */
 export const finishOff = (state: GameState, place: string) => anyOff(state, (i) => i.finish, place);
 /** How she ends it in bed (ruined, snowball, lick_clean), turned off. */

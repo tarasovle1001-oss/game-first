@@ -129,10 +129,13 @@ export function registerPictures(api: ModApi) {
     match(state) {
       const b = bs(state);
       const task = b.day?.her?.task;
-      const at = state.where[HUSBAND];
-      if (state.time.phase !== "prep" || !task || !at || state.where[WIFE] !== at || b.night?.sex) return null;
+      // [30.11 Alexey] her chores have their picture whenever she does them, wherever he is (he was required at her side before,
+      // so the pictures were never seen: the bots spend the prep in the cafe). The place is hers.
+      const at = state.where[WIFE];
+      if (state.time.phase !== "prep" || !task || !at || b.night?.sex) return null;
       const both = [{ id: WIFE, role: "wife" }, { id: HUSBAND, role: "husband" }];
-      if (task === "wash") return { type: b.washedWith === state.time.day ? "bath_together" : "bath_walkin", location: at, participants: both, tags: { outfit: "towel" } };
+      // in the shower she is naked (Alexey 29.11: no clothes in the shower; the pack draws her naked, a towel key would miss it)
+      if (task === "wash") return { type: b.washedWith === state.time.day ? "bath_together" : "bath_walkin", location: at, participants: both, tags: { outfit: "naked", bare: "all" } };
       return TASK[task] ? { type: TASK[task]!, location: at, participants: both } : null;
     },
   });

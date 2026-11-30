@@ -496,7 +496,8 @@ export function registerFloor(api: ModApi) {
       const b = bs(state);
       const enc = b.encounter;
       if (state.time.phase !== "shift" || !enc || b.mode !== "open" || b.caught || enc.joined || !isIntimate(actById(enc.act)) || state.where[HUSBAND] !== enc.loc) return [];
-      return ["hand", "mouth", "take"].map((how) => ({ type: JOIN, payload: { how } }));
+      // [30.11 Claude] ALPHA CUT: "take" (join_take, the husband in her behind the guest) has no pictures yet - back with them
+      return ["hand", "mouth"].map((how) => ({ type: JOIN, payload: { how } }));
     },
     apply(ctx, action) {
       const b = bs(ctx.state);
