@@ -210,6 +210,8 @@ const TOY_HIS = new Set(["dildo_him", "came_dildo_him"]);
 const HIDDEN = new Set(["inside", "anus", "thighs"]);
 const level = (table: [number, string][], value: number) => table.filter(([from]) => value >= from).length;
 
+/** [30.11 stub] scenes of three with her husband: MOSS pictures, naked only (see lookTags). */
+const MOSS_NAKED = /^(came_)?join_/;
 export function lookTags(state: GameState, desc: SceneDesc): Record<string, string> {
   const b = bs(state);
   const h = b.heroine;
@@ -234,6 +236,15 @@ export function lookTags(state: GameState, desc: SceneDesc): Record<string, stri
     if (h.skirtUp) out.skirt = "up";
   }
   fitSheer(out, true);
+  // [30.11 Claude] STUB for the alpha (Alexey's call): the scenes of three with her husband are drawn on MOSS, and only naked
+  // (pack round t17). Their key asks for her naked: a dressed key would differ in outfit (8) + bare (12), past the pick threshold,
+  // and the game would show her portrait instead. Remove once these scenes have pictures in her outfits.
+  if (MOSS_NAKED.test(desc.type)) {
+    out.outfit = "naked";
+    out.bare = "all";
+    delete out.under;
+    delete out.skirt;
+  }
   out.face = faceOf(state);
   // what is under her clothes is not in the picture: it would only multiply pictures that look the same
   const lower = bare === "all" || bare === "bottom" || ((h.panties === "off" || h.panties === "aside") && !!h.skirtUp) || intimate;
