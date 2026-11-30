@@ -19,7 +19,8 @@ import { passPrep } from "../day";
 
 import { tired } from "../rhythm";
 import { ENDING_MOVES, glance } from "../glance";
-import { allowedPlaces, endingOff, finishOff } from "../kinks";
+import { actOff, allowedPlaces, endingOff, finishOff } from "../kinks";
+const flagOffJoin = (state: GameState) => actOff(state, "join_after");
 import { BED, BEDROOM, BED_ACTS, FEMDOM, FIN_LAYOUTS, FINISH, HER_PLEASURE, HIS_ACTS, IN_BED, JOIN_ACTS, LEAD, OWN_END, SOFT_ACTS, herFromHis, hisActOpen, toyForHim } from "./acts";
 
 export const B = content.body.bed;
@@ -697,6 +698,18 @@ export const herTurn = (ctx: Ctx) => {
   turn(ctx, r.his * (sex.hers < 60 ? 0.6 : 1), r.hers * (sex.hers < 60 ? 1.5 : 1.3));
 };
 
+/** Guests in the same room he could wave over while he has her mid-shift (open marriage, not the bedroom, nobody third yet): the two keenest. */
+export const inviteable = (state: GameState): string[] => {
+  const b = bs(state);
+  const n = b.night;
+  if (!n?.sex || !n.here || n.third || (n.invited?.length ?? 0) >= 2 || b.mode !== "open" || state.time.phase !== "shift" || !b.shift || flagOffJoin(state)) return [];
+  const at = state.where[WIFE];
+  return b.shift.visits
+    .filter((v) => v.stay > 0 && !v.blocked && v.out === undefined && b.patrons[v.patron] && state.where[v.patron] === at && !n.invited?.includes(v.patron))
+    .sort((x, y) => b.patrons[y.patron]!.memory.interest - b.patrons[x.patron]!.memory.interest || x.patron.localeCompare(y.patron))
+    .slice(0, 2)
+    .map((v) => v.patron);
+};
 export const bedOptions = (state: GameState): { type: string; payload: Record<string, string> }[] => {
     const sex = bs(state).night?.sex;
     if (!sex) return [];
@@ -714,6 +727,8 @@ export const bedOptions = (state: GameState): { type: string; payload: Record<st
     if (!sex.naked && sex.top && sex.panties === "off") dos.push("naked");
     dos.push("give_lead");
     const out = dos.map((d) => ({ type: BED, payload: { do: d } as Record<string, string> }));
+    // [01.12, as in the other game] the two of them at it mid-shift, in the open, with guests in the room: he can wave one over
+    for (const id of inviteable(state)) out.push({ type: BED, payload: { do: "invite", patron: id, name: String(bs(state).patrons[id]!.name) } });
     if (sex.asks && sex.asks !== "finish") out.unshift({ type: BED, payload: { do: "give", act: sex.asks } });
     if (sex.his >= B.cumAt) for (const where of FINISH[sex.act] ? allowedPlaces(state, FINISH[sex.act]!) : ["self"]) out.push({ type: BED, payload: { do: "finish", where } });
     for (const to of BED_ACTS) if (to !== sex.act && hisActOpen(state, to)) out.push({ type: BED, payload: { do: "switch", to } });

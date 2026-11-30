@@ -7,7 +7,9 @@ import { slurTags } from "./voice";
 import { bs, clamp, HUSBAND, WIFE } from "../state";
 import { pleasureFor } from "./body";
 import { owe, toneOf, whyTonight, cruelNow } from "./hernight";
-import { actById } from "./encounters";
+import { actById, CONSENT_FORMULA, verdictOf } from "./encounters";
+import { actOff } from "./kinks";
+import type { ConsentInput } from "./encounters";
 import { changeHeroine } from "./heroine";
 import { HALL, TICKS_PER_SHIFT } from "./places";
 
@@ -462,7 +464,7 @@ export function registerMarriage(api: ModApi) {
   api.actions.register({
     id: BED,
     labelKey: "action.bed",
-    describe: (a) => (a.payload!.do === "give" ? { key: "action.bed.give", params: { act: `act.${a.payload!.act}` } } : a.payload!.to ? { key: "action.bed.switch", params: { act: `act.${a.payload!.to}` } } : a.payload!.where ? { key: `action.bed.finish.${a.payload!.where}` } : { key: `action.bed.${a.payload!.do}` }),
+    describe: (a) => (a.payload!.do === "give" ? { key: "action.bed.give", params: { act: `act.${a.payload!.act}` } } : a.payload!.do === "invite" ? { key: "action.bed.invite", params: { name: `@name:${a.payload!.name}` } as Record<string, string> } : a.payload!.to ? { key: "action.bed.switch", params: { act: `act.${a.payload!.to}` } } : a.payload!.where ? { key: `action.bed.finish.${a.payload!.where}` } : { key: `action.bed.${a.payload!.do}` }),
     enumerate: (state) => bedOptions(state),
     // while she leads, anything he tries to do on his own is simply her next move
     accepts: (state, a) => {
@@ -552,6 +554,29 @@ export function registerMarriage(api: ModApi) {
           ctx.log(sex.out ? "log.bed.look_at_me.out" : "log.bed.look_at_me");
           turn(ctx, sex.out ? 0 : (content.intimacy.talk.lookAtMe.his ?? 0), sex.out ? 0 : (content.intimacy.talk.lookAtMe.hers ?? 0));
           break;
+        case "invite": {
+          // [01.12] he waves a guest over: she decides, as she would for that guest on his own
+          const id = action.payload!.patron as string;
+          const p = b.patrons[id];
+          if (!p || !b.night) break;
+          // while he has her from below, the guest gets her mouth, or her hand: the first she will give him
+          b.night.invited = [...(b.night.invited ?? []), id];
+          const verdicts = ["blowjob", "handjob"].filter((a) => !actOff(ctx.state, a)).map((a) => verdictOf(ctx.engine.evaluate<ConsentInput>(CONSENT_FORMULA, ctx.state, { act: a, partner: id, loc: ctx.state.where[WIFE]!, offer: 0, pressure: 0 }).total + content.floor.crowd.invited + content.terms.dares.fromHim));
+          const verdict = verdicts.find((v) => v !== "refuse") ?? "refuse";
+          const name = `@name:${p.name}`;
+          if (verdict === "refuse") {
+            ctx.log("log.bed.invite.no", { name });
+            turn(ctx, r.his, r.hers * 0.5);
+            break;
+          }
+          b.night.third = id;
+          b.night.scene = "join_husband";
+          p.memory.interest = clamp(p.memory.interest + 10);
+          ctx.log(verdict === "eager" ? "log.bed.invite.eager" : "log.bed.invite.yes", { name });
+          ctx.emit("join:invited", { patron: id });
+          turn(ctx, r.his + 4, r.hers + 6);
+          break;
+        }
         case "give_lead":
           sex.lead = true;
           onTop(ctx);

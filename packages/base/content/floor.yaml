@@ -118,7 +118,7 @@ crowd:                # when something goes on where others can see: some gather
   fromTier: 3
   max: 4
   gatherPerMinute: 0.12       # chance one more man comes over, times his interest share
-  privateFollow: 0.008        # per minute: someone saw them leave the hall and comes to the door
+  privateFollow: 0.02         # [01.12] was 0.008; per minute: someone saw them leave the hall and comes to the door
   heatPerMinute: 2            # what watching does to a watcher
   perWatcher: { shy: -2, bold: 3 }   # consent per watcher, by whether she likes being looked at
   boldOpenness: 65

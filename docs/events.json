@@ -1068,6 +1068,15 @@
    "who"
   ]
  },
+ "join:invited": {
+  "emittedIn": [
+   "base/src/systems/marriage.ts"
+  ],
+  "listenedIn": [],
+  "payload": [
+   "patron"
+  ]
+ },
  "join:start": {
   "emittedIn": [
    "base/src/systems/expectations.ts"

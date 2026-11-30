@@ -92,6 +92,7 @@
 | `husband:joined_alone` | - | alone.ts | - |
 | `husband:refused` | act | marriage.ts | annoy.ts, hernight.ts, rhythm.ts, terms.ts |
 | `husband:wet_dream` | noticed, told, who | nerve.ts | pictures.ts |
+| `join:invited` | patron | marriage.ts | - |
 | `join:start` | act, patron | expectations.ts | marriage.ts |
 | `lead` | kind | secrecy.ts | - |
 | `look:marked` | by, place | look.ts | - |

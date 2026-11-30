@@ -24,8 +24,28 @@ const Fi = content.floor.finish;
 const PUBLIC = new Set([HALL, "cafe.lounge", "cafe.sauna"]);
 /** Which part of her an act keeps busy. */
 const SLOT: Record<string, string> = { blowjob: "mouth", deepthroat: "mouth", sixty_nine: "mouth", handjob: "hand", mutual_touching: "hand", titfuck: "breasts", breast_play: "breasts", anal: "anus", sex: "pussy", riding: "pussy", standing_sex: "pussy", thigh_job: "pussy", fingering: "pussy", cunnilingus: "pussy", grinding: "pussy" };
-/** What a man who joins would take, in the order he would ask. */
+/** What a man who joins would take. [01.12] Not in a fixed order any more (rot -> ruka -> pizda -> zhopa made a double almost impossible). */
 const JOIN_ACTS: [string, string][] = [["mouth", "blowjob"], ["hand", "handjob"], ["pussy", "sex"], ["anus", "anal"]];
+/** How many men each part of her can take at once (two hands, as in the other game). */
+const SLOT_ROOM: Record<string, number> = { mouth: 1, hand: 2, pussy: 1, anus: 1, breasts: 1 };
+/**
+ * The order a joining man asks in, by what he wants and what is on offer: with her bared below (or already taken from below)
+ * he goes for what is between her legs first; a pushy man more often for the back. Weighted, so every evening goes differently.
+ */
+function joinOrder(ctx: Ctx, enc: Encounter, p: Patron): [string, string][] {
+  const b = bs(ctx.state);
+  const below = (b.heroine.bare ?? "none") === "all" || (b.heroine.bare ?? "none") === "bottom" || ["pussy", "anus"].includes(SLOT[enc.act] ?? "") || (enc.men ?? []).some((m) => m.slot === "pussy" || m.slot === "anus");
+  const pushy = p.approach === "push" ? 1.5 : 1;
+  const w: Record<string, number> = below ? { mouth: 3, hand: 2, pussy: 4, anus: 2 * pushy } : { mouth: 4, hand: 3, pussy: 1, anus: 0.5 * pushy };
+  const left = [...JOIN_ACTS];
+  const out: [string, string][] = [];
+  while (left.length) {
+    const pick = ctx.rng.weighted(left.map((x) => ({ item: x, weight: w[x[0]] ?? 1 })));
+    out.push(pick);
+    left.splice(left.indexOf(pick), 1);
+  }
+  return out;
+}
 
 type Fx = Record<string, number>;
 function fx(ctx: Ctx, bag: Fx, p: Patron | null, reason: string) {
@@ -45,8 +65,13 @@ const bold = (state: GameState) => {
 };
 export const crowdOf = (state: GameState) => bs(state).encounter?.crowd ?? [];
 export const menOf = (state: GameState) => bs(state).encounter?.men ?? [];
-/** The busy parts of her right now: the act itself and everyone who joined. */
-const busy = (enc: Encounter) => new Set([SLOT[enc.act] ?? "", ...(enc.men ?? []).map((m) => m.slot)]);
+
+/** How many are on each part of her right now. */
+const taken = (enc: Encounter) => {
+  const n: Record<string, number> = {};
+  for (const s of [SLOT[enc.act] ?? "", ...(enc.men ?? []).map((m) => m.slot)]) if (s) n[s] = (n[s] ?? 0) + 1;
+  return n;
+};
 
 /** One more man asks for a part of her. Returns whether she let him. */
 function tryJoin(ctx: Ctx, enc: Encounter, id: string, bonus: number): boolean {
@@ -55,13 +80,13 @@ function tryJoin(ctx: Ctx, enc: Encounter, id: string, bonus: number): boolean {
   const sh = b.shift!;
   const p = b.patrons[id];
   if (!p) return false;
-  const taken = busy(enc);
+  const used = taken(enc);
   const watched = sh.tick - (enc.crowdSince?.[id] ?? sh.tick);
   const tags = husbandSees(ctx.state, enc.loc) || b.mode === "open" ? undefined : ["unseen"];
   const name = `@name:${p.name}`;
   let noFit = false; // she would have, and it did not go in: that is not a "no"
-  for (const [slot, act] of JOIN_ACTS) {
-    if (taken.has(slot) || actOff(ctx.state, act)) continue;
+  for (const [slot, act] of joinOrder(ctx, enc, p)) {
+    if ((used[slot] ?? 0) >= (SLOT_ROOM[slot] ?? 1) || actOff(ctx.state, act)) continue;
     const input: ConsentInput = { act, partner: id, loc: enc.loc, offer: 0, pressure: (enc.men?.length ?? 0) * C.joinPressure };
     const res = ctx.engine.evaluate<ConsentInput>(CONSENT_FORMULA, ctx.state, input);
     const total = res.total + bonus + watched * C.joinWatchBonus;
