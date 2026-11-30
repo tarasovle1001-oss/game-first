@@ -147,8 +147,8 @@ export function registerPictures(api: ModApi) {
       if (task === "wash") {
         const naked: Record<string, string> = { outfit: "naked", bare: "all" };
         if (b.washedWith === state.time.day || state.where[HUSBAND] === at) return { type: b.washedWith === state.time.day ? "bath_together" : "bath_walkin", location: at, participants: both, tags: naked };
-        // [01.12 Alexey] her shower without him: her portrait, naked, in the bathroom (her_shower to be drawn), wherever he is, like her other chores
-        return { type: "portrait", location: at, participants: [{ id: WIFE, role: "wife" }], tags: naked };
+        // [01.12 Alexey] her shower without him, wherever he is, like her other chores: her_shower (not drawn yet - the pack falls back to her naked portrait)
+        return { type: "her_shower", location: at, participants: [{ id: WIFE, role: "wife" }], tags: naked };
       }
       return TASK[task] ? { type: TASK[task]!, location: at, participants: both } : null;
     },

@@ -5,7 +5,7 @@
 import { writeFileSync } from "node:fs";
 import { readFileSync } from "node:fs";
 import { actOf, baseMod, bs, content, offItems, packIndex, packLayout, pictureFrames, pictureScene } from "../packages/base/src";
-import { CORE_ADVANCE, createEngine } from "../packages/core/src";
+import { CORE_ADVANCE, createEngine, sceneKey } from "../packages/core/src";
 import type { Action, GameState } from "../packages/core/src";
 import { awayStrategy, lovingStrategy, ownerStrategy, snoopStrategy } from "../packages/bots/src";
 import type { Strategy } from "../packages/bots/src";
@@ -15,6 +15,7 @@ const [days = "30", seeds = "3", packFile = ""] = process.argv.slice(2);
 const PACK = packFile ? packIndex(readFileSync(packFile, "utf8").split(/\r?\n/).map((x) => x.replace(/^\uFEFF/, "").trim()).filter(Boolean)) : null;
 const hit: Record<string, { exact: number; near: number; portrait: number; none: number }> = {}; // per scene, all bots
 const hitBot: Record<string, { exact: number; near: number; portrait: number; none: number }> = {};
+const want: Record<string, { n: number; kind: string }> = {}; // [01.12] keys the game asked for and the pack did not have exactly: what to draw next (gen2)
 const engine = createEngine([baseMod]);
 const IB = content.intimacy.bedroom as unknown as { ask: string[]; she_leads?: string[]; join: string[] };
 const ASK: string[] = IB.ask;
@@ -110,7 +111,8 @@ for (const [bot, B] of Object.entries(BOTS))
           const dd = pictureScene(engine, s); if (dd) { const act = content.acts.find((x) => x.scene === dd.type.replace(/^came_/, "")); if (act && acts.has(act.id)) kb.add(`picture ${dd.type}`); for (const x of pictureFrames(s, dd).details) if (dets.has(x.type)) kb.add(`close-up ${x.type}`); } }
         const d = pictureScene(engine, s); if (!d) continue;
         if (PACK) { const raw = engine.currentScene(s); const lay = raw ? packLayout(PACK, pictureFrames(s, raw)) : null; const kind = !lay ? "none" : lay.main.desc.type === d.type ? (lay.main.exact ? "exact" : "near") : "portrait";
-          for (const m of [(hit[d.type] ??= { exact: 0, near: 0, portrait: 0, none: 0 }), (hitBot[bot] ??= { exact: 0, near: 0, portrait: 0, none: 0 })]) m[kind]++; }
+          for (const m of [(hit[d.type] ??= { exact: 0, near: 0, portrait: 0, none: 0 }), (hitBot[bot] ??= { exact: 0, near: 0, portrait: 0, none: 0 })]) m[kind]++;
+          if (kind !== "exact" && raw) { const k = sceneKey(pictureFrames(s, raw).full); const w = (want[k] ??= { n: 0, kind }); w.n++; if (kind === "portrait") w.kind = kind; } }
         const c = (cell[d.type] ??= { views: 0, games: 0 }); c.views++; if (!seenHere.has(d.type)) { seenHere.add(d.type); c.games++; }
       }
       n++; process.stderr.write(`\r${n}/${total} games, ${((Date.now() - t0) / 1000).toFixed(0)}s   `);
@@ -124,6 +126,7 @@ const byBot = (bot: string) => { const m: Record<string, number> = {}; for (cons
 const sum = (m: Record<string, number>) => Object.values(m).reduce((a, b) => a + b, 0);
 const union: Record<string, number> = {}; for (const b of Object.keys(BOTS)) for (const [sc, v] of Object.entries(byBot(b))) union[sc] = (union[sc] ?? 0) + v;
 const never = all.filter((sc) => !union[sc]);
+if (PACK) writeFileSync("bots-want.json", JSON.stringify(Object.entries(want).sort((a, b) => b[1].n - a[1].n).map(([key, w]) => ({ key, ...w })), null, 0));
 writeFileSync("bots-themes.json", JSON.stringify({ days: +days, seeds: +seeds, bots: BOTS, presets: PRESETS, res, real, never, notes, hit, hitBot, kinkBad: Object.fromEntries(Object.entries(kinkBad).map(([k, v]) => [k, [...v]])) }, (_k, v) => (typeof v === "function" ? undefined : v)));
 const pct = (v: number, t: number) => (t ? ((100 * v) / t).toFixed(v / t < 0.01 ? 2 : 1) : "0");
 const rows = all.filter((sc) => union[sc]).sort((a, b) => union[b]! - union[a]!);

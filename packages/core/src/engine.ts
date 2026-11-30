@@ -274,13 +274,14 @@ export function createEngine(modList: Mod[]): Engine {
           let key = given;
           for (const r of lineResolvers) key = r(draft as GameState, key);
           draft.log.push({ turn: draft.turn, day: draft.time.day, phase: draft.time.phase, minute: draft.time.minute, key, params, ...(tags ? { tags } : {}) });
-          if (draft.log.length > LOG_LIMIT) draft.log.splice(0, draft.log.length - LOG_LIMIT);
         },
       };
       tracer?.before(ctx, "action");
       body(ctx);
       tracer?.after(ctx, "action");
       drain();
+      // [01.12] trimmed once per move, not on every line: shifting 500 entries for each line of a long wait was a tenth of the run time
+      if (draft.log.length > LOG_LIMIT) draft.log = draft.log.slice(-LOG_LIMIT);
     });
   }
 }

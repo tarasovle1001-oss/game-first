@@ -578,6 +578,9 @@
 - id: caught_him_playful
   figures:
     - { role: wife, pose: stand, x: 0, y: 0, flip: false, torso: 90, head: 96, armR: [-50, 40] }
+- id: her_shower   # [01.12] her shower on her own, he is not there (until drawn: her naked portrait)
+  figures:
+    - { role: wife, pose: stand, x: 0, y: 0, flip: false, torso: 88, head: 110, armR: [-150, -40], armL: [-150, -40] }
 - id: her_shop_toy
   figures:
     - { role: wife, pose: stand, x: 0, y: 0, flip: false, torso: 90, head: 92, armR: [-30, -100], armL: [-45, -95] }
