@@ -23,7 +23,21 @@ export const OPEN_EARLY = "base/open-early";
 /** Something he is watching minute by minute: a guest with her in his sight, or a moment he has to answer. */
 export const watching = (state: GameState) => {
   const b = bs(state);
-  return b.reaction !== null || (b.encounter !== null && husbandSees(state, b.encounter.loc));
+  return b.reaction !== null || (b.encounter !== null && (husbandSees(state, b.encounter.loc) || b.viewAll === true));
+};
+/**
+ * [01.12 Alexey] The scene mode: while there is sex on his screen, a wait is 1/5/15 and it stops the moment the scene changes -
+ * another act, another man, an ending - so he picks again. `all`: the player watches everything (the screen sets viewAll on its copy
+ * and the wait carries it), so what she does out of his sight counts too.
+ */
+const sceneKey = (state: GameState, all: boolean): string => {
+  const b = bs(state);
+  const e = b.encounter;
+  const seen = (loc: string) => all || husbandSees(state, loc);
+  const enc = e && seen(e.loc) ? `${e.patron}:${e.act}:${e.men?.length ?? 0}:${e.joined ?? ""}` : "";
+  const fin = b.shift?.fin && seen(b.shift.fin.loc) ? `fin:${b.shift.fin.patron}:${b.shift.fin.place}` : "";
+  const show = b.shift?.show ? `show:${b.shift.show.type}` : "";
+  return [enc, fin, show].join("|");
 };
 const bal = content.balance.shift;
 const ORDER_EVERY = ticks(bal.orderEveryMinutes);
@@ -477,8 +491,10 @@ export function registerShift(api: ModApi) {
       const sh = bs(state).shift;
       if (state.time.phase !== "shift" || !sh || ticksDone(sh)) return [];
       if (bs(state).caught || bs(state).night?.sex) return []; // he has to decide first; or he is busy with her
-      const minutes = watching(state) ? WAIT_MINUTES_CLOSE : WAIT_MINUTES;
-      return [...minutes.map((m) => ({ type: WAIT, payload: { minutes: m } })), { type: WAIT, payload: { until: "event" } }];
+      const close = watching(state);
+      const minutes = close ? WAIT_MINUTES_CLOSE : WAIT_MINUTES;
+      const flags: Record<string, number> = bs(state).viewAll ? { all: 1 } : {};
+      return [...minutes.map((m) => ({ type: WAIT, payload: { minutes: m, ...flags } })), { type: WAIT, payload: { until: "event", ...flags } }];
     },
     // any whole number of minutes is a valid wait; the buttons are only the usual ones
     accepts: (state, a) => {
@@ -492,9 +508,13 @@ export function registerShift(api: ModApi) {
       const max = untilEvent ? TICKS_PER_SHIFT : ticks(action.payload!.minutes as number);
       sh.interrupt = false;
       const before = waitingOnHim(ctx.state);
+      const all = action.payload?.all === 1;
+      const scene0 = sceneKey(ctx.state, all);
       for (let i = 0; i < max && !ticksDone(sh); i++) {
         tick(ctx);
         if (untilEvent && sh.interrupt) break;
+        // a scene began, changed or ended in front of him: he gets to choose again
+        if (sceneKey(ctx.state, all) !== scene0) break;
         // "an hour" is an hour only while nobody needs his word: a company at the door, her question, a guest with money stop it
         const now = waitingOnHim(ctx.state);
         if (now && now !== before) break;

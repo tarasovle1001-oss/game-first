@@ -108,7 +108,7 @@ rhythm:               # the day around the clock: sleep, his own state, the bath
   wakeHer: { consent: -15, annoy: 10, mood: -3, tiredEnergy: 35, warmDesire: 55 } # below tiredEnergy she waves him off and sleeps on; from warmDesire she does not mind being woken
   nightWaits: [5, 15, 60]
   nightUntilMax: 180  # "until something happens" at night gives up after this many minutes
-  nightCosts: { ask: 5, turn: 2, self: 10, talk: 5 }
+  nightCosts: { ask: 5, turn: 2, self: 10, talk: 2 } # [01.12] a word at night is 2 minutes (was 5: talking the mood up ate the whole night)
   him:
     start: { energy: 85, mood: 60, arousal: 10 }
     moodRest: 55

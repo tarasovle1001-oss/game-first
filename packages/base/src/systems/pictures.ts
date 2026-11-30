@@ -31,7 +31,7 @@ export function registerPictures(api: ModApi) {
     match(state) {
       const g = freshGlance(state);
       const b = bs(state);
-      if (!g || b.encounter || b.caught || b.night?.sex || !onScreen(state, g.loc)) return null;
+      if (!g || b.encounter || b.caught || b.night?.sex || !(g.his || onScreen(state, g.loc))) return null;
       return { type: g.type, location: g.loc, participants: g.who, ...(g.tags ? { tags: g.tags } : {}) };
     },
   });
@@ -135,7 +135,9 @@ export function registerPictures(api: ModApi) {
       if (state.time.phase !== "prep" || !task || !at || b.night?.sex) return null;
       const both = [{ id: WIFE, role: "wife" }, { id: HUSBAND, role: "husband" }];
       // in the shower she is naked (Alexey 29.11: no clothes in the shower; the pack draws her naked, a towel key would miss it)
-      if (task === "wash") return { type: b.washedWith === state.time.day ? "bath_together" : "bath_walkin", location: at, participants: both, tags: { outfit: "naked", bare: "all" } };
+      // [01.12] walking in on her is his scene: only when he is in the bathroom (the frame is his eyes in the doorway). Her shower on her own
+      // has no picture yet (her_shower - next generation); until then nothing of the shower when he is elsewhere
+      if (task === "wash") return b.washedWith === state.time.day || state.where[HUSBAND] === at ? { type: b.washedWith === state.time.day ? "bath_together" : "bath_walkin", location: at, participants: both, tags: { outfit: "naked", bare: "all" } } : null;
       return TASK[task] ? { type: TASK[task]!, location: at, participants: both } : null;
     },
   });

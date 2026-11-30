@@ -3,15 +3,17 @@
 import type { Ctx, GameState } from "@tc/core";
 import { bs } from "../state";
 
-export type Glance = { type: string; loc: string; who: { id: string; role: string }[]; turn: number; tags?: Record<string, string> };
+export type Glance = { type: string; loc: string; who: { id: string; role: string }[]; turn: number; tags?: Record<string, string>; moves?: number; his?: boolean }; // his: he was in it, so it stays his picture wherever he walks after
 
-export const glance = (ctx: Ctx, type: string, loc: string | undefined, who: Glance["who"], tags?: Record<string, string>) => {
-  if (loc) bs(ctx.state).glance = { type, loc, who, turn: ctx.state.turn, ...(tags ? { tags } : {}) };
+export const glance = (ctx: Ctx, type: string, loc: string | undefined, who: Glance["who"], tags?: Record<string, string>, moves?: number, his?: boolean) => {
+  if (loc) bs(ctx.state).glance = { type, loc, who, turn: ctx.state.turn, ...(tags ? { tags } : {}), ...(moves && moves > 1 ? { moves } : {}), ...(his ? { his } : {}) };
 };
+/** [01.12 Alexey] how long an ending stays the picture: the player should have time to look at it. */
+export const ENDING_MOVES = 3;
 /** The glance that is still fresh: set by the move the player has just made. */
 export const freshGlance = (state: GameState): Glance | null => {
   const g = bs(state).glance;
-  return g && g.turn === state.turn ? g : null;
+  return g && state.turn - g.turn < (g.moves ?? 1) ? g : null;
 };
 
 export type Detail = { id: string; who?: string; tags?: Record<string, string>; secret?: boolean };

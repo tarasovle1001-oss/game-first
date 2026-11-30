@@ -18,8 +18,9 @@ import { runUnattended } from "../shift";
 import { passPrep } from "../day";
 
 import { tired } from "../rhythm";
+import { ENDING_MOVES, glance } from "../glance";
 import { allowedPlaces, endingOff, finishOff } from "../kinks";
-import { BED, BEDROOM, BED_ACTS, FEMDOM, FINISH, HER_PLEASURE, HIS_ACTS, IN_BED, JOIN_ACTS, LEAD, OWN_END, SOFT_ACTS, herFromHis, hisActOpen, toyForHim } from "./acts";
+import { BED, BEDROOM, BED_ACTS, FEMDOM, FIN_LAYOUTS, FINISH, HER_PLEASURE, HIS_ACTS, IN_BED, JOIN_ACTS, LEAD, OWN_END, SOFT_ACTS, herFromHis, hisActOpen, toyForHim } from "./acts";
 
 export const B = content.body.bed;
 
@@ -468,6 +469,17 @@ export const finish = (ctx: Ctx, how: "auto" | "choice" | "stop") => {
 export const backToWork = (ctx: Ctx, turns: number) => {
   const b = bs(ctx.state);
   const here = b.night?.here;
+  // [01.12] the ending of a scene in the afternoon or mid-shift: the night object goes, so its picture stays on as a glance for a few moves
+  // (was: never shown - came_join_after, his finishes, her endings in the day)
+  const n = b.night;
+  if (n && !n.sex) {
+    const fin = n.fin ? `fin_${n.fin}` : "";
+    const type = FIN_LAYOUTS.has(fin) ? fin : n.scene;
+    if (/^(came_|lead_|fin_)|^(left_wanting|him_hug|premature_finish|went_soft)$/.test(type)) {
+      const third = n.third && content.scenes.find((l) => l.id === type)?.figures.some((f) => f.role === "patron") ? [{ id: n.third, role: "patron" }] : [];
+      glance(ctx, type, ctx.state.where[HUSBAND], [{ id: WIFE, role: "wife" }, ...third, { id: HUSBAND, role: "husband" }], n.fin ? { fin: n.fin, ...(n.lock && n.fin === "inside" ? { lock: "1" } : {}) } : undefined, ENDING_MOVES, true);
+    }
+  }
   b.night = null;
   const minutes = Math.max(1, turns) * B.minutesPerTurn;
   if (ctx.state.time.phase === "prep") {

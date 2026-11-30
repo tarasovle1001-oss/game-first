@@ -181,6 +181,13 @@ export function registerHerSide(api: ModApi) {
     const asked = (b.retroAsked = b.retroAsked ?? {});
     const top = sayable.filter((r) => asked[r.act] === undefined || ctx.state.time.day - asked[r.act]! >= content.terms.ask.retroEvery).sort((x, y) => actById(y.act).tier - actById(x.act).tier)[0];
     if (!top) return;
+    // [01.12 Alexey] her night (her lead, or she wants him) comes before the talk - but not more than two nights running
+    const n = b.night;
+    if (n && (n.scene.startsWith("fd_") || n.wants) && (b.talkPushed ?? 0) < 2) {
+      b.talkPushed = (b.talkPushed ?? 0) + 1;
+      return;
+    }
+    b.talkPushed = 0;
     asked[top.act] = ctx.state.time.day;
     b.retroDay = ctx.state.time.day;
     b.approach = { kind: "retro", patron: top.patron, public: false, act: top.act };

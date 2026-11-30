@@ -31,7 +31,7 @@ const MONEY_ACTS = new Set(["base/tip-share", "base/repay-debt"]);
 const PHONE_ACTS = new Set(["base/call-wife", "base/phone-peek"]);
 const clockOf = (s: GameState) => `${String(Math.floor(s.time.minute / 60) % 24).padStart(2, "0")}:${String(s.time.minute % 60).padStart(2, "0")}`;
 const NOTES_KEY = "test-city.notes";
-const BUILD = "58";
+const BUILD = "59";
 setSaveBuild(BUILD);
 const RESUME_KEY = "test-city.resume";
 /**
@@ -598,7 +598,7 @@ function App() {
         </section>
 
         <aside className="col-actions">
-          <ActionMenu state={state} t={t} lang={lang} act={act} />
+          <ActionMenu state={state} t={t} lang={lang} act={act} open={transparent} />
         </aside>
       </div>
       {debug && <CheatPanel {...common} onAct={act} onClose={() => setDebug(false)} onScenario={startScenario} bookmarks={bookmarks} onBookmarkAdd={addBookmark} onBookmarkGo={goBookmark} onBookmarkDel={delBookmark} />}

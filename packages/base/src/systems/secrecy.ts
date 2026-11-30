@@ -299,6 +299,14 @@ export function registerSecrecy(api: ModApi) {
     const denial = !actOff(ctx.state, "tease_denial"), sit = !actOff(ctx.state, "facesitting");
     const kind = b.power >= L.ignore && denial ? "fd_ignore" : b.power >= L.facesit && sit ? "fd_facesit" : denial ? "fd_tease" : sit ? "fd_facesit" : null;
     if (!kind) return;
+    // [01.12] something to talk over is already waiting: her night pushes it aside, but not more than two nights running
+    if (b.approach?.kind === "retro") {
+      if ((b.talkPushed ?? 0) >= 2) return;
+      b.talkPushed = (b.talkPushed ?? 0) + 1;
+      if (b.retroAsked && b.approach.act) delete b.retroAsked[b.approach.act];
+      b.retroDay = undefined;
+      b.approach = null;
+    }
     b.night.scene = kind;
     b.night.asked = true; // tonight he does not get to ask
     if (kind === "fd_facesit") {

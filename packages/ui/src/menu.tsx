@@ -59,7 +59,7 @@ function Item({ hot, title, sub, right, mark, onClick, tone, disabled }: { hot?:
   );
 }
 
-export function ActionMenu({ state, t, lang, act }: { state: GameState; t: T; lang: Lang; act(a: Action): void }) {
+export function ActionMenu({ state, t, lang, act, open = false }: { state: GameState; t: T; lang: Lang; act(a: Action): void; open?: boolean }) {
   const [path, setPath] = useState<Path>({ at: "root" });
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   // where the menu stood on each step: stepping back in time puts it back there too
@@ -86,7 +86,8 @@ export function ActionMenu({ state, t, lang, act }: { state: GameState; t: T; la
   const phase = state.time.phase;
   const all = engine.listActions(state).filter((a) => !ELSEWHERE.has(a.type));
   const isWait = (a: Action) => a.type === WAIT || a.type === PREP_WAIT || a.type === NIGHT_WAIT;
-  const waits = all.filter(isWait);
+  // [01.12] watching everything: the waits come from the transparent view (what she does out of his sight is a scene too: 1/5/15, stops on a change)
+  const waits = open ? engine.listActions({ ...state, mods: { ...state.mods, base: { ...b, viewAll: true } } }).filter(isWait) : all.filter(isWait);
   const advance = all.find((a) => a.type === CORE_ADVANCE);
   const bed = all.filter((a) => a.type === BED);
   // a company at the door is answered before anything else, like any question put to him

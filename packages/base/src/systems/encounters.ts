@@ -3,6 +3,7 @@
 import { cruelNow } from "./hernight";
 import { traitUrge } from "./traits";
 import { actOff } from "./kinks";
+import { ENDING_MOVES } from "./glance";
 import type { Ctx, EngineView, GameState, ModApi, SceneDesc } from "@tc/core";
 import { actById, actOf, content } from "../content";
 import { outcomeOf, refusalWhy, setOutcome } from "./voice";
@@ -876,7 +877,7 @@ export function registerEncounters(api: ModApi) {
     priority: 90,
     match(state): SceneDesc | null {
       const f = bs(state).shift?.fin;
-      if (!f || bs(state).encounter || (bs(state).shift?.tick ?? 0) >= f.until || !onScreen(state, f.loc)) return null;
+      if (!f || bs(state).encounter || ((bs(state).shift?.tick ?? 0) >= f.until && state.turn - (f.turn ?? -99) >= ENDING_MOVES) || !onScreen(state, f.loc)) return null;
       // a group that has finished: the picture is all of them after it, not one man's ending
       if ((f.men ?? 0) >= 2) return { type: "group_after", location: f.loc, participants: [{ id: WIFE, role: "wife" }, { id: f.patron, role: "patron" }], tags: { outfit: dressOf(state), men: String(f.men) } };
       return { type: FIN_SCENE[f.place] ?? actById(f.act).scene, location: f.loc, participants: [{ id: WIFE, role: "wife" }, { id: f.patron, role: "patron" }], tags: { outfit: dressOf(state), fin: f.place, ...(f.lock ? { lock: "1" } : {}) } };

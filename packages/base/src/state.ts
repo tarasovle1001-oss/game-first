@@ -238,7 +238,7 @@ export interface Shift {
   upstairs?: boolean; // he already took her away from the floor tonight
   stockWarned: boolean;
   stolen?: number; // taken from the unwatched till tonight
-  fin?: { patron: string; place: string; act: string; loc: string; until: number; men?: number; lock?: boolean }; // how the last one ended, while it still shows
+  fin?: { patron: string; place: string; act: string; loc: string; until: number; men?: number; lock?: boolean; turn?: number }; // turn: the move it happened on (it stays a few moves, glance.ENDING_MOVES) // how the last one ended, while it still shows
   lastCrowd?: { crowd: string[]; men: { patron: string; slot: string; act: string }[] }; // who was around the encounter that is running
   cleanUntil?: number; // minute she is done cleaning herself up
   marksSeen?: boolean;
@@ -335,9 +335,10 @@ export interface BaseState {
   loan: { dueDay: number; paid: boolean; missed: number; visitsLeft: number; forgiven: number }; // the instalment schedule
   kissedAfter?: number; // the minute of the shift she last kissed him straight after another man
   retroDay?: number; // the day she last asked him about a guest
+  talkPushed?: number; // [01.12] nights in a row her night (fd_*, she wants him) pushed the evening talk aside: on the third the talk comes first
   openEarly?: { day: number; minutes: number }; // today the doors open this much before the usual hour
   bathDone?: { day: number; list: string[] }; // what they have already done under the water today
-  glance?: { type: string; loc: string; who: { id: string; role: string }[]; turn: number; tags?: Record<string, string> }; // the picture of a small thing that has just happened (see glance.ts)
+  glance?: { type: string; loc: string; who: { id: string; role: string }[]; turn: number; tags?: Record<string, string>; moves?: number; his?: boolean }; // the picture of a small thing that has just happened (see glance.ts)
   details?: { turn: number; list: { id: string; who?: string; tags?: Record<string, string>; secret?: boolean }[] }; // close-ups of what has just happened, for one move (see glance.ts)
   approach: { kind: string; patron?: string; public: boolean; at?: number; act?: string } | null; // she has come to him with something and waits for an answer
   approached: Record<string, number>; // kind -> last day she came with it
