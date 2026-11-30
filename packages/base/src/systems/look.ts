@@ -226,7 +226,7 @@ function sceneFace(state: GameState, type: string, face: string): string {
   return face;
 }
 /** [30.11 stub] scenes of three with her husband: MOSS pictures, naked only (see lookTags). */
-const MOSS_NAKED = /^(came_)?join_/;
+const MOSS_NAKED = /^(came_)?join_|^(patron_)?sixty_nine$/; // + the 69s (MOSS t18, 30.11)
 export function lookTags(state: GameState, desc: SceneDesc): Record<string, string> {
   const b = bs(state);
   const h = b.heroine;
