@@ -25,6 +25,9 @@ function play(off: string[], seed: number, days: number, mode: "hidden" | "open"
     const b = bs(s);
     if (b.encounter && acts.has(b.encounter.act)) bad.push(`guest act ${b.encounter.act}`);
     if (b.night?.sex && acts.has(b.night.sex.act)) bad.push(`bed act ${b.night.sex.act}`);
+    // her lead in bed: sitting on his face is facesitting, teasing and ignoring him are denial
+    const lead = { fd_facesit: "facesitting", fd_tease: "tease_denial", fd_ignore: "tease_denial" }[String(b.night?.scene)];
+    if (lead && acts.has(lead)) bad.push(`her lead ${b.night!.scene}`);
     const seen = pictureScene(engine, s);
     if (seen) for (const d of pictureFrames(s, seen).details) if (details.has(d.type)) bad.push(`close-up ${d.type}`);
   }

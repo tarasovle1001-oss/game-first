@@ -5,6 +5,7 @@ import { content } from "../content";
 import { bs, clamp, HUSBAND, WIFE } from "../state";
 import { actById, endEncounter, isIntimate } from "./encounters";
 import { changeHeroine } from "./heroine";
+import { actOff } from "./kinks";
 import { HALL, husbandNextTo, husbandSees } from "./places";
 
 export const CAUGHT_STOP = "base/caught-stop";
@@ -294,7 +295,10 @@ export function registerSecrecy(api: ModApi) {
     if (e.payload!.phase !== "night" || b.mode !== "open" || !b.night) return;
     const L = S.lead;
     if (b.power < L.tease || !ctx.rng.chance(b.power * L.chancePerPower)) return;
-    const kind = b.power >= L.ignore ? "fd_ignore" : b.power >= L.facesit ? "fd_facesit" : "fd_tease";
+    // the kink switches: ignoring and teasing him are denial, sitting on his face is facesitting; with both off she does not lead
+    const denial = !actOff(ctx.state, "tease_denial"), sit = !actOff(ctx.state, "facesitting");
+    const kind = b.power >= L.ignore && denial ? "fd_ignore" : b.power >= L.facesit && sit ? "fd_facesit" : denial ? "fd_tease" : sit ? "fd_facesit" : null;
+    if (!kind) return;
     b.night.scene = kind;
     b.night.asked = true; // tonight he does not get to ask
     if (kind === "fd_facesit") {

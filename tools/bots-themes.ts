@@ -3,13 +3,18 @@
 // Counted: the scene on screen after every move (as tools/pics-plan.ts does), full scenes only.
 //   pnpm tsx tools/bots-themes.ts [days=30] [seeds=3]  ->  bots-themes.json, bots-themes.html (table + charts, open in a browser)
 import { writeFileSync } from "node:fs";
-import { actOf, baseMod, bs, content, pictureScene } from "../packages/base/src";
+import { readFileSync } from "node:fs";
+import { actOf, baseMod, bs, content, offItems, packIndex, packLayout, pictureFrames, pictureScene } from "../packages/base/src";
 import { CORE_ADVANCE, createEngine } from "../packages/core/src";
 import type { Action, GameState } from "../packages/core/src";
 import { awayStrategy, lovingStrategy, ownerStrategy, snoopStrategy } from "../packages/bots/src";
 import type { Strategy } from "../packages/bots/src";
 
-const [days = "30", seeds = "3"] = process.argv.slice(2);
+const [days = "30", seeds = "3", packFile = ""] = process.argv.slice(2);
+// [30.11] with a pack (file of stems, one per line): what the game would show from it - the exact key, another picture of the scene, or her portrait
+const PACK = packFile ? packIndex(readFileSync(packFile, "utf8").split(/\r?\n/).map((x) => x.replace(/^\uFEFF/, "").trim()).filter(Boolean)) : null;
+const hit: Record<string, { exact: number; near: number; portrait: number; none: number }> = {}; // per scene, all bots
+const hitBot: Record<string, { exact: number; near: number; portrait: number; none: number }> = {};
 const engine = createEngine([baseMod]);
 const IB = content.intimacy.bedroom as unknown as { ask: string[]; she_leads?: string[]; join: string[] };
 const ASK: string[] = IB.ask;
@@ -72,10 +77,14 @@ const BOTS: Record<string, { ru: string; play: Strategy; mode?: "hidden" | "open
   nts: { ru: "NTS: открытый брак, присоединяется", play: joiner, mode: "open" },
   explorer: { ru: "исследователь: всё по разу", play: explorer },
 };
-const PRESETS: Record<string, { ru: string; setup: Record<string, unknown> }> = {
+// KINKS=all|<ids,...>: every bot plays with those switches off (hungry and domme only), and anything off that still shows is listed
+const KOFF = process.env.KINKS === "all" ? content.kinks.directions.map((d) => d.id) : process.env.KINKS ? process.env.KINKS.split(",") : null;
+const ALL_PRESETS: Record<string, { ru: string; setup: Record<string, unknown> }> = {
   ...Object.fromEntries(content.presets.map((p) => [p.id, { ru: p.id, setup: { preset: p.id } }])),
   domme: { ru: "доминантная (злая жилка, уверенная, открытая)", setup: { preset: "hungry", latents: ["cruel_streak"], traits: { confidence: 90, openness: 85, libido: 80, fidelity: 35 }, tastes: { rough: 85 } } },
 };
+const PRESETS = KOFF ? Object.fromEntries(["hungry", "domme"].map((k) => [k, { ...ALL_PRESETS[k]!, setup: { ...ALL_PRESETS[k]!.setup, kinks: KOFF } }])) : ALL_PRESETS;
+const kinkBad: Record<string, Set<string>> = {};
 
 type Cell = { views: number; games: number };
 const res: Record<string, Record<string, Record<string, Cell>>> = {}; // bot -> preset -> scene -> views (what is on screen = what the husband sees)
@@ -96,7 +105,12 @@ for (const [bot, B] of Object.entries(BOTS))
         let a: Action; try { a = out ?? B.play(actions, s, () => Math.random()) ?? actions[0]!; } catch { a = actions[0]!; }
         try { s = engine.dispatch(s, a); } catch (e) { notes.push(`${bot}/${pid}/${seed}: ${(e as Error).message}`); break; }
         const enc = bs(s).encounter, act = enc ? actOf(enc.act) : null; if (act) rc[act.scene] = (rc[act.scene] ?? 0) + 1;
+        if (KOFF) { const off = offItems(s), acts = new Set(off.flatMap((i) => i.acts ?? [])), dets = new Set(off.flatMap((i) => i.detail ?? [])), kb = (kinkBad[bot] ??= new Set()), bb = bs(s);
+          if (bb.encounter && acts.has(bb.encounter.act)) kb.add(`guest act ${bb.encounter.act}`); if (bb.night?.sex && acts.has(bb.night.sex.act)) kb.add(`bed act ${bb.night.sex.act}`);
+          const dd = pictureScene(engine, s); if (dd) { const act = content.acts.find((x) => x.scene === dd.type.replace(/^came_/, "")); if (act && acts.has(act.id)) kb.add(`picture ${dd.type}`); for (const x of pictureFrames(s, dd).details) if (dets.has(x.type)) kb.add(`close-up ${x.type}`); } }
         const d = pictureScene(engine, s); if (!d) continue;
+        if (PACK) { const raw = engine.currentScene(s); const lay = raw ? packLayout(PACK, pictureFrames(s, raw)) : null; const kind = !lay ? "none" : lay.main.desc.type === d.type ? (lay.main.exact ? "exact" : "near") : "portrait";
+          for (const m of [(hit[d.type] ??= { exact: 0, near: 0, portrait: 0, none: 0 }), (hitBot[bot] ??= { exact: 0, near: 0, portrait: 0, none: 0 })]) m[kind]++; }
         const c = (cell[d.type] ??= { views: 0, games: 0 }); c.views++; if (!seenHere.has(d.type)) { seenHere.add(d.type); c.games++; }
       }
       n++; process.stderr.write(`\r${n}/${total} games, ${((Date.now() - t0) / 1000).toFixed(0)}s   `);
@@ -110,7 +124,7 @@ const byBot = (bot: string) => { const m: Record<string, number> = {}; for (cons
 const sum = (m: Record<string, number>) => Object.values(m).reduce((a, b) => a + b, 0);
 const union: Record<string, number> = {}; for (const b of Object.keys(BOTS)) for (const [sc, v] of Object.entries(byBot(b))) union[sc] = (union[sc] ?? 0) + v;
 const never = all.filter((sc) => !union[sc]);
-writeFileSync("bots-themes.json", JSON.stringify({ days: +days, seeds: +seeds, bots: BOTS, presets: PRESETS, res, real, never, notes }, (_k, v) => (typeof v === "function" ? undefined : v)));
+writeFileSync("bots-themes.json", JSON.stringify({ days: +days, seeds: +seeds, bots: BOTS, presets: PRESETS, res, real, never, notes, hit, hitBot, kinkBad: Object.fromEntries(Object.entries(kinkBad).map(([k, v]) => [k, [...v]])) }, (_k, v) => (typeof v === "function" ? undefined : v)));
 const pct = (v: number, t: number) => (t ? ((100 * v) / t).toFixed(v / t < 0.01 ? 2 : 1) : "0");
 const rows = all.filter((sc) => union[sc]).sort((a, b) => union[b]! - union[a]!);
 const bots = Object.keys(BOTS);
@@ -128,7 +142,10 @@ const html = `<!doctype html><meta charset=utf-8><title>Боты по темам
 <h3>Что она реально делает с гостями (видит муж или нет): разных сцен по пресету</h3>${Object.keys(PRESETS).map((p) => bar(new Set(bots.flatMap((b) => Object.keys(real[b]![p] ?? {}))).size, 60, PRESETS[p]!.ru)).join("")}
 <h3>Доля показов сцены у каждого бота, %</h3><table><tr><th>сцена</th>${bots.map((b) => `<th title="${BOTS[b]!.ru}">${b}</th>`).join("")}</tr>
 ${rows.map((sc) => `<tr><td>${sc}</td>${bots.map((b) => { const v = byBot(b)[sc] ?? 0; return `<td class=${v ? "" : "z"}>${v ? pct(v, totals[b]!) : "-"}</td>`; }).join("")}</tr>`).join("\n")}</table>
+${PACK ? `<h3>Что игра покажет из пака (${packFile})</h3><p>точный ключ / другой кадр той же сцены / портрет вместо сцены / ничего</p><table><tr><th>бот</th><th>точно</th><th>сцена, не точно</th><th>портрет</th><th>ничего</th></tr>${bots.map((b) => { const h = hitBot[b] ?? { exact: 0, near: 0, portrait: 0, none: 0 }; const t = h.exact + h.near + h.portrait + h.none || 1; return `<tr><td>${BOTS[b]!.ru}</td><td>${pct(h.exact, t)}%</td><td>${pct(h.near, t)}%</td><td>${pct(h.portrait, t)}%</td><td>${pct(h.none, t)}%</td></tr>`; }).join("")}</table>
+<h4>Сцены, где игра чаще показывает портрет или ничего (по всем ботам)</h4><table><tr><th>сцена</th><th>показов</th><th>точно</th><th>не точно</th><th>портрет</th><th>ничего</th></tr>${Object.entries(hit).map(([sc, h]) => [sc, h, h.exact + h.near + h.portrait + h.none] as const).filter(([, h, t]) => (h.portrait + h.none) / t > 0.05).sort((a, b) => b[2] - a[2]).map(([sc, h, t]) => `<tr><td>${sc}</td><td>${t}</td><td>${pct(h.exact, t)}</td><td>${pct(h.near, t)}</td><td>${pct(h.portrait, t)}</td><td>${pct(h.none, t)}</td></tr>`).join("")}</table>` : ""}
 ${notes.length ? `<h3>Заметки</h3><pre>${notes.slice(0, 50).join("\n")}</pre>` : ""}`;
 writeFileSync("bots-themes.html", html);
 console.log(`${rows.length}/${all.length} scenes reached; never: ${never.length}; ${((Date.now() - t0) / 1000).toFixed(0)}s -> bots-themes.html`);
-for (const b of bots) console.log(b.padEnd(9), "scenes", String(reach[b]).padStart(3), "idle", (100 * idle[b]!).toFixed(0) + "%");
+if (KOFF) for (const b of bots) console.log("kinks off", b.padEnd(9), kinkBad[b]?.size ? [...kinkBad[b]!].join(", ") : "clean");
+for (const b of bots) { const h = hitBot[b]; const t = h ? h.exact + h.near + h.portrait + h.none : 0; console.log(b.padEnd(9), "scenes", String(reach[b]).padStart(3), "idle", (100 * idle[b]!).toFixed(0) + "%", h ? `pack: exact ${pct(h.exact, t)}% near ${pct(h.near, t)}% portrait ${pct(h.portrait, t)}% none ${pct(h.none, t)}%` : ""); }

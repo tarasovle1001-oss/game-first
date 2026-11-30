@@ -6,7 +6,7 @@ import { actOff, flagOff } from "./kinks";
 import type { Ctx, GameState, ModApi } from "@tc/core";
 import { content } from "../content";
 import { bs, clamp, HUSBAND, WIFE } from "../state";
-import { fitOf, sizeClass } from "./body";
+import { fitOf, toyClass } from "./body";
 import { resolveSized } from "./taking";
 import { addMoney, addReputation } from "./economy";
 import { actById, CONSENT_FORMULA, verdictOf } from "./encounters";
@@ -190,7 +190,7 @@ function nextToy(state: GameState) {
 }
 /** She stands at the shelf with one in her hands, weighing it: the picture of that moment. */
 function holdsToy(ctx: Ctx, size: number) {
-  glance(ctx, "her_shop_toy", SEXSHOP, [{ id: WIFE, role: "wife" }], { tsize: String(sizeClass(size)) });
+  glance(ctx, "her_shop_toy", SEXSHOP, [{ id: WIFE, role: "wife" }], { tsize: String(toyClass(size)) });
 }
 function browse(ctx: Ctx) {
   const b = bs(ctx.state);

@@ -284,6 +284,7 @@ export const bodySchema = z
     his: z.object({ fitBase: z.number(), fitPerStretch: z.number(), tooBig: z.number(), ruinedRelief: z.number(), wetRelief: z.number(), powerPerPegging: z.number(), peggingHerBase: z.number(), peggingHerPerPower: z.number(), practice: z.number(), fingerSize: z.number(), fistSize: z.number(), rimmingRate: z.number(), power: z.record(z.string(), z.number()), herShare: z.record(z.string(), z.number()), hisShare: z.record(z.string(), z.number()) }).strict(),
     shownCm: z.object({ from: z.number(), factor: z.number() }).strict(),
     sizeClasses: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+    toyClasses: z.array(z.number()).min(2),
     stages: z.array(z.number()).min(3),
     take: z
       .object({

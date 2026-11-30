@@ -7,7 +7,7 @@
 // Guarantee keys of a scene = product of the "full" axes x the longest "cover" axis. A guarantee key counts as drawn when the pack has
 // a key of that scene whose values match on every full / cover axis (other tags may differ: the game picks the nearest).
 
-export const LADDER = { gape: ["0", "1", "2", "3"], tsize: ["1", "2", "3", "4"], wet: ["0", "1", "2", "3"] };
+export const LADDER = { gape: ["0", "1", "2", "3"], tsize: ["1", "2", "3", "4", "5", "6", "7", "8"], wet: ["0", "1", "2", "3"] }; // tsize: toys have 8 steps since 30.11 (body.yaml toyClasses)
 export const AXIS_RU = { room: "фон", outfit: "наряд", face: "лицо", bare: "что снято", gape: "растяжение", tsize: "размер игрушки", wet: "мокрость", wear: "бельё на вставке", under: "бельё", skirt: "юбка", marks: "сперма/следы", crowd: "зеваки", men: "мужчин", phase: "фаза", fin: "куда кончил", xray: "рентген", lock: "замок ногами", toy: "игрушка", cage: "клетка", size: "размер его", size2: "размер 2-го", size3: "размер 3-го", hsize: "размер мужа", who: "кто", sore: "натёрто" };
 // the game's own weights for a wrong value (look.yaml: match) - a heavier axis is more visible, so it comes first by default
 export const WEIGHT = { bare: 12, xray: 10, men: 9, phase: 9, outfit: 8, wear: 6, room: 5, toy: 5, cage: 5, fin: 5, tsize: 4, face: 3, size: 3, hsize: 3, marks: 3, crowd: 3, size2: 2, size3: 2, under: 2, skirt: 2, gape: 1, sore: 1, wet: 1 };

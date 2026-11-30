@@ -82,7 +82,7 @@ describe("main picture and close-ups", () => {
     const her = { id: "wife", role: "wife" };
     const sauna = promptFor({ type: "kissing", location: "cafe.sauna", participants: [her, { id: "g", role: "patron" }], tags: { outfit: "towel", face: "happy" } });
     expect(sauna.positive).toContain("naked towel");
-    const big = promptFor({ type: "dildo_him", location: "home.bedroom", participants: [her, { id: "husband", role: "husband" }], tags: { outfit: "lingerie", tsize: "4" } });
+    const big = promptFor({ type: "dildo_him", location: "home.bedroom", participants: [her, { id: "husband", role: "husband" }], tags: { outfit: "lingerie", tsize: "8" } });
     expect(big.positive).toContain("gigantic dildo");
     expect(big.lora).toEqual({ file: "tc_femdom-1000", weight: 0.6 });
     expect(big.positive.startsWith("tc_femdom, ")).toBe(true);
@@ -90,7 +90,7 @@ describe("main picture and close-ups", () => {
     expect(promptFor({ type: "talk", location: "home.bedroom", participants: [her, { id: "husband", role: "husband" }], tags: {} }).lora).toBeUndefined();
     // the back view for a toy behind, another composition for the biggest; her hair where her head is in the close-up
     const a2 = promptFor({ type: "detail_toy_a", location: "any", participants: [her], tags: { tsize: "2" } });
-    const a4 = promptFor({ type: "detail_toy_a", location: "any", participants: [her], tags: { tsize: "4" } });
+    const a4 = promptFor({ type: "detail_toy_a", location: "any", participants: [her], tags: { tsize: "8" } });
     expect(a2.positive).toContain("top-down bottom-up");
     expect(a4.positive).toContain("squatting");
     expect(a4.positive).not.toContain("top-down bottom-up");

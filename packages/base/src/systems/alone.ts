@@ -9,7 +9,7 @@ import { passPrep } from "./day";
 import { changeHeroine } from "./heroine";
 import { feel } from "./mind";
 import { detail, glance } from "./glance";
-import { sizeClass } from "./body";
+import { toyClass } from "./body";
 import { changeConfidence } from "./nerve";
 import { changeHim, passNight } from "./rhythm";
 
@@ -151,7 +151,7 @@ export function registerAlone(api: ModApi) {
   const show = (ctx: Ctx) => {
     const al = bs(ctx.state).alone!;
     const toy = al.toy ? content.day.shop.toys.find((t) => t.id === al.toy) : null;
-    detail(ctx, toy ? { id: "toy_him", who: HUSBAND, tags: { tsize: String(sizeClass(toy.size)), who: "self" } } : { id: "him_alone", who: HUSBAND });
+    detail(ctx, toy ? { id: "toy_him", who: HUSBAND, tags: { tsize: String(toyClass(toy.size)), who: "self" } } : { id: "him_alone", who: HUSBAND });
   };
   /** He is done: it settles him for the day. */
   const finish = (ctx: Ctx) => {
@@ -227,7 +227,7 @@ export function registerAlone(api: ModApi) {
       const mood = toy ? (hard || (warm && h.traits.openness >= A.toy.joinOpenness) ? "playful" : "pity") : warm && !hard ? "playful" : hard ? "pity" : "surprised";
       glance(ctx, `caught_him_${mood}`, ctx.state.where[HUSBAND], [{ id: WIFE, role: "wife" }]);
     }
-    detail(ctx, { id: toy ? "toy_him" : "him_alone", who: HUSBAND, tags: toy ? { tsize: String(sizeClass(toy.size)), who: "self" } : {} });
+    detail(ctx, { id: toy ? "toy_him" : "him_alone", who: HUSBAND, tags: toy ? { tsize: String(toyClass(toy.size)), who: "self" } : {} });
     ctx.emit("husband:caught_alone", { toy: !!toy });
     return true;
   };

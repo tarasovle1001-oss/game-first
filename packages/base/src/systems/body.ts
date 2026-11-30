@@ -45,6 +45,8 @@ export function pleasureFor(state: GameState, act: Act, size: number): number {
 export const shownCm = (cm: number) => Math.round(cm <= B.shownCm.from ? cm : B.shownCm.from + (cm - B.shownCm.from) * B.shownCm.factor);
 /** 0..4: tiny, small, average, big, huge. For pictures: five looks. */
 export const sizeClass = (cm: number) => B.sizeClasses.filter((edge) => cm >= edge).length;
+/** A toy in a picture (tsize): its own ladder, finer than the men's (body.yaml toyClasses). */
+export const toyClass = (cm: number) => B.toyClasses.filter((edge) => cm >= edge).length;
 /** 1..12: the step of the size ladder a length stands on. For the mechanics. */
 export const sizeStage = (cm: number) => B.stages.filter((edge) => cm >= edge).length + 1;
 /** What is hers for good in a zone, 0..100 (old saves kept a share of the peak). */

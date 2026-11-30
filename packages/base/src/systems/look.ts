@@ -5,7 +5,7 @@ import type { Ctx, EngineView, GameState, ModApi, SceneDesc } from "@tc/core";
 import { detailOff } from "./kinks";
 import { actOf, content } from "../content";
 import { bs, HUSBAND, WIFE } from "../state";
-import { fitOf, sizeClass } from "./body";
+import { fitOf, sizeClass, toyClass } from "./body";
 import { toyForHim } from "./marriage";
 import { bareOf, dressOf } from "./dress";
 import { sheerOf, wearOf } from "./bodystate";
@@ -284,11 +284,11 @@ export function lookTags(state: GameState, desc: SceneDesc): Record<string, stri
   // a toy in the middle of the scene: how big it is shows, and is drawn
   if (TOY_HIS.has(desc.type)) {
     const toy = toyForHim(state).toy;
-    if (toy) out.tsize = String(sizeClass(toy.size));
+    if (toy) out.tsize = String(toyClass(toy.size));
   } else if (TOY_HERS.has(desc.type)) {
     const fit = fitOf(state, "vagina") + content.day.shop.toyStretchAbove;
     const size = Math.max(0, ...content.day.shop.toys.filter((t) => b.toys.includes(t.id) && t.size <= fit).map((t) => t.size));
-    if (size > 0) out.tsize = String(sizeClass(size));
+    if (size > 0) out.tsize = String(toyClass(size));
   }
   return out;
 }

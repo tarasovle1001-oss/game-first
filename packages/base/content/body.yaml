@@ -30,6 +30,8 @@ night: # what she does when she lies awake wanting more
 
 shownCm: { from: 12, factor: 1 } # since 22.11 the screen shows the plain centimetres: one scale for the mechanics and for the eye
 sizeClasses: [9, 14, 24, 34] # cm, for pictures only (five looks): below the first is tiny, then small (a husband), average, big; from the last up is huge
+# [30.11 Alexey: "no size progression"] toys have a ladder of their own in the pictures (tsize 1..8): 9-10, 11-15, 16-19, 20-25, 26-30, 31-36, 37-43, 44+ cm
+toyClasses: [9, 11, 16, 20, 26, 31, 37, 44]
 # The ladder of sizes, for the mechanics: twelve steps, three centimetres each at first. A husband is 5-13 cm (steps 1-3), guests start at 20.
 stages: [8, 11, 14, 17, 20, 23, 26, 30, 34, 38, 43] # cm where steps 2..12 begin
 # Taking a man (or a toy) bigger than her body is used to. Within her step it simply goes; above it, it is a try.
