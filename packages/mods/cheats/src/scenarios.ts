@@ -43,6 +43,11 @@ export const SCENARIOS: Scenario[] = [
   { id: "his_solo", preset: "ordinary", seed: 112, steps: [{ stage: "toys" }, { moveTo: "home.bedroom" }, { wait: 5 }], ready: (s) => s.where.husband === "home.bedroom" },
   { id: "night_wants", preset: "ordinary", seed: 113, steps: [{ phase: "night" }, { stage: "her_wants" }], ready: (s) => bs(s).night?.wants === true },
   { id: "femdom", preset: "hungry", seed: 114, mode: "open", steps: [{ stage: "toys" }, { phase: "night" }, { set: { power: 45, "husband.stretch": 20 } }, { stage: "her_wants" }, { tryAct: { type: "base/night-act", payload: { act: "pegging" } } }, { tryAct: { type: "base/night-act", payload: { act: "prostate" } } }], ready: (s) => s.time.phase === "night" },
+  // [30.11] alpha playtests: Alexey's NTR (curious wife who lies easily, he stays in the kitchen), the open marriage where he joins
+  // (the MOSS scenes of three), her chores at home (pictures now shown wherever he is)
+  { id: "ntr_curious", preset: "shy_curious", seed: 116, steps: [{ phase: "shift" }, { moveTo: "cafe.kitchen" }, { set: { "heroine.traits.openness": 50, "heroine.arousal": 45 } }, { stage: "guest_hot" }, { wait: 10 }], ready: (s) => s.time.phase === "shift" && s.where.husband === "cafe.kitchen" },
+  { id: "open_join", preset: "hungry", seed: 117, mode: "open", steps: [{ phase: "shift" }, { set: { "heroine.traits.openness": 80, "heroine.arousal": 70 } }, { stage: "guest_hot" }, { wait: 15 }], ready: (s) => s.time.phase === "shift" },
+  { id: "her_day", preset: "ordinary", seed: 118, steps: [{ phase: "night" }, { phase: "prep" }], ready: (s) => s.time.phase === "prep" && !!bs(s).day?.her?.task },
   { id: "small_hours", preset: "ordinary", seed: 115, steps: [{ stage: "toys" }, { phase: "night" }, { stage: "restless" }], ready: (s) => s.time.phase === "night" },
 ];
 
