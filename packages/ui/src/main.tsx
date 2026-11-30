@@ -15,6 +15,7 @@ import { AUTOSAVE_KEY, carryOver, downloadText, engine, game, makeGame, newSeed,
 import type { Lang, ModPack } from "./game";
 import { canRememberPack, loadPack, packInfo, picNote, pickPack, rememberedPack, reopenPack } from "./pack";
 import { useStoredFlag } from "./stored";
+import { countShow, flushShows, loadShows } from "./shows";
 import { actionLabel, ConsentCalc, HerCard, InspectorBlock, OutcomeCard, CoupleTab, GuestsTab, HeroineTab, Log, PhoneTab, RoomGrid, ScenePanel, StatsTab, TopBar, WhyTab } from "./panels";
 import { ActionMenu } from "./menu";
 import { KinkDialog, saveKinkProfile } from "./kinks";
@@ -30,7 +31,7 @@ const MONEY_ACTS = new Set(["base/tip-share", "base/repay-debt"]);
 const PHONE_ACTS = new Set(["base/call-wife", "base/phone-peek"]);
 const clockOf = (s: GameState) => `${String(Math.floor(s.time.minute / 60) % 24).padStart(2, "0")}:${String(s.time.minute % 60).padStart(2, "0")}`;
 const NOTES_KEY = "test-city.notes";
-const BUILD = "56";
+const BUILD = "57";
 setSaveBuild(BUILD);
 const RESUME_KEY = "test-city.resume";
 /**
@@ -55,8 +56,11 @@ if (typeof window !== "undefined") {
 const reportText = (notes: string[], journal: unknown) => {
   const head = `test-city report · build ${BUILD} · ${new Date().toISOString().slice(0, 16).replace("T", " ")} · ${typeof navigator !== "undefined" ? navigator.userAgent : ""}`;
   const errs = errorsSeen.length ? `\n\n=== errors ===\n${errorsSeen.join("\n")}` : "";
+  // what the player has been shown so far, for tools/shows-report.ts (30.11)
+  flushShows();
+  const shows = `\n\n=== shows ===\n${JSON.stringify(loadShows())}`;
   const tail = journal ? `\n\n${JOURNAL_MARK}\n${JSON.stringify(journal)}\n` : "";
-  return `${head}\n\n${notes.join("\n\n")}${errs}${tail}`;
+  return `${head}\n\n${notes.join("\n\n")}${errs}${shows}${tail}`;
 };
 const downloadReport = (notes: string[], journal: unknown) => {
   const a = document.createElement("a");
@@ -359,6 +363,7 @@ function App() {
       }
       setPast([...past, state].slice(-UNDO_DEPTH));
       setState(next);
+      countShow(next, BUILD);
       if (journal) setJournal({ ...journal, actions: [...journal.actions, a] });
       setLastWhat(actionLabel(a, t, lang));
     });
