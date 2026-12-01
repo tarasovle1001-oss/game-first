@@ -250,6 +250,7 @@ export interface Shift {
   asleepHim?: boolean; // he is out cold upstairs: the evening goes on without him
   quietUntil?: number; // she went up to lie down: the minute she is back
   attend?: { loc: string; until: number; why: string; patron?: string; asked?: boolean }; // she is in another room with the guests there (a round, a drink to the sauna, a look in on a lodger): the hall mode runs there
+  evening?: string[]; // what he has already done in town tonight
   awaySince?: number; // he is out in town: the minute he left (0 = he was not back by opening)
   awayUntil?: number; // minute until which she is out of reach (behind the back room door)
   ended?: boolean; // the doors are locked and the night has been set going (once)
@@ -312,7 +313,7 @@ export interface BaseState {
   secretKnows: boolean; // he found out and she does not know that he knows
   caught: { patron: string; act: string } | null; // he has just walked in on them and has to choose
   secretActsToday: number;
-  night: { scene: string; sceneKey?: string; sceneAt?: number; her?: { kind: string; at: number; said: number }; starts?: string; asked: boolean; asks?: number; up?: { room: string; patron: string; leaveAt: number; stage: number; decideAt?: number; backAt?: number; far?: boolean; act?: string; hours?: number; seen?: boolean; sent?: { tells: string; stays: boolean }; heard?: boolean; knocked?: boolean }; sex: BedScene | null; why?: "need" | "guest" | "punish" | "reward" | "play"; rounds?: number; here?: "here" | "public"; third?: string; invited?: string[]; wants?: boolean; selfAsked?: boolean; counter?: string; minute?: number; herAsleep?: number; woken?: boolean; refused?: string; pressed?: boolean; after?: string; fin?: string; lock?: boolean; rest?: { his: boolean; hers: boolean; act: string; wants?: string; hersAt: number; age?: number }; watch?: { toy?: string; step: number; awake: boolean }; had?: number; noes?: number; smallAt?: number; smallDone?: boolean; himAsleep?: boolean; slept?: number; herCame?: boolean } | null; // what is going on in the bedroom tonight
+  night: { scene: string; sceneKey?: string; sceneAt?: number; her?: { kind: string; at: number; said: number }; starts?: string; asked: boolean; asks?: number; up?: { room: string; patron: string; leaveAt: number; stage: number; decideAt?: number; backAt?: number; far?: boolean; act?: string; hours?: number; seen?: boolean; sent?: { tells: string; stays: boolean }; heard?: boolean; knocked?: boolean }; sex: BedScene | null; why?: "need" | "guest" | "punish" | "reward" | "play"; rounds?: number; here?: "here" | "public"; third?: string; invited?: string[]; wants?: boolean; selfAsked?: boolean; counter?: string; kissed?: boolean; minute?: number; herAsleep?: number; woken?: boolean; refused?: string; pressed?: boolean; after?: string; fin?: string; lock?: boolean; rest?: { his: boolean; hers: boolean; act: string; wants?: string; hersAt: number; age?: number }; watch?: { toy?: string; step: number; awake: boolean }; had?: number; noes?: number; smallAt?: number; smallDone?: boolean; himAsleep?: boolean; slept?: number; herCame?: boolean } | null; // what is going on in the bedroom tonight
   phone: import("./systems/phone").PhoneState;
   directive: Directive; // how he asked her to behave tonight
   expect: Record<string, number>; // act id -> what she thinks he allows, -100..100; absent = no idea
@@ -395,6 +396,8 @@ export interface BaseState {
   lookSeen?: number; // the boldest look of hers he has already had his say about (outfit order; 100 = bare)
   lookAsk?: { level: number; outfit: string; bare?: string }; // she has come out bolder than ever and waits for what he says
   lookNo?: number; // the day he sent her to change: not again today
+  reactSaid?: { day: number; how: string; act: string; patron: string }; // what he did about a guest today: she comes back to it at night
+  nightHint?: { day: number; kind: string }; // what he slept through last night: a dream and a detail in the morning
   lookSaid?: { day: number; how: string }; // for the word she has about it at night
   bareOwn?: boolean; // she came down like that on her own
   today: Ledger;

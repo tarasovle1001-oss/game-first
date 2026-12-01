@@ -29,6 +29,22 @@ export function registerHisNight(api: ModApi) {
     const n = bs(ctx.state).night;
     if (e.payload!.phase === "night" && n) n.smallAt = R0.herBedtime + ctx.rng.int(30, 200);
   }, -6);
+  // [01.12 playtest 70, Alexey: "a hint through sleep and in the morning"] What he slept through is not simply gone: half-heard in a
+  // dream, and a small thing out of place in the morning. It says nothing for certain - in the ordinary (non-transparent) view it is all he gets.
+  const hint = (ctx: Ctx, kind: "self" | "toy" | "out") => {
+    if (ctx.rng.chance(0.65)) bs(ctx.state).nightHint = { day: ctx.state.time.day, kind };
+  };
+  api.events.on("night:self", (ctx, e) => void (!e.payload!.noticed && hint(ctx, e.payload!.toy ? "toy" : "self")));
+  api.events.on("night:slipped_out", (ctx, e) => void (!e.payload!.noticed && hint(ctx, "out")));
+  api.events.on("phase:enter", (ctx, e) => {
+    const b = bs(ctx.state);
+    const h = b.nightHint;
+    if (e.payload!.phase !== "prep" || !h) return;
+    b.nightHint = undefined;
+    if (ctx.state.time.day - h.day > 1) return;
+    ctx.log(`log.morning.hint.${h.kind}.${ctx.rng.int(1, 2)}`);
+    if (h.kind === "out" && b.mode === "hidden") b.suspicion = clamp(b.suspicion + 1);
+  }, -20);
   /** What her night session comes to: the same bookkeeping whether anyone watched or not. `cut`: she stopped before she got there. */
   const selfDone = (ctx: Ctx, toyId: string | undefined, noticed: boolean, cut = false) => {
     const b = bs(ctx.state);

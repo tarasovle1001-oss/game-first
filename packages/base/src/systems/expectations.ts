@@ -62,6 +62,41 @@ export function registerExpectations(api: ModApi) {
     b.reaction = { patron, act, reacted: false };
     if (b.shift) b.shift.interrupt = true;
   });
+  // [01.12 playtest 70: "after it there should be some talking it over"] What he did about a guest today is something she comes back to
+  // at night. One talk a night: about the strongest thing he did (a "stop" outweighs a nod, a nod outweighs silence), over the furthest act.
+  const WEIGHT: Record<string, number> = { stop: 4, lead_away: 4, limit: 3, leave: 3, cheer: 2, approve: 2, watch_stroke: 2, silent: 1 };
+  const noteReaction = (ctx: Ctx, how: string, act: string, patron: string) => {
+    const b = bs(ctx.state);
+    const day = ctx.state.time.day;
+    const w = WEIGHT[how];
+    if (w === undefined || actById(act).tier < (how === "silent" ? 4 : 2)) return; // his silence is worth a talk only over something that went far
+    const was = b.reactSaid?.day === day ? b.reactSaid : undefined;
+    if (was && (WEIGHT[was.how]! > w || (WEIGHT[was.how] === w && actById(was.act).tier >= actById(act).tier))) return;
+    b.reactSaid = { day, how, act, patron };
+  };
+  api.events.on("reaction", (ctx, e) => noteReaction(ctx, e.payload!.how as string, e.payload!.act as string, e.payload!.patron as string));
+  api.events.on("phase:enter", (ctx, e) => {
+    const b = bs(ctx.state);
+    const r = b.reactSaid;
+    if (e.payload!.phase !== "night" || r?.day !== ctx.state.time.day || ctx.state.where[HUSBAND] !== ctx.state.where[WIFE]) return;
+    const h = b.heroine;
+    const kind = ["stop", "lead_away", "limit", "leave"].includes(r.how) ? "stop" : r.how === "silent" ? "silent" : "yes";
+    // who she is decides how she talks about it: one who hides things says he imagined it, a faithful one is glad he stepped in,
+    // a sure one holds her ground, the rest are sorry or sulk
+    const voice =
+      kind === "stop"
+        ? b.mode === "hidden" && h.traits.honesty < 40 ? "deny" : h.traits.fidelity >= 60 ? "glad" : h.traits.confidence >= 60 || b.power >= 30 ? "defiant" : "sorry"
+        : kind === "silent"
+          ? b.mode === "open" ? "open" : h.traits.honesty < 40 ? "quiet" : "asks"
+          : b.mode === "open" ? "open" : h.traits.confidence >= 60 ? "bold" : "unsure";
+    if (voice === "deny") b.suspicion = clamp(b.suspicion + 2);
+    if (voice === "glad") [h.marriage.desire, h.marriage.resent] = [clamp(h.marriage.desire + 1), clamp(h.marriage.resent - 1)];
+    if (voice === "defiant") h.marriage.resent = clamp(h.marriage.resent + 1);
+    if (voice === "sorry") changeHeroine(ctx, "mood", -2, "talked over");
+    if (kind === "yes") h.marriage.resent = clamp(h.marriage.resent - 0.5);
+    ctx.log(`log.react.night.${kind}.${voice}`, { name: `@name:${b.patrons[r.patron]?.name ?? ""}`, act: `act.${r.act}` });
+    b.reactSaid = undefined;
+  }, -11);
   // He let it run its course without a word.
   const settle = (ctx: Ctx) => {
     const b = bs(ctx.state);
@@ -71,6 +106,7 @@ export function registerExpectations(api: ModApi) {
       // he saw it and said nothing: to her that is a quiet yes
       nudge(ctx, r.act, E.ignoreGain, E.ignoreCap);
       ctx.log("log.react.silent", { act: `act.${r.act}` }, ["unseen"]);
+      noteReaction(ctx, "silent", r.act, r.patron);
     }
     b.reaction = null;
   };

@@ -259,6 +259,7 @@ export function advanceEncounter(ctx: Ctx) {
       if (!b.encounter) return; // she made a scene of it and it is over
       if (v.rounds >= p.stamina || !ctx.rng.chance(S.continueChance)) return endEncounter(ctx);
       enc.nextTry = sh.tick; // he still has it in him and wants something else
+      ctx.log(`log.enc.again.${ctx.rng.int(1, 2)}`, { name }, tags); // [01.12 playtest 70] said, so "he came" and "he is at it again" do not read as a contradiction
     }
   }
 

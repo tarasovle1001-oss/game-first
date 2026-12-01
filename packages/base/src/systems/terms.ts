@@ -152,6 +152,13 @@ export function registerTerms(api: ModApi) {
       } else {
         if (w.needs > 0 && !stale) fx(ctx, T.wishGlad, "told");
         ctx.log(`log.wish.${id}`);
+        // [01.12 playtest 70: "does it do anything?"] it does - what she puts on tomorrow, and what she dares to change into mid-evening -
+        // but only if there is something bolder in the wardrobe: she says so, so he knows what to do about it
+        if (id === "dress_bold") {
+          const now = content.outfits.find((o) => o.id === b.heroine.outfit);
+          const bolder = content.outfits.some((o) => b.owned.includes(o.id) && o.order > (now?.order ?? 0));
+          ctx.log(bolder ? "log.wish.dress_bold.will" : "log.wish.dress_bold.none");
+        }
         if (w.read !== undefined) {
           // what it means is hers to decide: the same words reach as far as she herself is ready to go
           const depth = Math.max(1, Math.min(9, w.read + (h.traits.openness - 40) * W.perOpenness + (60 - h.traits.fidelity) * W.perUnfaithful + Math.max(0, fresh - W.say) * W.perFresh));

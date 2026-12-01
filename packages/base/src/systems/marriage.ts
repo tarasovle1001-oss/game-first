@@ -15,12 +15,34 @@ import { HALL, TICKS_PER_SHIFT } from "./places";
 
 import { himOf, onNightMinute } from "./rhythm";
 export * from "./bed/acts";
-import { AFTER, BED, BEDROOM, BED_ACTS, BED_SAVE, IN_BED, LEAD, NIGHT_ACT, NIGHT_ACTS, NIGHT_DECLINE, NIGHT_SELF, PULL_OUT, REST, SOFT_ACTS, UPSTAIRS, UPSTAIRS_ACTS, hisActOpen, hisToAsk, toyForHim } from "./bed/acts";
+import { AFTER, BED, FEMDOM, BEDROOM, BED_ACTS, BED_SAVE, IN_BED, LEAD, NIGHT_ACT, NIGHT_ACTS, NIGHT_DECLINE, NIGHT_SELF, PULL_OUT, REST, SOFT_ACTS, UPSTAIRS, UPSTAIRS_ACTS, hisActOpen, hisToAsk, toyForHim } from "./bed/acts";
 import * as S from "./bed/scene";
 import { registerHisNight } from "./bed/hisnight";
 
 export function registerMarriage(api: ModApi) {
   const { B, H, feel, refuseLine, ask, moveLine, onTop, setAct, rewardOf, watching, turnedDown, rates, turn, startSecond, restRefused, finish, finishScene, herFinish, herTurn, bedOptions } = S;
+  /** The same outside the night: before opening or mid-shift, in their bed or right where they stand. */
+  const startHere = (ctx: Ctx, actId: string, hereKind?: "public" | "here") => {
+    const b = bs(ctx.state);
+    const h = b.heroine;
+    changeHeroine(ctx, "arousal", h.marriage.desire * H.foreplay, "husband");
+    b.night = { scene: actId, asked: true, ...(hereKind ? { here: hereKind } : {}), sex: { act: actId, his: clamp(B.startHis + Math.max(0, b.denied) * B.deniedStart), hers: clamp(h.arousal * 0.4), came: 0, turns: 0, top: false, skirt: false, pleasure: 0, bored: 0, asks: null, ignored: 0, out: false, byHand: false, looseSaid: false } };
+    setAct(ctx, actId);
+  };
+  // [01.12 playtest 70: "can she start it herself in the shower"] under the water with him, wanting him: sometimes she does not wait to be asked
+  api.events.on("bath:together", (ctx) => {
+    const b = bs(ctx.state);
+    const h = b.heroine;
+    const W = content.day.rhythm.bath.starts;
+    if (b.night?.sex || ctx.state.time.phase !== "prep" || b.husband.spentDay === ctx.state.time.day || b.husband.caged || h.marriage.desire < W.desire || h.arousal < W.arousal) return;
+    if (!ctx.rng.chance(Math.min(W.max, W.base + (h.arousal - W.arousal) * W.perArousal))) return;
+    const acts = W.acts.filter((a) => hisActOpen(ctx.state, a));
+    if (acts.length === 0) return;
+    const pick = ctx.rng.pick(acts);
+    startHere(ctx, pick, "here");
+    ctx.log(`log.bath.she_starts.${ctx.rng.int(1, 2)}`, { act: `act.${pick}` });
+    ctx.emit("bed:started", { act: pick, shift: false, public: false });
+  });
   /** The two of them start: the same bookkeeping whoever reached first. */
   const beginBed = (ctx: Ctx, actId: string, startKey: string) => {
     const b = bs(ctx.state);
@@ -123,15 +145,25 @@ export function registerMarriage(api: ModApi) {
       // he can reach for her again after the first time or after a "no": each time counts against the next, and she does fall asleep
       if (state.time.phase !== "night" || !b.night || b.night.asked || b.night.sex || b.night.herAsleep || (b.night.asks ?? 0) >= content.body.night.maxAsks) return [];
       if (state.where[HUSBAND] !== BEDROOM || state.where[WIFE] !== BEDROOM) return [];
-      if (b.night.counter) return [{ type: NIGHT_ACT, payload: { act: b.night.counter } }]; // tonight it is this or nothing
+      const goodnight = b.night.kissed || !hisActOpen(state, "kiss") ? [] : [{ type: NIGHT_ACT, payload: { act: "kiss" } }];
+      if (b.night.counter) return [...goodnight, { type: NIGHT_ACT, payload: { act: b.night.counter } }]; // tonight it is this or nothing
       // spent for today, he has only what needs nothing of him
       const spent = b.husband.spentDay === state.time.day || !!b.husband.caged;
-      return NIGHT_ACTS.filter((act) => hisActOpen(state, act) && hisToAsk(state, act) && (!spent || act === "kiss" || SOFT_ACTS.includes(act) || (!!b.husband.caged && content.body.cage.through.includes(act)))).map((act) => ({ type: NIGHT_ACT, payload: { act } }));
+      return NIGHT_ACTS.filter((act) => (act !== "kiss" || !b.night!.kissed) && hisActOpen(state, act) && hisToAsk(state, act) && (!spent || act === "kiss" || SOFT_ACTS.includes(act) || (!!b.husband.caged && content.body.cage.through.includes(act)))).map((act) => ({ type: NIGHT_ACT, payload: { act } }));
     },
     apply(ctx, action) {
       const b = bs(ctx.state);
       const h = b.heroine;
       const act = actById(action.payload!.act as string);
+      // [01.12 playtest 70] a goodnight kiss is not a request for sex: it is not counted as asking, does not answer what she offered,
+      // and she turns it down only when she is really sore at him. Once a night.
+      if (act.id === "kiss") {
+        b.night!.kissed = true;
+        if (h.marriage.resent >= 60) return void ctx.log("log.husband.kiss.no");
+        feel(ctx, 1, -1);
+        changeHeroine(ctx, "mood", 2, "husband");
+        return void ctx.log("log.husband.kiss");
+      }
       const before = b.night!.asks ?? 0;
       b.night!.asks = before + 1;
       b.night!.rest = undefined; // whatever was left open after the last time, this is his answer to it
@@ -173,6 +205,12 @@ export function registerMarriage(api: ModApi) {
         changeHeroine(ctx, "mood", 2, "husband");
         ctx.log("log.husband.kiss");
         return;
+      }
+      // [01.12 playtest 70] the first time he asks for something to be done to him, she has something to say about being asked
+      if (!countered && FEMDOM.has(act.id) && !b.remarked.includes("fd_asked")) {
+        b.remarked.push("fd_asked");
+        ctx.log(`log.bed.fd.first.${cruelNow(b) || b.power >= 30 ? "amused" : h.traits.openness < 45 ? "shy" : "curious"}`, { act: `act.${act.id}` });
+        b.power = clamp(b.power + 1);
       }
       beginBed(ctx, act.id, verdict === "hesitant" ? "log.bed.start.hesitant" : "log.bed.start");
     },
@@ -232,9 +270,7 @@ export function registerMarriage(api: ModApi) {
         ctx.state.where[HUSBAND] = BEDROOM;
         ctx.state.where[WIFE] = BEDROOM;
       }
-      changeHeroine(ctx, "arousal", h.marriage.desire * H.foreplay, "husband");
-      b.night = { scene: act.id, asked: true, ...(here ? { here: pub ? ("public" as const) : ("here" as const) } : {}), sex: { act: act.id, his: clamp(B.startHis + Math.max(0, b.denied) * B.deniedStart), hers: clamp(h.arousal * 0.4), came: 0, turns: 0, top: false, skirt: false, pleasure: 0, bored: 0, asks: null, ignored: 0, out: false, byHand: false, looseSaid: false } };
-      setAct(ctx, act.id);
+      startHere(ctx, act.id, here ? (pub ? "public" : "here") : undefined);
       if (pub) {
         // the whole room has it to talk about, and to think about
         b.gossip = clamp(b.gossip + N.public.gossip);
@@ -298,15 +334,13 @@ export function registerMarriage(api: ModApi) {
         ctx.log("log.night.self.no");
         return;
       }
+      // [01.12 playtest 70] a scene with its own minutes, not one line: it starts here and is told in beats (the same clock as her nights,
+      // secrecy.ts), and how it ends - and what it does to who decides things between them - is settled on the last beat
       b.night!.scene = "by_hand";
-      b.husband.spentDay = ctx.state.time.day;
-      b.denied = -1;
-      const mocks = b.mode === "open" && (b.power >= 30 || cruelNow(b));
-      if (mocks) b.power = clamp(b.power + 2);
+      const mocks = b.mode === "open" && (b.power >= 30 || cruelNow(b)) && !flagOff(ctx.state, "her_lead"); // her making sport of it is hers to lead: off with that switch
       const kind = h.marriage.desire >= content.body.bed.reward.lovingDesire;
-      feel(ctx, mocks ? -0.5 : 0, 0); // she does not think less of him for it unless she was already looking down
-      ctx.log(mocks ? "log.night.self.mock" : kind ? "log.night.self.kind" : `log.night.self.ignored.${ctx.rng.int(1, 3)}`);
-      ctx.emit("bed:ended", { act: "self", came: false, outcome: "by_hand", turns: 0, alone: true }); // she said no herself: nothing is owed for this
+      b.night!.her = { kind: mocks ? "self_mock" : kind ? "self_kind" : "self_ignored", at: b.night!.minute ?? 0, said: 0 };
+      ctx.log(`log.byhand.${b.night!.her.kind.slice(5)}.start`);
     },
   });
 
@@ -658,6 +692,14 @@ export function registerMarriage(api: ModApi) {
           }
           b.power = clamp(b.power + 1);
           changeHeroine(ctx, "arousal", 3, "he begs");
+          // [01.12 playtest 70] what is far past what his body knows does not go in because he asked: she tries, it does not, and that teaches him a little
+          if (next && next.size > toyForHim(ctx.state).fit + K.tooBig * 2) {
+            b.husband.stretch = clamp(b.husband.stretch + K.practice);
+            ctx.log("log.bed.fd.more.wont", { toy: `toy.${next.id}` });
+            if (sex.lead) herTurn(ctx);
+            else turn(ctx, r.his * 0.5, 0);
+            break;
+          }
           if (sex.act === "prostate" && next && hisActOpen(ctx.state, "dildo_him")) {
             sex.himToy = next.id;
             setAct(ctx, "dildo_him");

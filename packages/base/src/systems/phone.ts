@@ -72,18 +72,31 @@ function callByDay(ctx: Ctx) {
 function dailyText(ctx: Ctx, p: Patron) {
   const tier = p.memory.tier;
   const heat = tier >= 5 ? 3 : tier >= 3 ? 2 : 1;
-  const pick = (keys: string[]) => ctx.rng.pick(keys);
-  const his = heat === 3 ? pick(["sms.him.hot.1", "sms.him.hot.2", "sms.him.hot.3"]) : heat === 2 ? pick(["sms.him.warm.1", "sms.him.warm.2"]) : pick(["sms.him.mild.1", "sms.him.mild.2"]);
-  sendMessage(ctx, p.id, { from: p.id, to: WIFE, key: his, heat });
-  // she answers if she likes him; warmly if she likes him a lot
-  if (p.memory.affinity >= P.replyAffinity) {
-    const warm = p.memory.affinity >= P.replyAffinity * 2;
-    const hers = warm ? (heat === 3 ? "sms.her.hot" : "sms.her.warm") : "sms.her.polite";
-    sendMessage(ctx, p.id, { from: WIFE, to: p.id, key: hers, heat: warm ? heat : 1 });
-    p.memory.interest = clamp(p.memory.interest + (warm ? 3 : 1));
+  // [01.12 playtest 70: "the same come-by / come-in fifteen times"] not a line this thread has had lately, and each exchange reads as one:
+  // he writes, she answers that, and "coming tonight" is its own pair
+  const recent = (bs(ctx.state).phone.threads[p.id] ?? []).slice(-8).map((m) => m.key);
+  const pick = (stem: string, n: number) => {
+    const keys = Array.from({ length: n }, (_, i) => `${stem}.${i + 1}`);
+    const fresh = keys.filter((k) => !recent.includes(k));
+    const k = ctx.rng.pick(fresh.length > 0 ? fresh : keys);
+    recent.push(k);
+    return k;
+  };
+  const coming = ctx.rng.chance(P.comingTonightChance);
+  const likes = p.memory.affinity >= P.replyAffinity;
+  const warm = p.memory.affinity >= P.replyAffinity * 2;
+  // some days he only says he is coming; otherwise a line of his own first
+  if (!coming || ctx.rng.chance(0.5)) {
+    sendMessage(ctx, p.id, { from: p.id, to: WIFE, key: pick(`sms.him.${heat === 3 ? "hot" : heat === 2 ? "warm" : "mild"}`, 5), heat });
+    // she answers if she likes him; warmly if she likes him a lot
+    if (likes) {
+      sendMessage(ctx, p.id, { from: WIFE, to: p.id, key: pick(`sms.her.${warm ? (heat === 3 ? "hot" : "warm") : "polite"}`, 3), heat: warm ? heat : 1 });
+      p.memory.interest = clamp(p.memory.interest + (warm ? 3 : 1));
+    }
   }
-  if (ctx.rng.chance(P.comingTonightChance)) {
-    sendMessage(ctx, p.id, { from: p.id, to: WIFE, key: "sms.him.tonight", heat: 1 });
+  if (coming) {
+    sendMessage(ctx, p.id, { from: p.id, to: WIFE, key: pick("sms.him.tonight", 3), heat: 1 });
+    if (likes) sendMessage(ctx, p.id, { from: WIFE, to: p.id, key: pick(`sms.her.come${warm ? ".warm" : ""}`, 2), heat: 1 });
     bs(ctx.state).phone.expected.push(p.id);
   }
 }

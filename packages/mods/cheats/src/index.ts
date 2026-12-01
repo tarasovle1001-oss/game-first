@@ -11,7 +11,7 @@ export const CHEAT_MODE = "cheats/mode";
 export const CHEAT_STYLE = "cheats/husband-style";
 export const CHEAT_END_SHIFT = "cheats/end-shift";
 export const CHEAT_PRESET = "cheats/preset";
-export const CHEAT_PRESETS = ["fresh", "sober", "calm", "nofeel"] as const;
+export const CHEAT_PRESETS = ["fresh", "sober", "calm", "nofeel", "unsore"] as const;
 
 export interface CheatField {
   path: string; // inside state.mods.base
@@ -125,7 +125,8 @@ export const cheatsMod: Mod = {
           h.energy = 100;
           h.mood = Math.max(h.mood, 70);
           h.sore = {};
-        } else if (id === "sober") h.drunk = 0;
+        } else if (id === "unsore") h.sore = {};
+        else if (id === "sober") h.drunk = 0;
         else if (id === "calm") {
           h.annoyance = 0;
           h.annoyHim = 0;
@@ -289,6 +290,7 @@ export const cheatsLocales: Record<string, Dict> = {
     "cheats.preset.sober": "Sober",
     "cheats.preset.calm": "Annoyance 0",
     "cheats.preset.nofeel": "Clear bad feelings",
+    "cheats.preset.unsore": "Not sore",
     "cheats.hint": "F9 closes · Backspace undoes",
     "cheats.stage": "Stage a moment",
     "cheats.scenarios": "Test starts",
@@ -342,6 +344,7 @@ export const cheatsLocales: Record<string, Dict> = {
     "cheats.preset.sober": "Трезвая",
     "cheats.preset.calm": "Раздражение 0",
     "cheats.preset.nofeel": "Убрать плохие чувства",
+    "cheats.preset.unsore": "Снять натёртость",
     "cheats.hint": "F9 закрыть · Backspace отменить",
     "cheats.stage": "Подстроить момент",
     "cheats.scenarios": "Тест-старты",

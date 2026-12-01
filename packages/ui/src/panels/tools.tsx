@@ -107,7 +107,19 @@ export function InspectorBlock({ prev, state, t, lang, what }: Common & { prev: 
         <div className="insp-rows">
           {shown.map((r) => (
             <div key={r.id} className="insp-row" title={`${r.from} → ${r.to}`}>
-              <span className="insp-what">{label(r)}</span>
+              {r.parts ? (
+                // [01.12 playtest 70] "4 acts at once" opens: which acts, and by how much each
+                <details className="insp-what insp-parts">
+                  <summary>{label(r)}</summary>
+                  {r.parts.map((x, i) => (
+                    <div key={i} className="muted small">
+                      {t(x.label, renderParams(x.params, t, lang))} {fmt(x.delta)}
+                    </div>
+                  ))}
+                </details>
+              ) : (
+                <span className="insp-what">{label(r)}</span>
+              )}
               <b className={tone(r)}>{amount(r)}</b>
               {r.via.length > 0 && (
                 <span className="insp-via">

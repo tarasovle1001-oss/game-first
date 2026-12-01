@@ -16,6 +16,7 @@ export const NIGHT_WAIT = "base/night-wait";
 export const WASH = "base/wash";
 export const NAP = "base/nap";
 export const SEND_WASH = "base/send-wash";
+export const BATH_ANSWER = "base/bath-answer";
 export const WASH_TOGETHER = "base/wash-together";
 export const BATH_DO = "base/bath-do";
 export const WAKE_HER = "base/wake-her";
@@ -394,6 +395,30 @@ export function registerRhythm(api: ModApi) {
       ctx.emit("bath:sent", { marks });
     },
   });
+  const washTogether = (ctx: Ctx) => {
+    const b = bs(ctx.state);
+    if (ctx.state.where[HUSBAND] !== BATH) {
+      ctx.state.where[HUSBAND] = BATH; // up the stairs to her
+      ctx.log("log.bath.goes");
+    }
+    b.washedWith = ctx.state.time.day;
+    b.husband.washed = stamp(ctx.state);
+    b.husband.cumOn = 0;
+    const warm = b.heroine.marriage.desire >= 50;
+    changeHim(ctx, "arousal", warm ? 12 : 6, "bath");
+    changeHim(ctx, "mood", 3, "bath");
+    changeHim(ctx, "energy", R.bath.washEnergy, "bath");
+    changeHeroine(ctx, "energy", R.bath.washEnergy, "bath");
+    changeHeroine(ctx, "arousal", warm ? 8 : 2, "bath");
+    changeHeroine(ctx, "mood", 2, "bath");
+    ctx.log(warm ? "log.bath.together.warm" : "log.bath.together");
+    ctx.emit("couple:talk", { do: "cuddle", ok: true });
+    // they stay under the water a while longer: the scene is on screen now and for the next move, not one move late
+    if (b.day?.her?.task === "wash") b.day.her.left = R.bath.washMinutes + 10;
+    if (b.day?.her) b.day.her.calls = false;
+    passPrep(ctx, R.bath.washMinutes);
+    ctx.emit("bath:together", { warm });
+  };
   // She let him stay: they can wash together.
   api.actions.register({
     id: WASH_TOGETHER,
@@ -401,31 +426,28 @@ export function registerRhythm(api: ModApi) {
     enumerate(state) {
       const b = bs(state);
       // there with her, or she called him in and he can hear her (anywhere but town)
-      const there = state.where[HUSBAND] === BATH || (!!b.day?.her?.calls && !(state.where[HUSBAND] ?? "").startsWith("town."));
+      const there = state.where[HUSBAND] === BATH && !b.day?.her?.calls; // when she has called him in, it is the answer to her call (BATH_ANSWER)
       const ok = state.time.phase === "prep" && b.day?.her?.task === "wash" && !b.day.busy && there && state.where[WIFE] === BATH && b.washedWith !== state.time.day;
       return ok ? [{ type: WASH_TOGETHER }] : [];
     },
-    apply(ctx) {
+    apply: (ctx) => washTogether(ctx),
+  });
+  // [01.12 playtest 70] she called him in: that is a question, and he answers it before anything else - join her or say he is busy
+  api.actions.register({
+    id: BATH_ANSWER,
+    labelKey: "action.bath_answer",
+    describe: (a) => ({ key: `action.bath_answer.${a.payload!.how}` }),
+    enumerate(state) {
+      const b = bs(state);
+      const called = state.time.phase === "prep" && b.day?.her?.task === "wash" && !!b.day.her.calls && !b.day.busy && state.where[WIFE] === BATH && b.washedWith !== state.time.day && !(state.where[HUSBAND] ?? "").startsWith("town.");
+      return called ? ["join", "busy"].map((how) => ({ type: BATH_ANSWER, payload: { how } })) : [];
+    },
+    apply(ctx, a) {
+      if (a.payload!.how === "join") return washTogether(ctx);
       const b = bs(ctx.state);
-      if (ctx.state.where[HUSBAND] !== BATH) {
-        ctx.state.where[HUSBAND] = BATH; // up the stairs to her
-        ctx.log("log.bath.goes");
-      }
-      b.washedWith = ctx.state.time.day;
-      b.husband.washed = stamp(ctx.state);
-      b.husband.cumOn = 0;
-      const warm = b.heroine.marriage.desire >= 50;
-      changeHim(ctx, "arousal", warm ? 12 : 6, "bath");
-      changeHim(ctx, "mood", 3, "bath");
-      changeHim(ctx, "energy", R.bath.washEnergy, "bath");
-      changeHeroine(ctx, "energy", R.bath.washEnergy, "bath");
-      changeHeroine(ctx, "arousal", warm ? 8 : 2, "bath");
-      changeHeroine(ctx, "mood", 2, "bath");
-      ctx.log(warm ? "log.bath.together.warm" : "log.bath.together");
-      ctx.emit("couple:talk", { do: "cuddle", ok: true });
-      // they stay under the water a while longer: the scene is on screen now and for the next move, not one move late
-      if (b.day?.her?.task === "wash") b.day.her.left = R.bath.washMinutes + 10;
-      passPrep(ctx, R.bath.washMinutes);
+      b.day!.her!.calls = false;
+      changeHeroine(ctx, "mood", -2, "he was busy");
+      ctx.log("log.bath.busy");
     },
   });
   // She is asleep: nothing is said to a sleeping woman. He can wake her - and how that goes is up to how she is and how she feels about him.
@@ -498,6 +520,7 @@ export function registerRhythm(api: ModApi) {
     const b = bs(ctx.state);
     if (e.payload!.id !== HUSBAND || e.payload!.to !== BATH || ctx.state.time.phase !== "prep" || b.day?.her?.task !== "wash" || b.walkedIn === ctx.state.time.day) return;
     b.walkedIn = ctx.state.time.day;
+    if (b.day.her.calls && b.washedWith !== ctx.state.time.day) return void washTogether(ctx); // she asked him in: he is expected, not walking in on her
     const m = b.heroine.marriage;
     const W = R.bath.walkIn;
     if (m.desire - m.resent >= W.margin) {

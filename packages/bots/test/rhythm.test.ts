@@ -57,9 +57,12 @@ describe("the day around the clock", () => {
     s = engine.dispatch(s, { type: DAY_DO, payload: { do: "clean" } });
     // cleaning counts by the minute: a quarter of an hour in, a quarter of it is done
     s = engine.dispatch(s, { type: "base/prep-wait", payload: { minutes: 15 } });
-    expect(bs(s).clean).toBeCloseTo(20 + 45 / 4, 5);
+    // [01.12] diminishing returns: a dirty hall cleans fast at first (twice the base rate at zero), slower as it gets cleaner
+    const after = (from: number, minutes: number) => { let c = from; for (let i = 0; i < minutes; i++) c += Math.max(0.1, (45 / 60) * 2 * (1 - c / 100)); return c; };
+    expect(bs(s).clean).toBeCloseTo(after(20, 15), 5);
+    expect(bs(s).clean).toBeGreaterThan(20 + 45 / 4);
     s = engine.dispatch(s, { type: "base/prep-wait", payload: { until: "done" } });
-    expect(bs(s).clean).toBeCloseTo(65, 5);
+    expect(bs(s).clean).toBeCloseTo(after(20, 60), 5);
     expect(himOf(s).energy).toBeCloseTo(before - 14 * content.day.rhythm.energyCost, 5);
     expect(can(s, "clean")).toBe(true); // and it can be taken up again
     s = structuredClone(s);
@@ -95,7 +98,7 @@ describe("the day around the clock", () => {
     expect(has(s, WASH)).toBe(true);
     const mood = bs(s).husband.mood;
     s = engine.dispatch(s, { type: WASH });
-    expect(bs(s).husband.mood).toBeLessThanOrEqual(mood);
+    expect(bs(s).husband.mood).toBeLessThanOrEqual(mood ?? 100);
   });
 });
 

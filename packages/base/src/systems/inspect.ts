@@ -31,6 +31,8 @@ export interface DeltaRow {
   /** true: good news, false: bad news, null: neither. */
   good: boolean | null;
   via: DeltaVia[];
+  /** A row that stands for several: what is inside it, for the reader who wants to open it. */
+  parts?: { label: string; params?: Params; delta: number }[];
 }
 export interface Inspection {
   minutes: number; // game time the action took
@@ -213,7 +215,7 @@ export function inspect(prev: GameState, next: GameState): Inspection {
       if (list.length <= 1) continue;
       const avg = (f: (r: DeltaRow) => number) => round(list.reduce((s, r) => s + f(r), 0) / list.length);
       for (const r of list) rows.splice(rows.indexOf(r), 1);
-      rows.push({ id: `belief.many.${dir}`, group: "belief", label: "inspect.beliefs", params: { n: list.length }, from: avg((r) => r.from), to: avg((r) => r.to), delta: avg((r) => r.delta), main: false, good: null, via: list[0]!.via });
+      rows.push({ id: `belief.many.${dir}`, group: "belief", label: "inspect.beliefs", params: { n: list.length }, from: avg((r) => r.from), to: avg((r) => r.to), delta: avg((r) => r.delta), main: false, good: null, via: list[0]!.via, parts: list.map((r) => ({ label: r.label, ...(r.params ? { params: r.params } : {}), delta: r.delta })) });
     }
   }
   rows.sort((x, y) => Number(y.main) - Number(x.main) || GROUP_ORDER.indexOf(x.group) - GROUP_ORDER.indexOf(y.group) || Math.abs(y.delta) - Math.abs(x.delta));

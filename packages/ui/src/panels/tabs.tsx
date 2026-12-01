@@ -259,13 +259,9 @@ export function GuestsTab({ state, t, lang, open, onAct }: Common & { onAct?(a: 
               {b.encounter?.patron === v.patron ? t("ui.guest.withher") : v.served === 0 || v.sinceOrder >= content.balance.shift.orderEveryMinutes ? (
                 (() => {
                   const serve = serves.find((a) => a.payload?.patron === v.patron);
-                  return serve ? (
-                    <button className="order-plate can" onClick={() => onAct!(serve)}>
-                      {t("ui.order.take")}
-                    </button>
-                  ) : (
-                    <span className="order-plate">{t("ui.guest.waiting")}</span>
-                  );
+                  // (the order is taken on the map, in the room he stands in - here it is only shown)
+                  void serve;
+                  return <span className="order-plate">{t("ui.guest.waiting")}</span>;
                 })()
               ) : (
                 t("ui.guest.served", { n: v.served })
@@ -353,12 +349,16 @@ export function PhoneTab({ state, t, lang, debug }: Common & { debug: boolean })
             {name(other)}
             {b.phone.expected.includes(other) && <span className="pill">{t("ui.phone.expected")}</span>}
           </div>
-          {list.slice(-6).map((m, i) => (
-            <div key={i} className={`sms ${m.from === WIFE ? "out" : "in"}${m.seen ? "" : " unseen"}`}>
-              <span className="time">
-                {t("ui.day", { day: m.day })} {clockText(m.minute)}
-              </span>
-              {t(m.key, renderParams(m.params, t, lang))}
+          {list.slice(-8).map((m, i, arr) => (
+            <div key={i}>
+              {/* [01.12 playtest 70] a thread reads by days: a divider when the day changes, who wrote it by the side it sits on */}
+              {(i === 0 || arr[i - 1]!.day !== m.day) && <div className="sms-day">{t("ui.day", { day: m.day })}</div>}
+              <div className={`sms ${m.from === WIFE ? "out" : "in"}${m.seen ? "" : " unseen"}`}>
+                <span className="time">
+                  {m.from === WIFE ? t("ui.phone.she") : name(m.from)} · {clockText(m.minute)}
+                </span>
+                {t(m.key, renderParams(m.params, t, lang))}
+              </div>
             </div>
           ))}
         </div>

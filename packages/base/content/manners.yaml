@@ -44,7 +44,7 @@ talk: # small things between the two of them; each once a day
     - { id: thank, group: chat, effects: { mood: 2, resent: -2 } }
     - { id: joke, group: chat, effects: { mood: 4 }, needs: { stat: mood, min: 35 }, fail: { mood: -1 } }
     - { id: flirt_her, group: chat, effects: { arousal: 4, desire: 1 }, needs: { stat: desire, min: 40 }, fail: { mood: -1 } }
-    - { id: dirty, group: chat, effects: { arousal: 8 }, needs: { stat: openness, min: 40, publicExtra: 20 }, fail: { mood: -3, resent: 0.5 } }
+    - { id: dirty, group: chat, effects: { arousal: 8 }, needs: { stat: openness, min: 20, publicExtra: 40 }, fail: { mood: -1 } } # [01.12] from her husband, with nobody around, it lands with nearly any wife
     - { id: hug, group: touch, effects: { mood: 2, desire: 0.5, resent: -0.5 }, light: true }
     - { id: hold_hand, group: touch, effects: { mood: 1, desire: 0.5 }, light: true }
     - { id: shoulders, group: touch, effects: { energy: 6, mood: 2 }, light: true }

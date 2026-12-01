@@ -196,8 +196,8 @@ export function passPrep(ctx: Ctx, minutes: number, all = false) {
       if (a.gradual) {
         // every minute of it counts at once: stop when you like, what is done is done
         day.busy.spent = (day.busy.spent ?? 0) + 1;
-        if (a.clean) b.clean = clamp(b.clean + a.clean / a.minutes);
-        if (a.clean && b.clean >= 100) day.busy.left = 0; // nothing left to clean
+        if (a.clean) b.clean = clamp(b.clean + cleanPerMinute(b.clean, a.clean / a.minutes));
+        if (a.clean && b.clean >= CLEAN_ENOUGH) day.busy.left = 0; // nothing left worth cleaning
       }
       // [01.12 Alexey] an hour together is not an hour of silence: every twenty minutes or so one of them says something
       if (a.withHer && day.her?.task === "with_you" && (a.minutes - day.busy.left) % 20 === 10) chatter(ctx);
@@ -460,6 +460,10 @@ function present(ctx: Ctx, kind: "outfit" | "toy", id: string, inShop: boolean) 
   ctx.emit("presented", { kind, id });
 }
 
+// [01.12 playtest 70: "cleaning should give diminishing returns"] the first minutes with a rag do the most: a filthy hall gets twice the base
+// rate, a half-clean one the base rate, an almost clean one next to nothing - so a quick wipe is worth it and polishing is not.
+const CLEAN_ENOUGH = 95;
+const cleanPerMinute = (clean: number, rate: number) => Math.max(0.1, rate * 2 * (1 - clean / 100));
 export function registerDay(api: ModApi) {
   // What he bought without her waits in a bag until they are in one room.
   api.actions.register({
@@ -549,7 +553,12 @@ export function registerDay(api: ModApi) {
       const a = D.activities.find((x) => x.id === action.payload!.do)!;
       if (a.cost) addMoney(ctx, -a.cost, a.id);
       // cleaning takes as long as there is dirt: an almost clean hall is a few minutes, not the full hour
-      const need = a.gradual && a.clean ? Math.max(1, Math.ceil(((100 - b.clean) / a.clean) * a.minutes)) : a.minutes;
+      let need = a.minutes;
+      if (a.gradual && a.clean) {
+        need = 0;
+        for (let c = b.clean; c < CLEAN_ENOUGH && need < a.minutes; need++) c += cleanPerMinute(c, a.clean / a.minutes);
+        need = Math.max(1, need);
+      }
       b.day!.busy = { id: a.id, left: Math.min(a.minutes, need, b.day!.left) };
       if (a.withHer) {
         // she comes along and stays with him for as long as it takes

@@ -12,6 +12,7 @@ export function RoomGrid({ state, t, lang, onAct, open, guess }: Common & { onAc
   const rooms = engine.locations().map((l) => ({ ...l, m: (l.meta as { map: { x: number; y: number } }).map }));
   const group = bs(state).shift?.group;
   const members = new Set((bs(state).shift?.visits ?? []).filter((v) => v.group).map((v) => v.patron));
+  const serves = engine.listActions(state).filter((x) => x.type === "base/serve");
   // who is waiting for an order, room by room
   const ORDER_EVERY = content.balance.shift.orderEveryMinutes;
   const waitingIn = (room: string) => (bs(state).shift?.visits ?? []).filter((v) => !v.group && v.out === undefined && state.where[v.patron] === room && bs(state).encounter?.patron !== v.patron && (v.served === 0 || v.sinceOrder >= ORDER_EVERY));
@@ -37,8 +38,10 @@ export function RoomGrid({ state, t, lang, onAct, open, guess }: Common & { onAc
                 // a room that is let shows whose it is, whether he is in it right now or not
                 const lodger = bs(state).lodgers?.[r.id];
                 const party = group && group.pending === undefined && r.id === (group.sauna ? "cafe.sauna" : "cafe.lounge") ? group.size : 0;
+                // [01.12 playtest 70] the order is taken on the map: in the room he stands in the plate is orange and the tile takes the longest-waiting order
+                const serve = r.id === here && waiting.length > 0 ? serves[0] : undefined;
                 return (
-                  <button key={r.id} className={`rg-room${r.id === here ? " here" : ""}${move ? " reachable" : ""}${people.length === 0 && !party && !lodger ? " empty" : ""}`} disabled={!move} onClick={() => move && onAct(move)} title={t(r.nameKey)}>
+                  <button key={r.id} className={`rg-room${r.id === here ? " here" : ""}${move || serve ? " reachable" : ""}${people.length === 0 && !party && !lodger ? " empty" : ""}`} disabled={!move && !serve} onClick={() => (serve ? onAct(serve) : move && onAct(move))} title={t(r.nameKey)}>
                     <span className="rg-name">{t(r.nameKey)}</span>
                     <span className="rg-who">
                       {people.includes(HUSBAND) && <i className="husband">{t("ui.you")}</i>}
@@ -50,7 +53,7 @@ export function RoomGrid({ state, t, lang, onAct, open, guess }: Common & { onAc
                     </span>
                     {waiting.length > 0 && (
                       // orders waiting in this room: a count only (the order itself is taken under the guest in the list below)
-                      <span className="rg-order">{t("ui.order.waiting", { n: waiting.length })}</span>
+                      <span className={`rg-order${serve ? " can" : ""}`}>{serve ? t("ui.order.take.n", { n: waiting.length }) : t("ui.order.waiting", { n: waiting.length })}</span>
                     )}
                   </button>
                 );

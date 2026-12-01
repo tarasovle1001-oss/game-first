@@ -507,6 +507,7 @@ export const finishScene = (ctx: Ctx, how: "auto" | "choice" | "stop", defer = f
   const sex = b.night!.sex!;
   const act = actById(sex.act);
   const oral = sex.act === "cunnilingus";
+  const herRate = rates(ctx.state).hers; // (read while the scene is still there)
   b.night!.sex = null;
   if (how === "stop") {
     // nobody finished: he just stopped
@@ -568,7 +569,8 @@ export const finishScene = (ctx: Ctx, how: "auto" | "choice" | "stop", defer = f
   } else {
     feel(ctx, premature ? -1.5 : -1, premature ? 2 : 1.5);
     changeHeroine(ctx, "mood", -3, "left wanting");
-    if (h.traits.honesty < H.fakesBelowHonesty && h.marriage.desire >= 40) {
+    // [01.12 playtest 70] she fakes only what could have brought her there: nobody "comes" from giving a blowjob
+    if (h.traits.honesty < H.fakesBelowHonesty && h.marriage.desire >= 40 && herRate > 0) {
       // she puts on a show for him: he believes it, the transparent log knows better
       outcome = "faked";
       b.night!.scene = "faking_it";
@@ -740,7 +742,8 @@ export const bedOptions = (state: GameState): { type: string; payload: Record<st
     const fd = FEMDOM.has(sex.act) ? ["moan", "beg_more", "beg_gentle"] : [];
     // she runs it: he follows, asks, or takes it back
     if (sex.lead) return ["follow", ...fd, ...(sex.his >= B.cumAt ? ["beg"] : []), "take_back", "stop"].map((d) => ({ type: BED, payload: { do: d } }));
-    const dos = ["keep", "faster", "slower", "talk", "kiss", "say_mine", "look_at_me", ...fd];
+    // [01.12 playtest 70] with something of hers in him he is not the one kissing her, whispering filth or telling her whose she is
+    const dos = FEMDOM.has(sex.act) ? ["keep", "slower", "look_at_me", ...fd] : ["keep", "faster", "slower", "talk", "kiss", "say_mine", "look_at_me", ...fd];
 
     if (!sex.byHand) dos.push("hand");
     if (!sex.top) dos.push("top");

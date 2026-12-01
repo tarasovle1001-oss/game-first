@@ -11,10 +11,11 @@
 | `bare:changed` | to, where | dress.ts | - |
 | `base:invite-arrives` | id | hotel.ts, loan.ts, phone.ts | shift.ts |
 | `bath:sent` | marks | rhythm.ts | - |
+| `bath:together` | warm | rhythm.ts | marriage.ts |
 | `bath:walkin` | ok | rhythm.ts | mind.ts |
 | `bed:after` | do, outcome, where | marriage.ts | bodystate.ts |
 | `bed:continued` | act | scene.ts | - |
-| `bed:ended` | act, alone, came, outcome, turns | scene.ts, marriage.ts | bodystate.ts, cage.ts, hernight.ts, look.ts, memories.ts, mind.ts, nerve.ts, rhythm.ts, terms.ts |
+| `bed:ended` | act, alone, came, outcome, turns | scene.ts, secrecy.ts | bodystate.ts, cage.ts, hernight.ts, look.ts, memories.ts, mind.ts, nerve.ts, rhythm.ts, terms.ts |
 | `bed:her_ending` | how | scene.ts | bodystate.ts |
 | `bed:lead` | given, kept, taken | marriage.ts | bodystate.ts |
 | `bed:said` | what | marriage.ts | bodystate.ts |
@@ -99,14 +100,14 @@
 | `marks:seen` | by, marks | bodystate.ts | - |
 | `mode:changed` | mode, reason | secrecy.ts | - |
 | `money:changed` | amount, reason | economy.ts | - |
-| `night:self` | noticed, toy | hisnight.ts | - |
-| `night:slipped_out` | came, noticed, patron | hisnight.ts | memories.ts |
+| `night:self` | noticed, toy | hisnight.ts | hisnight.ts |
+| `night:slipped_out` | came, noticed, patron | hisnight.ts | hisnight.ts, memories.ts |
 | `outfit:changed` | by, to | manners.ts | - |
 | `patron:arrived` | id, returning | shift.ts | dress.ts, gossip.ts, manners.ts |
 | `patron:forgotten` | id | patrons.ts | - |
 | `patron:left` | id, reason, served | shift.ts | phone.ts |
 | `patron:served` | bill, by, id, tip | shift.ts | rhythm.ts |
-| `phase:enter` | phase | engine.ts | annoy.ts, hisnight.ts, bodystate.ts, cage.ts, couple.ts, day.ts, dress.ts, economy.ts, hernight.ts, herside.ts, hotel.ts, loan.ts, look.ts, manners.ts, marriage.ts, mind.ts, nerve.ts, phone.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, terms.ts |
+| `phase:enter` | phase | engine.ts | annoy.ts, hisnight.ts, bodystate.ts, cage.ts, couple.ts, day.ts, dress.ts, economy.ts, expectations.ts, hernight.ts, herside.ts, hotel.ts, loan.ts, look.ts, manners.ts, marriage.ts, mind.ts, nerve.ts, phone.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, terms.ts |
 | `phase:exit` | phase | places.ts, rhythm.ts, shift.ts, engine.ts | alone.ts, hisnight.ts, floor.ts, heroine.ts, herside.ts, hotel.ts, marriage.ts, nerve.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, terms.ts |
 | `phone:buttdial` | patron | phone.ts | - |
 | `phone:call` | busy, from | phone.ts | - |
@@ -117,7 +118,7 @@
 | `prep:tick` | left | day.ts | annoy.ts, bodystate.ts, look.ts, manners.ts, mind.ts, solo.ts |
 | `presented` | id, kind | day.ts | - |
 | `promise:settled` | kept, kind | terms.ts | - |
-| `reaction` | act, how, patron | expectations.ts | mind.ts, terms.ts |
+| `reaction` | act, how, patron | expectations.ts | expectations.ts, mind.ts, terms.ts |
 | `shift:end` | income, served, tips | shift.ts | day.ts, economy.ts, expectations.ts, hotel.ts, secrecy.ts |
 | `shift:minute` | minute | shift.ts | bodystate.ts, crowd.ts, floor.ts, look.ts, roam.ts |
 | `shift:pass` | minutes | rhythm.ts | shift.ts |

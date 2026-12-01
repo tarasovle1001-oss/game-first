@@ -18,6 +18,7 @@ export const WAIT_MINUTES = [5, 15, 60];
 export const WAIT_MINUTES_CLOSE = [1, 5, 15];
 export const SERVE = "base/serve";
 export const WORK = "base/work";
+export const EVENING_OUT = "base/evening-out";
 export const DOORS = "base/doors";
 export const OPEN_EARLY = "base/open-early";
 /** Something he is watching minute by minute: a guest with her in his sight, or a moment he has to answer. */
@@ -522,6 +523,43 @@ export function registerShift(api: ModApi) {
         if (now && now !== before) break;
         if (sleepItOff(ctx)) break;
       }
+    },
+  });
+
+  // [01.12 playtest 70: "you can go to town in the evening but there is nothing to do there"] The evening in town: a beer where
+  // the men from his own place drink (and talk), or a walk to clear his head. The cafe runs without him meanwhile - that is the price.
+  const EVENING = [
+    { id: "beer", at: "town.square", minutes: 60, cost: 15, mood: 6, energy: -2 },
+    { id: "walk", at: "town.square", minutes: 30, cost: 0, mood: 3, energy: 2 },
+    { id: "stalls", at: "town.market", minutes: 30, cost: 10, mood: 4, energy: 0 },
+  ];
+  api.actions.register({
+    id: EVENING_OUT,
+    labelKey: "action.evening",
+    describe: (a) => ({ key: `action.evening.${a.payload!.id}`, params: { minutes: a.payload!.minutes as number, cost: a.payload!.cost as number } }),
+    enumerate(state) {
+      const b = bs(state);
+      const sh = b.shift;
+      if (state.time.phase !== "shift" || !sh || ticksDone(sh) || b.night?.sex) return [];
+      return EVENING.filter((x) => x.at === state.where[HUSBAND] && b.money >= x.cost && !(sh.evening ?? []).includes(x.id)).map((x) => ({ type: EVENING_OUT, payload: { id: x.id, minutes: x.minutes, cost: x.cost } }));
+    },
+    apply(ctx, action) {
+      const b = bs(ctx.state);
+      const sh = b.shift!;
+      const x = EVENING.find((y) => y.id === action.payload!.id)!;
+      sh.evening = [...(sh.evening ?? []), x.id];
+      b.money -= x.cost;
+      changeHim(ctx, "mood", x.mood, "evening out");
+      if (x.energy) changeHim(ctx, "energy", x.energy, "evening out");
+      ctx.log(`log.evening.${x.id}`);
+      // over a beer he hears what is said about his place - the same talk as asking around in the afternoon, for free with the glass
+      if (x.id === "beer") {
+        const G = content.secrecy.gossip;
+        const level = b.gossip < G.noticeFrom ? "none" : b.gossip < 40 ? "some" : b.gossip < 70 ? "much" : "all";
+        ctx.log(`log.day.ask_around.${level}`);
+        if (level !== "none" && b.mode === "hidden") b.suspicion = clamp(b.suspicion + (level === "some" ? 4 : level === "much" ? 9 : 15) * content.secrecy.styleFactor[b.husband.style]);
+      }
+      for (let i = 0; i < x.minutes && !ticksDone(sh); i++) tick(ctx);
     },
   });
 

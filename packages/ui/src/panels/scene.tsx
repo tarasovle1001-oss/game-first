@@ -148,6 +148,13 @@ export function ScenePanel({ state, t, lang, scene, open, watch }: Common & { sc
             const intimate = enc.hisRate > 0;
             return (
               <>
+                {/* [01.12 playtest 70] who it is and what he has, next to the scene itself (once it is out of his trousers) */}
+                {intimate && b.patrons[enc.patron] && actById(enc.act).tier >= 5 && (
+                  <div className="small size-tag">
+                    {patronName(b.patrons[enc.patron]!.name, lang)}: {b.patrons[enc.patron]!.size} {lang === "ru" ? "см" : "cm"}
+                    {b.patrons[enc.patron]!.size > b.husband.size ? ` (+${b.patrons[enc.patron]!.size - b.husband.size})` : ""}
+                  </div>
+                )}
                 {intimate && <Bar label={t("ui.bed.him")} value={enc.his} tone="his" />}
                 {intimate && <Bar label={t("ui.bed.hers")} value={enc.hers} tone="hers" />}
                 <div className="muted small">

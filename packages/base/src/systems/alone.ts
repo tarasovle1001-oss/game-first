@@ -100,14 +100,20 @@ export function registerAlone(api: ModApi) {
       if (what === "bigger" || what === "take_toy") {
         const now = myToys(ctx.state).find((x) => x.id === al.toy)?.size ?? 0;
         const next = what === "take_toy" ? toyFor(ctx.state) : myToys(ctx.state).find((t) => t.size > now);
-        if (next) {
+        // [01.12 playtest 70: "he takes any size without trouble"] his body has a limit like hers: far past what it is used to simply
+        // does not go in today - it teaches him a little, and he stays with what he had
+        if (next && what === "bigger" && next.size > fitOf(ctx.state) + K.tooBig * 2) {
+          b.husband.stretch = clamp(b.husband.stretch + K.practice);
+          rate *= 0.5;
+          ctx.log("log.alone.bigger.no", { toy: `toy.${next.id}` });
+        } else if (next) {
           al.do = "toy";
           al.toy = next.id;
           const fit = fitOf(ctx.state);
           // something bigger than he is used to teaches his body more, and hurts a little
           b.husband.stretch = clamp(b.husband.stretch + K.practice + Math.max(0, next.size - fit) * content.body.stretchPerCm);
           if (next.size > fit + K.tooBig) rate *= 0.4;
-          ctx.log(what === "take_toy" ? "log.alone.take_toy" : "log.alone.bigger", { toy: `toy.${next.id}` });
+          ctx.log(what === "take_toy" ? "log.alone.take_toy" : next.size > fit + K.tooBig ? "log.alone.bigger.hard" : "log.alone.bigger", { toy: `toy.${next.id}` });
         }
       }
       if (what.startsWith("think_")) {

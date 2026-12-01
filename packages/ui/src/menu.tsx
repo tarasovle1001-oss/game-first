@@ -20,7 +20,7 @@ const SECTION: Record<string, string> = {
 };
 // things that take the whole column until he answers, and things happening in front of him that he may answer
 const REST = "base/rest";
-const SITUATION = new Set<string>([ANSWER, PERMIT, DEAL, HEAR, CAUGHT_STOP, CAUGHT_WATCH, "base/watch", "base/look-react"]);
+const SITUATION = new Set<string>([ANSWER, PERMIT, DEAL, HEAR, CAUGHT_STOP, CAUGHT_WATCH, "base/watch", "base/look-react", "base/bath-answer"]);
 const URGENT = new Set<string>([REACT_STOP, REACT_APPROVE, REACT, "base/door"]);
 /** "May and may not", one kind of thing at a time. */
 const ALLOW_GROUPS: [string, string[]][] = [
@@ -33,7 +33,7 @@ const ELSEWHERE = new Set(["base/tip-share", "base/repay-debt", "base/call-wife"
 const CLOTHES = new Set(["top", "skirt", "panties_aside", "panties_off", "naked"]);
 const SECTIONS = ["chat", "touch", "sex", "ask", "want", "dare", "allow", "about"] as const;
 const LETTERS = ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "a", "s", "d", "f", "g", "h", "j", "k", "l"];
-const sectionOf = (a: Action) => (a.type === TALK ? (a.payload?.group as string) : SECTION[a.type]);
+const sectionOf = (a: Action) => (a.type === TALK ? (a.payload?.group as string) : a.type === "base/night-act" && a.payload?.act === "kiss" ? "touch" : SECTION[a.type]);
 
 /** "Clean up (60 min)" -> the title and "60m" for the right edge of the card. */
 const splitDuration = (label: string): [string, string] => {
@@ -99,7 +99,9 @@ export function ActionMenu({ state, t, lang, act, open = false }: { state: GameS
   const herSecs = SECTIONS.filter((g) => withHer.some((a) => sectionOf(a) === g));
   const herName = b.heroine.name ?? t("role.wife");
   const herNear = state.where[WIFE] === state.where[HUSBAND];
-  const other = all.filter((a) => !isWait(a) && a.type !== CORE_ADVANCE && a.type !== CORE_MOVE && a.type !== BED && a.type !== REST && !SITUATION.has(a.type) && !atDoor(a) && !URGENT.has(a.type) && sectionOf(a) === undefined);
+  // [01.12 playtest 70] working the floor is a row of durations like waiting, not a folder to open
+  const works = all.filter((a) => a.type === "base/work");
+  const other = all.filter((a) => a.type !== "base/work" && !isWait(a) && a.type !== CORE_ADVANCE && a.type !== CORE_MOVE && a.type !== BED && a.type !== REST && !SITUATION.has(a.type) && !atDoor(a) && !URGENT.has(a.type) && sectionOf(a) === undefined);
   const rest = all.filter((a) => a.type === REST);
   const groups = [...other.reduce((map, a) => map.set(a.type, [...(map.get(a.type) ?? []), a]), new Map<string, Action[]>())];
   const direct = groups.filter(([, list]) => list.length < 3).flatMap(([, list]) => list);
@@ -402,6 +404,19 @@ export function ActionMenu({ state, t, lang, act, open = false }: { state: GameS
               <button key={i} className={a.payload?.until ? "wide" : ""} onClick={() => act(a)}>
                 <kbd>{i + 1}</kbd>
                 {label(a)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {works.length > 0 && (
+        <div className="mwait">
+          <div className="mi-title">{t("action.work")}</div>
+          <div className="mi-sub">{t("ui.work.hint")}</div>
+          <div className="mwait-row">
+            {works.map((w, i) => (
+              <button key={i} className={w.payload?.until ? "wide" : ""} onClick={() => act(w)}>
+                {w.payload?.until ? t("ui.work.until") : t("ui.minutes", { n: w.payload!.minutes as number })}
               </button>
             ))}
           </div>

@@ -83,7 +83,7 @@ describe("night with the husband", () => {
       expect(has(s, NIGHT_ACT)).toBe(true);
       let again = engine.dispatch(s, { type: NIGHT_ACT, payload: { act: "sex" } });
       expect(bs(again).proposals.at(-1)!.rows.find((r) => r.id === "consent.again")!.value).toBeLessThan(0);
-      for (let i = 0; i < 6 && has(again, NIGHT_ACT) && !bs(again).night!.sex; i++) again = engine.dispatch(again, { type: NIGHT_ACT, payload: { act: "kiss" } });
+      for (let i = 0; i < 6 && has(again, NIGHT_ACT) && !bs(again).night!.sex; i++) again = engine.dispatch(again, { type: NIGHT_ACT, payload: { act: "sex" } }); // (a goodnight kiss is not an ask any more)
       expect(has(again, NIGHT_ACT) && !bs(again).night!.sex).toBe(false);
     }
     if (record.verdict !== "refuse") {

@@ -445,7 +445,7 @@ const HIS_END: Record<string, string> = { went_soft: "him_soft", premature_finis
 const FRONT = new Set(["sex", "riding", "standing_sex", "join_dp", "toy_on_her"]);
 const THROAT = new Set(["deepthroat"]);
 const BY_HAND = new Set(["handjob", "ignore_handjob", "edging", "tease_denial"]);
-const TOY_HIM = new Set(["pegging", "dildo_him", "fisting_him"]);
+const TOY_HIM = new Set(["pegging", "fisting_him"]); // [01.12 playtest 70] not dildo_him: the main picture is already exactly that
 
 /** Close-ups with her dressed body in the frame: they carry her outfit, the same value as the main picture of the step. */
 const DRESSED = new Set(["nipples", "show_breasts", "show_butt", "show_pussy", "upskirt", "phone_ear", "grope_breast", "grope_butt", "grope_thigh", "grope_under", "wet", "belly_bulge", "gape_v", "gape_a", "panties_off", "tip_tuck", "shot_navel"]);

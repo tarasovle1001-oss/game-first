@@ -126,7 +126,7 @@ rhythm:               # the day around the clock: sleep, his own state, the bath
     mood: { came: 4, refused: -3, talkLow: 0.7, talkHigh: 1.15, toHer: 0.1 }
   # debt is counted over the loan they started with
   worry: { cashBelow: 150, debtFrom: 400, mood: -3, hardDebt: 1500, hardMood: -6, herShare: 0.6 }
-  bath: { steps: { minutes: 4, soap: 4, closer: 7, hers: 12, closerDesire: 40, hersDesire: 55 }, washMinutes: 15, washMood: 2, washEnergy: 7, napMinutes: 45, napEnergy: 18, sendMinutes: 20, sendAnnoy: 3, walkIn: { margin: 30, arousal: 8, annoy: 8 }, own: { chance: 0.3, minutes: 20 }, call: { desire: 20, chance: 0.25, perDesire: 0.01 } } # own: her own shower once an afternoon (chance at each change of chore); call: she calls him in, from anywhere but town
+  bath: { steps: { minutes: 4, soap: 4, closer: 7, hers: 12, closerDesire: 40, hersDesire: 55 }, washMinutes: 15, washMood: 2, washEnergy: 7, napMinutes: 45, napEnergy: 18, sendMinutes: 20, sendAnnoy: 3, walkIn: { margin: 30, arousal: 8, annoy: 8 }, own: { chance: 0.3, minutes: 20 }, call: { desire: 20, chance: 0.25, perDesire: 0.01 }, starts: { desire: 50, arousal: 45, base: 0.3, perArousal: 0.012, max: 0.8, acts: [handjob, blowjob, sex] } } # own: her own shower once an afternoon (chance at each change of chore); call: she calls him in, from anywhere but town
 world:                # the week and the sky: more people on some days, fewer on others
   weekdays: [0, -0.1, 0, 0, 0.05, 0.25, 0.2]   # Sunday first: share added to the evening's flow
   weather:

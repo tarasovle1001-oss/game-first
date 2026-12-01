@@ -345,6 +345,7 @@ export function registerSecrecy(api: ModApi) {
   api.events.on("phase:exit", (ctx, e) => {
     const n = bs(ctx.state).night;
     if (e.payload!.phase !== "night" || !n?.her) return;
+    if (n.her.kind.startsWith("self_")) return void (n.her = undefined); // morning came before he was done: nothing happened
     if (n.her.kind === "fd_facesit") bs(ctx.state).heroine.orgasms += 1;
     bs(ctx.state).power = clamp(bs(ctx.state).power + 1);
     n.her = undefined;
@@ -358,7 +359,17 @@ export function registerSecrecy(api: ModApi) {
     if (stage <= n.her.said) return;
     n.her.said = stage;
     const kind = n.her.kind;
-    if (stage < 3) return void ctx.log(`log.lead.${kind}.b${stage}`);
+    if (stage < 3) return void ctx.log(kind.startsWith("self_") ? `log.byhand.${kind.slice(5)}.b${stage}` : `log.lead.${kind}.b${stage}`);
+    if (kind.startsWith("self_")) {
+      // he sees to himself next to her: watched with a smirk it is hers to hold over him, watched kindly it is nothing either way
+      b.husband.spentDay = ctx.state.time.day;
+      b.denied = -1;
+      b.power = clamp(b.power + (kind === "self_mock" ? 2 : kind === "self_ignored" ? 1 : 0));
+      ctx.log(`log.byhand.${kind.slice(5)}.end`);
+      n.her = undefined;
+      n.sceneKey = undefined;
+      return void ctx.emit("bed:ended", { act: "self", came: false, outcome: "by_hand", turns: 0, alone: true }); // she said no herself: nothing is owed for this
+    }
     if (kind === "fd_facesit") {
       b.heroine.orgasms += 1;
       b.heroine.satisfied = 100;
@@ -374,6 +385,7 @@ export function registerSecrecy(api: ModApi) {
   api.events.on("entity:moved", (ctx, e) => {
     const b = bs(ctx.state);
     if (e.payload!.id !== HUSBAND || !b.night?.her) return;
+    if (b.night.her.kind.startsWith("self_")) return void (b.night.her = undefined); // he gave it up himself
     b.night.her = undefined;
     b.night.scene = "cold_back";
     b.heroine.marriage.resent = clamp(b.heroine.marriage.resent + 3);
