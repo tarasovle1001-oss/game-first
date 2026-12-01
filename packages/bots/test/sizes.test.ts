@@ -45,7 +45,7 @@ describe("the ladder of sizes", () => {
     for (let i = 0; i < 5000 && s.time.day === day; i++) s = engine.dispatch(s, awayStrategy(engine.listActions(s), s, () => 0));
     const z = bs(s).heroine.body.vagina;
     expect(permOf(z)).toBeGreaterThan(10);
-    expect(permOf(z)).toBeLessThan(14);
+    expect(permOf(z)).toBeLessThan(16); // keep 0.24 since 01.12: 10 + 20 x 0.24 = 14.8
     expect(z.stretch).toBeLessThan(30);
     expect(z.stretch).toBeGreaterThanOrEqual(permOf(z));
   });

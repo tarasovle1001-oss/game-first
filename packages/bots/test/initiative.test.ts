@@ -16,9 +16,8 @@ function keys(setup: Record<string, unknown>, seed: number, days: number, night 
   for (let i = 0; i < 60000 && s.time.day <= days; i++) {
     const list = engine.listActions(s);
     if (!list.length) break;
-    const before = s.log.length;
     s = engine.dispatch(s, (s.time.phase === "night" ? night : ownerStrategy)(list, s, () => 0.5) ?? list[0]!);
-    for (const e of s.log.slice(before)) seen.add(e.key);
+    for (const e of s.log.filter((e) => e.turn === s.turn)) seen.add(e.key);
   }
   return seen;
 }

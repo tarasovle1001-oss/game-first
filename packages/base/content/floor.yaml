@@ -128,6 +128,8 @@ crowd:                # when something goes on where others can see: some gather
   joinPerMinute: 0.2
   joinWatchBonus: 0.5         # consent per minute he has been watching (she got used to him there)
   joinMax: 3
+  heat: { from: 60, perArousal: 0.3, perMan: 5 } # [01.12] softer "yes" in a group: per point of her arousal above `from`, and per man already with her
+  husbandInvite: 20 # [01.12] he waves a guest over himself: on top of `invited` (Alexey: "a bigger weight")
   herInvite: { arousal: 70, chance: 0.04, bonus: 15 } # [01.12] bold (exhibitionist or open enough) and this worked up: per minute she waves a watcher in herself
   joinPressure: 1             # per man already on her
   invited: 10                 # her husband invites him over

@@ -32,9 +32,8 @@ for (const [pid, setup] of Object.entries(PRESETS)) {
       const actions = engine.listActions(s); if (!actions.length) break;
       const play = s.time.phase === "night" ? lovingStrategy : ownerStrategy;
       let a: Action; try { a = play(actions, s, Math.random) ?? actions[0]!; } catch { a = actions[0]!; }
-      const prev = s;
       try { s = engine.dispatch(s, a); } catch { break; }
-      for (const e of s.log.slice(prev.log.length > s.log.length ? 0 : prev.log.length)) {
+      for (const e of s.log.filter((e) => e.turn === s.turn)) {
         const k = e.key;
         if (/^log\.take\.(took|partial|failed|never)/.test(k)) { const w = k.split(".")[2] as "took"; d[w]++; keys[k.split(".").slice(0, 3).join(".")] = (keys[k.split(".").slice(0, 3).join(".")] ?? 0) + 1; }
         if (/^log\.solo\..*toy|^log\.solo\.toy/.test(k)) keys[k.split(".").slice(0, 3).join(".")] = (keys[k.split(".").slice(0, 3).join(".")] ?? 0) + 1;

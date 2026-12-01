@@ -6,6 +6,7 @@ import { bs, clamp, HUSBAND, WIFE } from "../state";
 import { actById, endEncounter, isIntimate } from "./encounters";
 import { changeHeroine } from "./heroine";
 import { actOff } from "./kinks";
+import { NIGHT_ACTS, hisActOpen } from "./bed/acts";
 import { HALL, husbandNextTo, husbandSees } from "./places";
 
 export const CAUGHT_STOP = "base/caught-stop";
@@ -299,8 +300,16 @@ export function registerSecrecy(api: ModApi) {
     if (b.power < L.tease || !ctx.rng.chance(b.power * L.chancePerPower)) return;
     // the kink switches: ignoring and teasing him are denial, sitting on his face is facesitting; with both off she does not lead
     const denial = !actOff(ctx.state, "tease_denial"), sit = !actOff(ctx.state, "facesitting");
-    const kind = b.power >= L.ignore && denial && b.mode === "open" ? "fd_ignore" : b.power >= L.facesit && sit ? "fd_facesit" : denial ? "fd_tease" : sit ? "fd_facesit" : null;
-    if (!kind) return;
+    // [01.12 Alexey] which of her nights, among those open to her by power and switches - not strictly by power any more
+    const session = b.power >= L.session && !b.night.wants ? L.sessionActs.filter((a) => NIGHT_ACTS.includes(a) && hisActOpen(ctx.state, a) && !actOff(ctx.state, a)) : [];
+    const open: { item: string; weight: number }[] = [
+      ...(denial ? [{ item: "fd_tease", weight: L.weights.tease }] : []),
+      ...(sit && b.power >= L.facesit ? [{ item: "fd_facesit", weight: L.weights.facesit }] : []),
+      ...(denial && b.power >= L.ignore && b.mode === "open" ? [{ item: "fd_ignore", weight: L.weights.ignore }] : []),
+      ...(session.length ? [{ item: "session", weight: L.weights.session }] : []),
+    ];
+    if (!open.length) return;
+    const kind = ctx.rng.weighted(open);
     // [01.12] something to talk over is already waiting: her night pushes it aside, but not more than two nights running
     if (b.approach?.kind === "retro") {
       if ((b.talkPushed ?? 0) >= 2) return;
@@ -308,6 +317,17 @@ export function registerSecrecy(api: ModApi) {
       if (b.retroAsked && b.approach.act) delete b.retroAsked[b.approach.act];
       b.retroDay = undefined;
       b.approach = null;
+    }
+    if (kind === "session") {
+      // a session: she has decided what tonight is, and it is that or nothing (the same door as "she wants him" with her idea)
+      b.night.wants = true;
+      b.night.scene = "wants_him";
+      b.night.why = "play";
+      b.night.counter = ctx.rng.pick(session);
+      b.power = clamp(b.power + 1);
+      ctx.log(`log.lead.session.${b.night.counter}`, undefined, undefined);
+      ctx.emit("lead", { kind, act: b.night.counter });
+      return;
     }
     b.night.scene = kind;
     b.night.asked = true; // tonight he does not get to ask

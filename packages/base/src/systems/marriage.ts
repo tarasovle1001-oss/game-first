@@ -561,7 +561,7 @@ export function registerMarriage(api: ModApi) {
           if (!p || !b.night) break;
           // while he has her from below, the guest gets her mouth, or her hand: the first she will give him
           b.night.invited = [...(b.night.invited ?? []), id];
-          const verdicts = ["blowjob", "handjob"].filter((a) => !actOff(ctx.state, a)).map((a) => verdictOf(ctx.engine.evaluate<ConsentInput>(CONSENT_FORMULA, ctx.state, { act: a, partner: id, loc: ctx.state.where[WIFE]!, offer: 0, pressure: 0 }).total + content.floor.crowd.invited + content.terms.dares.fromHim));
+          const verdicts = ["blowjob", "handjob"].filter((a) => !actOff(ctx.state, a)).map((a) => verdictOf(ctx.engine.evaluate<ConsentInput>(CONSENT_FORMULA, ctx.state, { act: a, partner: id, loc: ctx.state.where[WIFE]!, offer: 0, pressure: 0 }).total + content.floor.crowd.invited + content.floor.crowd.husbandInvite + content.terms.dares.fromHim));
           const verdict = verdicts.find((v) => v !== "refuse") ?? "refuse";
           const name = `@name:${p.name}`;
           if (verdict === "refuse") {

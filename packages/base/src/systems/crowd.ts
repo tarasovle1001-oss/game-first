@@ -89,7 +89,9 @@ function tryJoin(ctx: Ctx, enc: Encounter, id: string, bonus: number): boolean {
     if ((used[slot] ?? 0) >= (SLOT_ROOM[slot] ?? 1) || actOff(ctx.state, act)) continue;
     const input: ConsentInput = { act, partner: id, loc: enc.loc, offer: 0, pressure: (enc.men?.length ?? 0) * C.joinPressure };
     const res = ctx.engine.evaluate<ConsentInput>(CONSENT_FORMULA, ctx.state, input);
-    const total = res.total + bonus + watched * C.joinWatchBonus;
+    // [01.12 Alexey] in the thick of it, worked up, with men already on her, the next one is an easier "yes"
+    const heat = Math.max(0, b.heroine.arousal - C.heat.from) * C.heat.perArousal + (enc.men?.length ?? 0) * C.heat.perMan;
+    const total = res.total + bonus + watched * C.joinWatchBonus + heat;
     const verdict = verdictOf(total);
     b.proposals.push({ day: ctx.state.time.day, tick: sh.tick, patron: id, act, loc: enc.loc, verdict, seen: !tags, total, rows: res.rows });
     if (b.proposals.length > 12) b.proposals.shift();

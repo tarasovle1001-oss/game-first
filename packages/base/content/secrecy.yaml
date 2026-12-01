@@ -25,6 +25,9 @@ lead:
   facesit: 50    # she takes what she wants from him and gives nothing back
   ignore: 70     # she tells him about her evening and turns away
   chancePerPower: 0.008 # chance per night = her power x this
+  session: 40    # [01.12 Alexey] from here some of her nights are a session: she picks one of the femdom acts and it is that or nothing
+  weights: { tease: 2, facesit: 2, ignore: 2, session: 4 } # which of her nights it is, among those open to her (was: strictly by power, so 70+ was almost always "ignore")
+  sessionActs: [pegging, prostate, dildo_him, spank_him, edging, tease_denial, footjob, ignore_handjob, facesitting, rimming_him]
 
 gossip: # what the town says about her, 0..100
   aim: { base: 0.15, perGossip: 0.008, max: 0.85, avoidFrom: 30, avoidPerGossip: 0.006, herInterest: 15, foodInterest: -5 } # share of new guests who come "for that"; from avoidFrom up, some who only wanted supper stay away

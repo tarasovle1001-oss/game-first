@@ -94,7 +94,7 @@
 | `husband:wet_dream` | noticed, told, who | nerve.ts | pictures.ts |
 | `join:invited` | patron | marriage.ts | - |
 | `join:start` | act, patron | expectations.ts | marriage.ts |
-| `lead` | kind | secrecy.ts | - |
+| `lead` | act, kind | secrecy.ts | - |
 | `look:marked` | by, place | look.ts | - |
 | `marks:seen` | by, marks | bodystate.ts | - |
 | `mode:changed` | mode, reason | secrecy.ts | - |
