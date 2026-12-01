@@ -353,13 +353,16 @@ export function registerRhythm(api: ModApi) {
   api.actions.register({
     id: WASH,
     labelKey: "action.wash",
-    enumerate: (state) => (quiet(state) && state.where[HUSBAND] === BATH && bs(state).husband.washed !== stamp(state) ? [{ type: WASH }] : []),
+    // [01.12 playtest 70] he can wash as often as he likes (it does him good once per part of the day); not on his own while she is under the water -
+    // then it is together or not at all
+    enumerate: (state) => (quiet(state) && state.where[HUSBAND] === BATH && !(state.where[WIFE] === BATH && bs(state).day?.her?.task === "wash") ? [{ type: WASH }] : []),
     apply(ctx) {
       const h = bs(ctx.state).husband;
+      const again = h.washed === stamp(ctx.state);
       h.washed = stamp(ctx.state);
       h.cumOn = 0;
-      changeHim(ctx, "mood", R.bath.washMood, "wash");
-      changeHim(ctx, "energy", R.bath.washEnergy, "wash"); // a shower wakes him up a little
+      if (!again) changeHim(ctx, "mood", R.bath.washMood, "wash");
+      if (!again) changeHim(ctx, "energy", R.bath.washEnergy, "wash"); // a shower wakes him up a little
       ctx.log("log.bath.wash");
       spend(ctx, R.bath.washMinutes);
     },

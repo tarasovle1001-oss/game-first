@@ -265,7 +265,7 @@ export const bodySchema = z
         toy: z.object({ power: z.number(), powerJoin: z.number(), joinOpenness: z.number(), arousal: z.number(), mood: z.number(), pity: z.number() }).strict(),
       })
       .strict(),
-    cage: z.object({ power: z.number(), through: z.array(z.string()), throughRate: z.number(), demandTurns: z.number().int(), demand: z.string(), powerPerDay: z.number(), keepPower: z.number(), keepChance: z.number(), softDays: z.number(), softKeepChance: z.number(), askDesire: z.number(), askFrustration: z.number(), prostateDesire: z.number(), prostateChance: z.number() }).strict(),
+    cage: z.object({ power: z.number(), through: z.array(z.string()), throughRate: z.number(), demandTurns: z.number().int(), demand: z.string(), hers: z.array(z.string()), powerPerDay: z.number(), keepPower: z.number(), keepChance: z.number(), softDays: z.number(), softKeepChance: z.number(), askDesire: z.number(), askFrustration: z.number(), prostateDesire: z.number(), prostateChance: z.number() }).strict(),
     nerve: z
       .object({
         confidence: z.object({ start: z.number(), floor: z.number(), good: z.number(), his: z.number(), soft: z.number(), early: z.number(), mocked: z.number(), comforted: z.number(), wet: z.number(), gym: z.number(), settle: z.number() }).strict(),
@@ -806,12 +806,12 @@ export type Floor = z.infer<typeof floorSchema>;
 const ids = z.array(z.string());
 export const intimacySchema = z
   .object({
-    lead: z.object({ ordinaryShare: z.number(), variety: z.number(), takesAtPower: z.number(), takesChance: z.number(), takesFrom: z.number(), takesPerPower: z.number(), takesMax: z.number(), takesConfidence: z.number(), keepFrom: z.number(), keepPerPower: z.number(), cruelKeep: z.number(), cruelTakes: z.number(), hisActsPower: z.number(), holdAt: z.number(), slipPerTurn: z.number(), slipped: nums, minTurns: z.number(), maxTurns: z.number(), begAllowDesire: z.number(), begDenied: nums, takeBack: nums, ending: z.object({ ruined: z.number(), snowball: z.number(), lickClean: z.number() }).strict(), ruinedPower: z.number(), snowballPower: z.number(), snowballOpenness: z.number(), lickPower: z.number(), power: z.number() }).strict(),
+    lead: z.object({ ordinaryShare: z.number(), variety: z.number(), takesAtPower: z.number(), takesChance: z.number(), takesFrom: z.number(), takesPerPower: z.number(), takesMax: z.number(), takesConfidence: z.number(), keepFrom: z.number(), keepPerPower: z.number(), cruelKeep: z.number(), cruelTakes: z.number(), hisActsPower: z.number(), softHis: z.array(z.string()), softHisPower: z.number(), repeatWeight: z.number(), remember: z.number(), hisTurnBase: z.number(), hisTurnPerPower: z.number(), hisTurnMax: z.number(), holdAt: z.number(), slipPerTurn: z.number(), slipped: nums, minTurns: z.number(), maxTurns: z.number(), begAllowDesire: z.number(), begDenied: nums, takeBack: nums, ending: z.object({ ruined: z.number(), snowball: z.number(), lickClean: z.number() }).strict(), ruinedPower: z.number(), snowballPower: z.number(), snowballOpenness: z.number(), lickPower: z.number(), power: z.number() }).strict(),
     her: z
       .object({
         cruelFrom: z.number(),
         tones: z.tuple([z.number(), z.number(), z.number()]),
-        starts: z.object({ base: z.number(), perConfidence: z.number(), perArousal: z.number(), perPower: z.number(), max: z.number(), acts: z.array(z.string()) }),
+        starts: z.object({ base: z.number(), perConfidence: z.number(), perArousal: z.number(), perPower: z.number(), max: z.number(), acts: z.array(z.string()), onHim: z.array(z.string()), onHimFrom: z.number(), onHimBase: z.number(), onHimPerPower: z.number(), onHimCruel: z.number(), onHimMax: z.number() }),
       powerFrom: z.object({ early: z.number(), leftWanting: z.number(), pestering: z.number(), declined: z.number(), guest: z.number() }).strict(),
         owes: z.object({ max: z.number(), pester: z.number(), punishPower: z.number(), ruinPer: z.number(), randomRuin: z.number(), forgiveMood: z.number(), forgiveChance: z.number(), forgivePower: z.number() }).strict(),
         why: z.object({ needFrustration: z.number(), needPower: z.number(), rewardMood: z.number(), rewardDesire: z.number(), rewardPower: z.number(), playPower: z.number(), playChance: z.number(), guestArousal: z.number() }).strict(),

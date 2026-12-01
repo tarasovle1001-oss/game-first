@@ -176,7 +176,9 @@ export function registerHerSide(api: ModApi) {
     const T2 = content.terms.ask;
     const honesty = clamp(h.traits.honesty + (b.heard ?? 0) * T2.heardShare);
     const tells = (tier: number) => (tier <= T2.upToTierHidden ? honesty >= T2.honesty || ctx.rng.chance(honesty / T2.honesty / 2) : ctx.rng.chance(Math.pow((honesty / 100) * T2.tellPerTier, tier - T2.upToTierHidden)));
-    const sayable = tonight.filter((r) => r.seen || b.mode !== "hidden" || tells(actById(r.act).tier));
+    // [01.12 playtest 70: "she tells him everything, this is not NTR"] while she hides things, his having seen it is a reason to speak only up to
+    // a touch; past that she does not raise it herself even if he was in the room - it is his to bring up
+    const sayable = tonight.filter((r) => b.mode !== "hidden" || (actById(r.act).tier <= T2.upToTierHidden ? r.seen || tells(actById(r.act).tier) : tells(actById(r.act).tier)));
     // what he has already answered about (or left unanswered yesterday) she does not bring up again
     const asked = (b.retroAsked = b.retroAsked ?? {});
     const top = sayable.filter((r) => asked[r.act] === undefined || ctx.state.time.day - asked[r.act]! >= content.terms.ask.retroEvery).sort((x, y) => actById(y.act).tier - actById(x.act).tier)[0];

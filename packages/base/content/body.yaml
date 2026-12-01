@@ -190,6 +190,7 @@ cage: # the cage as a state: on by day and by night until she takes it off
   throughRate: 0.08   # how much of it he feels
   demandTurns: 3      # this many moves of that with nothing for her, and she says what she wants instead
   demand: cunnilingus
+  hers: [prostate, rimming_him, spank_him, footjob, facesitting, dildo_him, pegging, tease_denial] # [01.12] what she has in mind for a locked husband she is fond of (was: prostate, always)
   power: 3            # hers, when she locks it
   powerPerDay: 1      # for every morning she decides to leave it on
   keepPower: 30       # with this much power over him (or that streak in her) she likes holding the key...

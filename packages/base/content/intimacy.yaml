@@ -12,8 +12,15 @@ lead:                 # she runs the scene
   cruelKeep: 0.2
   cruelTakes: 0.8     # with a cruel streak
   ordinaryShare: 0.18 # when she changes what they do, this often she takes them to something ordinary rather than something done to him
-  variety: 2          # how strongly she prefers the best option over the next ones (1 = by reward, higher = pickier); she does not repeat herself within one scene
   hisActsPower: 30    # from here she may decide it is his turn to take something
+  softHis: [footjob, spank_him, rimming_him, tease_denial, edging, prostate, facesitting] # ...the gentler of those
+  softHisPower: 8     # ...are hers to decide much earlier
+  variety: 1.3        # (was 2) how strongly she prefers the best option over the next ones
+  hisTurnBase: 0.1    # a scene she leads is "his turn" with this chance...
+  hisTurnPerPower: 0.01 # ...plus this per point of her power
+  hisTurnMax: 0.65
+  repeatWeight: 0.25  # weight of an act she has picked on one of the last nights
+  remember: 5         # how many of her own picks she remembers
   holdAt: 88          # she does not let him past this while she has not come
   slipPerTurn: 0.12   # chance per held turn that he comes anyway; halves for a husband who lasts long
   slipped: { resent: 1, contempt: 4 }
@@ -31,7 +38,7 @@ lead:                 # she runs the scene
 her:                  # who she is in bed with him, by her power over him (0..100): how she speaks, why she starts, what he owes her
   cruelFrom: 12       # her power over him from which a cruel streak starts to show
   tones: [25, 50, 75] # power from which she no longer asks but suggests, says, orders
-  starts: { base: 0.2, perConfidence: 0.004, perArousal: 0.003, perPower: 0.004, max: 0.75, acts: [riding, sex, cunnilingus] } # [01.12 Alexey] a night she wants him: the chance that she simply starts, and with what
+  starts: { base: 0.2, perConfidence: 0.004, perArousal: 0.003, perPower: 0.004, max: 0.75, acts: [riding, sex, cunnilingus], onHim: [prostate, dildo_him, pegging, rimming_him, spank_him, footjob, facesitting, edging, tease_denial], onHimFrom: 12, onHimBase: 0.2, onHimPerPower: 0.008, onHimCruel: 0.2, onHimMax: 0.8 } # [01.12 Alexey] a night she wants him: the chance that she simply starts, and with what
   powerFrom: { early: 3, leftWanting: 1.5, pestering: 2, declined: 1.5, guest: 1.2 } # power she gains, in any mode: he is over too soon, she is left wanting, he keeps asking, he turns her down; and each day she has had a man bigger than him
   owes:               # what he owes her: every failure is counted, and collected when she has the say
     max: 5
@@ -58,8 +65,8 @@ her:                  # who she is in bed with him, by her power over him (0..10
     maxRounds: 3
     refusedResent: 2  # he says no to it
   report: { turns: [2, 5, 8], his: 6 } # in the open she tells him about today's guest while they are at it: on which turns, what it does to him
-  punish: [edging, tease_denial, ignore_handjob, facesitting] # what she has in mind when he owes her
-  need: [cunnilingus, toy_on_her, facesitting]                # ...and when she only needs to come
+  punish: [edging, tease_denial, ignore_handjob, facesitting, spank_him, footjob, prostate] # what she has in mind when he owes her
+  need: [cunnilingus, toy_on_her, facesitting, sixty_nine, riding, rimming_her]                # ...and when she only needs to come
 finish:               # he chose where; she has her own mind
   dodgeConfidence: 60 # a face she did not want: she turns away
   holdArousal: 65     # he pulls out and she wanted it inside: she holds him

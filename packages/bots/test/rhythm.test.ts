@@ -83,7 +83,7 @@ describe("the day around the clock", () => {
     expect(himOf(heavy).mood).toBeLessThan(himOf(calm).mood);
     expect(bs(heavy).heroine.mood).toBeLessThan(bs(calm).heroine.mood);
   });
-  it("the bathroom: he can wash once, and it takes time", () => {
+  it("the bathroom: he can wash, and it takes time", () => {
     let s = engine.init(3);
     for (const to of ["cafe.hall", "home.bedroom", "home.bathroom"]) if (s.where.husband !== "home.bathroom") s = engine.listActions(s).some((a) => a.type === CORE_MOVE && a.payload?.to === to) ? engine.dispatch(s, { type: CORE_MOVE, actor: "husband", payload: { to } }) : s;
     if (s.where.husband !== "home.bathroom") return; // the map changed: nothing to check here
@@ -91,7 +91,11 @@ describe("the day around the clock", () => {
     expect(has(s, WASH)).toBe(true);
     s = engine.dispatch(s, { type: WASH });
     expect(bs(s).day!.left).toBe(left - R.bath.washMinutes);
-    expect(has(s, WASH)).toBe(false);
+    // [01.12 playtest 70] he may wash again; the second time in the same part of the day does him no extra good
+    expect(has(s, WASH)).toBe(true);
+    const mood = bs(s).husband.mood;
+    s = engine.dispatch(s, { type: WASH });
+    expect(bs(s).husband.mood).toBeLessThanOrEqual(mood);
   });
 });
 

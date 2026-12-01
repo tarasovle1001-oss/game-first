@@ -384,7 +384,7 @@ export function ActionMenu({ state, t, lang, act, open = false }: { state: GameS
       <div className="muted small m-hint">
         {phase === "prep" && b.day?.busy ? t("ui.busy", { what: t(`day.${b.day.busy.id}`), minutes: b.day.busy.left }) : t(`ui.act.hint.${phase}`)}
       </div>
-      {urgent.length > 0 && <div className="m-section warn">{t("ui.urgent")}</div>}
+      {urgent.length > 0 && <div className="m-section warn">{t(b.encounter && state.where[HUSBAND] !== b.encounter.loc ? "ui.urgent.away" : "ui.urgent")}</div>}
       {urgent.length > 0 && b.reaction && (() => {
         // the line it started with: what she and the guest are doing right now, under the header and above the answers
         const line = [...state.log].reverse().find((e) => e.key.startsWith(`log.act.${b.reaction!.act}.`) && !e.tags?.includes("unseen"));

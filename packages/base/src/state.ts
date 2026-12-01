@@ -166,7 +166,7 @@ export interface BedScene {
   lead?: boolean; // she runs the scene
   heldSaid?: boolean;
   switched?: number;
-  tried?: string[]; // what she has already had them do in this scene while leading
+  tried?: string[]; hisTurn?: boolean; // what she has already had them do in this scene while leading
   panties?: "on" | "aside" | "off";
   naked?: boolean;
 }
@@ -390,6 +390,7 @@ export interface BaseState {
   outfitAsked: boolean;
   bareTimes?: number; // times she has undressed when asked: it gets easier
   bareRefused?: string; // "day:phase" of her last no: he does not ask again until later
+  herLast?: string[]; // the last few acts she chose herself when it was hers to decide: she does not live on one favourite
   chatSaid?: string[]; // the last small-talk lines, so that she does not say the same thing twice in a row
   lookSeen?: number; // the boldest look of hers he has already had his say about (outfit order; 100 = bare)
   lookAsk?: { level: number; outfit: string; bare?: string }; // she has come out bolder than ever and waits for what he says

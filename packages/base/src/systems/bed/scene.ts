@@ -655,7 +655,10 @@ export const herTurn = (ctx: Ctx) => {
     return void turn(ctx, 3, B.undress);
   }
   // what is best for her right now, including what she may decide he takes
-  const own = (a: string) => !HIS_ACTS.includes(a) || b.power >= LEAD.hisActsPower || cruelNow(b);
+  // [01.12 Alexey: "femdom is all cunnilingus"] measured: under power 30 nothing was ever done to him, above it one favourite took 60-80% of
+  // the time. The gentler things done to him open much earlier; and what she has picked on the last few nights weighs a quarter.
+  const own = (a: string) => !HIS_ACTS.includes(a) || b.power >= LEAD.hisActsPower || (LEAD.softHis.includes(a) && b.power >= LEAD.softHisPower) || cruelNow(b);
+  const recent = (b.herLast = b.herLast ?? []);
   const now = rewardOf(ctx.state, sex.act, sex.pleasure);
   // she does not do the same thing twice in one scene, and she does not always reach for the same favourite:
   // among what is better than now she picks by how much better, and now and then she simply takes them to something ordinary
@@ -664,12 +667,29 @@ export const herTurn = (ctx: Ctx) => {
     .map((a) => ({ a, r: rewardOf(ctx.state, a, HIS_ACTS.includes(a) ? herFromHis(ctx.state, a) : pleasureFor(ctx.state, actById(a), b.husband.size)) }))
     .filter((o) => o.r >= now + R.better)
     .sort((x, y) => y.r - x.r || x.a.localeCompare(y.a));
+  // measured again: picking by what gives her most never chose anything done to him below power 30, and one act above it. So some scenes are
+  // simply "his turn" in her head - the likelier the more say she has - and then she picks among what is done to him without weighing her own gain
+  const hisTurn = (sex.hisTurn = sex.hisTurn ?? (b.power >= LEAD.softHisPower && ctx.rng.chance(Math.min(LEAD.hisTurnMax, LEAD.hisTurnBase + b.power * LEAD.hisTurnPerPower))));
+  const toHim = hisTurn ? BED_ACTS.filter((a) => a !== sex.act && !tried.includes(a) && HIS_ACTS.includes(a) && hisActOpen(ctx.state, a) && own(a)) : [];
+  if (toHim.length > 0 && (sex.switched ?? 0) < 3 && !HIS_ACTS.includes(sex.act)) {
+    const pick = ctx.rng.weighted(toHim.map((a) => ({ item: a, weight: recent.includes(a) ? LEAD.repeatWeight : 1 })));
+    sex.switched = (sex.switched ?? 0) + 1;
+    tried.push(pick);
+    recent.push(pick);
+    if (recent.length > LEAD.remember) recent.shift();
+    moveLine(ctx, sex.act, pick, "she");
+    setAct(ctx, pick);
+    ctx.log("log.bed.lead.switch", { act: `act.${pick}` });
+    return void turn(ctx, 2, 3);
+  }
   const ordinary = options.filter((o) => !HIS_ACTS.includes(o.a));
   const pool = ordinary.length > 0 && ordinary.length < options.length && ctx.rng.chance(LEAD.ordinaryShare) ? ordinary : options;
-  const best = pool.length > 0 ? ctx.rng.weighted(pool.map((o) => ({ item: o, weight: Math.pow(Math.max(1, o.r - now), LEAD.variety) }))) : undefined;
+  const best = pool.length > 0 ? ctx.rng.weighted(pool.map((o) => ({ item: o, weight: Math.pow(Math.max(1, o.r - now), LEAD.variety) * (recent.includes(o.a) ? LEAD.repeatWeight : 1) }))) : undefined;
   if (best && (sex.switched ?? 0) < 3) {
     sex.switched = (sex.switched ?? 0) + 1;
     tried.push(best.a);
+    recent.push(best.a);
+    if (recent.length > LEAD.remember) recent.shift();
     moveLine(ctx, sex.act, best.a, "she");
     setAct(ctx, best.a);
     ctx.log("log.bed.lead.switch", { act: `act.${best.a}` });

@@ -75,18 +75,31 @@ export function registerMarriage(api: ModApi) {
         b.night.why = why;
         ctx.log(`log.her.night.${why}.t${toneOf(ctx.state)}`);
         const idea = (why === "punish" ? Hn.punish : why === "need" && needs && !able ? Hn.need : []).filter((a) => NIGHT_ACTS.includes(a) && hisActOpen(ctx.state, a));
-        if (idea.length > 0) b.night.counter = ctx.rng.pick(idea); // tonight it is this or nothing
+        const fresh = idea.filter((x) => !(b.herLast ?? []).includes(x));
+        if (idea.length > 0) {
+          b.night.counter = ctx.rng.pick(fresh.length > 0 ? fresh : idea); // tonight it is this or nothing; not the same as the last nights if she can help it
+          b.herLast = [...(b.herLast ?? []), b.night.counter].slice(-content.intimacy.lead.remember);
+        }
         // he is locked up and she is fond of him: her idea of tonight is about him, by the only way left
         if (b.husband.caged && h.marriage.desire >= content.body.cage.prostateDesire && hisActOpen(ctx.state, "prostate") && ctx.rng.chance(content.body.cage.prostateChance)) {
-          b.night.counter = "prostate";
-          ctx.log("log.cage.prostate");
+          // not the same thing every locked night: whatever needs nothing of him, not what she picked on the last nights if she can help it
+          const forLocked = content.body.cage.hers.filter((x) => NIGHT_ACTS.includes(x) && hisActOpen(ctx.state, x));
+          const notLately = forLocked.filter((x) => !(b.herLast ?? []).includes(x));
+          b.night.counter = forLocked.length > 0 ? ctx.rng.pick(notLately.length > 0 ? notLately : forLocked) : "prostate";
+          b.herLast = [...(b.herLast ?? []), b.night.counter].slice(-content.intimacy.lead.remember);
+          if (b.night.counter === "prostate") ctx.log("log.cage.prostate");
         }
         // [01.12 Alexey] she does not only say she wants him: often enough she simply starts. By how sure of herself she is, how worked up,
         // how much say she has; what she starts with is what she likes having done, on top of him or under his mouth.
         const St = Hn.starts;
-        const mine = St.acts.filter((x) => NIGHT_ACTS.includes(x) && hisActOpen(ctx.state, x) && !(b.husband.caged && ["sex", "riding"].includes(x)));
+        const open = (x: string) => NIGHT_ACTS.includes(x) && hisActOpen(ctx.state, x) && !(b.husband.caged && ["sex", "riding"].includes(x));
+        // [01.12 Alexey] not only what is done to her: with some say over him she as often starts with something done to him
+        const onHim = b.power >= St.onHimFrom && !flagOff(ctx.state, "her_lead") ? St.onHim.filter(open) : [];
+        const mine = onHim.length > 0 && ctx.rng.chance(Math.min(St.onHimMax, St.onHimBase + b.power * St.onHimPerPower + (h.latents.cruel_streak !== undefined ? St.onHimCruel : 0))) ? onHim : St.acts.filter(open);
         if (!b.night.counter && mine.length > 0 && ctx.rng.chance(Math.min(St.max, St.base + h.traits.confidence * St.perConfidence + h.arousal * St.perArousal + b.power * St.perPower))) {
-          b.night.starts = ctx.rng.pick(mine); // a minute into the night, unless he has reached for her first (below)
+          const notLately = mine.filter((x) => !(b.herLast ?? []).includes(x));
+          b.night.starts = ctx.rng.pick(notLately.length > 0 ? notLately : mine);
+          b.herLast = [...(b.herLast ?? []), b.night.starts].slice(-content.intimacy.lead.remember); // a minute into the night, unless he has reached for her first (below)
         }
       }
     }
@@ -172,7 +185,7 @@ export function registerMarriage(api: ModApi) {
     const pick = n.starts;
     n.starts = undefined;
     n.asked = true;
-    beginBed(ctx, pick, `log.her.starts.${pick === "cunnilingus" ? "mouth" : "top"}.${ctx.rng.int(1, 2)}`);
+    beginBed(ctx, pick, `log.her.starts.${pick === "cunnilingus" ? "mouth" : content.intimacy.her.starts.acts.includes(pick) ? "top" : "him"}.${ctx.rng.int(1, 2)}`);
   });
   api.actions.register({
     id: UPSTAIRS,

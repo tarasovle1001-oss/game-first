@@ -863,7 +863,8 @@ export function registerEncounters(api: ModApi) {
       if (!enc || !onScreen(state, enc.loc)) return null;
       const joining = enc.joined && enc.joinUntil !== undefined && (bs(state).shift?.tick ?? 0) < enc.joinUntil;
       return {
-        type: joining ? `join_${enc.joined}` : (groupScene(enc.act, (enc.men ?? []).map((m) => m.slot)) ?? actById(enc.act).scene),
+        // [01.12 playtest 70] the text says she cannot take him to the root - then the picture is not "to the root" either
+        type: joining ? `join_${enc.joined}` : (groupScene(enc.act, (enc.men ?? []).map((m) => m.slot)) ?? actById(enc.act === "deepthroat" && (bs(state).patrons[enc.patron]?.size ?? 0) > fitOf(state, "mouth") + content.body.take.throatOver ? "blowjob" : enc.act).scene),
         location: enc.loc,
         participants: [
           { id: WIFE, role: "wife" },

@@ -184,11 +184,15 @@ export function registerAlone(api: ModApi) {
       // what he does to himself there tells her something about who can do what to whom
       b.power = clamp(b.power + A.toy.power);
       // and it is one she has never seen: now she has
+      const joins = hard || (warm && h.traits.openness >= A.toy.joinOpenness);
+      let unknown = false;
       if ((b.bag ?? []).some((x) => x.id === toy.id)) {
         b.bag = b.bag!.filter((x) => x.id !== toy.id);
         b.toys.push(toy.id);
         changeHeroine(ctx, "arousal", 3, "new toy");
-        ctx.log("log.alone.caught.toy.unknown", { toy: `toy.${toy.id}` });
+        unknown = true;
+        // [01.12 playtest 70] "she picks it up and looks it over" and then "I will come back later" contradicted each other: one line per outcome
+        ctx.log(joins ? "log.alone.caught.toy.unknown" : "log.alone.caught.toy.unknown.cold", { toy: `toy.${toy.id}` });
       }
       if (hard || (warm && h.traits.openness >= A.toy.joinOpenness)) {
         b.power = clamp(b.power + A.toy.powerJoin);
@@ -199,7 +203,7 @@ export function registerAlone(api: ModApi) {
         changeHeroine(ctx, "mood", A.toy.mood, "husband");
         feel(ctx, "pity", A.toy.pity, 1, "caught");
         changeConfidence(ctx, A.confidence, "caught");
-        ctx.log("log.alone.caught.toy");
+        if (!unknown) ctx.log("log.alone.caught.toy");
       }
     } else if (warm && !hard) {
       changeHeroine(ctx, "arousal", A.hand.arousal, "husband");
