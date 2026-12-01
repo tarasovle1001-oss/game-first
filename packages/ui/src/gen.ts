@@ -44,6 +44,8 @@ export function setGen(next: Partial<Setup>) {
 }
 
 async function call<T>(path: string, body?: unknown, ms = 4000): Promise<T> {
+  // a build given to other people does not knock on a local picture server unless it was switched on by hand
+  if (import.meta.env.VITE_RELEASE === "1" && !setup.on) throw Error("off");
   const r = await fetch(`${setup.url}${path}`, body === undefined ? { signal: AbortSignal.timeout(ms) } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw Error(`${r.status}`);
   return (await r.json()) as T;

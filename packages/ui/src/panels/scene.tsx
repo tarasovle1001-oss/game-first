@@ -135,7 +135,7 @@ export function ScenePanel({ state, t, lang, scene, open, watch }: Common & { sc
         </div>
       )}
       <SizeLine state={state} t={t} lang={lang} open={open} />
-      {open && (
+      {open && import.meta.env.VITE_RELEASE !== "1" && (
         <details className="words">
           <summary className="muted small">{t("ui.scene.words")}</summary>
           <div className="small mono">{describeScene(state, true).prompt}</div>

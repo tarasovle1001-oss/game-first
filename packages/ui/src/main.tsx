@@ -32,7 +32,20 @@ const MONEY_ACTS = new Set(["base/tip-share", "base/repay-debt"]);
 const PHONE_ACTS = new Set(["base/call-wife", "base/phone-peek"]);
 const clockOf = (s: GameState) => `${String(Math.floor(s.time.minute / 60) % 24).padStart(2, "0")}:${String(s.time.minute % 60).padStart(2, "0")}`;
 const NOTES_KEY = "test-city.notes";
-const BUILD = "76";
+const BUILD = "77";
+/** What the player sees: 0.milestone.fix (the third number never breaks a save). */
+const VERSION = "0.1.0";
+/** A build for other people (VITE_RELEASE=1): English first, the age screen, no developer drawer unless asked for (localStorage test-city.dev = 1). */
+const RELEASE = import.meta.env.VITE_RELEASE === "1";
+const DEV = (() => {
+  try {
+    return !RELEASE || localStorage.getItem("test-city.dev") === "1";
+  } catch {
+    return !RELEASE;
+  }
+})();
+const LANG_KEY = "test-city.lang";
+const ADULT_KEY = "test-city.adult";
 setSaveBuild(BUILD);
 const RESUME_KEY = "test-city.resume";
 /**
@@ -150,7 +163,24 @@ function App() {
     }
   };
   const [extra, setExtra] = useState<ModPack[]>([]);
-  const [lang, setLang] = useState<Lang>("ru");
+  const [lang, setLangState] = useState<Lang>(() => {
+    try {
+      const l = localStorage.getItem(LANG_KEY);
+      return l === "ru" || l === "en" ? l : RELEASE ? "en" : "ru";
+    } catch {
+      return RELEASE ? "en" : "ru";
+    }
+  });
+  const setLang = (l: Lang) => {
+    setLangState(l);
+    try {
+      localStorage.setItem(LANG_KEY, l);
+    } catch {
+      /* not remembered */
+    }
+  };
+  const [adult, setAdult] = useStoredFlag(ADULT_KEY);
+  const [rescueOpen, setRescueOpen] = useState(false);
   const [debug, setDebug] = useState(false);
   // transparent: everything is shown; immersive: only what the husband could know. Remembered between visits.
   const [transparent, setTransparent] = useStoredFlag("test-city.transparent");
@@ -402,7 +432,7 @@ function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "F8") setInspector(!inspector);
-      else if (e.key === "F9") setDebug(!debug);
+      else if (e.key === "F9" && DEV) setDebug(!debug);
       else if (e.target instanceof HTMLInputElement) return;
       else if (e.key === "Backspace" || (e.key.toLowerCase() === "z" && (e.ctrlKey || e.metaKey))) undo();
       else return;
@@ -423,6 +453,8 @@ function App() {
   const moneyActs = engine.listActions(state).filter((a) => MONEY_ACTS.has(a.type));
   const phoneActs = engine.listActions(state).filter((a) => PHONE_ACTS.has(a.type));
   const b = bs(state);
+  // nothing to press and no dialog open: the game cannot go on by itself
+  const stuck = !setupOpen && engine.listActions(state).length === 0;
 
   return (
     <div className="app">
@@ -453,9 +485,11 @@ function App() {
           <button className={inspector ? "on" : ""} title={t("ui.inspector.hint")} onClick={() => setInspector(!inspector)}>
             {t("ui.inspector")}
           </button>
-          <button className={debug ? "on" : ""} title={t("ui.cheats.key")} onClick={() => setDebug(!debug)}>
-            {t("ui.debug")}
-          </button>
+          {DEV && (
+            <button className={debug ? "on" : ""} title={t("ui.cheats.key")} onClick={() => setDebug(!debug)}>
+              {t("ui.debug")}
+            </button>
+          )}
           {(packBusy !== null || packWait) && <span className="muted small">{packBusy !== null ? t("ui.pack.reading", { n: packBusy }) : t("ui.pack.wait", { name: packWait ?? "" })}</span>}
           <button onClick={addNote} title={t("ui.note.hint")}>
             {t("ui.note")}
@@ -470,6 +504,7 @@ function App() {
             ?
           </button>
           <button onClick={() => setLang(lang === "en" ? "ru" : "en")}>{lang === "en" ? "RU" : "EN"}</button>
+          <span className="muted small ver" title={`build ${BUILD}`}>{VERSION}</span>
           <button className={menu ? "on" : ""} onClick={() => setMenu(!menu)}>
             {t("ui.menu")}
           </button>
@@ -478,6 +513,7 @@ function App() {
           <div className="menu" onClick={() => setMenu(false)}>
             <button onClick={() => setSetupOpen(true)}>{t("ui.new")}</button>
             <button onClick={() => setKinksOpen(true)}>{t("ui.kinks.menu")}</button>
+            <button onClick={() => setRescueOpen(true)}>{lang === "ru" ? "Застрял? Спасательный круг" : "Stuck? Rescue"}</button>
             <button onClick={() => setWikiOpen(true)}>{lang === "ru" ? "Справка" : "Guide"}</button>
             <button
               onClick={() =>
@@ -628,6 +664,33 @@ function App() {
         </div>
       )}
       {wikiOpen && <WikiDialog lang={lang} onClose={() => setWikiOpen(false)} />}
+      {(rescueOpen || stuck) && (
+        // the lifebuoy: a game with nothing to press, or anything else that feels stuck - step back, reload from the autosave, or send the report
+        <div className="overlay" onClick={() => setRescueOpen(false)}>
+          <div className="dialog rescue" onClick={(e) => e.stopPropagation()}>
+            <h3>{stuck ? (lang === "ru" ? "Игра застряла: нажать нечего" : "The game is stuck: nothing to press") : lang === "ru" ? "Спасательный круг" : "Rescue"}</h3>
+            <p className="muted small">{lang === "ru" ? "Шаг назад возвращает до 20 ходов. Отчёт - файл с заметками, ошибками и всеми ходами: пришли его автору." : "Step back returns up to 20 moves. The report is a file with your notes, the errors and every move: send it to the author."}</p>
+            <button disabled={past.length === 0} onClick={() => { undo(); setRescueOpen(false); }}>{lang === "ru" ? `Шаг назад (${past.length})` : `Step back (${past.length})`}</button>
+            <button onClick={() => { load(localStorage.getItem(AUTOSAVE_KEY)); setRescueOpen(false); }}>{lang === "ru" ? "Загрузить утро этого дня" : "Load this morning"}</button>
+            <button onClick={() => downloadText(`test-city-day${state.time.day}.json`, saveGame(state, engine))}>{lang === "ru" ? "Сохранить игру в файл" : "Save the game to a file"}</button>
+            <button onClick={saveNotes}>{lang === "ru" ? "Сохранить отчёт" : "Save the report"}</button>
+            <button onClick={() => { setRescueOpen(false); setSetupOpen(true); }}>{lang === "ru" ? "Новая игра" : "New game"}</button>
+            {!stuck && <button onClick={() => setRescueOpen(false)}>{lang === "ru" ? "Закрыть" : "Close"}</button>}
+          </div>
+        </div>
+      )}
+      {RELEASE && !adult && (
+        <div className="overlay agegate">
+          <div className="dialog">
+            <h2>test-city · {VERSION}</h2>
+            <p>This game is for adults only. It contains explicit sexual content, including infidelity and dominance themes. All characters are adults (18+).</p>
+            <p className="muted small">Игра только для взрослых: откровенные сексуальные сцены, включая измену и доминирование. Все персонажи совершеннолетние.</p>
+            <p className="muted small">Pre-alpha test build. Please do not redistribute. · Тестовая сборка, не распространять.</p>
+            <button className="primary" onClick={() => setAdult(true)}>I am 18 or older · Мне есть 18</button>{" "}
+            <button onClick={() => (location.href = "about:blank")}>Leave · Выйти</button>
+          </div>
+        </div>
+      )}
       {kinksOpen && (
         <KinkDialog
           t={t}
@@ -697,6 +760,30 @@ class Crash extends Component<{ children: ReactNode }, { err: Error | null }> {
         <p>Save the report and send it: it has the notes, the error and every move, so the crash can be replayed. Then reload the page: the autosave lets you go on.</p>
         <button onClick={() => downloadReport(stored<string[]>(NOTES_KEY, []), stored<unknown>(JOURNAL_KEY, null))}>Сохранить отчёт / Save report</button>{" "}
         <button onClick={() => location.reload()}>Перезагрузить / Reload</button>
+        <p>Если после перезагрузки падает снова / If it crashes again after a reload:</p>
+        <button
+          onClick={() => {
+            // drop the last move from the autosave: the game comes back one step earlier
+            try {
+              const raw = JSON.parse(localStorage.getItem(RESUME_KEY) ?? "null") as { resume?: number; now?: string; past?: string[] } | null;
+              if (raw?.resume === 1 && raw.past && raw.past.length > 0) localStorage.setItem(RESUME_KEY, JSON.stringify({ resume: 1, now: raw.past[raw.past.length - 1], past: raw.past.slice(0, -1) }));
+              else localStorage.removeItem(RESUME_KEY);
+            } catch {
+              localStorage.removeItem(RESUME_KEY);
+            }
+            location.reload();
+          }}
+        >
+          Шаг назад и перезагрузить / Step back and reload
+        </button>{" "}
+        <button
+          onClick={() => {
+            localStorage.removeItem(RESUME_KEY);
+            location.reload();
+          }}
+        >
+          Начать заново (сохранения в меню останутся) / Start over (menu saves are kept)
+        </button>
         <pre className="error" style={{ whiteSpace: "pre-wrap", marginTop: 16 }}>{String(this.state.err.stack ?? this.state.err.message).slice(0, 2000)}</pre>
       </div>
     );

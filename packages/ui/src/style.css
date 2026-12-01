@@ -1035,3 +1035,9 @@ button.link { background: none; border: none; padding: 0 2px; color: inherit; te
 .sms-day { text-align: center; font-size: 11px; opacity: .6; margin: 8px 0 2px; border-top: 1px solid #ffffff18; padding-top: 4px; }
 .sms.out { margin-left: 18%; }
 .sms.in { margin-right: 18%; }
+
+.dialog.rescue { display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
+.dialog.rescue button { text-align: left; padding: 8px 12px; }
+.agegate { z-index: 1000; background: #0b0a09f2; }
+.agegate .dialog { max-width: 520px; text-align: center; }
+.ver { margin: 0 6px; opacity: .6; }
