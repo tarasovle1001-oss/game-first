@@ -32,7 +32,7 @@ const MONEY_ACTS = new Set(["base/tip-share", "base/repay-debt"]);
 const PHONE_ACTS = new Set(["base/call-wife", "base/phone-peek"]);
 const clockOf = (s: GameState) => `${String(Math.floor(s.time.minute / 60) % 24).padStart(2, "0")}:${String(s.time.minute % 60).padStart(2, "0")}`;
 const NOTES_KEY = "test-city.notes";
-const BUILD = "78";
+const BUILD = "79";
 /** What the player sees: 0.milestone.fix (the third number never breaks a save). */
 const VERSION = "0.1.0";
 /** A build for other people (VITE_RELEASE=1): English first, the age screen, no developer drawer unless asked for (localStorage test-city.dev = 1). */
@@ -180,6 +180,7 @@ function App() {
     }
   };
   const [adult, setAdult] = useStoredFlag(ADULT_KEY);
+  const [welcomed, setWelcomed] = useStoredFlag("test-city.welcomed");
   const [rescueOpen, setRescueOpen] = useState(false);
   const [debug, setDebug] = useState(false);
   // transparent: everything is shown; immersive: only what the husband could know. Remembered between visits.
@@ -676,6 +677,36 @@ function App() {
             <button onClick={saveNotes}>{lang === "ru" ? "Сохранить отчёт" : "Save the report"}</button>
             <button onClick={() => { setRescueOpen(false); setSetupOpen(true); }}>{lang === "ru" ? "Новая игра" : "New game"}</button>
             {!stuck && <button onClick={() => setRescueOpen(false)}>{lang === "ru" ? "Закрыть" : "Close"}</button>}
+          </div>
+        </div>
+      )}
+      {RELEASE && adult && !welcomed && (
+        // the first minute of a tester: what the game is, what to press, where the pictures and the help are
+        <div className="overlay agegate">
+          <div className="dialog" style={{ textAlign: "left" }}>
+            <h2>{lang === "ru" ? "Как играть" : "How to play"}</h2>
+            {(lang === "ru"
+              ? [
+                  "Ты с женой держишь кафе с номерами наверху. День: подготовка (закупка, уборка, время с ней) -> вечерняя смена (гости, заказы, что происходит между ней и ними) -> ночь дома.",
+                  "Справа - что можно сделать сейчас. Цифры и буквы на кнопках - горячие клавиши, Enter - следующая часть дня. Посередине карта: нажми на комнату, чтобы перейти.",
+                  "Картинки: Меню -> \"Загрузить пак картинок (папка)\" -> папка pack рядом с игрой. Без пака игра работает со схемами.",
+                  "\"Прозрачно\" вверху показывает всё, включая то, что за твоей спиной. Выключи - увидишь только то, что видит муж. Что показывать, а что нет - Меню -> \"Что показывать\".",
+                  "\"?\" - справка по всем цифрам. \"Назад\" (Backspace) - шаг назад. Застрял - Меню -> \"Застрял? Спасательный круг\".",
+                  "Заметил баг или стало скучно - F2, напиши пару слов. В конце нажми стрелку рядом с \"Заметка\" и пришли файл.",
+                ]
+              : [
+                  "You and your wife run a cafe with rooms upstairs. A day: preparation (supplies, cleaning, time with her) -> the evening shift (guests, orders, what happens between her and them) -> the night at home.",
+                  "On the right is what you can do now. Digits and letters on the buttons are hotkeys, Enter moves to the next part of the day. In the middle is the map: click a room to go there.",
+                  "Pictures: Menu -> \"Load image pack (folder)\" -> the pack folder next to the game. Without it the game runs with schematic figures.",
+                  "\"Transparent\" in the top bar shows everything, including what happens behind your back. Turn it off to see only what the husband sees. What is shown at all: Menu -> \"What to show\".",
+                  "\"?\" is the guide to every number. \"Back\" (Backspace) steps back. Stuck: Menu -> \"Stuck? Rescue\".",
+                  "Found a bug or got bored: press F2 and type a few words. At the end press the arrow next to \"Note\" and send the file back.",
+                ]
+            ).map((x, i) => (
+              <p key={i} className="small">{x}</p>
+            ))}
+            <button className="primary" onClick={() => setWelcomed(true)}>{lang === "ru" ? "Понятно, играть" : "Got it, play"}</button>{" "}
+            <button onClick={() => setLang(lang === "en" ? "ru" : "en")}>{lang === "en" ? "RU" : "EN"}</button>
           </div>
         </div>
       )}
