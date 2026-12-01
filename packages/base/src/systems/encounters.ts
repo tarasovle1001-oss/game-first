@@ -328,7 +328,10 @@ export function advanceEncounter(ctx: Ctx) {
   }
   enc.refusals += 1;
   p.memory.refusals += 1;
-  if (enc.refusals >= S.stayLimit || total < content.consent.hesitantAt - S.endBelow) {
+  // [01.12 playtest 70] in the middle of something she agreed to, a "no" to the next thing is a "no" to that thing: she lets him finish
+  // what they are at, and walks out only when he will not take the answer (one refusal more than at a table)
+  const midAct = isIntimate(actById(enc.act));
+  if (enc.refusals >= S.stayLimit + (midAct ? 1 : 0) || (!midAct && total < content.consent.hesitantAt - S.endBelow)) {
     ctx.log("log.enc.she_ends", { name, act: `act.${next.id}` }, tags);
     bodyWhy(ctx, rows, name, tags);
     p.memory.interest = clamp(p.memory.interest - 2);
@@ -867,7 +870,7 @@ export function registerEncounters(api: ModApi) {
           { id: enc.patron, role: "patron" },
           ...(joining ? [{ id: HUSBAND, role: "husband" }] : (enc.men ?? []).map((m, i) => ({ id: m.patron, role: `patron${i + 2}` }))),
         ],
-        tags: { outfit: dressOf(state), ...((enc.men?.length ?? 0) > 0 ? { men: String(1 + enc.men!.length) } : {}), ...((enc.crowd?.length ?? 0) > 0 ? { crowd: "yes" } : {}) },
+        tags: { outfit: dressOf(state), ...((enc.men?.length ?? 0) > 0 ? { men: String(1 + enc.men!.length) } : {}), ...((enc.crowd?.length ?? 0) > 0 && enc.loc === HALL ? { crowd: "yes" } : {}) } // the watchers are in the hall: behind a door she is alone with him, whoever stood round the table before,
       };
     },
   });

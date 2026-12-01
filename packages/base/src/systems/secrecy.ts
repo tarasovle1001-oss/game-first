@@ -1,5 +1,6 @@
 // NTR and NTS. While it is hidden, what he notices turns into suspicion. Walking in on them,
 // or a confession, opens it for good. Once open, his presence stops being a wall and her power over him grows.
+import { onNightMinute } from "./rhythm";
 import type { Ctx, ModApi } from "@tc/core";
 import { content } from "../content";
 import { bs, clamp, HUSBAND, WIFE } from "../state";
@@ -9,6 +10,8 @@ import { actOff, flagOff } from "./kinks";
 import { NIGHT_ACTS, hisActOpen } from "./bed/acts";
 import { HALL, husbandNextTo, husbandSees } from "./places";
 
+/** Minutes into her night at which its beats come: two on the way, then the end. */
+const HER_NIGHT = [3, 7, 11];
 export const CAUGHT_STOP = "base/caught-stop";
 export const CAUGHT_WATCH = "base/caught-watch";
 export const CONFRONT = "base/confront";
@@ -84,7 +87,7 @@ export function registerSecrecy(api: ModApi) {
   api.events.on("day:end", (ctx) => {
     const b = bs(ctx.state);
     if (b.mode === "hidden" && !b.secretKnows) {
-      suspect(ctx, b.secretActsToday * S.tracePerSecretAct);
+      suspect(ctx, Math.min(S.traceMaxPerDay, b.secretActsToday * S.tracePerSecretAct)); // [01.12 playtest 70] capped: a busy evening is one evening of traces, not five
       b.suspicion = clamp(b.suspicion - S.fadePerDay);
     }
     b.secretActsToday = 0;
@@ -331,6 +334,30 @@ export function registerSecrecy(api: ModApi) {
     }
     b.night.scene = kind;
     b.night.asked = true; // tonight he does not get to ask
+    // [01.12 playtest 70] her night is a scene with time in it, not a line: it opens here and goes on minute by minute (herNightMinute)
+    b.night.her = { kind, at: b.night.minute ?? 0, said: 0 };
+    ctx.log(`log.lead.${kind}.start`);
+    ctx.emit("lead", { kind });
+  });
+  /** Her night, beat by beat: two lines on the way, then what it came to. He lies there; the waits are short and stop on every beat. */
+  // he sleeps through the rest of it: it still came to what it came to
+  api.events.on("phase:exit", (ctx, e) => {
+    const n = bs(ctx.state).night;
+    if (e.payload!.phase !== "night" || !n?.her) return;
+    if (n.her.kind === "fd_facesit") bs(ctx.state).heroine.orgasms += 1;
+    bs(ctx.state).power = clamp(bs(ctx.state).power + 1);
+    n.her = undefined;
+  }, 70);
+  onNightMinute((ctx) => {
+    const b = bs(ctx.state);
+    const n = b.night;
+    if (!n?.her) return;
+    const el = (n.minute ?? 0) - n.her.at;
+    const stage = el >= HER_NIGHT[2]! ? 3 : el >= HER_NIGHT[1]! ? 2 : el >= HER_NIGHT[0]! ? 1 : 0;
+    if (stage <= n.her.said) return;
+    n.her.said = stage;
+    const kind = n.her.kind;
+    if (stage < 3) return void ctx.log(`log.lead.${kind}.b${stage}`);
     if (kind === "fd_facesit") {
       b.heroine.orgasms += 1;
       b.heroine.satisfied = 100;
@@ -338,8 +365,19 @@ export function registerSecrecy(api: ModApi) {
       changeHeroine(ctx, "mood", 6, "her lead");
     }
     b.power = clamp(b.power + 1);
-    ctx.log(`log.lead.${kind}`);
-    ctx.emit("lead", { kind });
+    ctx.log(`log.lead.${kind}.end`);
+    n.her = undefined;
+    n.sceneKey = undefined; // the ending is a moment of its own: it stays the picture for its ten minutes
+  });
+  // he gets up and walks out in the middle of it: that is his answer, and she takes it as one
+  api.events.on("entity:moved", (ctx, e) => {
+    const b = bs(ctx.state);
+    if (e.payload!.id !== HUSBAND || !b.night?.her) return;
+    b.night.her = undefined;
+    b.night.scene = "cold_back";
+    b.heroine.marriage.resent = clamp(b.heroine.marriage.resent + 3);
+    changeHeroine(ctx, "mood", -5, "walked out on her");
+    ctx.log("log.lead.walked_out");
   });
   // How long he has gone without: counted at the end of each night.
   api.events.on("husband:act", (ctx) => {

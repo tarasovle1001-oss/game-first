@@ -139,9 +139,17 @@ export function registerRhythm(api: ModApi) {
     id: NIGHT_WAIT,
     labelKey: "action.wait",
     describe: (a) => (a.payload?.until ? { key: "action.wait.until" } : { key: "action.wait.minutes", params: { minutes: a.payload!.minutes as number } }),
-    enumerate: (state) => (state.time.phase === "night" && bs(state).night && !bs(state).night!.sex && !bs(state).complaint ? [...R.nightWaits.map((m) => ({ type: NIGHT_WAIT, payload: { minutes: m } as Record<string, string | number> })), { type: NIGHT_WAIT, payload: { until: "event" } as Record<string, string | number> }] : []),
+    enumerate: (state) => (state.time.phase === "night" && bs(state).night?.her ? [1, 5].map((m) => ({ type: NIGHT_WAIT, payload: { minutes: m } as Record<string, string | number> })) : state.time.phase === "night" && bs(state).night && !bs(state).night!.sex && !bs(state).complaint ? [...R.nightWaits.map((m) => ({ type: NIGHT_WAIT, payload: { minutes: m } as Record<string, string | number> })), { type: NIGHT_WAIT, payload: { until: "event" } as Record<string, string | number> }] : []),
     apply(ctx, a) {
-      if (!a.payload?.until) return passNight(ctx, a.payload!.minutes as number);
+      if (!a.payload?.until) {
+        // her night in progress: a wait stops on each of its beats, so he reads them one at a time
+        const her0 = bs(ctx.state).night?.her?.said;
+        for (let i = 0; i < (a.payload!.minutes as number); i++) {
+          passNight(ctx, 1);
+          if (!bs(ctx.state).night || bs(ctx.state).night!.her?.said !== her0) break;
+        }
+        return;
+      }
       // lying awake until something happens: a line he can see, her falling asleep, or the small hours
       const before = ctx.state.log.length;
       const wasAsleep = !!bs(ctx.state).night?.herAsleep;
@@ -165,7 +173,7 @@ export function registerRhythm(api: ModApi) {
     describe: (a): { key: string; params?: Record<string, string | number> } => (a.payload!.hours ? { key: "action.sleep.hours", params: { hours: a.payload!.hours as number } } : a.payload!.until === "event" ? { key: "action.sleep.event" } : { key: "action.sleep.until", params: { hour: a.payload!.until as number } }),
     enumerate(state) {
       const b = bs(state);
-      if (state.time.phase !== "night" || !b.night || b.night.sex || b.complaint) return [];
+      if (state.time.phase !== "night" || !b.night || b.night.sex || b.complaint || b.night.her) return []; // not in the middle of her night
       // an hour at a time, or until something wakes him: the night goes on while he sleeps, and he may wake to it
       return [{ type: SLEEP, payload: { hours: 1 } as Record<string, string | number> }, { type: SLEEP, payload: { until: "event" } as Record<string, string | number> }, ...R.wake.slice(1).map((h) => ({ type: SLEEP, payload: { until: h } as Record<string, string | number> }))];
     },

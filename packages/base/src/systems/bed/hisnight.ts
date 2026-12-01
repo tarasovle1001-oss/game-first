@@ -190,16 +190,22 @@ export function registerHisNight(api: ModApi) {
       if (!b.night || (state.time.phase !== "night" && !b.night.sex) || state.where[HUSBAND] !== state.where[WIFE]) return null;
       if (b.night.watch) return { type: "her_solo", location: state.where[HUSBAND]!, participants: [{ id: WIFE, role: "wife" }], ...(b.night.watch.toy ? { tags: { toy: "vagina" } } : {}) };
       // [01.12 playtest 70] a moment that is over is not the picture any more: ten minutes on, the room is just the room
-      const lasting = b.night.sex || ["wants_him", "cold_back", "sleeping"].includes(b.night.scene) || b.night.herAsleep !== undefined;
+      const lasting = b.night.sex || b.night.her || ["wants_him", "cold_back", "sleeping"].includes(b.night.scene) || b.night.herAsleep !== undefined;
       if (!lasting && b.night.sceneAt !== undefined && state.time.day * 1440 + state.time.minute - b.night.sceneAt > MOMENT_MINUTES) return null;
       const fin = b.night.fin && !b.night.sex ? `fin_${b.night.fin}` : "";
       // once she is asleep the night is a sleeping picture, whatever came before it
       const type = b.night.herAsleep !== undefined && !b.night.sex ? "sleeping" : FIN_LAYOUTS.has(fin) ? fin : b.night.scene;
       // a scene of three has the guest in it: he is in the key too, or a pack cannot tell it from the two of them
       const third = b.night.third && content.scenes.find((l) => l.id === type)?.figures.some((f) => f.role === "patron") ? [{ id: b.night.third, role: "patron" }] : [];
+      // [01.12 playtest 70] STUB for the alpha: the pack draws the two of them in the bedroom only (51 frames of sex, none elsewhere), so sex
+      // "right here" in the bathroom or the kitchen fell back to her portrait in the hall. Until those rooms are drawn the key asks for the
+      // bedroom; in the bathroom she is naked. Remove with the frames (claude/pics-backlog.md).
+      const elsewhere = !!b.night.sex && state.where[HUSBAND] !== "home.bedroom";
+      const wet = elsewhere && state.where[HUSBAND] === "home.bathroom";
       return {
         type,
-        location: state.where[HUSBAND]!,
+        location: elsewhere ? "home.bedroom" : state.where[HUSBAND]!,
+        ...(wet && !(b.night.fin && !b.night.sex) ? { tags: { outfit: "naked", bare: "all" } } : {}),
         participants: [
           { id: WIFE, role: "wife" },
           ...third,

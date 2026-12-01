@@ -89,9 +89,10 @@ function herNext(ctx: Ctx) {
     return;
   }
   // once a day she may have an errand of her own in town: the shops, the market, the gym. This one is what it looks like
-  if (day.her && !day.tripped && day.left > D.herDay.tripMinutes[1] + 60 && (b.wantsToy || ctx.rng.chance(D.herDay.tripChance))) {
+  if (day.her && !day.tripped && day.left > D.herDay.tripMinutes[1] + 60 && (b.wantsToy || b.wantsOutfit || ctx.rng.chance(D.herDay.tripChance))) {
     day.tripped = true;
-    const to = b.wantsToy ? SEXSHOP : pickTrip(ctx, D.herDay.trips); // with something to buy she goes on purpose
+    const adult = content.outfits.find((o) => o.id === b.wantsOutfit)?.shop === "adult";
+    const to = b.wantsToy || adult ? SEXSHOP : b.wantsOutfit ? "town.shops" : pickTrip(ctx, D.herDay.trips); // with something to buy she goes on purpose
     day.her = { task: "away", left: ctx.rng.int(D.herDay.tripMinutes[0], D.herDay.tripMinutes[1]) };
     // she says it to his face only if he is there to hear it; otherwise he finds a note
     const told = ctx.state.where[HUSBAND] === ctx.state.where[WIFE];
@@ -230,13 +231,25 @@ function browse(ctx: Ctx) {
   const B = D.shop.browse;
   const hidden = b.mode !== "open";
   const tags = hidden ? ["unseen"] : undefined;
+  // [01.12 playtest 70] what the morning made her mind up about is bought here, on a trip he can see her leave for - not out of thin air at dawn
+  const dress = content.outfits.find((o) => o.id === b.wantsOutfit);
+  b.wantsOutfit = undefined;
+  if (dress && !b.owned.includes(dress.id) && b.purse >= dress.price) {
+    b.purse -= dress.price;
+    b.owned.push(dress.id);
+    ctx.log("log.her.buys.outfit", { outfit: `outfit.${dress.id}` });
+    ctx.emit("her:bought", { kind: "outfit", id: dress.id });
+    return;
+  }
   const fit = fitOf(ctx.state, "vagina");
   const want = h.wantSize ?? 0;
   // the shop with the toys draws her by how much size is on her mind, how badly she is left wanting, and what she failed to take
   const pull = B.toysBase + h.sizeTaste * B.perTaste + h.frustration * B.perFrustration + (want > fit ? B.failed : 0);
   if (!flagOff(ctx.state, "toy_buy") && (b.wantsToy || ctx.rng.chance(Math.min(B.toysMax, pull)))) {
     const biggest = Math.max(0, ...D.shop.toys.filter((t) => b.toys.includes(t.id)).map((t) => t.size));
-    const next = D.shop.toys
+    const picked = D.shop.toys.find((t) => t.id === b.wantsToyId && !b.toys.includes(t.id));
+    b.wantsToyId = undefined;
+    const next = picked ?? D.shop.toys
       .slice()
       .sort((x, y) => x.size - y.size)
       .find((t) => !b.toys.includes(t.id) && t.size > Math.max(biggest, fit + FIRST_OVER) && t.size >= D.shop.solo.firstSize && t.size <= fit + D.shop.toyStretchAbove);
@@ -271,10 +284,7 @@ function herMorning(ctx: Ctx) {
     .sort((x, y) => x.order - y.order)
     .find((o) => !b.owned.includes(o.id) && h.traits.openness >= wantsFrom(o) - D.shop.herOutfitMargin);
   if (outfit && b.purse >= outfit.price) {
-    b.purse -= outfit.price;
-    b.owned.push(outfit.id);
-    ctx.log("log.her.buys.outfit", { outfit: `outfit.${outfit.id}` });
-    ctx.emit("her:bought", { kind: "outfit", id: outfit.id });
+    b.wantsOutfit = outfit.id; // bought on today's trip to town (browse)
     return;
   }
   // 2. a toy, when her husband is not enough: never much bigger than she can take, always bigger than the last one
@@ -295,10 +305,8 @@ function herMorning(ctx: Ctx) {
       .sort((x, y) => y.size - x.size)
       .find((t) => !b.toys.includes(t.id) && t.size > biggest && t.size <= fit + D.shop.toyStretchAbove && b.purse >= t.price);
   if (toy && !flagOff(ctx.state, "toy_buy") && (h.marriage.resent >= 20 || h.sizeTaste >= 25 || h.traits.libido >= 65)) {
-    b.purse -= toy.price;
-    b.toys.push(toy.id);
-    ctx.log(hidden ? "log.her.buys.toy.hidden" : "log.her.buys.toy", { toy: `toy.${toy.id}` }, hidden ? ["unseen"] : undefined);
-    ctx.emit("her:bought", { kind: "toy", id: toy.id });
+    b.wantsToy = true; // bought on today's trip to the shop with the dark window (browse)
+    b.wantsToyId = toy.id;
     return;
   }
   // 3. an afternoon "with a friend": a lover who has her number does not have to wait for the evening

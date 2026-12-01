@@ -91,6 +91,12 @@ function stretchBy(ctx: Ctx, zone: Zone, size: number, share = B.take.share) {
   z.peak = Math.max(z.peak, z.stretch);
 }
 
+/** [01.12 Alexey] the throat learns too, or it never opens: a little from any mouth work on a size above hers, properly from taking it deep. */
+function mouthStretch(ctx: Ctx, act: Act, size: number) {
+  const share = act.id === "deepthroat" ? B.take.mouthDeep : ["blowjob", "sixty_nine"].includes(act.id) ? B.take.mouthShallow : 0;
+  if (share > 0) stretchBy(ctx, "mouth", size, share);
+}
+
 /** Her bar: the biggest she has seen or had. Seeing more than ever before feeds her taste for size. */
 export function sawSize(ctx: Ctx, size: number) {
   const h = bs(ctx.state).heroine;
@@ -117,7 +123,7 @@ export function useBody(ctx: Ctx, act: Act, size: number, share?: number): numbe
     pleasure = pleasureFromSize(size / fit) * (zone === "anus" ? 0.75 : 1);
     stretchBy(ctx, zone, size, share);
   } else if (zone === "mouth") {
-    if (act.id === "deepthroat") stretchBy(ctx, "mouth", size, B.take.partialShare);
+    mouthStretch(ctx, act, size);
   }
   // one she cannot take, in her hand or mouth: it stays on her mind
   if (size > 0 && !entersZone(act) && stepsAbove(ctx.state, "vagina", size) >= 2) h.sizeTaste = clamp(h.sizeTaste + B.take.tasteHandled);
@@ -159,7 +165,7 @@ export function resolveBody(ctx: Ctx, act: Act, partner: { size: number; minutes
 
   // stretch: what goes beyond her size leaves a mark on today; what fits adds a little by sheer number
   if (zone && zone !== "mouth") stretchBy(ctx, zone, partner.size);
-  else if (zone === "mouth" && act.id === "deepthroat") stretchBy(ctx, "mouth", partner.size, B.take.partialShare);
+  else if (zone === "mouth") mouthStretch(ctx, act, partner.size);
   sawSize(ctx, partner.size);
 
   // skill grows with practice, slower the better she already is

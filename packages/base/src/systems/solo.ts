@@ -67,6 +67,16 @@ export function registerSolo(api: ModApi) {
   api.events.on("prep:tick", (ctx) => {
     const b = bs(ctx.state);
     const day = b.day;
+    // [01.12 Alexey] more than once a day: an hour or two after one session she may shut herself in again, by how much she needs it
+    if (b.solo?.done && b.solo.again === undefined && day) {
+      const h = b.heroine;
+      const n = b.solo.n ?? 1;
+      const want = So.again.base + h.traits.libido * So.again.perLibido + h.frustration * So.again.perFrustration + ((h.wantSize ?? 0) > fitOf(ctx.state, "vagina") && owned(ctx.state).length > 0 ? So.again.train : 0);
+      const at = day.left - ctx.rng.int(So.again.gap[0], So.again.gap[1]);
+      if (n < So.again.perDay && at > 20 && ctx.rng.chance(want)) b.solo = { at, zone: "vagina", n: n + 1 };
+      else b.solo.again = false;
+      return;
+    }
     if (!b.solo || b.solo.started !== undefined || !day) return;
     if (b.solo.at < 0) b.solo.at = Math.round(day.left * (So.window[0] + ctx.rng.float() * (So.window[1] - So.window[0])));
     if (day.left > b.solo.at) return;

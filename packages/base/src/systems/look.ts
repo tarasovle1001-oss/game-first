@@ -458,7 +458,8 @@ export function detailsFor(state: GameState, desc: SceneDesc): SceneDesc[] {
   const sizeOf = (id: string | undefined) => (id === HUSBAND ? b.husband.size : id ? b.patrons[id]?.size : undefined);
   const classOf = (id: string | undefined) => sizeClass(sizeOf(id) ?? 0);
   const roleOf = (id: string | undefined) => (id === WIFE ? "wife" : id === HUSBAND ? "husband" : "patron");
-  const worn = shownOutfit(state);
+  // [01.12 playtest 70] in the shower, the bath or a towel the close-ups are of her naked (they came dressed: the pack has no towel close-ups)
+  const worn = desc.tags?.outfit === "naked" || shownOutfit(state) === "towel" ? "naked" : shownOutfit(state);
   const noGape = detailOff(state, "detail_gape_v"); // gaping switched off (kinks.yaml): no close-up asks for it either
   const add = (id0: string, who: string, tags0: Record<string, string> = {}) => {
     const tags = noGape && tags0.gape !== undefined ? { ...tags0, gape: "0" } : tags0;

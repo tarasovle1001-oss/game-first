@@ -482,6 +482,9 @@ export const backToWork = (ctx: Ctx, turns: number) => {
     }
   }
   b.night = null;
+  // [01.12 playtest 70] "she straightens her clothes and hair": what he left on her skin is wiped with it, or she walks into the hall
+  // marked by her own husband and the guests whisper (what is inside her stays)
+  if (here !== "public") for (const k of Object.keys(b.heroine.cum ?? {})) if (!["inside", "anus", "mouth"].includes(k)) delete (b.heroine.cum as Record<string, number>)[k];
   const minutes = Math.max(1, turns) * B.minutesPerTurn;
   if (ctx.state.time.phase === "prep") {
     // the afternoon: nobody was waiting, but the clock did not stop
