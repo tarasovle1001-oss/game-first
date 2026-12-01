@@ -19,6 +19,7 @@ import { countShow, flushShows, loadShows } from "./shows";
 import { actionLabel, ConsentCalc, HerCard, InspectorBlock, OutcomeCard, CoupleTab, GuestsTab, HeroineTab, Log, PhoneTab, RoomGrid, ScenePanel, StatsTab, TopBar, WhyTab } from "./panels";
 import { ActionMenu } from "./menu";
 import { KinkDialog, saveKinkProfile } from "./kinks";
+import { WikiDialog } from "./wiki";
 import "./style.css";
 
 const DEFAULT_COLS = [24, 27, 28, 21];
@@ -31,7 +32,7 @@ const MONEY_ACTS = new Set(["base/tip-share", "base/repay-debt"]);
 const PHONE_ACTS = new Set(["base/call-wife", "base/phone-peek"]);
 const clockOf = (s: GameState) => `${String(Math.floor(s.time.minute / 60) % 24).padStart(2, "0")}:${String(s.time.minute % 60).padStart(2, "0")}`;
 const NOTES_KEY = "test-city.notes";
-const BUILD = "70";
+const BUILD = "71";
 setSaveBuild(BUILD);
 const RESUME_KEY = "test-city.resume";
 /**
@@ -274,6 +275,7 @@ function App() {
   });
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [kinksOpen, setKinksOpen] = useState(false);
+  const [wikiOpen, setWikiOpen] = useState(false);
   const [moneyOpen, setMoneyOpen] = useState(false);
   const [error, setError] = useState("");
   // the last few states, to step back from a misclick: states are immutable, so keeping them costs little
@@ -464,6 +466,9 @@ function App() {
               ⭳
             </button>
           )}
+          <button onClick={() => setWikiOpen(true)} title={lang === "ru" ? "Справка: что на что влияет" : "Guide: what moves what"}>
+            ?
+          </button>
           <button onClick={() => setLang(lang === "en" ? "ru" : "en")}>{lang === "en" ? "RU" : "EN"}</button>
           <button className={menu ? "on" : ""} onClick={() => setMenu(!menu)}>
             {t("ui.menu")}
@@ -473,6 +478,7 @@ function App() {
           <div className="menu" onClick={() => setMenu(false)}>
             <button onClick={() => setSetupOpen(true)}>{t("ui.new")}</button>
             <button onClick={() => setKinksOpen(true)}>{t("ui.kinks.menu")}</button>
+            <button onClick={() => setWikiOpen(true)}>{lang === "ru" ? "Справка" : "Guide"}</button>
             <button
               onClick={() =>
                 guard(() => {
@@ -621,6 +627,7 @@ function App() {
           </div>
         </div>
       )}
+      {wikiOpen && <WikiDialog lang={lang} onClose={() => setWikiOpen(false)} />}
       {kinksOpen && (
         <KinkDialog
           t={t}
