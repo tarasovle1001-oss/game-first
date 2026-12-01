@@ -233,7 +233,11 @@ export function advanceEncounter(ctx: Ctx) {
 
   if (isIntimate(act)) {
     enc.his = clamp(enc.his + enc.hisRate * (1 + (v.heat ?? 0) / G.heatFinish)); // worked up, he does not last as long
-    enc.hers = clamp(enc.hers + S.herRate * (enc.pleasure / 60) * (0.6 + h.arousal / 120) * (1 - h.satisfied / 160));
+    // [02.12 playtest 76: "two men, a long time, and again she did not come"] more than one man on her is more for her too; having come
+    // earlier today slows her less than it did (it halved her); and a man finishing when she is nearly there takes her with him
+    const menBonus = 1 + (enc.men?.length ?? 0) * S.herPerExtraMan;
+    enc.hers = clamp(enc.hers + S.herRate * (enc.pleasure / 60) * (0.6 + h.arousal / 120) * (1 - h.satisfied / S.herSatedDivisor) * menBonus);
+    if (enc.his >= 100 && enc.hers >= S.herWithHim) enc.hers = 100;
     if (enc.hers >= 100) {
       enc.came += 1;
       enc.hers = content.body.bed.afterOrgasm;

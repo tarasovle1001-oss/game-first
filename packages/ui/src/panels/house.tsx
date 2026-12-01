@@ -15,7 +15,7 @@ export function RoomGrid({ state, t, lang, onAct, open, guess }: Common & { onAc
   const serves = engine.listActions(state).filter((x) => x.type === "base/serve");
   // who is waiting for an order, room by room
   const ORDER_EVERY = content.balance.shift.orderEveryMinutes;
-  const waitingIn = (room: string) => (bs(state).shift?.visits ?? []).filter((v) => !v.group && v.out === undefined && state.where[v.patron] === room && bs(state).encounter?.patron !== v.patron && (v.served === 0 || v.sinceOrder >= ORDER_EVERY));
+  const waitingIn = (room: string) => (bs(state).shift?.visits ?? []).filter((v) => !v.busy && !v.group && v.out === undefined && state.where[v.patron] === room && bs(state).encounter?.patron !== v.patron && (v.served === 0 || v.sinceOrder >= ORDER_EVERY));
   const floors = [...new Set(rooms.map((r) => r.m.y))].sort((a, c) => a - c);
   return (
     <div className="rgrid">
@@ -41,7 +41,7 @@ export function RoomGrid({ state, t, lang, onAct, open, guess }: Common & { onAc
                 // [01.12 playtest 70] the order is taken on the map: in the room he stands in the plate is orange and the tile takes the longest-waiting order
                 const serve = r.id === here && waiting.length > 0 ? serves[0] : undefined;
                 return (
-                  <button key={r.id} className={`rg-room${r.id === here ? " here" : ""}${move || serve ? " reachable" : ""}${people.length === 0 && !party && !lodger ? " empty" : ""}`} disabled={!move && !serve} onClick={() => (serve ? onAct(serve) : move && onAct(move))} title={t(r.nameKey)}>
+                  <button key={r.id} className={`rg-room${r.id === here ? " here" : ""}${move || serve ? " reachable" : ""}${people.length === 0 && !party && !lodger ? " empty" : ""}`} disabled={!move && !serve} onClick={() => (serve ? onAct({ ...serve, payload: { ...serve.payload, ...(open ? { all: 1 } : {}) } }) : move && onAct(move))} title={t(r.nameKey)}>
                     <span className="rg-name">{t(r.nameKey)}</span>
                     <span className="rg-who">
                       {people.includes(HUSBAND) && <i className="husband">{t("ui.you")}</i>}

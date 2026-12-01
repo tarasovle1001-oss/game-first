@@ -243,7 +243,12 @@ export function registerRhythm(api: ModApi) {
       const late = nightStart(ctx.state) - 1440;
       const bed = late + (n.minute ?? 0);
       const his = (Math.max(0, wakeMinute(ctx.state) - bed) + (n.slept ?? 0)) / 60; // and the hours he slept on and off before that
-      const hers = Math.max(0, R.herWake * 60 - (late + (n.herAsleep ?? n.minute ?? 0))) / 60;
+      // [02.12 playtest 76: "she sleeps a second and is up before me"] she needs her hours too: asleep late, she is still in bed when he
+      // gets up, and her morning (the shops, a "friend") starts when she does
+      const herBed = late + (n.herAsleep ?? n.minute ?? 0);
+      const herUp = Math.min(Math.max(R.herWake * 60, herBed + R.herSleepNeed * 60), R.herWakeLatest * 60);
+      b.herSleepsIn = Math.max(0, herUp - wakeMinute(ctx.state));
+      const hers = Math.max(0, herUp - herBed) / 60;
       // a short night is worth less than its hours: the first ones only take the edge off
       const restOf = (h: number) => Math.min(h, R.sleep.fullAfter) * R.sleep.shortShare + Math.max(0, h - R.sleep.fullAfter);
       changeHim(ctx, "energy", Math.round(restOf(his) * R.energyPerHour.him), "sleep");

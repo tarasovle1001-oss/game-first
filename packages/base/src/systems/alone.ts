@@ -102,7 +102,7 @@ export function registerAlone(api: ModApi) {
         const next = what === "take_toy" ? toyFor(ctx.state) : myToys(ctx.state).find((t) => t.size > now);
         // [01.12 playtest 70: "he takes any size without trouble"] his body has a limit like hers: far past what it is used to simply
         // does not go in today - it teaches him a little, and he stays with what he had
-        if (next && what === "bigger" && next.size > fitOf(ctx.state) + K.tooBig * 2) {
+        if (next && what === "bigger" && b.husband.stretch < 95 && next.size > fitOf(ctx.state) + K.tooBig * 2) {
           b.husband.stretch = clamp(b.husband.stretch + K.practice);
           rate *= 0.5;
           ctx.log("log.alone.bigger.no", { toy: `toy.${next.id}` });

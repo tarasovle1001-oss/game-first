@@ -175,6 +175,14 @@ export function registerTerms(api: ModApi) {
             b.bareOwn = false;
           }
           b.orders = [];
+          // [02.12 playtest 76: "it says she dresses without arguing, but she did not"] she really does: back into what she had on before
+          // she changed mid-evening, or one step down from a see-through thing, and with something under it
+          const cur = content.outfits.find((o) => o.id === h.outfit);
+          const calmer = content.outfits.filter((o) => b.owned.includes(o.id) && o.shop !== "adult" && o.order < (cur?.order ?? 0)).sort((x, y) => y.order - x.order)[0];
+          const back = b.changed && b.changed.from !== h.outfit ? b.changed.from : cur?.shop === "adult" ? calmer?.id : undefined;
+          if (back) h.outfit = back;
+          h.panties = "on";
+          h.skirtUp = false;
         }
       }
       ctx.emit("couple:wish", { id, shock: over > 15 });

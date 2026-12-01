@@ -175,6 +175,8 @@ export function HeroineTab({ state, t, open, lang }: Common) {
             .map((z) => (
               <Bar key={z} label={t(`zone.${z}`) + (z !== "mouth" && slick(state, z) ? ` (${t("ui.slick")})` : "")} value={soreOf(state, z)} tone="amber" />
             ))}
+          {/* [02.12 playtest 76: "her body hums - but she is not sore, so why?"] the other thing that says "enough": how much of today is already in her body */}
+          {(h.spent ?? 0) >= 5 && <Bar label={t("ui.spent")} value={h.spent ?? 0} tone="amber" />}
           <div className="cap gap">{t("ui.feelings")}</div>
           {feelingsOf(state).length === 0 && <div className="muted small">{t("ui.feelings.none")}</div>}
           {feelingsOf(state).map(([e, v]) => (

@@ -693,7 +693,8 @@ export function registerMarriage(api: ModApi) {
           b.power = clamp(b.power + 1);
           changeHeroine(ctx, "arousal", 3, "he begs");
           // [01.12 playtest 70] what is far past what his body knows does not go in because he asked: she tries, it does not, and that teaches him a little
-          if (next && next.size > toyForHim(ctx.state).fit + K.tooBig * 2) {
+          // (not with her hand in him - there is no "next toy" after that; and a body that has learned everything takes anything)
+          if (next && sex.act !== "fisting_him" && b.husband.stretch < 95 && next.size > toyForHim(ctx.state).fit + K.tooBig * 2) {
             b.husband.stretch = clamp(b.husband.stretch + K.practice);
             ctx.log("log.bed.fd.more.wont", { toy: `toy.${next.id}` });
             if (sex.lead) herTurn(ctx);

@@ -218,6 +218,9 @@ const NAMED: Record<string, string> = { caught_him_pity: "pity", caught_him_play
 function sceneFace(state: GameState, type: string, face: string): string {
   if (NAMED[type]) return NAMED[type]!;
   if (face === "scared" || face === "angry" || face === "ecstatic") return face;
+  // [02.12 playtest 76: "her masturbation scene did not show"] alone with her hand or a toy she is not "happy" or "plain": the pack has
+  // these pictures with the face of it, and the day's mood on top of home clothes pushed every one of them past the limit - her portrait came up instead
+  if (["her_solo", "finishing_herself", "masturbate_show"].includes(type.replace(/^came_/, ""))) return "aroused";
   const base = type.replace(/^came_/, "");
   if (QUICK.has(type)) return face === "annoyed" ? "annoyed" : (state.time.day + state.turn) % 2 ? "bored" : "annoyed";
   if (SHE_LEADS.has(base) || base.startsWith("lead_")) return face === "annoyed" ? face : "smug";
@@ -445,7 +448,7 @@ const HIS_END: Record<string, string> = { went_soft: "him_soft", premature_finis
 const FRONT = new Set(["sex", "riding", "standing_sex", "join_dp", "toy_on_her"]);
 const THROAT = new Set(["deepthroat"]);
 const BY_HAND = new Set(["handjob", "ignore_handjob", "edging", "tease_denial"]);
-const TOY_HIM = new Set(["pegging", "fisting_him"]); // [01.12 playtest 70] not dildo_him: the main picture is already exactly that
+const TOY_HIM = new Set<string>([]); // [02.12 playtest 76] none: for all three the main picture is already that, and with her hand in him the close-up showed a toy // [01.12 playtest 70] not dildo_him: the main picture is already exactly that
 
 /** Close-ups with her dressed body in the frame: they carry her outfit, the same value as the main picture of the step. */
 const DRESSED = new Set(["nipples", "show_breasts", "show_butt", "show_pussy", "upskirt", "phone_ear", "grope_breast", "grope_butt", "grope_thigh", "grope_under", "wet", "belly_bulge", "gape_v", "gape_a", "panties_off", "tip_tuck", "shot_navel"]);

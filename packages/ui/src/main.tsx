@@ -32,7 +32,7 @@ const MONEY_ACTS = new Set(["base/tip-share", "base/repay-debt"]);
 const PHONE_ACTS = new Set(["base/call-wife", "base/phone-peek"]);
 const clockOf = (s: GameState) => `${String(Math.floor(s.time.minute / 60) % 24).padStart(2, "0")}:${String(s.time.minute % 60).padStart(2, "0")}`;
 const NOTES_KEY = "test-city.notes";
-const BUILD = "77";
+const BUILD = "78";
 /** What the player sees: 0.milestone.fix (the third number never breaks a save). */
 const VERSION = "0.1.0";
 /** A build for other people (VITE_RELEASE=1): English first, the age screen, no developer drawer unless asked for (localStorage test-city.dev = 1). */

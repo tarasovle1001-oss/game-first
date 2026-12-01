@@ -101,7 +101,9 @@ export function ActionMenu({ state, t, lang, act, open = false }: { state: GameS
   const herNear = state.where[WIFE] === state.where[HUSBAND];
   // [01.12 playtest 70] working the floor is a row of durations like waiting, not a folder to open
   const works = all.filter((a) => a.type === "base/work");
-  const other = all.filter((a) => a.type !== "base/work" && !isWait(a) && a.type !== CORE_ADVANCE && a.type !== CORE_MOVE && a.type !== BED && a.type !== REST && !SITUATION.has(a.type) && !atDoor(a) && !URGENT.has(a.type) && sectionOf(a) === undefined);
+  // [02.12 playtest 76] sleeping too: an hour, until something wakes him, till ten, till noon - one row
+  const sleeps = all.filter((a) => a.type === "base/sleep");
+  const other = all.filter((a) => a.type !== "base/work" && a.type !== "base/sleep" && !isWait(a) && a.type !== CORE_ADVANCE && a.type !== CORE_MOVE && a.type !== BED && a.type !== REST && !SITUATION.has(a.type) && !atDoor(a) && !URGENT.has(a.type) && sectionOf(a) === undefined);
   const rest = all.filter((a) => a.type === REST);
   const groups = [...other.reduce((map, a) => map.set(a.type, [...(map.get(a.type) ?? []), a]), new Map<string, Action[]>())];
   const direct = groups.filter(([, list]) => list.length < 3).flatMap(([, list]) => list);
@@ -409,13 +411,26 @@ export function ActionMenu({ state, t, lang, act, open = false }: { state: GameS
           </div>
         </div>
       )}
+      {sleeps.length > 0 && (
+        <div className="mwait">
+          <div className="mi-title">{t("action.sleep")}</div>
+          <div className="mi-sub">{t("ui.sleep.hint")}</div>
+          <div className="mwait-row">
+            {sleeps.map((z, i) => (
+              <button key={i} className={z.payload?.until === "event" ? "wide" : ""} onClick={() => act(z)}>
+                {z.payload?.hours ? t("ui.sleep.hour") : z.payload?.until === "event" ? t("ui.sleep.event") : t("ui.sleep.till", { hour: z.payload!.until as number })}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {works.length > 0 && (
         <div className="mwait">
           <div className="mi-title">{t("action.work")}</div>
           <div className="mi-sub">{t("ui.work.hint")}</div>
           <div className="mwait-row">
             {works.map((w, i) => (
-              <button key={i} className={w.payload?.until ? "wide" : ""} onClick={() => act(w)}>
+              <button key={i} className={w.payload?.until ? "wide" : ""} onClick={() => act({ ...w, payload: { ...w.payload, ...(open ? { all: 1 } : {}) } })}>
                 {w.payload?.until ? t("ui.work.until") : t("ui.minutes", { n: w.payload!.minutes as number })}
               </button>
             ))}

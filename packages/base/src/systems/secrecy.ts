@@ -192,6 +192,7 @@ export function registerSecrecy(api: ModApi) {
     // while she hides it: he goes first, she stays a few minutes to put herself right
     const { loc, act } = e.payload as { loc: string; act: string };
     const sh = b.shift;
+    if (e.payload!.group) return; // the second and third man of a group: said once, for the first
     if (b.mode === "hidden" && sh && loc !== HALL && isIntimate(actById(act)) && ctx.state.where[WIFE] === loc) {
       const A = content.secrecy.afterFind;
       sh.awayUntil = Math.max(sh.awayUntil ?? 0, sh.tick + A.minutes);

@@ -256,6 +256,7 @@ export const turn = (ctx: Ctx, his: number, hers: number): boolean => {
   const b = bs(ctx.state);
   const sex = b.night!.sex!;
   sex.turns += 1;
+  b.night!.fin = undefined; // (a finish kept on screen over the start of a second round ends with its first turn)
   if (ctx.state.time.phase === "night") ctx.emit("bed:turn");
   else ctx.state.time.minute += B.minutesPerTurn;
   if (sex.turns % 3 === 0 && (b.night!.third || b.night!.here === "public")) ctx.log(`log.bed.${b.night!.third ? "third" : "watched"}.${ctx.rng.int(1, 4)}`, b.night!.third ? { name: `@name:${b.patrons[b.night!.third]?.name ?? ""}` } : undefined);
@@ -394,7 +395,9 @@ export const wantsMore = (ctx: Ctx, was: { hers: number; came: number; out: bool
     if (was.hers < A.minHers) return null;
     if (!ctx.rng.chance(Math.min(0.95, A.chance + Math.max(0, h.marriage.desire - 50) * A.perDesire + toneOf(ctx.state) * 0.1))) return null;
   }
-  const pick = SOFT_ACTS.filter((a) => BED_ACTS.includes(a) && hisActOpen(ctx.state, a) && (!HIS_ACTS.includes(a) || b.power >= LEAD.hisActsPower))
+  // [02.12 playtest 76: "her hand in him - until I come"] when she has not come, what she asks for is something she can come from:
+  // what is done to him is for the nights she has had hers and wants more of the other thing
+  const pick = SOFT_ACTS.filter((a) => BED_ACTS.includes(a) && hisActOpen(ctx.state, a) && (!HIS_ACTS.includes(a) || (was.came > 0 && b.power >= LEAD.hisActsPower)))
     .map((a) => ({ a, r: rewardOf(ctx.state, a, HIS_ACTS.includes(a) ? herFromHis(ctx.state, a) : pleasureFor(ctx.state, actById(a), b.husband.size)) }))
     .sort((x, y) => y.r - x.r || x.a.localeCompare(y.a))[0];
   return pick ? { act: pick.a, more: was.came > 0 } : null;
@@ -458,11 +461,20 @@ export const finish = (ctx: Ctx, how: "auto" | "choice" | "stop") => {
   const n = bs(ctx.state).night;
   if (more && n) {
     ctx.log(`log.bed.second.${more.more ? "more" : "need"}.t${toneOf(ctx.state)}`, { act: `act.${more.act}` });
-    if (night) n.rest = { his: true, hers: live.came > 0, act: was.act, wants: more.act, hersAt: was.hers };
-    else startSecond(ctx, more.act, was.hers);
+    // [02.12 playtest 76: "it said she pulls you back by the hair, and then I got a menu"] when she was the one running it she does
+    // not ask: the next thing simply starts. Asking - and his chance to say no - is for the nights he led
+    if (night && !was.lead) n.rest = { his: true, hers: live.came > 0, act: was.act, wants: more.act, hersAt: was.hers };
+    else {
+      // [02.12 playtest 76: "no scene of the finish, straight on to the next thing"] where he finished stays the picture for the move
+      // it happened on; the next thing is on screen from its first turn
+      const fin0 = n.fin;
+      startSecond(ctx, more.act, was.hers);
+      if (fin0) n.fin = fin0;
+    }
     return;
   }
-  if (night && n && !n.sex) n.rest = { his: how !== "stop", hers: live.came > 0, act: was.act, hersAt: was.hers };
+  // (after something done to him there is no "you came, she did not" to settle: she was not after that)
+  if (night && n && !n.sex && !(HIS_ACTS.includes(was.act) && how !== "stop")) n.rest = { his: how !== "stop", hers: live.came > 0, act: was.act, hersAt: was.hers };
   if (!night) backToWork(ctx, was.turns);
 };
 

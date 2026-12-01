@@ -102,7 +102,10 @@ export function packLayout(index: PackIndex, frames: PictureFrames): { main: Hit
   // her alone, doing nothing: her portrait is that very picture, so the whole one must be at least as near
   const alone = frames.full.type === "idle" && frames.full.participants.every((p) => p.role === "wife") && frames.portrait;
   const portrait = alone ? findPicture(index, frames.portrait!) : null;
-  const cap = portrait ? Math.min(M().wholeCap, portrait.cost) : M().wholeCap;
+  // [02.12 playtest 76] her alone at something (herself with a toy, the shower, the stove): a picture of that in other clothes says
+  // more than her portrait doing nothing, so it is allowed to be further off
+  const own = frames.full.type !== "idle" && frames.full.participants.every((p) => p.role === "wife");
+  const cap = portrait ? Math.min(M().wholeCap, portrait.cost) : own ? M().aloneCap : M().wholeCap;
   return resolveFrames<Hit>(frames, find(cap)) ?? resolveFrames<Hit>(frames, find(Infinity));
 }
 

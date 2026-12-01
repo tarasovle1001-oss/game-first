@@ -175,7 +175,7 @@ export const consentSchema = z
         restMinutes: z.number().int().min(0),
         patronCooldown: z.number().int().min(0),
         skipMargin: z.number(),
-        herRate: z.number(),
+        herRate: z.number(), herPerExtraMan: z.number(), herSatedDivisor: z.number(), herWithHim: z.number(),
         stayLimit: z.number().int().positive(),
         bodyWhyEvery: z.number().int().min(0),
         wornAsks: z.number().min(0).max(1),
@@ -503,7 +503,7 @@ export const daySchema = z
     rhythm: z
       .object({
         wake: z.array(z.number().int().min(5).max(14)).min(1), // hours he may sleep till; the first is what happens by default
-        herWake: z.number().int(),
+        herWake: z.number(), herSleepNeed: z.number(), herWakeLatest: z.number().int(),
         energyPerHour: z.object({ him: z.number(), her: z.number() }).strict(),
     sleep: z.object({ fullAfter: z.number(), shortShare: z.number() }).strict(), energyCost: z.number().positive(),
     collapse: z.object({ after: z.number().int().positive(), minutes: z.number().int().positive(), energy: z.number() }).strict(),
@@ -662,7 +662,7 @@ export const lookSchema = z
     // how a picture is chosen when the pack has no exact one (systems/packfind.ts)
     group: z.object({ same: z.record(z.string(), z.string()), plain: z.array(z.string()) }).strict(),
     alias: z.record(z.string(), z.string()).default({}),
-    match: z.object({ room: z.number(), other: z.number(), lacks: z.number().min(0).max(1), wholeCap: z.number(), tags: z.record(z.string(), z.number()) }).strict(),
+    match: z.object({ room: z.number(), other: z.number(), lacks: z.number().min(0).max(1), wholeCap: z.number(), aloneCap: z.number(), tags: z.record(z.string(), z.number()) }).strict(),
     words: z
       .object({
         outfit: z.record(z.string(), z.object({ tags: z.string(), core: z.string().optional(), top: z.string().optional(), lift: z.string().optional(), under: z.string().optional(), negative: z.string().optional() }).strict()), under: z.record(z.string(), z.object({ bra: z.string(), panties: z.string() }).strict()), bare: z.record(z.string(), z.array(z.string())), panties: z.record(z.string(), z.string()),

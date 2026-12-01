@@ -125,7 +125,12 @@ export const cheatsMod: Mod = {
           h.energy = 100;
           h.mood = Math.max(h.mood, 70);
           h.sore = {};
-        } else if (id === "unsore") h.sore = {};
+          h.spent = 0;
+        } else if (id === "unsore") {
+          // [02.12 playtest 76] both things that make her body say "enough": the rubbed places and the day's worth of it
+          h.sore = {};
+          h.spent = 0;
+        }
         else if (id === "sober") h.drunk = 0;
         else if (id === "calm") {
           h.annoyance = 0;

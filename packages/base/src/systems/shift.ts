@@ -66,7 +66,7 @@ export const interrupt = (ctx: Ctx) => {
   if (sh) sh.interrupt = true;
 };
 
-const wantsOrder = (v: Visit) => !v.group && v.out === undefined && !(v.at?.startsWith("hotel.") && (v.roomOrders ?? 0) >= content.balance.hotel.roomOrders) && (v.served === 0 || v.sinceOrder >= ORDER_EVERY);
+const wantsOrder = (v: Visit) => !v.busy && !v.group && v.out === undefined && !(v.at?.startsWith("hotel.") && (v.roomOrders ?? 0) >= content.balance.hotel.roomOrders) && (v.served === 0 || v.sinceOrder >= ORDER_EVERY);
 
 /** Where a guest's seat is tonight: the hall, or another room he has taken his drink to. */
 export const seatOf = (v: Visit) => v.at ?? HALL;
@@ -235,8 +235,13 @@ function serve(ctx: Ctx) {
       }
     }
   }
+  // [02.12 playtest 76: "a man in the middle of group sex is waiting for his order"] a man who is with her right now wants nothing
+  // from the bar: his order clock stands still, and he is not on anybody's list of tables to take
+  const enc0 = bs(ctx.state).encounter;
   for (const x of sh.visits) {
-    if (x.patron === served) continue;
+    x.busy = !!enc0 && (enc0.patron === x.patron || (enc0.men ?? []).some((m) => m.patron === x.patron)) ? true : undefined;
+    if (x.busy) x.waited = 0;
+    if (x.patron === served || x.busy) continue;
     x.sinceOrder += 1;
     if (wantsOrder(x)) x.waited += 1;
   }
@@ -588,22 +593,30 @@ export function registerShift(api: ModApi) {
     enumerate(state) {
       const b = bs(state);
       const sh = b.shift;
-      if (state.time.phase !== "shift" || !sh || ticksDone(sh) || b.caught || b.night?.sex || state.where[HUSBAND] !== HALL || b.stock <= 0 || tired(state)) return [];
+      if (state.time.phase !== "shift" || !sh || ticksDone(sh) || b.caught || b.night?.sex || !(state.where[HUSBAND] ?? "").startsWith("cafe.") || b.stock <= 0 || tired(state)) return [];
       return sh.visits
-        .filter(wantsOrder)
+        // [02.12 playtest 76: "cannot serve the man in the sauna"] whoever sits in the room he stands in - the hall, the sauna, the back room
+        .filter((v) => wantsOrder(v) && state.where[v.patron] === state.where[HUSBAND])
         .sort((a, c) => c.waited - a.waited || a.patron.localeCompare(c.patron))
         .slice(0, 2)
         .map((v) => ({ type: SERVE, payload: { patron: v.patron, name: b.patrons[v.patron]!.name, waited: v.waited } }));
     },
     accepts: (state, a) => {
       const sh = bs(state).shift;
-      return state.time.phase === "shift" && !!sh && !ticksDone(sh) && state.where[HUSBAND] === HALL && !bs(state).caught && sh.visits.some((v) => v.patron === a.payload?.patron && wantsOrder(v));
+      return state.time.phase === "shift" && !!sh && !ticksDone(sh) && !bs(state).caught && sh.visits.some((v) => v.patron === a.payload?.patron && wantsOrder(v) && state.where[v.patron] === state.where[HUSBAND]);
     },
     apply(ctx, action) {
       const sh = bs(ctx.state).shift!;
       const v = sh.visits.find((x) => x.patron === action.payload!.patron)!;
       serveOne(ctx, v, "husband");
-      for (let i = 0; i < bal.husbandServeMinutes && !ticksDone(sh); i++) tick(ctx);
+      // [02.12 playtest 76: "everything from 15:42 to 15:43 came on one press of Serve"] like a wait: the minutes of carrying the order
+      // stop as soon as what is on his screen changes, so each thing that happens gets its own press
+      const all = action.payload?.all === 1;
+      const scene0 = sceneKey(ctx.state, all);
+      for (let i = 0; i < bal.husbandServeMinutes && !ticksDone(sh); i++) {
+        tick(ctx);
+        if (sceneKey(ctx.state, all) !== scene0) break;
+      }
     },
   });
 
@@ -621,6 +634,11 @@ export function registerShift(api: ModApi) {
       if (state.time.phase !== "shift" || !sh || ticksDone(sh) || b.caught || b.night?.sex || (at !== HALL && at !== "cafe.bar") || tired(state)) return [];
       return [...Wk.minutes.map((m) => ({ type: WORK, payload: { minutes: m } as Record<string, string | number> })), { type: WORK, payload: { until: "event" } as Record<string, string | number> }];
     },
+    accepts: (state, a) => {
+      const sh = bs(state).shift;
+      const at = state.where[HUSBAND];
+      return state.time.phase === "shift" && !!sh && !ticksDone(sh) && !bs(state).caught && !bs(state).night?.sex && (at === HALL || at === "cafe.bar") && !tired(state) && (a.payload?.until === "event" || Wk.minutes.includes(a.payload?.minutes as number));
+    },
     apply(ctx, action) {
       const b = bs(ctx.state);
       const sh = b.shift!;
@@ -628,6 +646,8 @@ export function registerShift(api: ModApi) {
       const max = untilEvent ? TICKS_PER_SHIFT : ticks(action.payload!.minutes as number);
       sh.interrupt = false;
       const before = waitingOnHim(ctx.state);
+      const all = action.payload?.all === 1;
+      let scene0 = sceneKey(ctx.state, all);
       let busy = 0;
       for (let i = 0; i < max && !ticksDone(sh) && !tired(ctx.state); i++) {
         if (busy > 0) busy -= 1;
@@ -644,6 +664,9 @@ export function registerShift(api: ModApi) {
         changeHim(ctx, "energy", -Wk.energyPerHour / 60, "work");
         tick(ctx);
         if (untilEvent && sh.interrupt) break;
+        // with everything on screen (transparent / watching), work stops when the scene there changes - the same rule as waiting
+        if (all && sceneKey(ctx.state, all) !== scene0) break;
+        scene0 = sceneKey(ctx.state, all);
         const now = waitingOnHim(ctx.state);
         if (now && now !== before) break;
         if (sleepItOff(ctx)) break;

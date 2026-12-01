@@ -129,6 +129,7 @@ export interface Visit {
   served: number;
   waited: number; // ticks he has been waiting for an order
   sinceOrder: number; // ticks since his last order
+  busy?: boolean; // he is with her right now (her partner or one of the men of a group): no orders from him
   tier: number; // how far he got tonight, -1 = nothing yet
   blocked: boolean; // he stopped trying for tonight
   pressure: number; // times he insisted after a "no"
@@ -398,6 +399,7 @@ export interface BaseState {
   lookNo?: number; // the day he sent her to change: not again today
   reactSaid?: { day: number; how: string; act: string; patron: string }; // what he did about a guest today: she comes back to it at night
   nightHint?: { day: number; kind: string }; // what he slept through last night: a dream and a detail in the morning
+  herSleepsIn?: number; // minutes she goes on sleeping after he gets up this morning
   lookSaid?: { day: number; how: string }; // for the word she has about it at night
   bareOwn?: boolean; // she came down like that on her own
   today: Ledger;

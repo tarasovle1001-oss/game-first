@@ -149,7 +149,9 @@ export function registerCrowd(api: ModApi) {
     const crowd = (enc.crowd = enc.crowd ?? []);
     enc.crowdSince = enc.crowdSince ?? {};
     // men who have left do not go on watching
-    const here = (id: string) => sh.visits.some((v) => v.patron === id && v.stay > 0);
+    // [02.12 playtest 76: "she called a man from who knows where, and on the map he is still in my room"] behind a door the crowd is only
+    // who is in that room: a man who watched in the hall and did not follow them is not watching any more (he can still follow - that is said)
+    const here = (id: string) => sh.visits.some((v) => v.patron === id && v.stay > 0) && (open || ctx.state.where[id] === enc.loc);
     for (const id of [...crowd]) if (!here(id)) crowd.splice(crowd.indexOf(id), 1);
     // 1. one more comes over
     if (crowd.length + (enc.men?.length ?? 0) < C.max) {
@@ -211,7 +213,10 @@ export function registerCrowd(api: ModApi) {
       }
     }
     // 4. one of them wants more than watching
-    if (isIntimate(act) && (enc.men?.length ?? 0) < C.joinMax) {
+    // [02.12 playtest 76: "nine events on one press"] one development a minute: not in the minute the two of them changed what they do,
+    // and after a man joins, the first one waits a little before pushing it further
+    if (isIntimate(act) && (enc.men?.length ?? 0) < C.joinMax && enc.actTick !== sh.tick) {
+      const men0 = enc.men?.length ?? 0;
       const ready = crowd.find((id) => sh.tick - (enc.crowdSince![id] ?? sh.tick) >= C.joinAfter && (sh.visits.find((v) => v.patron === id)?.heat ?? 0) >= C.joinHeat);
       if (ready && ctx.rng.chance(C.joinPerMinute)) tryJoin(ctx, enc, ready, 0);
       // [01.12, as in the other game] bold and worked up, she waves one of the watchers in herself
@@ -220,6 +225,7 @@ export function registerCrowd(api: ModApi) {
         ctx.log("log.crowd.she_invites", { name: `@name:${b.patrons[id]?.name ?? 0}` }, tags);
         tryJoin(ctx, enc, id, C.herInvite.bonus);
       }
+      if ((enc.men?.length ?? 0) > men0) enc.nextTry = Math.max(enc.nextTry, sh.tick + 3);
     }
     void h;
   });

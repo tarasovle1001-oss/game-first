@@ -6,7 +6,7 @@ import { actOff, flagOff } from "./kinks";
 import type { Ctx, GameState, ModApi } from "@tc/core";
 import { content } from "../content";
 import { bs, clamp, HUSBAND, WIFE } from "../state";
-import { fitOf, toyClass } from "./body";
+import { fitOf, toyClass, useBody } from "./body";
 import { resolveSized } from "./taking";
 import { addMoney, addReputation } from "./economy";
 import { actById, CONSENT_FORMULA, verdictOf } from "./encounters";
@@ -366,6 +366,9 @@ function herMorning(ctx: Ctx) {
     b.purse -= g.price;
     // as big as she can hope to take: a step above her own
     const out = resolveSized(ctx, actById("sex"), { size: Math.min(g.size, Math.round(fitOf(ctx.state, "vagina") + 4)), minutes: g.minutes });
+    // [02.12 playtest 76: "after the man for hire she should be stretched"] an hour with a man who knows his work: even when the
+    // first try did not go, by the end of it she has taken what she could - her body keeps that
+    if (out.act.id !== "sex") useBody(ctx, actById("sex"), Math.round(fitOf(ctx.state, "vagina") + 2));
     h.marriage.desire = clamp(h.marriage.desire - 2);
     if (hidden) {
       b.secretActsToday += 1;
@@ -518,6 +521,15 @@ export function registerDay(api: ModApi) {
       const left = ctx.state.time.day > 1 ? Math.max(60, opening - ctx.state.time.minute) : D.minutes;
       b.day = { left, done: [], arrivals: 0 };
       ctx.state.time.minute = Math.max(ctx.state.time.day > 1 ? ctx.state.time.minute : 0, opening - left);
+      // asleep late, she is still in bed: nothing of her morning happens until she is up
+      const lie = Math.round(b.herSleepsIn ?? 0);
+      b.herSleepsIn = undefined;
+      if (ctx.state.time.day > 1 && lie >= 20 && b.day && !b.stayedUp) {
+        b.day.her = { task: "rest", left: Math.min(lie, b.day.left) };
+        ctx.state.where[WIFE] = "home.bedroom";
+        ctx.log("log.morning.she_sleeps", { minutes: lie });
+        return;
+      }
       if (ctx.state.time.day > 1) herMorning(ctx);
       herNext(ctx);
     },

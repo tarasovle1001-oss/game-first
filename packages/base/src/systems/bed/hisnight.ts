@@ -209,7 +209,7 @@ export function registerHisNight(api: ModApi) {
       // [01.12 playtest 70] a moment that is over is not the picture any more: ten minutes on, the room is just the room
       const lasting = b.night.sex || b.night.her || ["wants_him", "cold_back", "sleeping"].includes(b.night.scene) || b.night.herAsleep !== undefined;
       if (!lasting && b.night.sceneAt !== undefined && state.time.day * 1440 + state.time.minute - b.night.sceneAt > MOMENT_MINUTES) return null;
-      const fin = b.night.fin && !b.night.sex ? `fin_${b.night.fin}` : "";
+      const fin = b.night.fin && (!b.night.sex || b.night.sex.turns === 0) ? `fin_${b.night.fin}` : "";
       // once she is asleep the night is a sleeping picture, whatever came before it
       const type = b.night.herAsleep !== undefined && !b.night.sex ? "sleeping" : FIN_LAYOUTS.has(fin) ? fin : b.night.scene;
       // a scene of three has the guest in it: he is in the key too, or a pack cannot tell it from the two of them

@@ -114,10 +114,15 @@ export function nightUp(ctx: Ctx, all = false) {
   const finish = () => {
     ctx.state.where[WIFE] = "home.bedroom";
     n.up = undefined;
+    // what the two of them were doing before she left is over: the picture is her back in bed, not the end of that scene again
+    if (!n.sex) n.scene = "cold_back";
   };
   if (up.stage === 0 && now >= up.leaveAt) {
     if (!p || b.complaint || !b.lodgers[up.room]) return void (n.up = undefined);
-    if (n.sex) return; // not in the middle of that: the bell waits
+    if (n.sex || n.her) return; // not in the middle of that: the bell waits
+    // [02.12 playtest 76: "she asked for more and ran off to another room in the same breath"] nor while she is waiting for his answer -
+    // for a while: a lodger does ring again
+    if ((n.rest || n.wants === true) && now < up.leaveAt + 20) return;
     up.stage = 1;
     up.decideAt = (all ? up.leaveAt : (n.minute ?? 0)) + H.towels.decideAfter;
     ctx.state.where[WIFE] = up.room;
