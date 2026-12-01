@@ -1490,6 +1490,15 @@
   ],
   "payload": []
  },
+ "solo:minute": {
+  "emittedIn": [
+   "base/src/systems/day.ts"
+  ],
+  "listenedIn": [
+   "base/src/systems/solo.ts"
+  ],
+  "payload": []
+ },
  "trouble:breakdown": {
   "emittedIn": [
    "base/src/systems/economy.ts"

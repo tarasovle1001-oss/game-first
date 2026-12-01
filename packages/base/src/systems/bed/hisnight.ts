@@ -15,6 +15,7 @@ import { himOf, onNightMinute, passNight } from "../rhythm";
 import { glance } from "../glance";
 import { BEDROOM, FIN_LAYOUTS, R0, WATCH } from "./acts";
 
+const MOMENT_MINUTES = 10;
 export function registerHisNight(api: ModApi) {
   // The small hours. If the evening left her wanting, she does not just fall asleep. It happens at a minute of the night
   // (so that a husband who sleeps an hour at a time can wake to it), or, if he slept straight through, as the night ends.
@@ -188,6 +189,9 @@ export function registerHisNight(api: ModApi) {
       const b = bs(state);
       if (!b.night || (state.time.phase !== "night" && !b.night.sex) || state.where[HUSBAND] !== state.where[WIFE]) return null;
       if (b.night.watch) return { type: "her_solo", location: state.where[HUSBAND]!, participants: [{ id: WIFE, role: "wife" }], ...(b.night.watch.toy ? { tags: { toy: "vagina" } } : {}) };
+      // [01.12 playtest 70] a moment that is over is not the picture any more: ten minutes on, the room is just the room
+      const lasting = b.night.sex || ["wants_him", "cold_back", "sleeping"].includes(b.night.scene) || b.night.herAsleep !== undefined;
+      if (!lasting && b.night.sceneAt !== undefined && state.time.day * 1440 + state.time.minute - b.night.sceneAt > MOMENT_MINUTES) return null;
       const fin = b.night.fin && !b.night.sex ? `fin_${b.night.fin}` : "";
       // once she is asleep the night is a sleeping picture, whatever came before it
       const type = b.night.herAsleep !== undefined && !b.night.sex ? "sleeping" : FIN_LAYOUTS.has(fin) ? fin : b.night.scene;

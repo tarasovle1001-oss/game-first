@@ -280,6 +280,8 @@ export function createEngine(modList: Mod[]): Engine {
       body(ctx);
       tracer?.after(ctx, "action");
       drain();
+      for (const m of mods) m.settle?.(ctx);
+      drain();
       // [01.12] trimmed once per move, not on every line: shifting 500 entries for each line of a long wait was a tenth of the run time
       if (draft.log.length > LOG_LIMIT) draft.log = draft.log.slice(-LOG_LIMIT);
     });

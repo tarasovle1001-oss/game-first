@@ -36,7 +36,7 @@ export function registerSolo(api: ModApi) {
     const curious = h.sizeTaste >= So.curious.sizeTaste && ctx.rng.chance(So.curious.chance + ((h.seenSize ?? 0) > b.husband.size + 6 ? So.curious.seen : 0));
     const wants = biggest === 0 ? h.frustration >= So.buyAt || curious : fit >= biggest - So.outgrown && (h.frustration >= So.buyAt / 2 || curious);
     if (!wants || flagOff(ctx.state, "toy_buy")) return; // toys switched off (kinks.yaml): she does not go for one
-    const next = S.toys.filter((t) => !b.toys.includes(t.id) && t.size > biggest && t.size >= So.firstSize && t.size <= fit + S.toyStretchAbove).sort((x, y) => x.size - y.size)[0];
+    const next = S.toys.filter((t) => !b.toys.includes(t.id) && t.size > Math.max(biggest, fit + 1.5) && t.size >= So.firstSize && t.size <= fit + S.toyStretchAbove).sort((x, y) => x.size - y.size)[0];
     if (!next || b.purse < next.price) return;
     // she does not have it the moment she wakes up: today she finds an hour to go to the shops for it (day.ts: her trip, browse)
     b.wantsToy = true;
@@ -88,6 +88,7 @@ export function registerSolo(api: ModApi) {
     b.soloDay = ctx.state.time.day;
     const minutes = ctx.rng.int(So.minutes[0], So.minutes[1]);
     day.her = { task: "solo", left: minutes };
+    b.solo.minutes = minutes;
     ctx.state.where[WIFE] = BED;
     const heard = husbandNextTo(ctx.state, BED);
     ctx.log(heard ? "log.solo.goes.heard" : "log.solo.goes", undefined, heard || b.mode !== "hidden" ? undefined : ["unseen"]);
@@ -113,6 +114,21 @@ export function registerSolo(api: ModApi) {
     finishSolo(ctx, true);
   });
   api.events.on("solo:end", (ctx) => finishSolo(ctx, false));
+  // [01.12 playtest 70] it is a scene with time in it, not one line at the end: a third and two thirds of the way in, what she is doing now
+  // (with the toy and its size). He reads it only when he is in the room; the player who watches everything reads it marked as unseen.
+  api.events.on("solo:minute", (ctx) => {
+    const b = bs(ctx.state);
+    const so = b.solo;
+    const left = b.day?.her?.task === "solo" ? b.day.her.left : undefined;
+    if (!so || so.done || !so.minutes || left === undefined) return;
+    const stage = so.minutes - left >= (so.minutes * 2) / 3 ? 2 : so.minutes - left >= so.minutes / 3 ? 1 : 0;
+    if (stage <= (so.said ?? 0)) return;
+    so.said = stage;
+    const zone = so.zone as "vagina" | "anus";
+    const toy = owned(ctx.state).filter((t) => t.size <= fitOf(ctx.state, zone) + S.toyStretchAbove).sort((x, y) => y.size - x.size)[0];
+    const kind = !toy ? "fingers" : zone === "anus" ? "anus" : "toy";
+    ctx.log(`log.solo.mid.${kind}.${stage === 1 ? "a" : "b"}.${ctx.rng.int(1, 2)}`, toy ? { toy: `toy.${toy.id}`, size: toy.size } : undefined, so.watched && ctx.state.where[HUSBAND] === BED ? undefined : ["unseen"]);
+  });
   // five o'clock comes in the middle of it: she finishes quickly and comes down
   api.events.on("phase:exit", (ctx, e) => {
     if (e.payload!.phase === "prep" && bs(ctx.state).day?.her?.task === "solo") finishSolo(ctx, false);
@@ -156,7 +172,7 @@ export function registerSolo(api: ModApi) {
       ctx.emit("solo:did", { zone });
       return;
     }
-    useBody(ctx, actById(anal ? "anal" : "sex"), toy.size);
+    useBody(ctx, actById(anal ? "anal" : "sex"), toy.size, S.solo.stretchShare); // half an hour of working at it on purpose is not one act with a guest
     h.frustration = clamp(h.frustration - So.relief);
     h.orgasms += 1;
     h.satisfied = S.toySatisfied;

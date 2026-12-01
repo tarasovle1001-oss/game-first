@@ -48,6 +48,11 @@ import { registerModes } from "./systems/modes";
 /** The game itself, written as a mod on the public API of @tc/core. */
 export const baseMod: Mod = {
   id: BASE_ID,
+  settle: (ctx) => {
+    // when the night's picture was set: a moment (an ending, her night) is a picture for some minutes, not for the rest of the night
+    const n = bs(ctx.state).night;
+    if (n && n.sceneKey !== n.scene) [n.sceneKey, n.sceneAt] = [n.scene, ctx.state.time.day * 1440 + ctx.state.time.minute];
+  },
   version: 22,
   // older saves: whatever the new version added starts from its default
   migrate: (slice: any) => {

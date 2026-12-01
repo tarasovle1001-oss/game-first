@@ -125,6 +125,7 @@
 | `shift:tick` | tick | shift.ts | annoy.ts, body.ts, bodystate.ts, charm.ts, dress.ts, economy.ts, expectations.ts, floor.ts, heroine.ts, herside.ts, hotel.ts, loan.ts, manners.ts, mind.ts, phone.ts, rhythm.ts, terms.ts |
 | `solo:did` | cut, heard, size, toy, zone | solo.ts | - |
 | `solo:end` | - | day.ts | solo.ts |
+| `solo:minute` | - | day.ts | solo.ts |
 | `trouble:breakdown` | cost, what | economy.ts | - |
 | `trouble:theft` | taken | economy.ts | - |
 | `watch:skip` | - | rhythm.ts | hisnight.ts |

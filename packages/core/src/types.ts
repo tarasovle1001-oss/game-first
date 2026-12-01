@@ -148,6 +148,8 @@ export interface Mod {
   /** Upgrade state.mods[id] saved by an older version of this mod. */
   migrate?(slice: any, fromVersion: number): any;
   register(api: ModApi): void;
+  /** Runs once after every move, when all of its events are done: bookkeeping that must not depend on which system moved. */
+  settle?(ctx: Ctx): void;
 }
 
 export interface EngineView {

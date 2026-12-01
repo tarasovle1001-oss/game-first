@@ -730,7 +730,7 @@ export function registerEncounters(api: ModApi) {
 
   row("act", 0, (_s, _i, act, p) => (p ? act.base : act.base / 2)); // with her husband nothing is a big step
   // her state
-  row("arousal", 10, (s, _i, act) => her(s).arousal * c.arousal * (0.3 + depth(act)));
+  row("arousal", 10, (s, _i, act, p) => Math.min(p ? c.arousalCap : Infinity, her(s).arousal * c.arousal * (0.3 + depth(act))));
   row("drunk", 11, (s) => her(s).drunk * c.drunk);
   // past a point drink asks for more drink: another glass is easier to say yes to than the first
   row("tipsy_more", 11.5, (s, _i, act) => (act.id === "drink" && her(s).drunk >= c.alcohol.selfFrom ? (her(s).drunk - c.alcohol.selfFrom) * c.alcohol.selfPer : null));

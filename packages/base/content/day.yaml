@@ -47,21 +47,21 @@ gym:
   lateSuspicion: 3
 shop:                 # in town; she also buys for herself from her purse
   toys:               # size in cm; she uses the biggest one she can take when a night leaves her wanting
-    - { id: toy_plug, size: 9, price: 40 }      # small ones: of no use to her, a start for him
-    - { id: toy_slim, size: 11, price: 60 }
-    - { id: toy_small, size: 14, price: 90 }
-    - { id: toy_16, size: 16, price: 120 }
-    - { id: toy_big, size: 18, price: 160 }
-    - { id: toy_20, size: 20, price: 200 }
-    - { id: toy_huge, size: 23, price: 260 }
-    - { id: toy_26, size: 26, price: 300 }
-    - { id: toy_28, size: 28, price: 340 }
-    - { id: toy_31, size: 31, price: 380 }
-    - { id: toy_34, size: 34, price: 420 }
-    - { id: toy_37, size: 37, price: 470 }
-    - { id: toy_40, size: 40, price: 520 }
-    - { id: toy_44, size: 44, price: 600 }
-    - { id: toy_48, size: 48, price: 700 }
+    - { id: toy_plug, size: 9, price: 20 }      # small ones: of no use to her, a start for him
+    - { id: toy_slim, size: 11, price: 30 }
+    - { id: toy_small, size: 14, price: 45 }
+    - { id: toy_16, size: 16, price: 60 }
+    - { id: toy_big, size: 18, price: 80 }
+    - { id: toy_20, size: 20, price: 100 }
+    - { id: toy_huge, size: 23, price: 130 }
+    - { id: toy_26, size: 26, price: 150 }
+    - { id: toy_28, size: 28, price: 170 }
+    - { id: toy_31, size: 31, price: 190 }
+    - { id: toy_34, size: 34, price: 210 }
+    - { id: toy_37, size: 37, price: 235 }
+    - { id: toy_40, size: 40, price: 260 }
+    - { id: toy_44, size: 44, price: 300 }
+    - { id: toy_48, size: 48, price: 350 }
   browse: { toysBase: 0.1, perTaste: 0.006, perFrustration: 0.004, failed: 0.3, toysMax: 0.85, buyTaste: 30, outfit: 0.5 } # she walks round the shops: the chance the toy shop draws her (taste for size, wanting, a size she could not take), from which taste she buys without another reason, how often a dress catches her eye otherwise
   toyStretchAbove: 6  # she buys a toy at most this much above what she takes comfortably
   toySatisfied: 80
@@ -80,6 +80,7 @@ shop:                 # in town; she also buys for herself from her purse
     firstSize: 11   # nothing smaller is worth her money
     outgrown: 3     # she wants the next size once she takes comfortably within this many cm of her biggest
     relief: 25      # frustration a session with a toy takes off (half with fingers only)
+    stretchShare: 0.3 # [01.12 playtest 70: "nothing stretches"] share of the cm above her size a session with a toy leaves (an act with a guest: body.yaml take.share)
     curious: { sizeTaste: 40, chance: 0.35, seen: 0.25 } # she buys one (or the next size) out of curiosity too: per morning, with a taste for size from this; `seen` is added once she has seen a man far bigger than her husband
     fantasy: { openness: 0.7, fidelity: 0.5, sizeTaste: 0.8, fingersShare: 0.6 } # what a session moves in her when she thinks of someone who is not her husband (with fingers only: this share)
     analChance: 0.45 # how often it is the back way, once she has a taste for it

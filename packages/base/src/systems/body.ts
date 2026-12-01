@@ -102,7 +102,7 @@ export function sawSize(ctx: Ctx, size: number) {
 }
 
 /** Stretch and practice from one act with a partner of the given size. Returns how much it gives her, 0..100. */
-export function useBody(ctx: Ctx, act: Act, size: number): number {
+export function useBody(ctx: Ctx, act: Act, size: number, share?: number): number {
   const h = bs(ctx.state).heroine;
   const zone = stretchZone(act);
   let pleasure = 20; // she is the one giving
@@ -115,7 +115,7 @@ export function useBody(ctx: Ctx, act: Act, size: number): number {
   else if (zone === "vagina" || zone === "anus") {
     const fit = fitOf(ctx.state, zone);
     pleasure = pleasureFromSize(size / fit) * (zone === "anus" ? 0.75 : 1);
-    stretchBy(ctx, zone, size);
+    stretchBy(ctx, zone, size, share);
   } else if (zone === "mouth") {
     if (act.id === "deepthroat") stretchBy(ctx, "mouth", size, B.take.partialShare);
   }

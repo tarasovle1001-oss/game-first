@@ -22,6 +22,7 @@ export const GIVE = "base/give";
 export const SHOP_TOGETHER = "base/shop-together";
 export const PREP_WAIT = "base/prep-wait";
 export const DAY_STOP = "base/day-stop";
+const FIRST_OVER = 1.5; // [01.12 playtest 70] a toy she buys is one that does something: clearly above what she already takes
 const D = content.day;
 const bal = content.balance;
 const opening = bal.shift.opensAt * 60;
@@ -140,7 +141,14 @@ function herDone(ctx: Ctx) {
 }
 
 /** The afternoon moves a minute at a time: his work gets done, she goes about hers. */
-export function passPrep(ctx: Ctx, minutes: number) {
+/** What of hers is a scene on the afternoon screen right now: for the eyes that see it. A wait stops when this changes. */
+export const herScene = (state: GameState, all: boolean): string => {
+  const b = bs(state);
+  const solo = b.day?.her?.task === "solo" && !b.solo?.done;
+  return solo && (all || (b.solo?.watched === true && state.where[HUSBAND] === state.where[WIFE])) ? `solo:${b.solo?.said ?? 0}` : "";
+};
+export function passPrep(ctx: Ctx, minutes: number, all = false) {
+  const scene0 = herScene(ctx.state, all);
   const b = bs(ctx.state);
   const day = b.day;
   if (!day || ctx.state.time.phase !== "prep") return;
@@ -170,6 +178,7 @@ export function passPrep(ctx: Ctx, minutes: number) {
     }
     if (day.her && day.her.task !== "with_you") {
       day.her.left -= 1;
+      if (day.her.task === "solo") (ctx.emit("solo:minute"), ctx.flush());
       if (day.her.left <= 0) herDone(ctx);
     } else if (day.her?.task === "with_you" && !day.busy) herNext(ctx);
     // five o'clock: the doors open whether he is back or not. She stands behind the bar; he may still be in town
@@ -182,6 +191,8 @@ export function passPrep(ctx: Ctx, minutes: number) {
       h.annoyance = Math.max(0, (h.annoyance ?? 0) - content.manners.talk.annoy.coolPrep);
       ctx.emit("prep:tick", { left: day.left });
     }
+    // a scene of hers began, moved on or ended in front of the one who sees it: he picks again (as in the evening)
+    if (i + 1 < minutes && herScene(ctx.state, all) !== scene0) break;
   }
 }
 
@@ -200,7 +211,7 @@ function nextToy(state: GameState) {
   return D.shop.toys
     .slice()
     .sort((x, y) => x.size - y.size)
-    .find((t) => !b.toys.includes(t.id) && t.size > Math.max(biggest, fit - 1) && t.size >= D.shop.solo.firstSize && t.size <= fit + D.shop.toyStretchAbove);
+    .find((t) => !b.toys.includes(t.id) && t.size > Math.max(biggest, fit + FIRST_OVER) && t.size >= D.shop.solo.firstSize && t.size <= fit + D.shop.toyStretchAbove);
 }
 /** [01.12] The size of the toy she would be weighing at the shelf: the next one up, or the biggest she has. */
 export const shopToyClass = (state: GameState) => {
@@ -228,7 +239,7 @@ function browse(ctx: Ctx) {
     const next = D.shop.toys
       .slice()
       .sort((x, y) => x.size - y.size)
-      .find((t) => !b.toys.includes(t.id) && t.size > Math.max(biggest, fit - 1) && t.size >= D.shop.solo.firstSize && t.size <= fit + D.shop.toyStretchAbove);
+      .find((t) => !b.toys.includes(t.id) && t.size > Math.max(biggest, fit + FIRST_OVER) && t.size >= D.shop.solo.firstSize && t.size <= fit + D.shop.toyStretchAbove);
     ctx.log(`log.her.browse.toys.${ctx.rng.int(1, 3)}`, undefined, tags);
     if (!next) return ctx.log(`log.her.browse.toys.bigger.${ctx.rng.int(1, 2)}`, undefined, ["unseen", "thought"]);
     const keen = b.wantsToy || want > fit || h.frustration >= D.shop.solo.buyAt / 2 || h.sizeTaste >= B.buyTaste;
@@ -542,14 +553,16 @@ export function registerDay(api: ModApi) {
     enumerate(state) {
       const day = bs(state).day;
       if (state.time.phase !== "prep" || !day || day.left <= 0 || bs(state).night?.sex) return [];
-      const out: { type: string; payload: Record<string, string | number> }[] = [5, 15, 60].filter((m) => m <= Math.max(5, day.left)).map((m) => ({ type: PREP_WAIT, payload: { minutes: m } }));
+      const all = bs(state).viewAll === true;
+      const flags: Record<string, number> = all ? { all: 1 } : {};
+      const out: { type: string; payload: Record<string, string | number> }[] = (herScene(state, all) ? [1, 5, 15] : [5, 15, 60]).filter((m) => m <= Math.max(5, day.left)).map((m) => ({ type: PREP_WAIT, payload: { minutes: m, ...flags } }));
       if (day.busy) out.push({ type: PREP_WAIT, payload: { until: "done" } });
       return out;
     },
     accepts: (state, a) => state.time.phase === "prep" && !!bs(state).day && (a.payload?.until === "done" ? !!bs(state).day!.busy : Number.isInteger(a.payload?.minutes) && (a.payload!.minutes as number) > 0),
     apply(ctx, action) {
       const day = bs(ctx.state).day!;
-      passPrep(ctx, action.payload?.until ? (day.busy?.left ?? 0) : (action.payload!.minutes as number));
+      passPrep(ctx, action.payload?.until ? (day.busy?.left ?? 0) : (action.payload!.minutes as number), action.payload?.all === 1);
     },
   });
   // Walking takes time too; walking off in the middle of something drops it.
