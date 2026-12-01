@@ -514,9 +514,7 @@ export function detailsFor(state: GameState, desc: SceneDesc): SceneDesc[] {
   if (handed) add("group_hand", handed, { size: String(classOf(handed)) });
   // a guest is talking money with the husband: the money changing hands, beside whatever the room shows
   if (b.deal && b.shift && !b.encounter && state.where[HUSBAND] === HALL) add("deal_money", b.deal.patron);
-  // he sits at a guest's table: the two of them over a drink, beside whatever she is busy with (it had a picture of its own until 26.11)
-  const show = b.shift?.show;
-  if (show?.type === "table_sit" && show.patron && b.shift!.tick < show.until && state.where[HUSBAND] === HALL) add("table_sit", show.patron);
+  // [02.12 Alexey] "you sit with a guest" has no picture of its own any more, not even a close-up: the two men came out different every time
   for (const d of freshDetails(state)) {
     if (d.secret && !openly) continue;
     const who = d.who ?? WIFE;
@@ -585,7 +583,9 @@ export function pictureFrames(state: GameState, desc: SceneDesc): PictureFrames 
   // The list stays in the shape of the frames, always empty; the free close-ups (details) go beside the picture as before.
   const inserts: SceneDesc[] = [];
   const { men: _m, phase: _p, crowd: _c, fin: _f, size: _s, size2: _s2, size3: _s3, hsize: _h, tsize: _t, toy: _toy, cage: _cg, ...look } = tags;
-  return { full, portrait: wife ? { type: "portrait", location: desc.location, participants: [wife], tags: look } : null, inserts, details: detailsFor(state, desc).filter((d) => !detailOff(state, d.type)) };
+  // [02.12 Alexey] a body shot is her portrait with the close-up of the glass on her belly beside it, never a whole picture
+  const splitOnly = desc.type === "body_shot";
+  return { full, ...(splitOnly ? { splitOnly } : {}), portrait: wife ? { type: "portrait", location: desc.location, participants: [wife], tags: look } : null, inserts, details: detailsFor(state, desc).filter((d) => !detailOff(state, d.type)) };
 }
 
 /**

@@ -30,6 +30,7 @@ for (const [, strat] of Object.entries(bots)) for (const preset of ["shy_curious
     const got = packLayout(index, fr); const r = row(main, key); r.asked++;
     const tagKey = Object.entries(fr.full.tags ?? {}).filter(([k]) => ["outfit", "toy", "men", "bare"].includes(k)).map(([k, v]) => `${k}=${v}`).join(",") + "@" + fr.full.location;
     if (!got) { r.none++; r.ex[tagKey] = (r.ex[tagKey] ?? 0) + 1; }
+    else if (fr.splitOnly) r.exact++; // a scene that is a portrait with close-ups by design
     else if (got.split) { r.portrait++; r.ex[tagKey] = (r.ex[tagKey] ?? 0) + 1; }
     else if (got.main.exact) r.exact++; else r.near++;
     for (const d of fr.details) {
