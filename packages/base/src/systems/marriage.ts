@@ -8,7 +8,7 @@ import { bs, clamp, HUSBAND, WIFE } from "../state";
 import { pleasureFor } from "./body";
 import { owe, toneOf, whyTonight, cruelNow } from "./hernight";
 import { actById, CONSENT_FORMULA, verdictOf } from "./encounters";
-import { actOff } from "./kinks";
+import { actOff, finishOff, flagOff } from "./kinks";
 import type { ConsentInput } from "./encounters";
 import { changeHeroine } from "./heroine";
 import { HALL, TICKS_PER_SHIFT } from "./places";
@@ -309,7 +309,7 @@ export function registerMarriage(api: ModApi) {
   api.events.on("bed:started", (ctx) => {
     const b = bs(ctx.state);
     const sex = b.night?.sex;
-    if (!sex || ctx.state.time.phase !== "night") return;
+    if (!sex || ctx.state.time.phase !== "night" || flagOff(ctx.state, "her_lead")) return; // her lead switched off (kinks.yaml)
     const cruel = cruelNow(b);
     // she came to play, or to collect: the scene is hers from the start, in any mode
     const hers = b.night?.why === "play" || b.night?.why === "punish";
@@ -336,6 +336,7 @@ export function registerMarriage(api: ModApi) {
       const h = bs(state).heroine;
       const A = content.intimacy.after;
       const willing = h.traits.openness >= A.willingOpenness || h.latents.oral_fixation !== undefined || h.latents.submissive !== undefined || (bs(state).mode === "open" && bs(state).power >= A.reversePower);
+      if (finishOff(state, "mouth")) return []; // "lick it up", "clean me with your mouth" go with the swallow switch (kinks.yaml)
       const dos = [...(PULL_OUT.has(n.after) || n.after === "face" ? ["lick_it"] : []), ...(willing && (n.noes ?? 0) === 0 ? ["clean_me"] : [])];
       return dos.map((d) => ({ type: AFTER, payload: { do: d } }));
     },
@@ -347,7 +348,7 @@ export function registerMarriage(api: ModApi) {
       const where = b.night!.after!;
       b.night!.after = undefined;
       const willing = h.traits.openness >= A.willingOpenness || h.latents.oral_fixation !== undefined || h.latents.submissive !== undefined;
-      if (b.mode === "open" && b.power >= A.reversePower) {
+      if (b.mode === "open" && b.power >= A.reversePower && !actOff(ctx.state, "cleanup")) {
         b.power = clamp(b.power + (A.reversed.power ?? 0));
         ctx.log(`log.after.${what}.reversed`);
         ctx.emit("bed:after", { do: what, outcome: "reversed", where });
@@ -589,7 +590,7 @@ export function registerMarriage(api: ModApi) {
           break;
         case "beg": {
           // "please": she decides
-          const lets = b.heroine.marriage.desire >= LEAD.begAllowDesire && sex.came > 0;
+          const lets = (b.heroine.marriage.desire >= LEAD.begAllowDesire && sex.came > 0) || actOff(ctx.state, "tease_denial"); // denial switched off: "please" is enough
           if (lets || sex.turns >= LEAD.maxTurns) herFinish(ctx);
           else {
             sex.his = clamp(sex.his + (LEAD.begDenied.his ?? 0));
@@ -648,7 +649,7 @@ export function registerMarriage(api: ModApi) {
         }
         case "take_back":
           // [01.12] with enough power over him she may not let go: asking is not getting
-          if (b.power >= LEAD.keepFrom && ctx.rng.chance(Math.min(0.85, (b.power - LEAD.keepFrom) * LEAD.keepPerPower + (cruelNow(b) ? LEAD.cruelKeep : 0)))) {
+          if (b.power >= LEAD.keepFrom && !flagOff(ctx.state, "her_lead") && ctx.rng.chance(Math.min(0.85, (b.power - LEAD.keepFrom) * LEAD.keepPerPower + (cruelNow(b) ? LEAD.cruelKeep : 0)))) {
             b.power = clamp(b.power + 0.5);
             ctx.log("log.bed.lead.keeps");
             ctx.emit("bed:lead", { given: false, kept: true });
@@ -677,7 +678,7 @@ export function registerMarriage(api: ModApi) {
           if (where === "face" && hh.traits.openness < 60 && hh.latents.oral_fixation === undefined && hh.traits.confidence >= Fn.dodgeConfidence) {
             where = "chest";
             ctx.log("log.bed.finish.dodged");
-          } else if (PULL_OUT.has(where) && (sex.act === "sex" || sex.act === "riding") && hh.arousal >= Fn.holdArousal && hh.marriage.desire >= Fn.holdDesire && ctx.rng.chance(Fn.holdChance)) {
+          } else if (PULL_OUT.has(where) && (sex.act === "sex" || sex.act === "riding") && hh.arousal >= Fn.holdArousal && hh.marriage.desire >= Fn.holdDesire && !finishOff(ctx.state, "inside") && ctx.rng.chance(Fn.holdChance)) {
             where = "inside";
             ctx.log("log.bed.finish.held");
             if (b.night) b.night.lock = true; // she held him in: her legs locked around him (fin_inside, lock=1)

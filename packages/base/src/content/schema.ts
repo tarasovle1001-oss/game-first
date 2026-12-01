@@ -367,7 +367,7 @@ export const kinkItemSchema = z
     ending: z.array(z.enum(["ruined", "snowball", "lick_clean"])).optional(),
     dare: z.array(z.string()).optional(),
     detail: z.array(z.string()).optional(),
-    flags: z.array(z.enum(["crowd_join", "cage", "toy_buy"])).optional(),
+    flags: z.array(z.enum(["crowd_join", "cage", "toy_buy", "husband_join", "her_lead"])).optional(),
   })
   .strict();
 export const kinksSchema = z.object({ directions: z.array(z.object({ id: z.string(), items: z.array(kinkItemSchema).min(1) }).strict()).min(1) }).strict();

@@ -280,7 +280,7 @@ export function lookTags(state: GameState, desc: SceneDesc): Record<string, stri
   // now and then the same picture is drawn in section: a guest in her. The roll holds for the whole act.
   const enc = b.encounter;
   const xray = roles.has("patron") && enc && XRAY_ACTS.has(enc.act) && intimate ? enc.startTick + enc.actTick : undefined; // (a toy in section the model cannot draw: not asked for)
-  if (xray !== undefined && ((state.time.day * 37 + xray * 11) % 100) / 100 < D.xrayChance) out.xray = "1";
+  if (xray !== undefined && !detailOff(state, "detail_belly_bulge") && ((state.time.day * 37 + xray * 11) % 100) / 100 < D.xrayChance) out.xray = "1";
   // a toy in the middle of the scene: how big it is shows, and is drawn
   if (TOY_HIS.has(desc.type)) {
     const toy = toyForHim(state).toy;
@@ -459,7 +459,9 @@ export function detailsFor(state: GameState, desc: SceneDesc): SceneDesc[] {
   const classOf = (id: string | undefined) => sizeClass(sizeOf(id) ?? 0);
   const roleOf = (id: string | undefined) => (id === WIFE ? "wife" : id === HUSBAND ? "husband" : "patron");
   const worn = shownOutfit(state);
-  const add = (id0: string, who: string, tags: Record<string, string> = {}) => {
+  const noGape = detailOff(state, "detail_gape_v"); // gaping switched off (kinks.yaml): no close-up asks for it either
+  const add = (id0: string, who: string, tags0: Record<string, string> = {}) => {
+    const tags = noGape && tags0.gape !== undefined ? { ...tags0, gape: "0" } : tags0;
     const id = content.look.alias[`detail_${id0}`]?.replace(/^detail_/, "") ?? id0; // close-ups that look the same share one picture
     void (D.drop.includes(id0) || out.some((x) => x.type === `detail_${id}`) || out.push({ type: `detail_${id}`, location: "any", participants: [{ id: who, role: roleOf(who) }], tags: DRESSED.has(id) ? { ...tags, outfit: worn } : tags })); // no room in a close-up: one file serves every room
   };

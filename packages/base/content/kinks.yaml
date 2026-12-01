@@ -5,7 +5,8 @@
 #   ending:  how she ends it in bed when she leads (ruined, snowball, lick_clean)
 #   dare:    dares on the floor (terms.yaml dares)
 #   detail:  close-ups (picture types detail_*)
-#   flags:   whole systems: crowd_join (other guests join a scene), cage (he is kept locked up), toy_buy (she buys toys)
+#   flags:   whole systems: crowd_join (other guests join a scene), cage (he is kept locked up), toy_buy (she buys toys and uses the ones she has),
+#            husband_join (he joins her and a guest, any way), her_lead (she takes the lead in bed, her nights, what he owes her)
 # An item with nothing left to do still shows: it is the player's word. Texts: kink.<direction>, kink.<direction>.<item>.
 directions:
   - id: anal
@@ -25,9 +26,10 @@ directions:
       - { id: footjob, acts: [footjob] }
       - { id: cleanup, acts: [cleanup], ending: [lick_clean] }
       - { id: snowball, ending: [snowball] }
+      - { id: her_lead, flags: [her_lead] }
   - id: group
     items:
-      - { id: husband_joins, acts: [join_dp, join_two_mouths, join_hold, join_after] }
+      - { id: husband_joins, acts: [join_dp, join_two_mouths, join_hold, join_after], flags: [husband_join] }
       - { id: guests_join, flags: [crowd_join] }
   - id: cum
     items:
@@ -37,7 +39,7 @@ directions:
   - id: stretch
     items:
       - { id: gape, detail: [detail_gape_v, detail_gape_a] }
-      - { id: bulge, detail: [detail_belly_bulge] }
+      - { id: bulge, detail: [detail_belly_bulge, detail_throat_bulge] }
   - id: toys
     items:
       - { id: toys_on_her, acts: [toy_on_her], detail: [detail_toy_v, detail_toy_drawer], flags: [toy_buy] }

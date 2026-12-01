@@ -5,7 +5,7 @@ import { content } from "../content";
 import { bs, clamp, HUSBAND, WIFE } from "../state";
 import { actById, endEncounter, isIntimate } from "./encounters";
 import { changeHeroine } from "./heroine";
-import { actOff } from "./kinks";
+import { actOff, flagOff } from "./kinks";
 import { NIGHT_ACTS, hisActOpen } from "./bed/acts";
 import { HALL, husbandNextTo, husbandSees } from "./places";
 
@@ -295,7 +295,7 @@ export function registerSecrecy(api: ModApi) {
     const b = bs(ctx.state);
     // [01.12 Alexey] in a hidden marriage too: teasing him and sitting on his face are between the two of them; only "ignore" (she tells him
     // about her evening with a guest and turns away) needs him to know
-    if (e.payload!.phase !== "night" || !b.night) return;
+    if (e.payload!.phase !== "night" || !b.night || flagOff(ctx.state, "her_lead")) return; // her nights go with the "she leads" switch (kinks.yaml)
     const L = S.lead;
     if (b.power < L.tease || !ctx.rng.chance(b.power * L.chancePerPower)) return;
     // the kink switches: ignoring and teasing him are denial, sitting on his face is facesitting; with both off she does not lead

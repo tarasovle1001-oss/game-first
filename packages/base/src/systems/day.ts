@@ -425,7 +425,7 @@ export function registerDay(api: ModApi) {
       const b = bs(state);
       if (!b.bag?.length || state.time.phase === "summary" || b.encounter || b.caught || b.reaction || b.night?.sex || b.day?.busy) return [];
       if (state.where[HUSBAND] !== state.where[WIFE]) return [];
-      return b.bag.map((x) => ({ type: GIVE, payload: { kind: x.kind, id: x.id } }));
+      return b.bag.filter((x) => x.kind !== "toy" || !flagOff(state, "toy_buy")).map((x) => ({ type: GIVE, payload: { kind: x.kind, id: x.id } }));
     },
     apply(ctx, action) {
       const b = bs(ctx.state);

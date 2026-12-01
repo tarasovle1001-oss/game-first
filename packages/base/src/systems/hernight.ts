@@ -3,6 +3,7 @@
 import type { Ctx, GameState, ModApi } from "@tc/core";
 import { content } from "../content";
 import { bs, clamp } from "../state";
+import { flagOff } from "./kinks";
 
 const Hn = content.intimacy.her;
 
@@ -15,7 +16,7 @@ export const cruelNow = (b: { power: number; heroine: { latents: Record<string, 
 /** One more thing he owes her. Said aloud once she has any say; before that it is only a thought. */
 export function owe(ctx: Ctx, why: "early" | "wanting" | "pestering" | "declined" | "refused" | "more" | "soft") {
   const b = bs(ctx.state);
-  if ((b.owes ?? 0) >= Hn.owes.max) return;
+  if ((b.owes ?? 0) >= Hn.owes.max || flagOff(ctx.state, "her_lead")) return; // her lead switched off (kinks.yaml): nothing is charged to him
   b.owes = (b.owes ?? 0) + 1;
   b.owedDay = ctx.state.time.day;
   const aloud = b.power >= Hn.owes.punishPower;
@@ -28,6 +29,7 @@ export function whyTonight(ctx: Ctx): "need" | "guest" | "punish" | "reward" | "
   const b = bs(ctx.state);
   const h = b.heroine;
   const W = Hn.why;
+  if (flagOff(ctx.state, "her_lead")) return b.mode === "open" && h.lastBig?.day === ctx.state.time.day && h.arousal >= W.guestArousal ? "guest" : "need"; // no punishing, no playing with him
   if ((b.owes ?? 0) > 0 && b.power >= Hn.owes.punishPower) return "punish";
   if (b.mode === "open" && h.lastBig?.day === ctx.state.time.day && h.arousal >= W.guestArousal) return "guest";
   if (b.power >= W.playPower && ctx.rng.chance(W.playChance)) return "play";

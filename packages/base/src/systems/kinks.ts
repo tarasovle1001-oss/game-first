@@ -33,8 +33,8 @@ export const endingOff = (state: GameState, how: string) => anyOff(state, (i) =>
 export const dareOff = (state: GameState, dare: string) => anyOff(state, (i) => i.dare, dare);
 /** A close-up picture type (detail_*), turned off. */
 export const detailOff = (state: GameState, type: string) => anyOff(state, (i) => i.detail, type);
-/** A whole system: crowd_join, cage, toy_buy. */
-export const flagOff = (state: GameState, flag: "crowd_join" | "cage" | "toy_buy") => anyOff(state, (i) => i.flags, flag);
+/** A whole system: crowd_join, cage, toy_buy, husband_join, her_lead. */
+export const flagOff = (state: GameState, flag: "crowd_join" | "cage" | "toy_buy" | "husband_join" | "her_lead") => anyOff(state, (i) => i.flags, flag);
 
 /** Finishing places with the switched-off ones taken out; if that leaves nothing, the plainest place still allowed (or "body"). */
 export function allowedPlaces(state: GameState, places: string[]): string[] {
@@ -57,6 +57,10 @@ export function applyKinks(ctx: Ctx, ids: unknown) {
   b.kinks = cleanKinks(ids);
   // the cage turned off: he is let out at once
   if (flagOff(ctx.state, "cage") && b.husband.caged) delete b.husband.caged;
+  // toys turned off in the middle of a game: she stops going to the shop for the next one (what she has stays in the drawer, unused)
+  if (flagOff(ctx.state, "toy_buy")) b.wantsToy = false;
+  // her lead turned off: what he owed her is dropped, nothing is left to collect or forgive
+  if (flagOff(ctx.state, "her_lead") && b.owes) b.owes = 0;
 }
 
 export function registerKinks(api: ModApi) {

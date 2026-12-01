@@ -6,6 +6,7 @@ import { changeConfidence } from "./nerve";
 import type { Ctx, GameState, ModApi } from "@tc/core";
 import { content } from "../content";
 import { bs, clamp, HUSBAND, WIFE } from "../state";
+import { endingOff, finishOff, flagOff } from "./kinks";
 import type { Patron, Visit } from "../state";
 import { annoy } from "./annoy";
 import { addHerTips, addMoney, addReputation } from "./economy";
@@ -496,6 +497,7 @@ export function registerFloor(api: ModApi) {
       const b = bs(state);
       const enc = b.encounter;
       if (state.time.phase !== "shift" || !enc || b.mode !== "open" || b.caught || enc.joined || !isIntimate(actById(enc.act)) || state.where[HUSBAND] !== enc.loc) return [];
+      if (flagOff(state, "husband_join")) return []; // switched off (kinks.yaml): he does not join her and a guest
       // [30.11 Claude] ALPHA CUT: "take" (join_take, the husband in her behind the guest) has no pictures yet - back with them
       return ["hand", "mouth"].map((how) => ({ type: JOIN, payload: { how } }));
     },
@@ -526,7 +528,7 @@ export function registerFloor(api: ModApi) {
       if (how === "hand" && lazy) {
         if (how !== asked) ctx.log("log.join.downgrade", { name });
         // the second roll: she lets go at the last moment
-        if (ctx.rng.chance(Math.min(F.join.ruinMax, F.join.ruinBase + b.power * F.join.ruinPerPower))) {
+        if (!endingOff(ctx.state, "ruined") && ctx.rng.chance(Math.min(F.join.ruinMax, F.join.ruinBase + b.power * F.join.ruinPerPower))) {
           changeHim(ctx, "arousal", -content.body.his.ruinedRelief, "ruined");
           changeHim(ctx, "mood", F.join.ruined.mood, "ruined");
           changeConfidence(ctx, F.join.ruined.confidence, "ruined");
@@ -544,7 +546,7 @@ export function registerFloor(api: ModApi) {
       changeHim(ctx, "arousal", -100, "came");
       changeHim(ctx, "mood", 4, "came");
       b.denied = 0;
-      ctx.emit("cum:landed", { by: HUSBAND, act: actId, where: how === "mouth" ? "mouth" : how === "hand" ? "on_her" : "inside" });
+      ctx.emit("cum:landed", { by: HUSBAND, act: actId, where: how === "mouth" ? (finishOff(ctx.state, "mouth") ? "chest" : "mouth") : how === "hand" ? "on_her" : finishOff(ctx.state, "inside") ? "on_her" : "inside" });
       ctx.emit("husband:act", { act: actId, came: false, pleasure: enc.pleasure, outcome: "joined", turns: 1 });
       ctx.log(`log.join.${how}${how === "hand" && lazy ? ".lazy" : ""}`, { name });
       ctx.emit("floor:join", { how, ok: true });

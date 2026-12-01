@@ -19,7 +19,7 @@ import { passPrep } from "../day";
 
 import { tired } from "../rhythm";
 import { ENDING_MOVES, glance } from "../glance";
-import { actOff, allowedPlaces, endingOff, finishOff } from "../kinks";
+import { actOff, allowedPlaces, endingOff, finishOff, flagOff } from "../kinks";
 const flagOffJoin = (state: GameState) => actOff(state, "join_after");
 import { BED, BEDROOM, BED_ACTS, FEMDOM, FIN_LAYOUTS, FINISH, HER_PLEASURE, HIS_ACTS, IN_BED, JOIN_ACTS, LEAD, OWN_END, SOFT_ACTS, herFromHis, hisActOpen, toyForHim } from "./acts";
 
@@ -611,8 +611,8 @@ export const herFinish = (ctx: Ctx) => {
       b.owes = (b.owes ?? 0) - 1;
       ctx.log(`log.bed.ruin.owed.${ctx.rng.int(1, 2)}`, { n: b.owes });
     } else if ((b.power >= LEAD.ruinedPower || cruel) && !endingOff(ctx.state, "ruined") && ctx.rng.chance(LEAD.ending.ruined * (owed ? 1 : O.randomRuin))) how = "ruined";
-    else if (b.power >= LEAD.snowballPower && h.traits.openness >= LEAD.snowballOpenness && !endingOff(ctx.state, "snowball") && ctx.rng.chance(LEAD.ending.snowball)) how = "snowball";
-    else if (inside && b.power >= LEAD.lickPower && !endingOff(ctx.state, "lick_clean") && ctx.rng.chance(LEAD.ending.lickClean)) how = "lick_clean";
+    else if (b.power >= LEAD.snowballPower && h.traits.openness >= LEAD.snowballOpenness && !endingOff(ctx.state, "snowball") && !finishOff(ctx.state, "mouth") && ctx.rng.chance(LEAD.ending.snowball)) how = "snowball";
+    else if (inside && b.power >= LEAD.lickPower && !endingOff(ctx.state, "lick_clean") && !finishOff(ctx.state, "inside") && ctx.rng.chance(LEAD.ending.lickClean)) how = "lick_clean";
     else if (inside && how === "plain" && !finishOff(ctx.state, "inside")) how = "inside";
   }
   if (how === "ruined") {
@@ -683,7 +683,7 @@ export const herTurn = (ctx: Ctx) => {
       feel(ctx, 0, LEAD.slipped.resent ?? 0);
       ctx.emit("bed:her_ending", { how: "slipped" });
       ctx.log("log.bed.lead.slipped");
-      ctx.emit("cum:landed", { by: HUSBAND, act: sex.act, where: FINISH[sex.act]?.[0] ?? "on_her" });
+      ctx.emit("cum:landed", { by: HUSBAND, act: sex.act, where: allowedPlaces(ctx.state, FINISH[sex.act] ?? ["on_her"])[0]! });
       return void finish(ctx, "choice");
     }
     sex.his = LEAD.holdAt;
@@ -725,7 +725,7 @@ export const bedOptions = (state: GameState): { type: string; payload: Record<st
     if (!sex.naked && (sex.panties ?? "on") === "on") dos.push("panties_aside");
     if (!sex.naked && sex.panties !== "off") dos.push("panties_off");
     if (!sex.naked && sex.top && sex.panties === "off") dos.push("naked");
-    dos.push("give_lead");
+    if (!flagOff(state, "her_lead")) dos.push("give_lead");
     const out = dos.map((d) => ({ type: BED, payload: { do: d } as Record<string, string> }));
     // [01.12, as in the other game] the two of them at it mid-shift, in the open, with guests in the room: he can wave one over
     for (const id of inviteable(state)) out.push({ type: BED, payload: { do: "invite", patron: id, name: String(bs(state).patrons[id]!.name) } });

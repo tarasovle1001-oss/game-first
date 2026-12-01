@@ -1,7 +1,7 @@
 import { detail } from "./glance";
 import { actOff, detailOff, flagOff } from "./kinks";
 import { toyClass } from "./body";
-import type { Ctx, ModApi } from "@tc/core";
+import type { Ctx, GameState, ModApi } from "@tc/core";
 import { content } from "../content";
 import { think } from "./mind";
 import { bs, clamp, HUSBAND, WIFE } from "../state";
@@ -20,14 +20,15 @@ const BED = "home.bedroom";
  * This is how her body changes in a faithful game, and what her purse is for.
  */
 export function registerSolo(api: ModApi) {
-  const owned = (b: ReturnType<typeof bs>) => S.toys.filter((t) => b.toys.includes(t.id)).sort((x, y) => x.size - y.size);
+  // toys switched off (kinks.yaml), even in the middle of a game: what is in the drawer stays there, she has her fingers
+  const owned = (state: GameState) => (flagOff(state, "toy_buy") ? [] : S.toys.filter((t) => bs(state).toys.includes(t.id)).sort((x, y) => x.size - y.size));
 
   // Morning: is it time for a bigger one, and can she pay for it herself?
   api.events.on("phase:enter", (ctx, e) => {
     if (e.payload!.phase !== "prep") return;
     const b = bs(ctx.state);
     const h = b.heroine;
-    const mine = owned(b);
+    const mine = owned(ctx.state);
     const biggest = mine[mine.length - 1]?.size ?? 0;
     const fit = Math.max(fitOf(ctx.state, "vagina"), biggest ? 0 : So.firstSize);
     // none yet and she is wanting; or what she has no longer does anything for her
@@ -57,8 +58,8 @@ export function registerSolo(api: ModApi) {
     if (b.soloDay === ctx.state.time.day || !b.day) return;
     // wanting drives her to it; with a toy in the drawer she also simply takes it out now and then, by how much she needs
     // ...and a size she could not take is something to work on
-    const drive = So.idleBase + h.traits.libido * So.idlePerLibido + h.frustration * So.idlePerFrustration + ((h.wantSize ?? 0) > fitOf(ctx.state, "vagina") && owned(b).length > 0 ? So.train : 0);
-    if (h.frustration < So.at && !(owned(b).length > 0 ? ctx.rng.chance(drive) : ctx.rng.chance(drive * So.fingersShare))) return;
+    const drive = So.idleBase + h.traits.libido * So.idlePerLibido + h.frustration * So.idlePerFrustration + ((h.wantSize ?? 0) > fitOf(ctx.state, "vagina") && owned(ctx.state).length > 0 ? So.train : 0);
+    if (h.frustration < So.at && !(owned(ctx.state).length > 0 ? ctx.rng.chance(drive) : ctx.rng.chance(drive * So.fingersShare))) return;
     // some time in the afternoon, when she has a moment: the minute is picked on the first tick, once the length of the afternoon is known
     // (picked here it always came out as "half an hour before opening", and a husband who opens early never left her that half hour)
     b.solo = { at: -1, zone: "vagina" };
@@ -80,7 +81,7 @@ export function registerSolo(api: ModApi) {
     // (was: "taught" from stretch 6, which every wife has from the start - so even "ordinary" trained it to 27 cm in a month)
     const taught = (h.tastes.acts.anal ?? 0) > 0 || h.body.anus.stretch >= So.analTaughtAt;
     const lean = Math.max(0, Math.min(1, (h.traits.openness + h.sizeTaste - So.analBar) / So.analSpan));
-    const fits = owned(b).some((t) => t.size <= fitOf(ctx.state, "anus") + content.day.shop.toyStretchAbove);
+    const fits = owned(ctx.state).some((t) => t.size <= fitOf(ctx.state, "anus") + content.day.shop.toyStretchAbove);
     const anal = (taught ? ctx.rng.chance(So.analChance) : fits && lean > 0 ? ctx.rng.chance(So.analChance * lean) : false) && !detailOff(ctx.state, "detail_toy_a") && !actOff(ctx.state, "anal");
     b.solo.zone = anal ? "anus" : "vagina";
     b.solo.started = ctx.state.time.minute;
@@ -127,7 +128,7 @@ export function registerSolo(api: ModApi) {
     if (b.day?.her?.task === "solo") b.day.her.left = 0;
     const zone = so.zone as "vagina" | "anus";
     const anal = zone === "anus";
-    const toy = owned(b).filter((t) => t.size <= fitOf(ctx.state, zone) + S.toyStretchAbove).sort((x, y) => y.size - x.size)[0];
+    const toy = owned(ctx.state).filter((t) => t.size <= fitOf(ctx.state, zone) + S.toyStretchAbove).sort((x, y) => y.size - x.size)[0];
     const heard = so.watched || ctx.state.where[HUSBAND] === BED || husbandNextTo(ctx.state, BED);
     const tags = heard || b.mode !== "hidden" ? undefined : ["unseen"];
     if (cut) {

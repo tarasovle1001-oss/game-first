@@ -4,6 +4,7 @@
 import type { Ctx, ModApi, SceneDesc } from "@tc/core";
 import { actOf, content } from "../../content";
 import { bs, clamp, HUSBAND, WIFE } from "../../state";
+import { flagOff } from "../kinks";
 import { fitOf, useBody } from "../body";
 import { resolveSized } from "../taking";
 import { think } from "../mind";
@@ -147,7 +148,7 @@ export function registerHisNight(api: ModApi) {
         // with a toy in the drawer it is more than her fingers: the biggest one she can take
         const S = content.day.shop;
         const toy = S.toys
-          .filter((t) => b.toys.includes(t.id) && t.size <= fitOf(ctx.state, "vagina") + S.toyStretchAbove)
+          .filter((t) => !flagOff(ctx.state, "toy_buy") && b.toys.includes(t.id) && t.size <= fitOf(ctx.state, "vagina") + S.toyStretchAbove)
           .sort((x, y) => y.size - x.size)[0];
         // While the night is still going it is a scene the player watches, whether the husband is awake (he can join, or turn over)
         // or asleep (then only the player sees it: playtest 26, "sleep until something happens" slept through all of it).

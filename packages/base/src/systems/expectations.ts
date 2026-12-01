@@ -4,6 +4,7 @@
 import type { Ctx, GameState, ModApi } from "@tc/core";
 import { content } from "../content";
 import { bs, clamp, HUSBAND, WIFE } from "../state";
+import { endingOff, flagOff } from "./kinks";
 import { actById, CONSENT_FORMULA, endEncounter, isIntimate, verdictOf } from "./encounters";
 import type { ConsentInput } from "./encounters";
 import { changeHim } from "./rhythm";
@@ -137,7 +138,7 @@ export function registerExpectations(api: ModApi) {
         if (enc.loc !== "cafe.staff") out.push({ type: REACT, payload: { how: "send_staff", name } });
         if (Object.values(b.lodgers ?? {}).some((l) => l.patron === r.patron)) out.push({ type: REACT, payload: { how: "send_room", name } });
         out.push({ type: REACT, payload: { how: "send_bed", name } });
-        if (actById(r.act).tier >= 3 && b.husband.spentDay !== state.time.day) for (const act of JOIN) out.push({ type: REACT, payload: { how: "join", act, name } });
+        if (actById(r.act).tier >= 3 && b.husband.spentDay !== state.time.day && !flagOff(state, "husband_join")) for (const act of JOIN) out.push({ type: REACT, payload: { how: "join", act, name } });
       }
       return out;
     },
@@ -241,6 +242,7 @@ export function registerExpectations(api: ModApi) {
       const b = bs(state);
       const sh = b.shift;
       if (state.time.phase !== "shift" || !sh || b.encounter || b.reaction || b.caught || b.night || state.where[HUSBAND] !== state.where[WIFE] || b.kissedAfter === sh.tick) return [];
+      if (endingOff(state, "snowball")) return []; // tasting another man on her mouth goes with the snowball switch (kinks.yaml)
       const last = [...b.proposals].reverse().find((p) => p.day === state.time.day && p.patron !== HUSBAND && p.verdict !== "refuse" && p.seen && isIntimate(actById(p.act)) && sh.tick - p.tick <= 20);
       return last && (b.kissedAfter ?? -99) < last.tick ? [{ type: KISS_AFTER }] : [];
     },

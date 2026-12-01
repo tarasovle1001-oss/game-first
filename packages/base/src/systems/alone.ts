@@ -5,6 +5,7 @@ import { cruelNow } from "./hernight";
 import type { Ctx, GameState, ModApi } from "@tc/core";
 import { content } from "../content";
 import { bs, clamp, HUSBAND, WIFE } from "../state";
+import { actOff } from "./kinks";
 import { passPrep } from "./day";
 import { changeHeroine } from "./heroine";
 import { feel } from "./mind";
@@ -28,6 +29,7 @@ const myToys = (state: GameState) => {
 };
 /** The biggest toy of his that he can take himself. */
 const toyFor = (state: GameState) => {
+  if (actOff(state, "dildo_him")) return null; // a toy in him goes with the pegging switch (kinks.yaml), by her hand or his own
   const fit = fitOf(state);
   return [...myToys(state)].reverse().find((t) => t.size <= fit + K.tooBig) ?? null;
 };

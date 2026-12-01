@@ -65,4 +65,29 @@ describe("kink switches", () => {
     s = engine.dispatch(s, { type: SET_KINKS, payload: { off: [] } });
     expect(bs(s).kinks).toEqual([]);
   });
+
+  it("toys turned off in the middle of a game: she stops going for the next one, and he cannot hand her one", () => {
+    let s = structuredClone(engine.init(7, { base: { preset: "hungry" } }));
+    bs(s).wantsToy = true;
+    bs(s).bag = [{ kind: "toy", id: content.day.shop.toys[0]!.id }];
+    s = engine.dispatch(s, { type: SET_KINKS, payload: { off: ["toys_on_her"] } });
+    expect(bs(s).wantsToy).toBe(false);
+    expect(engine.listActions(s).filter((a) => a.type === "base/give")).toEqual([]);
+  });
+
+  it("the husband joining her and a guest, her lead: off means not in the menu", () => {
+    for (const seed of [4, 8]) {
+      let s: GameState = engine.init(seed, { base: { preset: "hungry", mode: "open", traits: { openness: 90, fidelity: 10 }, kinks: ["husband_joins", "her_lead"] } });
+      const bad: string[] = [];
+      for (let turn = 0; s.time.day <= 6 && turn < 3000; turn++) {
+        const list = engine.listActions(s);
+        if (!list.length) break;
+        for (const a of list) if (a.type === "base/join" || (a.type === "base/react" && a.payload?.how === "join") || (a.type === "base/bed" && a.payload?.do === "give_lead")) bad.push(`${a.type} ${JSON.stringify(a.payload)}`);
+        s = engine.dispatch(s, snoopStrategy(list, s, () => 0.5) ?? list[list.length - 1]!);
+        if (bs(s).night?.sex?.lead) bad.push("she leads");
+        if (String(bs(s).night?.scene).startsWith("fd_")) bad.push(String(bs(s).night!.scene));
+      }
+      expect([...new Set(bad)]).toEqual([]);
+    }
+  }, 120_000);
 });
