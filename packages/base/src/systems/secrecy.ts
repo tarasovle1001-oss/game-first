@@ -270,9 +270,10 @@ export function registerSecrecy(api: ModApi) {
     enumerate(state) {
       const b = bs(state);
       const ready = b.secretKnows || b.suspicion >= S.confrontAt;
-      return state.time.phase === "night" && b.mode === "hidden" && ready && b.night && !b.night.asked ? [{ type: CONFRONT }] : [];
+      return state.time.phase === "night" && b.mode === "hidden" && ready && b.night && !b.night.sex && (!b.night.asked || !!b.night.her) ? [{ type: CONFRONT }] : []; // also in the middle of her night: he can cut it short with this
     },
     apply(ctx) {
+      if (bs(ctx.state).night?.her) bs(ctx.state).night!.her = undefined; // her night ends here
       const b = bs(ctx.state);
       const h = b.heroine;
       b.night!.asked = true;
@@ -298,7 +299,7 @@ export function registerSecrecy(api: ModApi) {
     const b = bs(ctx.state);
     // [01.12 Alexey] in a hidden marriage too: teasing him and sitting on his face are between the two of them; only "ignore" (she tells him
     // about her evening with a guest and turns away) needs him to know
-    if (e.payload!.phase !== "night" || !b.night || flagOff(ctx.state, "her_lead")) return; // her nights go with the "she leads" switch (kinks.yaml)
+    if (e.payload!.phase !== "night" || !b.night || b.night.sex || flagOff(ctx.state, "her_lead")) return; // her nights go with the "she leads" switch (kinks.yaml)
     const L = S.lead;
     if (b.power < L.tease || !ctx.rng.chance(b.power * L.chancePerPower)) return;
     // the kink switches: ignoring and teasing him are denial, sitting on his face is facesitting; with both off she does not lead

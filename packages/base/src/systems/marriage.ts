@@ -1,6 +1,6 @@
 // The night at home: him and her. Goes through the same consent formula as any guest,
 // and through the same body rules, so a husband who does little for her shows up in the numbers.
-import type { ModApi } from "@tc/core";
+import type { Ctx, ModApi } from "@tc/core";
 import { content } from "../content";
 import { confidenceOf, earlyChance } from "./nerve";
 import { slurTags } from "./voice";
@@ -15,12 +15,40 @@ import { HALL, TICKS_PER_SHIFT } from "./places";
 
 import { himOf, onNightMinute } from "./rhythm";
 export * from "./bed/acts";
-import { AFTER, BED, BEDROOM, BED_ACTS, BED_SAVE, IN_BED, LEAD, NIGHT_ACT, NIGHT_ACTS, NIGHT_DECLINE, NIGHT_SELF, PULL_OUT, REST, SOFT_ACTS, UPSTAIRS, UPSTAIRS_ACTS, hisActOpen, toyForHim } from "./bed/acts";
+import { AFTER, BED, BEDROOM, BED_ACTS, BED_SAVE, IN_BED, LEAD, NIGHT_ACT, NIGHT_ACTS, NIGHT_DECLINE, NIGHT_SELF, PULL_OUT, REST, SOFT_ACTS, UPSTAIRS, UPSTAIRS_ACTS, hisActOpen, hisToAsk, toyForHim } from "./bed/acts";
 import * as S from "./bed/scene";
 import { registerHisNight } from "./bed/hisnight";
 
 export function registerMarriage(api: ModApi) {
   const { B, H, feel, refuseLine, ask, moveLine, onTop, setAct, rewardOf, watching, turnedDown, rates, turn, startSecond, restRefused, finish, finishScene, herFinish, herTurn, bedOptions } = S;
+  /** The two of them start: the same bookkeeping whoever reached first. */
+  const beginBed = (ctx: Ctx, actId: string, startKey: string) => {
+    const b = bs(ctx.state);
+    const h = b.heroine;
+    // being wanted by the man she wants does part of the work
+    changeHeroine(ctx, "arousal", h.marriage.desire * H.foreplay, "husband");
+    const unlucky = ctx.rng.chance(H.prematureChance + earlyChance(ctx.state));
+    b.night!.sex = {
+      act: actId,
+      his: clamp(B.startHis + Math.max(0, b.denied) * B.deniedStart + (unlucky ? B.unluckyStart : 0) + himOf(ctx.state).arousal * content.day.rhythm.him.arousal.startHis),
+      hers: clamp(h.arousal * 0.4),
+      came: 0,
+      turns: 0,
+      top: false,
+      skirt: false,
+      pleasure: 0,
+      bored: 0,
+      asks: null,
+      ignored: 0,
+      out: false,
+      byHand: false,
+      looseSaid: false,
+      ...(b.husband.spentDay === ctx.state.time.day || b.husband.caged ? { soft: true } : {}),
+    };
+    ctx.log(startKey, { act: `act.${actId}` }, slurTags(ctx.state, startKey));
+    setAct(ctx, actId); // after the line that starts it: what she feels of him comes second
+    ctx.emit("bed:started", { act: actId });
+  };
   api.events.on("phase:enter", (ctx, e) => {
     const b = bs(ctx.state);
     const phase = e.payload!.phase;
@@ -53,6 +81,13 @@ export function registerMarriage(api: ModApi) {
           b.night.counter = "prostate";
           ctx.log("log.cage.prostate");
         }
+        // [01.12 Alexey] she does not only say she wants him: often enough she simply starts. By how sure of herself she is, how worked up,
+        // how much say she has; what she starts with is what she likes having done, on top of him or under his mouth.
+        const St = Hn.starts;
+        const mine = St.acts.filter((x) => NIGHT_ACTS.includes(x) && hisActOpen(ctx.state, x) && !(b.husband.caged && ["sex", "riding"].includes(x)));
+        if (!b.night.counter && mine.length > 0 && ctx.rng.chance(Math.min(St.max, St.base + h.traits.confidence * St.perConfidence + h.arousal * St.perArousal + b.power * St.perPower))) {
+          b.night.starts = ctx.rng.pick(mine); // a minute into the night, unless he has reached for her first (below)
+        }
       }
     }
     if (phase === "prep" && ctx.state.time.day > 1) {
@@ -78,7 +113,7 @@ export function registerMarriage(api: ModApi) {
       if (b.night.counter) return [{ type: NIGHT_ACT, payload: { act: b.night.counter } }]; // tonight it is this or nothing
       // spent for today, he has only what needs nothing of him
       const spent = b.husband.spentDay === state.time.day || !!b.husband.caged;
-      return NIGHT_ACTS.filter((act) => hisActOpen(state, act) && (!spent || act === "kiss" || SOFT_ACTS.includes(act) || (!!b.husband.caged && content.body.cage.through.includes(act)))).map((act) => ({ type: NIGHT_ACT, payload: { act } }));
+      return NIGHT_ACTS.filter((act) => hisActOpen(state, act) && hisToAsk(state, act) && (!spent || act === "kiss" || SOFT_ACTS.includes(act) || (!!b.husband.caged && content.body.cage.through.includes(act)))).map((act) => ({ type: NIGHT_ACT, payload: { act } }));
     },
     apply(ctx, action) {
       const b = bs(ctx.state);
@@ -126,34 +161,19 @@ export function registerMarriage(api: ModApi) {
         ctx.log("log.husband.kiss");
         return;
       }
-      // being wanted by the man she wants does part of the work
-      changeHeroine(ctx, "arousal", h.marriage.desire * H.foreplay, "husband");
-      const unlucky = ctx.rng.chance(H.prematureChance + earlyChance(ctx.state));
-      b.night!.sex = {
-        act: act.id,
-        his: clamp(B.startHis + Math.max(0, b.denied) * B.deniedStart + (unlucky ? B.unluckyStart : 0) + himOf(ctx.state).arousal * content.day.rhythm.him.arousal.startHis),
-        hers: clamp(h.arousal * 0.4),
-        came: 0,
-        turns: 0,
-        top: false,
-        skirt: false,
-        pleasure: 0,
-        bored: 0,
-        asks: null,
-        ignored: 0,
-        out: false,
-        byHand: false,
-        looseSaid: false,
-        ...(b.husband.spentDay === ctx.state.time.day || b.husband.caged ? { soft: true } : {}),
-      };
-      // a yes she had to talk herself into does not look like one she was waiting for
-      const start = verdict === "hesitant" ? "log.bed.start.hesitant" : "log.bed.start";
-      ctx.log(start, { act: `act.${act.id}` }, slurTags(ctx.state, start));
-      setAct(ctx, act.id); // after the line that starts it: what she feels of him comes second
-      ctx.emit("bed:started", { act: act.id });
+      beginBed(ctx, act.id, verdict === "hesitant" ? "log.bed.start.hesitant" : "log.bed.start");
     },
   });
 
+  onNightMinute((ctx) => {
+    const b = bs(ctx.state);
+    const n = b.night;
+    if (!n?.starts || n.sex || n.her || n.watch || n.up || (n.asks ?? 0) > 0 || ctx.state.where[HUSBAND] !== ctx.state.where[WIFE]) return;
+    const pick = n.starts;
+    n.starts = undefined;
+    n.asked = true;
+    beginBed(ctx, pick, `log.her.starts.${pick === "cunnilingus" ? "mouth" : "top"}.${ctx.rng.int(1, 2)}`);
+  });
   api.actions.register({
     id: UPSTAIRS,
     labelKey: "action.upstairs",

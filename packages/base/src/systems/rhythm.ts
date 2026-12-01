@@ -139,7 +139,7 @@ export function registerRhythm(api: ModApi) {
     id: NIGHT_WAIT,
     labelKey: "action.wait",
     describe: (a) => (a.payload?.until ? { key: "action.wait.until" } : { key: "action.wait.minutes", params: { minutes: a.payload!.minutes as number } }),
-    enumerate: (state) => (state.time.phase === "night" && bs(state).night?.her ? [1, 5].map((m) => ({ type: NIGHT_WAIT, payload: { minutes: m } as Record<string, string | number> })) : state.time.phase === "night" && bs(state).night && !bs(state).night!.sex && !bs(state).complaint ? [...R.nightWaits.map((m) => ({ type: NIGHT_WAIT, payload: { minutes: m } as Record<string, string | number> })), { type: NIGHT_WAIT, payload: { until: "event" } as Record<string, string | number> }] : []),
+    enumerate: (state) => (state.time.phase === "night" && (bs(state).night?.her || bs(state).night?.watch) ? [1, 5].map((m) => ({ type: NIGHT_WAIT, payload: { minutes: m } as Record<string, string | number> })) : state.time.phase === "night" && bs(state).night && !bs(state).night!.sex && !bs(state).complaint ? [...R.nightWaits.map((m) => ({ type: NIGHT_WAIT, payload: { minutes: m } as Record<string, string | number> })), { type: NIGHT_WAIT, payload: { until: "event" } as Record<string, string | number> }] : []),
     apply(ctx, a) {
       if (!a.payload?.until) {
         // her night in progress: a wait stops on each of its beats, so he reads them one at a time

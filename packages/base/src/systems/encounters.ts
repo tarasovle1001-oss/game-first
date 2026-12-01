@@ -870,7 +870,7 @@ export function registerEncounters(api: ModApi) {
           { id: enc.patron, role: "patron" },
           ...(joining ? [{ id: HUSBAND, role: "husband" }] : (enc.men ?? []).map((m, i) => ({ id: m.patron, role: `patron${i + 2}` }))),
         ],
-        tags: { outfit: dressOf(state), ...((enc.men?.length ?? 0) > 0 ? { men: String(1 + enc.men!.length) } : {}), ...((enc.crowd?.length ?? 0) > 0 && enc.loc === HALL ? { crowd: "yes" } : {}) } // the watchers are in the hall: behind a door she is alone with him, whoever stood round the table before,
+        tags: { outfit: dressOf(state), ...((enc.men?.length ?? 0) > 0 ? { men: String(1 + enc.men!.length) } : {}), ...((enc.crowd ?? []).some((id) => state.where[id] === enc.loc) ? { crowd: "yes" } : {}) } // watchers who are in that room: the ones left at the tables when she went behind a door do not count,
       };
     },
   });

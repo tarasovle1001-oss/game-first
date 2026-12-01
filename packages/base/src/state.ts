@@ -312,7 +312,7 @@ export interface BaseState {
   secretKnows: boolean; // he found out and she does not know that he knows
   caught: { patron: string; act: string } | null; // he has just walked in on them and has to choose
   secretActsToday: number;
-  night: { scene: string; sceneKey?: string; sceneAt?: number; her?: { kind: string; at: number; said: number }; asked: boolean; asks?: number; up?: { room: string; patron: string; leaveAt: number; stage: number; decideAt?: number; backAt?: number; far?: boolean; act?: string; hours?: number; seen?: boolean; sent?: { tells: string; stays: boolean }; heard?: boolean; knocked?: boolean }; sex: BedScene | null; why?: "need" | "guest" | "punish" | "reward" | "play"; rounds?: number; here?: "here" | "public"; third?: string; invited?: string[]; wants?: boolean; selfAsked?: boolean; counter?: string; minute?: number; herAsleep?: number; woken?: boolean; refused?: string; pressed?: boolean; after?: string; fin?: string; lock?: boolean; rest?: { his: boolean; hers: boolean; act: string; wants?: string; hersAt: number; age?: number }; watch?: { toy?: string; step: number; awake: boolean }; had?: number; noes?: number; smallAt?: number; smallDone?: boolean; himAsleep?: boolean; slept?: number; herCame?: boolean } | null; // what is going on in the bedroom tonight
+  night: { scene: string; sceneKey?: string; sceneAt?: number; her?: { kind: string; at: number; said: number }; starts?: string; asked: boolean; asks?: number; up?: { room: string; patron: string; leaveAt: number; stage: number; decideAt?: number; backAt?: number; far?: boolean; act?: string; hours?: number; seen?: boolean; sent?: { tells: string; stays: boolean }; heard?: boolean; knocked?: boolean }; sex: BedScene | null; why?: "need" | "guest" | "punish" | "reward" | "play"; rounds?: number; here?: "here" | "public"; third?: string; invited?: string[]; wants?: boolean; selfAsked?: boolean; counter?: string; minute?: number; herAsleep?: number; woken?: boolean; refused?: string; pressed?: boolean; after?: string; fin?: string; lock?: boolean; rest?: { his: boolean; hers: boolean; act: string; wants?: string; hersAt: number; age?: number }; watch?: { toy?: string; step: number; awake: boolean }; had?: number; noes?: number; smallAt?: number; smallDone?: boolean; himAsleep?: boolean; slept?: number; herCame?: boolean } | null; // what is going on in the bedroom tonight
   phone: import("./systems/phone").PhoneState;
   directive: Directive; // how he asked her to behave tonight
   expect: Record<string, number>; // act id -> what she thinks he allows, -100..100; absent = no idea
@@ -390,6 +390,11 @@ export interface BaseState {
   outfitAsked: boolean;
   bareTimes?: number; // times she has undressed when asked: it gets easier
   bareRefused?: string; // "day:phase" of her last no: he does not ask again until later
+  chatSaid?: string[]; // the last small-talk lines, so that she does not say the same thing twice in a row
+  lookSeen?: number; // the boldest look of hers he has already had his say about (outfit order; 100 = bare)
+  lookAsk?: { level: number; outfit: string; bare?: string }; // she has come out bolder than ever and waits for what he says
+  lookNo?: number; // the day he sent her to change: not again today
+  lookSaid?: { day: number; how: string }; // for the word she has about it at night
   bareOwn?: boolean; // she came down like that on her own
   today: Ledger;
   history: Ledger[]; // last days, newest last

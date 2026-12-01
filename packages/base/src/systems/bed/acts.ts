@@ -52,6 +52,9 @@ export const FEMDOM = new Set(["pegging", "dildo_him", "fisting_him", "prostate"
 /** Whether an act done to him is possible at all right now: a toy to do it with, a body that can take it. */
 /** What a man can still do for her with nothing left in him. */
 export const SOFT_ACTS = IN_BED.soft;
+/** [01.12 Alexey] not his to ask for: being denied, teased and ignored is what she does to him when she decides to. In his menu only as her own offer of the night. */
+export const HERS_TO_GIVE = ["edging", "tease_denial", "ignore_handjob"];
+export const hisToAsk = (state: GameState, act: string) => !HERS_TO_GIVE.includes(act) || bs(state).night?.counter === act;
 export const hisActOpen = (state: GameState, act: string) => {
   const b = bs(state);
   if (actOff(state, act)) return false; // the player switched it off (kinks.yaml)

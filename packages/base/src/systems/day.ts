@@ -142,6 +142,30 @@ function herDone(ctx: Ctx) {
 }
 
 /** The afternoon moves a minute at a time: his work gets done, she goes about hers. */
+/** Small talk while they do something together: what is on her mind, by how things stand between them. Never the same line twice in a row. */
+const CHAT_OUTDOORS = ["log.chat.plain.1", "log.chat.plain.5", "log.chat.plain.8", "log.chat.plain.12", "log.chat.size.1", "log.chat.power.2", "log.chat.power.3"];
+const CHAT = { plain: 12, money: 3, hidden: 3, open: 3, power: 3, size: 3 };
+function chatter(ctx: Ctx) {
+  const b = bs(ctx.state);
+  const h = b.heroine;
+  const pools: (keyof typeof CHAT)[] = ["plain", "plain"];
+  if (b.debt > 0) pools.push("money");
+  if (b.mode === "hidden" && h.traits.fidelity < 60) pools.push("hidden");
+  if (b.mode === "open") pools.push("open");
+  if (b.power >= 25 && !flagOff(ctx.state, "her_lead")) pools.push("power");
+  if (h.sizeTaste >= 65) pools.push("size");
+  const said = (b.chatSaid = b.chatSaid ?? []);
+  for (let i = 0; i < 6; i++) {
+    const pool = ctx.rng.pick(pools);
+    const key = `log.chat.${pool}.${ctx.rng.int(1, CHAT[pool])}`;
+    if (said.includes(key) || (CHAT_OUTDOORS.includes(key) && !inTown(ctx.state.where[HUSBAND]))) continue; // street lines only on the street
+    said.push(key);
+    if (said.length > 10) said.shift();
+    // what she only thinks is hers: the player who watches everything reads it, the husband does not
+    return void ctx.log(key, undefined, pool === "size" || pool === "hidden" ? ["unseen", "thought"] : undefined);
+  }
+}
+
 /** What of hers is a scene on the afternoon screen right now: for the eyes that see it. A wait stops when this changes. */
 export const herScene = (state: GameState, all: boolean): string => {
   const b = bs(state);
@@ -175,6 +199,8 @@ export function passPrep(ctx: Ctx, minutes: number, all = false) {
         if (a.clean) b.clean = clamp(b.clean + a.clean / a.minutes);
         if (a.clean && b.clean >= 100) day.busy.left = 0; // nothing left to clean
       }
+      // [01.12 Alexey] an hour together is not an hour of silence: every twenty minutes or so one of them says something
+      if (a.withHer && day.her?.task === "with_you" && (a.minutes - day.busy.left) % 20 === 10) chatter(ctx);
       if (day.busy.left <= 0) finish(ctx, a);
     }
     if (day.her && day.her.task !== "with_you") {

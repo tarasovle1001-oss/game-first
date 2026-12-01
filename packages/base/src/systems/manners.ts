@@ -3,6 +3,7 @@ import type { GameState, ModApi } from "@tc/core";
 import { content } from "../content";
 import type { Outfit } from "../content/schema";
 import { bs, clamp } from "../state";
+import { changeHeroine } from "./heroine";
 import type { Directive } from "../state";
 import { actById, CONSENT_FORMULA } from "./encounters";
 import type { ConsentInput } from "./encounters";
@@ -25,6 +26,8 @@ const ownChoice = (openness: number, owned: string[], day = 0): Outfit => {
   const same = outfits.filter((o) => owned.includes(o.id) && o.openness === top.openness && o.allure === top.allure);
   return same[day % same.length]!;
 };
+
+export const LOOK_REACT = "base/look-react";
 
 export function registerManners(api: ModApi) {
   // Every morning she dresses as her own openness allows; the husband's wishes last one day.
@@ -133,6 +136,72 @@ export function registerManners(api: ModApi) {
     b.shift.interrupt = true;
     ctx.emit("outfit:changed", { to: next.id, by: b.changed.by });
   });
+
+  // [01.12 Alexey, playtest 70] The first time he sees her in something bolder than ever - a new outfit, or half undressed of her own will -
+  // it is a moment he has to answer, like a guest's hand on her: like it, say nothing, send her to change, make a scene. She has her
+  // word for each, and in a hidden marriage the word is an excuse. One answer per step up; what he asked for himself is not asked about.
+  const lookLevel = (state: GameState) => {
+    const b = bs(state);
+    const bare = b.heroine.bare ?? "none";
+    return b.bareOwn && bare !== "none" ? (bare === "all" ? 100 : 90) : outfitOf(state).order;
+  };
+  const lookCheck = (ctx: { state: GameState; log: (k: string, p?: Record<string, string | number>) => void }) => {
+    const b = bs(ctx.state);
+    const level = lookLevel(ctx.state);
+    if (b.lookSeen === undefined || ctx.state.time.day <= 1) return void (b.lookSeen = Math.max(b.lookSeen ?? 0, level));
+    if (level <= b.lookSeen || b.lookAsk || b.lookNo === ctx.state.time.day) return;
+    if (ctx.state.where.husband !== ctx.state.where.wife || b.encounter || b.caught || b.reaction || b.night?.sex || b.ask || b.approach) return;
+    const bare = level >= 90 ? (b.heroine.bare as string) : undefined;
+    b.lookAsk = { level, outfit: b.heroine.outfit, ...(bare ? { bare } : {}) };
+    ctx.log(bare ? `log.look.first.bare.${bare === "all" ? "all" : "top"}` : "log.look.first.outfit", { outfit: `outfit.${b.heroine.outfit}` });
+    if (b.shift) b.shift.interrupt = true;
+  };
+  api.events.on("shift:tick", (ctx) => lookCheck(ctx));
+  api.events.on("prep:tick", (ctx) => lookCheck(ctx));
+  api.actions.register({
+    id: LOOK_REACT,
+    labelKey: "action.look",
+    describe: (a) => ({ key: `action.look.${a.payload!.how}` }),
+    enumerate: (state) => (bs(state).lookAsk ? ["like", "silent", "change", "row"].map((how) => ({ type: LOOK_REACT, payload: { how } })) : []),
+    apply(ctx, a) {
+      const b = bs(ctx.state);
+      const h = b.heroine;
+      const ask = b.lookAsk!;
+      const how = a.payload!.how as string;
+      b.lookAsk = undefined;
+      b.lookSaid = { day: ctx.state.time.day, how };
+      const mode = b.mode === "open" ? "open" : "hidden";
+      if (how === "like" || how === "silent") {
+        b.lookSeen = ask.level;
+        if (how === "like") {
+          changeHeroine(ctx, "mood", 4, "he likes how she looks");
+          h.traits.openness = clamp(h.traits.openness + 0.4);
+          h.marriage.desire = clamp(h.marriage.desire + 1);
+        } else h.traits.openness = clamp(h.traits.openness + 0.15); // silence is a kind of yes
+      } else {
+        // back into what he has already seen her in
+        const was = outfitOf(ctx.state);
+        const back = [...outfits].reverse().find((o) => b.owned.includes(o.id) && o.order <= Math.min(b.lookSeen ?? 0, 99)) ?? outfits[0]!;
+        if (ask.bare) h.bare = "none";
+        else h.outfit = back.id;
+        b.lookNo = ctx.state.time.day;
+        const minds = h.traits.openness >= was.openness - 10;
+        changeHeroine(ctx, "mood", how === "row" ? -8 : -4, "sent to change");
+        h.marriage.resent = clamp(h.marriage.resent + (how === "row" ? 5 : minds ? 2 : 0));
+        if (how === "row") {
+          b.power = clamp(b.power - 1);
+          b.gossip = clamp(b.gossip + 1);
+        }
+      }
+      ctx.log(`log.look.${how}.${mode}`, { outfit: `outfit.${ask.outfit}` });
+    },
+  });
+  // at night she has a word about it
+  api.events.on("phase:enter", (ctx, e) => {
+    const b = bs(ctx.state);
+    if (e.payload!.phase !== "night" || b.lookSaid?.day !== ctx.state.time.day) return;
+    ctx.log(`log.look.night.${b.lookSaid.how}.${b.mode === "open" ? "open" : "hidden"}`);
+  }, -10);
 
   // He can send her back to change.
   api.actions.register({

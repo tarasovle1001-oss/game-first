@@ -289,6 +289,13 @@ export function GuestsTab({ state, t, lang, open, onAct }: Common & { onAct?(a: 
                   .join(" · ")}
               </div>
             )}
+            {/* [01.12 Alexey] his size, once she has had it in her hand or further: in the list, with an accent */}
+            {b.patrons[v.patron]!.memory.tier >= 5 && (
+              <div className="small size-tag" style={{ marginLeft: 8 }}>
+                ♥ {b.patrons[v.patron]!.size} {lang === "ru" ? "см" : "cm"}
+                {b.patrons[v.patron]!.size > b.husband.size ? ` (+${b.patrons[v.patron]!.size - b.husband.size})` : ""}
+              </div>
+            )}
             {((v.drunk ?? 0) >= 40 || (v.heat ?? 0) >= 40) && (
               <div className="small muted" style={{ marginLeft: 8 }}>
                 {[(v.drunk ?? 0) >= 40 ? `${t("ui.guest.drunk")} ${Math.round(v.drunk ?? 0)}` : "", (v.heat ?? 0) >= 40 ? `${t("ui.guest.heat")} ${Math.round(v.heat ?? 0)}` : ""].filter(Boolean).join(" · ")}

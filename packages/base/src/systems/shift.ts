@@ -23,7 +23,8 @@ export const OPEN_EARLY = "base/open-early";
 /** Something he is watching minute by minute: a guest with her in his sight, or a moment he has to answer. */
 export const watching = (state: GameState) => {
   const b = bs(state);
-  return b.reaction !== null || (b.encounter !== null && (husbandSees(state, b.encounter.loc) || b.viewAll === true));
+  // [01.12 playtest 70] ...or she is in a room with guests (the back room, the sauna, upstairs) and the player watches everything
+  return b.reaction !== null || (b.encounter !== null && (husbandSees(state, b.encounter.loc) || b.viewAll === true)) || (b.viewAll === true && !!b.shift?.attend);
 };
 /**
  * [01.12 Alexey] The scene mode: while there is sex on his screen, a wait is 1/5/15 and it stops the moment the scene changes -
@@ -37,7 +38,8 @@ const sceneKey = (state: GameState, all: boolean): string => {
   const enc = e && seen(e.loc) ? `${e.patron}:${e.act}:${e.men?.length ?? 0}:${e.joined ?? ""}` : "";
   const fin = b.shift?.fin && seen(b.shift.fin.loc) ? `fin:${b.shift.fin.patron}:${b.shift.fin.place}` : "";
   const show = b.shift?.show ? `show:${b.shift.show.type}` : "";
-  return [enc, fin, show].join("|");
+  const attend = all && b.shift?.attend ? `attend:${b.shift.attend.loc}` : "";
+  return [enc, fin, show, attend].join("|");
 };
 const bal = content.balance.shift;
 const ORDER_EVERY = ticks(bal.orderEveryMinutes);
@@ -56,7 +58,7 @@ export const visitOf = (state: GameState, patronId: string): Visit | undefined =
 const waitingOnHim = (state: GameState): string => {
   const b = bs(state);
   const g = b.shift?.group;
-  return [b.ask ? `ask:${b.ask.patron}:${b.ask.act}` : "", b.approach ? `her:${b.approach.kind}` : "", b.deal ? `deal:${b.deal.patron}` : "", g?.pending !== undefined ? "door" : "", g?.wants !== undefined ? `tray:${g.wants}` : "", b.caught ? "caught" : ""].filter(Boolean).join("|");
+  return [b.lookAsk ? "look" : "", b.ask ? `ask:${b.ask.patron}:${b.ask.act}` : "", b.approach ? `her:${b.approach.kind}` : "", b.deal ? `deal:${b.deal.patron}` : "", g?.pending !== undefined ? "door" : "", g?.wants !== undefined ? `tray:${g.wants}` : "", b.caught ? "caught" : ""].filter(Boolean).join("|");
 };
 export const interrupt = (ctx: Ctx) => {
   const sh = bs(ctx.state).shift;
@@ -262,7 +264,7 @@ function depart(ctx: Ctx) {
     v.stay -= 1;
     // his time in the sauna or upstairs is up: back to the hall (unless he is busy with her there)
     const enc0 = bs(ctx.state).encounter;
-    const inScene = enc0 && (enc0.patron === v.patron || enc0.men?.some((m) => m.patron === v.patron));
+    const inScene = enc0 && (enc0.patron === v.patron || enc0.men?.some((m) => m.patron === v.patron) || enc0.crowd?.includes(v.patron));
     if (v.at && !v.group && v.atUntil !== undefined && sh.tick >= v.atUntil && !inScene && sh.attend?.patron !== v.patron) {
       v.at = undefined;
       v.atUntil = undefined;

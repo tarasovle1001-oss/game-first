@@ -811,7 +811,8 @@ export const intimacySchema = z
       .object({
         cruelFrom: z.number(),
         tones: z.tuple([z.number(), z.number(), z.number()]),
-        powerFrom: z.object({ early: z.number(), leftWanting: z.number(), pestering: z.number(), declined: z.number(), guest: z.number() }).strict(),
+        starts: z.object({ base: z.number(), perConfidence: z.number(), perArousal: z.number(), perPower: z.number(), max: z.number(), acts: z.array(z.string()) }),
+      powerFrom: z.object({ early: z.number(), leftWanting: z.number(), pestering: z.number(), declined: z.number(), guest: z.number() }).strict(),
         owes: z.object({ max: z.number(), pester: z.number(), punishPower: z.number(), ruinPer: z.number(), randomRuin: z.number(), forgiveMood: z.number(), forgiveChance: z.number(), forgivePower: z.number() }).strict(),
         why: z.object({ needFrustration: z.number(), needPower: z.number(), rewardMood: z.number(), rewardDesire: z.number(), rewardPower: z.number(), playPower: z.number(), playChance: z.number(), guestArousal: z.number() }).strict(),
         second: z.object({ base: z.number(), perLibido: z.number(), energy: z.number(), maxRounds: z.number(), refusedResent: z.number() }).strict(),

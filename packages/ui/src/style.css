@@ -1024,3 +1024,8 @@ button.link { background: none; border: none; padding: 0 2px; color: inherit; te
 .wiki-entry p { margin: 0 0 6px; }
 .wiki-see button { margin-right: 10px; }
 @media (max-width: 700px) { .wiki-body { flex-direction: column; } .wiki-nav { width: auto; max-height: 35%; border-right: 0; border-bottom: 1px solid #0003; } }
+
+/* playtest 70: the switches on the new-game screen are a button one cannot miss; a guest's size in the list has an accent */
+.kinks-toggle { font-size: 15px; font-weight: 600; padding: 6px 12px; border: 1px solid #c2577a; border-radius: 6px; background: #c2577a22; color: inherit; cursor: pointer; }
+.kinks-toggle:hover { background: #c2577a44; }
+.size-tag { color: #d6336c; font-weight: 600; }

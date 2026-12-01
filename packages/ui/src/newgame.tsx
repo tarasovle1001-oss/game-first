@@ -143,10 +143,11 @@ export function NewGame({ t, seed, card, onStart, onCancel, onKeep }: { t: T; se
         </div>
 
         <div className="kinks-block">
-          <button className="link" onClick={() => setKinksOpen(!kinksOpen)}>
+          <button className="kinks-toggle" onClick={() => setKinksOpen(!kinksOpen)}>
             {kinksOpen ? "▾" : "▸"} {t("ui.kinks.title")}
             {kinks.length > 0 && <span className="muted small"> ({t("ui.kinks.off", { n: kinks.length })})</span>}
           </button>
+          {!kinksOpen && <div className="muted small">{t("ui.kinks.hint")}</div>}
           {kinksOpen && <KinkSwitches t={t} off={kinks} onChange={setKinks} />}
         </div>
 

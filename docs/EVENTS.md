@@ -114,7 +114,7 @@
 | `phone:number` | patron | phone.ts | - |
 | `phone:peeked` | count, worst | phone.ts | - |
 | `place:bought` | - | economy.ts | - |
-| `prep:tick` | left | day.ts | annoy.ts, bodystate.ts, look.ts, mind.ts, solo.ts |
+| `prep:tick` | left | day.ts | annoy.ts, bodystate.ts, look.ts, manners.ts, mind.ts, solo.ts |
 | `presented` | id, kind | day.ts | - |
 | `promise:settled` | kept, kind | terms.ts | - |
 | `reaction` | act, how, patron | expectations.ts | mind.ts, terms.ts |

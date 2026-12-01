@@ -21,7 +21,7 @@ import { tired } from "../rhythm";
 import { ENDING_MOVES, glance } from "../glance";
 import { actOff, allowedPlaces, endingOff, finishOff, flagOff } from "../kinks";
 const flagOffJoin = (state: GameState) => actOff(state, "join_after");
-import { BED, BEDROOM, BED_ACTS, FEMDOM, FIN_LAYOUTS, FINISH, HER_PLEASURE, HIS_ACTS, IN_BED, JOIN_ACTS, LEAD, OWN_END, SOFT_ACTS, herFromHis, hisActOpen, toyForHim } from "./acts";
+import { BED, BEDROOM, BED_ACTS, FEMDOM, FIN_LAYOUTS, FINISH, HER_PLEASURE, HIS_ACTS, IN_BED, JOIN_ACTS, LEAD, OWN_END, SOFT_ACTS, herFromHis, hisActOpen, hisToAsk, toyForHim } from "./acts";
 
 export const B = content.body.bed;
 
@@ -734,7 +734,7 @@ export const bedOptions = (state: GameState): { type: string; payload: Record<st
     for (const id of inviteable(state)) out.push({ type: BED, payload: { do: "invite", patron: id, name: String(bs(state).patrons[id]!.name) } });
     if (sex.asks && sex.asks !== "finish") out.unshift({ type: BED, payload: { do: "give", act: sex.asks } });
     if (sex.his >= B.cumAt) for (const where of FINISH[sex.act] ? allowedPlaces(state, FINISH[sex.act]!) : ["self"]) out.push({ type: BED, payload: { do: "finish", where } });
-    for (const to of BED_ACTS) if (to !== sex.act && hisActOpen(state, to)) out.push({ type: BED, payload: { do: "switch", to } });
+    for (const to of BED_ACTS) if (to !== sex.act && hisActOpen(state, to) && hisToAsk(state, to)) out.push({ type: BED, payload: { do: "switch", to } });
     out.push({ type: BED, payload: { do: "stop" } });
     return out;
   };

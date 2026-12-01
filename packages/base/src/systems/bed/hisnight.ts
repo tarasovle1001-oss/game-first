@@ -157,6 +157,7 @@ export function registerHisNight(api: ModApi) {
           const aware = open || wakes;
           b.night.watch = { ...(toy ? { toy: toy.id } : {}), step: 0, awake: aware };
           ctx.log(`log.night.watch.start.${aware ? "awake" : "asleep"}`);
+          if (toy) ctx.log("log.night.watch.toy", { toy: `toy.${toy.id}`, size: toy.size }, aware ? undefined : ["unseen"]); // [01.12 playtest 70] which one and what size
           return;
         }
         if (toy) {

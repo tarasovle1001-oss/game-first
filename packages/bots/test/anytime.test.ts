@@ -381,6 +381,8 @@ describe("the acts written from the questionnaires", () => {
       b.approach = null;
       if (act === "cleanup") b.heroine.cum = { ...(b.heroine.cum ?? {}), inside: 1 }; // "after" needs something to be after
       s.where.wife = s.where.husband!;
+      // [01.12 Alexey] denial, teasing and being ignored are hers to give: in his menu only as her own offer of the night
+      if (["ignore_handjob", "edging", "tease_denial"].includes(act)) b.night!.counter = act;
       const ask = engine.listActions(s).find((a) => a.type === "base/night-act" && a.payload?.act === act);
       expect(ask, act).toBeDefined();
       s = engine.dispatch(s, ask!);

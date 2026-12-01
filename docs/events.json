@@ -1345,6 +1345,7 @@
    "base/src/systems/annoy.ts",
    "base/src/systems/bodystate.ts",
    "base/src/systems/look.ts",
+   "base/src/systems/manners.ts",
    "base/src/systems/mind.ts",
    "base/src/systems/solo.ts"
   ],
