@@ -75,9 +75,13 @@ export function registerSolo(api: ModApi) {
     // the back way is for a woman who likes it, or whom a husband has taught to
     // ...or one curious about it from the start (her anal taste at setup): rarer, and only with a toy small enough for there.
     // Without this the back never opened at all: guests need it to take them, and only acts there taught her the taste
+    // [01.12 Alexey] the back way on her own is a matter of who she is: a plain wife hardly, a shy one with curiosity now and then,
+    // an open one often. Openness + taste for size against a bar (both grow in play); once she has liked it, it is hers.
+    // (was: "taught" from stretch 6, which every wife has from the start - so even "ordinary" trained it to 27 cm in a month)
     const taught = (h.tastes.acts.anal ?? 0) > 0 || h.body.anus.stretch >= So.analTaughtAt;
-    const curious = (h.prefs?.anal ?? 50) >= So.analCuriousFrom && owned(b).some((t) => t.size <= fitOf(ctx.state, "anus") + content.day.shop.toyStretchAbove);
-    const anal = (taught ? ctx.rng.chance(So.analChance) : curious ? ctx.rng.chance(So.analChance * So.analCuriousShare * ((h.prefs?.anal ?? 50) / 50)) : false) && !detailOff(ctx.state, "detail_toy_a") && !actOff(ctx.state, "anal");
+    const lean = Math.max(0, Math.min(1, (h.traits.openness + h.sizeTaste - So.analBar) / So.analSpan));
+    const fits = owned(b).some((t) => t.size <= fitOf(ctx.state, "anus") + content.day.shop.toyStretchAbove);
+    const anal = (taught ? ctx.rng.chance(So.analChance) : fits && lean > 0 ? ctx.rng.chance(So.analChance * lean) : false) && !detailOff(ctx.state, "detail_toy_a") && !actOff(ctx.state, "anal");
     b.solo.zone = anal ? "anus" : "vagina";
     b.solo.started = ctx.state.time.minute;
     b.soloDay = ctx.state.time.day;

@@ -274,7 +274,7 @@ function herMorning(ctx: Ctx) {
   const backFit = fitOf(ctx.state, "anus") + D.shop.toyStretchAbove;
   const backBest = Math.max(0, ...D.shop.toys.filter((t) => b.toys.includes(t.id) && t.size <= backFit).map((t) => t.size));
   const forBack =
-    b.toys.length > 0 && (h.prefs?.anal ?? 50) >= D.shop.solo.analCuriousFrom && backBest < fitOf(ctx.state, "anus") + 2
+    b.toys.length > 0 && (h.tastes.acts.anal ?? 0) + h.traits.openness + h.sizeTaste > D.shop.solo.analBar && backBest < fitOf(ctx.state, "anus") + 2
       ? D.shop.toys.filter((t) => !b.toys.includes(t.id) && t.size > backBest && t.size <= backFit && b.purse >= t.price).sort((x, y) => y.size - x.size)[0]
       : undefined;
   const toy =
