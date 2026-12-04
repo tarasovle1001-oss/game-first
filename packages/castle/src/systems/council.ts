@@ -4,7 +4,7 @@
 import type { Ctx, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import { clauseDef } from "../content/clauses";
-import { clamp, cs, DAY, HEROINES, hourOf, type CastleState, type HeroineId, type Line } from "../state";
+import { clamp, cs, DAY, HEROINES, hourOf, rivalLead, type CastleState, type HeroineId, type Line } from "../state";
 import { nextWish, ruleHolder, write } from "./contract";
 import { earn } from "./economy";
 import { report } from "./heroines";
@@ -39,16 +39,17 @@ function agenda(ctx: Ctx): NonNullable<CastleState["council"]> {
   if (S.her[sour].mood < 0 || S.her[sour].remembered >= 3) items.push({ kind: "complaint", her: sour });
   const poor = [...HEROINES].sort((a, b) => S.eco.hold[a] - S.eco.hold[b])[0]!;
   if (S.hero.coin >= 60 && S.eco.hold[poor] < 5) items.push({ kind: "coin", her: poor });
-  return { items, at: 0, veto: true, lines: [{ key: "council.open" }], canVote: sumPower(S) <= NO_VOTE_ABOVE };
+  return { items, at: 0, veto: true, sway: true, lines: [{ key: "council.open" }], canVote: sumPower(S) <= NO_VOTE_ABOVE };
 }
 
 /** Settles the current question. `his`: 1 for, -1 against, 0 no vote. */
-function decide(ctx: Ctx, his: number, vetoed = false): void {
+function decide(ctx: Ctx, his: number, vetoed = false, bought: HeroineId | null = null): void {
   const S = cs(ctx.state), c = S.council!, item = c.items[c.at]!, her = item.her;
   let yes = S.her[her].power + 5, no = 0;
   for (const h of HEROINES) {
     if (h === her) continue;
-    const forIt = CAMP[her] === h || ctx.rng.chance(clamp(0.45 + S.her[h].mood / 200 - (item.kind === "night" ? 0.2 : 0), 0.1, 0.9)); // nobody likes giving away a night
+    // C-4: a bought vote goes his way; X-3: one who trails her rival in their score votes against her
+    const forIt = h === bought ? his > 0 : rivalLead(S, her, h) >= 3 ? false : CAMP[her] === h || ctx.rng.chance(clamp(0.45 + S.her[h].mood / 200 - (item.kind === "night" ? 0.2 : 0), 0.1, 0.9)); // nobody likes giving away a night
     if (forIt) yes += S.her[h].power;
     else no += S.her[h].power;
   }
@@ -99,12 +100,14 @@ export function registerCouncil(api: ModApi): void {
 
   api.events.on("castle:due:council", (ctx) => {
     const S = cs(ctx.state);
+    if (S.promised) (S.her[S.promised].mood = clamp(S.her[S.promised].mood - 15, -100, 100)), (S.her[S.promised].favor = clamp(S.her[S.promised].favor - 10, -100, 100)), S.missed.push({ key: "promise.broken", params: { name: `name.${S.promised}` } }), (S.promised = null); // C-4: a week passed and the promise was not kept
     schedule(ctx, S.now + 7 * DAY, "council");
     const council = (S.council = agenda(ctx));
     const away = S.hero.asleep || S.hero.task?.away || !!S.scene;
     if (away || !council.canVote) {
       // C-5, C-6: without his voice - he is not there, or he sits bound and only listens
       council.lines = [{ key: away ? "council.without" : "council.bound" }];
+      if (away) council.lines.push({ key: "council.lissa" }); // C-6: Lissa tells him how it went, with her own colouring
       if (!away) (S.hero.arousal += 25), council.lines.push({ key: "ev.86" }), (S.seenEv[86] = (S.seenEv[86] ?? 0) + 1);
       const n = council.items.length;
       for (let i = 0; i < n; i++) decide(ctx, 0);
@@ -119,7 +122,7 @@ export function registerCouncil(api: ModApi): void {
     const S = cs(ctx.state);
     const council = (S.council = agenda(ctx));
     if (S.prompt || S.scene || S.hero.asleep) {
-      council.lines = [{ key: "council.without" }];
+      council.lines = [{ key: "council.without" }, { key: "council.lissa" }];
       const n = council.items.length;
       for (let i = 0; i < n; i++) decide(ctx, 0);
       S.flags.notice = 1;
@@ -134,7 +137,7 @@ export function registerCouncil(api: ModApi): void {
       const S = cs(state);
       if (S.prompt?.kind !== "council" || !S.council) return [];
       const her = S.council.items[S.council.at]!.her;
-      return ["yes", "no", ...(S.council.veto && S.her[her].favor >= VETO_COST - 100 ? ["veto"] : []), "auto"].map((how) => ({ type: "castle/council", payload: { how } }));
+      return ["yes", "no", ...(S.council.sway && !S.promised ? ["sway"] : []), ...(S.council.veto && S.her[her].favor >= VETO_COST - 100 ? ["veto"] : []), "auto"].map((how) => ({ type: "castle/council", payload: { how } }));
     },
     apply(ctx, action) {
       const S = cs(ctx.state), how = action.payload!.how as string;
@@ -143,6 +146,16 @@ export function registerCouncil(api: ModApi): void {
         const n = S.council!.items.length - S.council!.at;
         for (let i = 0; i < n; i++) decide(ctx, 0);
         return;
+      }
+      if (how === "sway") {
+        // C-4: he promises a night to the strongest of the others, and she votes as he does on this question
+        const c = S.council!, her = c.items[c.at]!.her;
+        const to = [...HEROINES].filter((h) => h !== her).sort((a, b) => S.her[b].power - S.her[a].power)[0]!;
+        S.promised = to;
+        c.sway = false;
+        c.lines.push({ key: "council.sway", params: { name: `name.${to}` } });
+        const want = c.items[c.at]!.kind === "night" ? -1 : 1; // he usually wants to keep his nights and pass the rest
+        return decide(ctx, want, false, to);
       }
       decide(ctx, how === "yes" ? 1 : how === "no" ? -1 : 0, how === "veto");
     },

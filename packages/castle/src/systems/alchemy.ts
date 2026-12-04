@@ -1,6 +1,7 @@
 // Potions, magic and enchanted things - synced with the sheet "Зелья и магия" (04.12): 21 potions, 9 spells of the heroines, 2 enchanted things, 8 spells of his own.
 // Potions work for hours or days and change the body and the scales (M-1); magic is instant and brief (M-2); his magic is about work and ways out (M-5, G-2).
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
+import { rival } from "../state";
 import { advance, schedule } from "../clock";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, type CastleState, type HeroineId, type Line } from "../state";
 import { has, ruleHolder } from "./contract";
@@ -220,7 +221,7 @@ export function registerAlchemy(api: ModApi): void {
     const holder = ruleHolder(S, "cage");
     if (holder && hour === 11 && !S.key && ctx.rng.chance(0.12)) {
       S.key = (["lissa", "ingrid"] as HeroineId[]).filter((h) => h !== holder)[ctx.rng.int(0, 1)] ?? "lissa";
-      S.missed.push({ key: "key.stolen", params: { name: `name.${S.key}`, holder: `name.${holder}` } });
+      S.missed.push({ key: "key.stolen", params: { name: `name.${S.key}`, holder: `name.${holder}` } }, rival(S, S.key, holder, "key"));
     } else if (holder && hour === 20 && S.key && S.key !== holder) {
       S.her[holder].mood = clamp(S.her[holder].mood - 5, -100, 100);
       S.missed.push({ key: "key.back", params: { name: `name.${S.key}`, holder: `name.${holder}` } });

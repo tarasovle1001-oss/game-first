@@ -126,11 +126,14 @@ export interface CouncilState {
   items: { kind: "night" | "clause" | "complaint" | "coin"; her: HeroineId; clause?: string }[];
   at: number;
   veto: boolean; // one veto per council (C-3)
+  sway: boolean; // C-4: one promise per council
   canVote: boolean; // C-5
   lines: Line[];
 }
 
 export interface CastleState {
+  rivals: Record<string, number>; // X-3: "a:b" -> times a got the better of b (stole the key, threw her out, broke her rule, won a wager)
+  promised: HeroineId | null; // C-4: who he bought a vote from at the council with a promise of a night; kept when she next has him
   seenEv: Record<number, number>; // which ideas from the sheet "Идеи сцен" have already happened, and how many times
   firsts: Record<string, number>; // N-4: the chronicle of first times: what -> the minute it first happened
   lordName: string;
@@ -164,3 +167,12 @@ export const hourOf = (now: number) => Math.floor(minuteOf(now) / 60);
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** S-3: how much he takes, diameter in cm. The fist of Lissa fits from 6.5, of the others from 7.5. Decided by Claude 04.12, Alexey may change. */
 export const STRETCH_CM = [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7.5, 9] as const;
+/** X-3: one heroine got the better of another; the winner glows, the loser sulks. Returns a line for the chronicle. */
+export function rival(S: CastleState, a: HeroineId, b: HeroineId, why: string): Line {
+  S.rivals[`${a}:${b}`] = (S.rivals[`${a}:${b}`] ?? 0) + 1;
+  S.her[a].mood = clamp(S.her[a].mood + 3, -100, 100);
+  S.her[b].mood = clamp(S.her[b].mood - 3, -100, 100);
+  return { key: `rival.${why}`, params: { name: `name.${a}`, other: `name.${b}` } };
+}
+/** How far a is ahead of b in their score (negative: b leads). */
+export const rivalLead = (S: CastleState, a: HeroineId, b: HeroineId) => (S.rivals[`${a}:${b}`] ?? 0) - (S.rivals[`${b}:${a}`] ?? 0);

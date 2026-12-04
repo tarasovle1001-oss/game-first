@@ -14,8 +14,8 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 /** Params that are names of heroines also come in cases: {nameG} of whom, {nameD} to whom, {nameA} whom. */
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
-const SAVE = "castle_save_v17";
-export const BUILD = "castle-17";
+const SAVE = "castle_save_v18";
+export const BUILD = "castle-18";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -315,6 +315,8 @@ function Menu({ state, send, notes, addNote, report, undo, canUndo, close }: { s
             <p>Заметил баг, стало скучно или что-то понравилось - жми F2 и пиши пару слов. Заметка запомнит этот самый момент. В конце сохрани отчёт и пришли файл: в нём заметки, ошибки, состояние, хроника и все ходы.</p>
             <p><button onClick={addNote}>Заметка (F2)</button> <button className="primary" onClick={() => downloadReport(report())}>Сохранить отчёт</button> <button onClick={() => { void navigator.clipboard?.writeText(report()).then(() => setCopied(true)); }}>{copied ? "Скопировано" : "Скопировать текстом"}</button></p>
             <p><button disabled={!canUndo} onClick={undo}>Шаг назад</button> <small>до 20 ходов</small></p>
+            <h2>{t("ui.rivals")}</h2>
+            {Object.keys(S.rivals).length ? Object.entries(S.rivals).sort((a, b) => b[1] - a[1]).map(([k, n]) => { const [a, b] = k.split(":"); return <p key={k}><small>{t(`name.${a}`)} обошла {t(`name.${b}`)}: {n}</small></p>; }) : <p><small>{t("ui.rivals.none")}</small></p>}
             <h2>{t("ui.firsts")}</h2>
             {Object.entries(S.firsts).sort((a, b) => a[1] - b[1]).map(([id, at]) => t(`first.${id}`) && <p key={id}><small>д{Math.floor(at / 1440) + 1} {clock(at % 1440)} - {t(`first.${id}`)}</small></p>)}
             <h2>Заметки ({notes.length})</h2>

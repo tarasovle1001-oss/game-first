@@ -4,7 +4,7 @@ import type { Action, Ctx, ModApi } from "@tc/core";
 import { advance } from "../clock";
 import { actDef, ACTS, clauseOf, FINISH, LENGTH, TASTE, type ActDef } from "../content/acts";
 import { HEROINE_DEFS } from "../content/heroines";
-import { clamp, cs, HERO, STRETCH_CM, type CastleState, type HeroineId, type Line, type SceneState } from "../state";
+import { clamp, cs, HERO, STRETCH_CM, type CastleState, type HeroineId, type Line, type SceneState, rival } from "../state";
 import { has, nextWish, ruleHolder } from "./contract";
 import { clauseDef } from "../content/clauses";
 import { blocked } from "./meta";
@@ -37,6 +37,7 @@ function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
 
 export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: string, lines: Line[] = []): void {
   const S = cs(ctx.state), len = LENGTH[who];
+  if (S.promised === who) (S.promised = null), lines.push({ key: "promise.kept", params: { name: `name.${who}` } }), (S.her[who].favor = clamp(S.her[who].favor + 4, -100, 100)); // C-4
   // whatever she was doing without him ends here
   for (const sd of S.side.filter((x) => x.who.includes(who))) {
     cancel(ctx, (type, w) => type === "side:end" && w === sd.who[0]);
@@ -219,8 +220,11 @@ export function finish(ctx: Ctx, how: string): void {
     const holder = ruleHolder(S, "ask_to_cum")!;
     S.her[holder].mood = clamp(S.her[holder].mood - 6, -100, 100);
     sc.lines.push({ key: "fin.unasked", params: { holder: `name.${holder}` } });
+    if (holder !== who) sc.lines.push(rival(S, who, holder, "rule"));
   }
   if (who === "veda" && (how === "deny" || sc.waves > 0 || (how === "full" && sc.act === "fingers_in"))) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" });
+  // X-3: two of them on him - whoever brings him over wins the wager
+  if (came && sc.others[0] && ctx.rng.chance(0.6)) { const w = ctx.rng.chance(0.5) ? who : sc.others[0]; sc.lines.push(rival(S, w, w === who ? sc.others[0] : who, "wager")); }
   if (came && how === "full") {
     // sheet rows 38, 56-58, 81: what she does with it afterwards, by who she is
     if (has(S, who, "post_orgasm") && ctx.rng.chance(0.5)) (hero.sens.penis = clamp(hero.sens.penis - 0.2, 0.2, 2)), sc.lines.push({ key: "fin.post_orgasm", params: name(who) });
@@ -281,6 +285,7 @@ export function walkIn(ctx: Ctx, who: HeroineId): boolean {
   const stays = has(S, sc.who, "two_on_one") || (sc.who !== "isolde" && ctx.rng.chance(sc.who === "marta" ? 0.5 : 0.25));
   sc.lines.push({ key: `enters.${who}` }, { key: stays ? "sc.admit" : "sc.expel", params: { ...name(sc.who), other: `name.${who}` } });
   sc.note = true;
+  if (!stays) sc.lines.push(rival(S, sc.who, who, "expel"));
   if (stays) {
     sc.others.push(who);
     S.her[who].doing = "withHim";
