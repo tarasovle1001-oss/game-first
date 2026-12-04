@@ -33,7 +33,7 @@ export { CHEATS, RED_BLOCKS, SETTINGS, blocked } from "./systems/meta";
 export { sumPower, tonight } from "./systems/council";
 export { fx, keyHolder, POTIONS, potionLevel, SPELLS, spellLevel, toyMax } from "./systems/alchemy";
 export { askCost, has, nextWish, powerOf, ruleHolder, strikeCost } from "./systems/contract";
-export { focusOrder, moodWord, desireWord, favorWord, outfit, pictureKeys } from "./view";
+export { focusOrder, moodWord, desireWord, favorWord, outfit, pictureKeys, pictureMoment } from "./view";
 export { ru as castleRu } from "./locale/ru";
 
 const START = 7 * 60; // day 1, 07:00

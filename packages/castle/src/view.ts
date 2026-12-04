@@ -27,7 +27,7 @@ export function outfit(state: GameState, id: HeroineId): "nude" | "home" | "gift
 
 /**
  * Picture keys (the 6th topic of the design): what to show for a heroine right now, most specific first.
- * A pack is a folder of files named `<key>.png` (or `<key>~2.png` for a second frame) next to the game; a missing file falls back to the next key and then to the plain card.
+ * A pack is a folder of files named `<key>.png`, more frames `<key>~2.png` .. `<key>~6.png`, finish frames `<key>~cum.png`, `<key>~cum2.png` next to the game; a missing file falls back to the next key and then to the plain card.
  * Scene with him: `<her>_<act>` by the act's id in the sheet "Акты и сцены". Her own scene: `<her>_her_solo`, a pair: `y_<kind>`. Otherwise a portrait: `<her>_work` / `<her>_nude` / `<her>_rest` (home clothes) / `<her>_gift` (the dress he gave).
  */
 export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: string) => string): string[] {
@@ -39,4 +39,12 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
   const gift = outfit(state, id) === "gift";
   if (h.doing === "withHim" || h.doing === "coming") return [...(gift ? [`${id}_gift`] : []), `${id}_wants_him`, `${id}_work`];
   return gift ? [`${id}_gift`, `${id}_work`] : [`${id}_work`];
+}
+
+/** B-7: which frame of a key to show. `tick` grows while the scene goes on (a new frame every 3 moments, another set on each round); `cum` - the scene resolved with him coming, the finish frames go first. */
+export function pictureMoment(state: GameState, id: HeroineId): { tick: number; cum: boolean } {
+  const sc = cs(state).scene;
+  if (!sc || (sc.who !== id && !sc.others.includes(id))) return { tick: 0, cum: false };
+  const came = sc.phase === "after" && ["full", "early", "handsfree", "own"].includes(sc.end ?? "");
+  return { tick: Math.floor(sc.beats / 3) + (sc.round - 1) * 2, cum: came };
 }
