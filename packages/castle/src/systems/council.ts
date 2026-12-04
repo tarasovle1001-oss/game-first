@@ -105,7 +105,7 @@ export function registerCouncil(api: ModApi): void {
     if (away || !council.canVote) {
       // C-5, C-6: without his voice - he is not there, or he sits bound and only listens
       council.lines = [{ key: away ? "council.without" : "council.bound" }];
-      if (!away) S.hero.arousal += 25;
+      if (!away) (S.hero.arousal += 25), council.lines.push({ key: "ev.86" }), (S.seenEv[86] = (S.seenEv[86] ?? 0) + 1);
       const n = council.items.length;
       for (let i = 0; i < n; i++) decide(ctx, 0);
       S.flags.notice = 1;

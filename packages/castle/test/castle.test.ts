@@ -1,7 +1,7 @@
 // Step 1 of the castle: the clock rules (T-1..T-7), the map, heroines on schedules, and a random bot that must never get stuck.
 import { createEngine, loadGame, makeRng, saveGame, type GameState } from "@tc/core";
 import { describe, expect, it } from "vitest";
-import { ACTS, EVENTS, FINISH, castleMod, castleRu, ecoView, POTIONS, SPELLS, CLAUSES, clauseDef, cs, has, HERO, HEROINES, nextWish, powerOf, PRESETS, ROOMS, ruleHolder, steps, TASKS, workQuality } from "../src/index";
+import { ACTS, EVENTS, FIXED, FINISH, castleMod, castleRu, ecoView, POTIONS, SPELLS, CLAUSES, clauseDef, cs, has, HERO, HEROINES, nextWish, powerOf, PRESETS, ROOMS, ruleHolder, steps, TASKS, workQuality } from "../src/index";
 
 const engine = createEngine([castleMod]);
 
@@ -87,6 +87,7 @@ describe("castle step 1", () => {
     for (const k of ["clean", "living", "heel"]) keys.add(`intro.sign.${k}`);
     for (const k of ["set", "kept", "broken", "blocked"]) keys.add(`rule.term.${k}`);
     for (const e of EVENTS) keys.add(`ev.${e.n}`);
+    for (const n of FIXED) keys.add(`ev.${n}`);
     for (const c of CLAUSES) keys.add(`clause.${c.id}`), keys.add(`clause.${c.id}.text`);
     expect([...keys].filter((k) => !(k in castleRu))).toEqual([]);
   });
@@ -238,6 +239,8 @@ describe("castle step 1", () => {
       if (e.act) expect(ACTS.some((a) => a.id === e.act)).toBe(true);
       for (const c of e.needs ?? []) expect(CLAUSES.some((x) => x.id === c)).toBe(true);
     }
+    // 129 ideas in the sheet; three more live as fixed texts elsewhere (37, 126 and 127 are in the table or in the endings)
+    expect(new Set([...EVENTS.map((e) => e.n), ...FIXED]).size).toBeGreaterThanOrEqual(125);
     const seen = new Set<number>();
     for (const seed of [1, 2, 3, 4]) {
       let state = engine.init(seed, { contract: "heel" });

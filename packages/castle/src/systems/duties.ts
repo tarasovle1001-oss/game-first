@@ -22,7 +22,8 @@ export function first(ctx: Ctx, id: string, params?: Record<string, string | num
 export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
   const S = cs(ctx.state), hero = S.hero, lines: Line[] = [];
   const her = def.duo as HeroineId | undefined;
-  const pest = her ?? (def.public ? HEROINES.find((h) => ctx.state.where[h] === ctx.state.where[HERO] && S.her[h].doing !== "sleep" && S.her[h].desire >= 50 && ctx.rng.chance(0.35)) : undefined);
+  const along = def.id === "rounds" && S.her.isolde.mood >= 0 && ctx.rng.chance(0.3) ? ("isolde" as HeroineId) : undefined;
+  const pest = her ?? along ?? (def.public ? HEROINES.find((h) => ctx.state.where[h] === ctx.state.where[HERO] && S.her[h].doing !== "sleep" && S.her[h].desire >= 50 && ctx.rng.chance(0.35)) : undefined);
   if (pest) {
     hero.arousal += 12 + ctx.rng.int(0, 12);
     // sheet row 45: under the table while he sits before people
@@ -65,7 +66,8 @@ export function registerDuties(api: ModApi): void {
     S.hero.arousal += 25;
     S.hero.coin = Math.max(0, S.hero.coin - 30);
     S.hero.name = clamp(S.hero.name + 2, 0, 100);
-    S.missed.push({ key: "feast.1" }, { key: "feast.2" });
+    S.missed.push({ key: "feast.1" }, { key: "ev.92" }, { key: "feast.2" });
+    S.seenEv[92] = (S.seenEv[92] ?? 0) + 1;
     S.flags.notice = 1;
   });
 

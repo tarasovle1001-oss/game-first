@@ -8,7 +8,8 @@ import { fx } from "./alchemy";
 import { has } from "./contract";
 import { orgasm } from "./hero";
 import { report } from "./heroines";
-import { startScene } from "./scene";
+import { groupOpener, startScene } from "./scene";
+import { pickEvent } from "./events";
 
 export const sideOf = (S: CastleState, who: HeroineId) => S.side.find((x) => x.who.includes(who));
 const busy = (S: CastleState, h: HeroineId) => S.her[h].doing === "sleep" || S.her[h].intent !== "none" || S.her[h].awayUntil > S.now || !!sideOf(S, h) || S.scene?.who === h || !!S.scene?.others.includes(h);
@@ -44,7 +45,8 @@ export function registerSide(api: ModApi): void {
     for (const h of HEROINES) {
       if (busy(S, h) || S.her[h].desire < 85 || room(h) === ctx.state.where[HERO] || !ctx.rng.chance(S.hero.asleep || S.hero.task?.away ? 0.5 : 0.15)) continue;
       const until = S.now + ctx.rng.int(15, 30);
-      S.side.push({ kind: "solo", who: [h], room: room(h), until });
+      const ev = pickEvent(ctx, "solo", h, { room: room(h) });
+      S.side.push({ kind: "solo", who: [h], room: room(h), until, ...(ev ? { ev: ev.n } : {}) });
       S.her[h].doing = "self";
       schedule(ctx, until, "side:end", h);
     }
@@ -63,6 +65,7 @@ export function registerSide(api: ModApi): void {
           S.her[b.by].mood = clamp(S.her[b.by].mood - 8, -100, 100);
           S.missed.push({ key: "bound.guest.helps", params: { name: `name.${guest}`, by: `name.${b.by}` } }, ...orgasm(ctx, "her"));
         } else (S.hero.arousal += 25), S.missed.push({ key: "bound.guest.teases", params: { name: `name.${guest}` } });
+        if (S.eco.chambers.includes("quiet") && !S.seenEv[91]) (S.seenEv[91] = 1), S.missed.push({ key: "ev.91" });
         S.flags.notice = 1;
       }
     }
@@ -117,7 +120,7 @@ export function registerSide(api: ModApi): void {
       S.side = S.side.filter((x) => x !== sd);
       cancel(ctx, (type, who) => type === "side:end" && who === sd.who[0]);
       startScene(ctx, sd.who[0]!, true, undefined, [{ key: "walkin.join", params: { name: `name.${sd.who[0]}` } }]);
-      if (sd.who[1]) (S.scene!.others.push(sd.who[1]), (S.her[sd.who[1]].doing = "withHim"));
+      if (sd.who[1]) (S.scene!.others.push(sd.who[1]), (S.her[sd.who[1]].doing = "withHim"), groupOpener(ctx));
     },
   });
   // K-22: the scene of his choice - he leads from the first moment

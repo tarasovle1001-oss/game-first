@@ -16,7 +16,7 @@ import { registerSide } from "./systems/side";
 import { registerDuties } from "./systems/duties";
 import { registerEvents } from "./systems/events";
 import { startScene } from "./systems/scene";
-export { EVENTS } from "./content/events";
+export { EVENTS, FIXED } from "./content/events";
 
 export * from "./state";
 export { HEROINE_DEFS, slotAt } from "./content/heroines";
@@ -39,7 +39,7 @@ const START = 7 * 60; // day 1, 07:00
 
 export const castleMod: Mod = {
   id: CASTLE_ID,
-  version: 14,
+  version: 15,
   initState: () =>
     ({
       now: START, nextId: 1, agenda: [], prompt: null, scene: null, seenEv: {}, firsts: {}, lordName: "", effects: {}, stash: {}, gifted: {}, key: null, side: [], council: null, calendar: { nights: [] }, missed: [], settings: { pester: 1, ecoSpeed: 1, yuri: 1, red: [] },

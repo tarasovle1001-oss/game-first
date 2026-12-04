@@ -264,6 +264,16 @@ function close(ctx: Ctx): void {
   report(ctx, lines);
 }
 
+/** With a second heroine in the scene: an idea for the two of them, if there is one, sets what they do first. */
+export function groupOpener(ctx: Ctx): void {
+  const S = cs(ctx.state), sc = S.scene!, other = sc.others[0];
+  if (!other) return;
+  const ev = pickEvent(ctx, "group", sc.who, { other }) ?? pickEvent(ctx, "group", other, { other: sc.who });
+  if (!ev) return;
+  sc.lines.push(evLine(ev, ev.who === sc.who ? sc.who : other, ev.who === sc.who ? other : sc.who));
+  if (ev.act && usable(S, sc, actDef(ev.act)) && has(S, sc.who, clauseOf(actDef(ev.act)))) sc.act = ev.act;
+}
+
 /** B-24: someone walks into a running scene; the one who leads may send her away. Returns true when she stayed. */
 export function walkIn(ctx: Ctx, who: HeroineId): boolean {
   const S = cs(ctx.state), sc = S.scene!;
@@ -271,7 +281,12 @@ export function walkIn(ctx: Ctx, who: HeroineId): boolean {
   const stays = has(S, sc.who, "two_on_one") || (sc.who !== "isolde" && ctx.rng.chance(sc.who === "marta" ? 0.5 : 0.25));
   sc.lines.push({ key: `enters.${who}` }, { key: stays ? "sc.admit" : "sc.expel", params: { ...name(sc.who), other: `name.${who}` } });
   sc.note = true;
-  if (stays) (sc.others.push(who), (S.her[who].doing = "withHim"), (ctx.state.where[who] = ctx.state.where[HERO]!));
+  if (stays) {
+    sc.others.push(who);
+    S.her[who].doing = "withHim";
+    ctx.state.where[who] = ctx.state.where[HERO]!;
+    groupOpener(ctx);
+  }
   return stays;
 }
 

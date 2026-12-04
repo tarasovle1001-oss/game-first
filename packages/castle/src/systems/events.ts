@@ -15,6 +15,11 @@ export function pickEvent(ctx: Ctx, kind: EvDef["kind"], who: HeroineId, at: { t
   if (!pool.length) return null;
   const ev = ctx.rng.weighted(pool.map((item) => ({ item, weight: S.seenEv[item.n] ? 1 : 4 })));
   S.seenEv[ev.n] = (S.seenEv[ev.n] ?? 0) + 1;
+  // what a few of the ideas do besides their words
+  if (ev.n === 47) S.effects.seal = S.now + 1440; // Isolde's seal by a kiss before the reception
+  if (ev.n === 59) S.effects.seal_zone = S.now + 2 * 1440;
+  if (ev.n === 58 || ev.n === 79) S.her[who].mood = clamp(S.her[who].mood + 10, -100, 100);
+  if (ev.n === 111) S.eco.essence += 1;
   return ev;
 }
 export const evLine = (ev: EvDef, who: HeroineId, other?: HeroineId): Line => ({ key: `ev.${ev.n}`, params: { name: `name.${who}`, other: `name.${other ?? who}` } });

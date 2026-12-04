@@ -135,7 +135,7 @@ export interface CastleState {
   effects: Record<string, number>; // potions and spells at work: id -> the minute it ends (M-1, M-2)
   stash: Record<string, number>; // W-7: his own potions
   gifted: Record<string, number>; // W-5: the day each of them last got a gift
-  side: { kind: string; who: HeroineId[]; room: string; until: number }[]; // B-27: scenes that run without him
+  side: { kind: string; who: HeroineId[]; room: string; until: number; ev?: number }[]; // B-27: scenes that run without him
   key: HeroineId | null; // W-4: who has stolen the key of the cage; null = it is with the one who holds the clause
   council: CouncilState | null;
   calendar: { nights: (HeroineId | null)[] }; // C-8: whose night each day of the week is
