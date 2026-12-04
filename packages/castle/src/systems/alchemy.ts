@@ -3,7 +3,7 @@
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { rival } from "../state";
 import { advance, schedule } from "../clock";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, type CastleState, type HeroineId, type Line } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, STRETCH_CM, type CastleState, type HeroineId, type Line } from "../state";
 import { has, ruleHolder } from "./contract";
 import { earn } from "./economy";
 import { orgasm } from "./hero";
@@ -31,7 +31,8 @@ export const spellLevel = (S: CastleState) => 1 + (S.eco.chambers.includes("libr
 export const sens = (S: CastleState, zone: "penis" | "ass") =>
   zone === "penis" ? (fx(S, "numb_front") ? 0.05 : S.hero.sens.penis * (fx(S, "keen_front") ? 2 : 1)) : fx(S, "numb_back") ? 0.05 : S.hero.sens.ass * (fx(S, "keen_back") ? 2 : 1);
 /** W-3: the largest toy the castle has; the workshop in the village makes bigger ones. */
-export const toyMax = (S: CastleState) => Math.min(11, 4 + (S.eco.b.workshop ?? 0) * 2);
+export const toyMax = (S: CastleState) => Math.min(11, 4 + (S.eco.b.workshop ?? 0) * 2 + (S.flags.toys ?? 0)); // W-3: plus toys bought at the market
+export const toyPrice = (S: CastleState) => 40 + 20 * (S.flags.toys ?? 0);
 /** W-4: who holds the key of the cage right now (it can be stolen). */
 export const keyHolder = (S: CastleState): HeroineId | null => (ruleHolder(S, "cage") ? S.key ?? ruleHolder(S, "cage") : null);
 /** Sheet row 33: Marta's key sealed by Isolde - while the two are on good terms, no charm opens the cage. */
@@ -152,6 +153,28 @@ export function registerAlchemy(api: ModApi): void {
       S.her[her].favor = clamp(S.her[her].favor + 6, -100, 100);
       S.her[her].mood = clamp(S.her[her].mood + 5, -100, 100);
       report(ctx, [{ key: `gift.${her}` }]);
+    },
+  });
+
+  // W-3: the market in the village - herbs for coin, and a toy one size bigger than the castle has
+  api.actions.register({
+    id: "castle/buy",
+    labelKey: "act.buy",
+    describe: (a) => ({ key: `act.buy.${a.payload!.what}`, params: { coin: a.payload!.coin as number } }),
+    enumerate(state) {
+      const S = cs(state);
+      if (!free(state) || state.where[HERO] !== "village") return [];
+      const out: Action[] = [];
+      if (S.hero.coin >= 15 && S.eco.herbs < 30) out.push(A("castle/buy", { what: "herbs", coin: 15 }));
+      if (toyMax(S) < 11 && S.hero.coin >= toyPrice(S)) out.push(A("castle/buy", { what: "toy", coin: toyPrice(S) }));
+      return out;
+    },
+    apply(ctx, a) {
+      const S = cs(ctx.state), what = a.payload!.what as string;
+      earn(S, -(a.payload!.coin as number));
+      if (what === "herbs") S.eco.herbs = Math.min(30, S.eco.herbs + 8);
+      else S.flags.toys = (S.flags.toys ?? 0) + 1;
+      report(ctx, [{ key: `buy.${what}`, params: { cm: STRETCH_CM[toyMax(S)]! } }]);
     },
   });
 

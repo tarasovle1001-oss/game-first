@@ -54,6 +54,9 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   if (who === "veda" && S.flags.checkup === 1) {
     // V-1: the examination - her journal first, then the thing itself
     S.flags.checkup = 0;
+    S.flags.vedaExams = (S.flags.vedaExams ?? 0) + 1;
+    // L-5: Veda's hidden side - her journal on him is thick enough that she knows his body better than he does
+    if (S.flags.vedaExams >= 6 && S.firsts.veda_knows === undefined) (S.firsts.veda_knows = S.now), (S.hero.sens.penis = clamp(S.hero.sens.penis + 0.15, 0.2, 3)), sc.lines.push({ key: "hidden.veda" });
     sc.lines.push({ key: "veda.checkup", params: { days: S.hero.daysDry, cm: STRETCH_CM[S.hero.stretch]! } });
     if (!first && has(S, who, "fingers_in") && usable(S, sc, actDef("fingers_in"))) first = "fingers_in";
     if (first) sc.act = first;
@@ -390,6 +393,11 @@ export function registerScene(api: ModApi): void {
         // B-10: the takeover is a contest with her power, no new scale
         const ok = ctx.rng.chance(clamp(0.7 - h.power / 120 + (h.mood > 0 ? 0.1 : 0), 0.1, 0.9));
         if (ok) sc.lead = "him";
+        // L-5: Ingrid's hidden side - after he has taken the lead from her a few times, once she gives in wholly and likes it
+        if (ok && who === "ingrid") {
+          S.flags.ingridTaken = (S.flags.ingridTaken ?? 0) + 1;
+          if (S.flags.ingridTaken >= 4 && S.firsts.ingrid_switch === undefined) (S.firsts.ingrid_switch = S.now), (h.mood = clamp(h.mood + 15, -100, 100)), (h.favor = clamp(h.favor + 10, -100, 100)), sc.lines.push({ key: "hidden.ingrid" });
+        }
         else h.sway = clamp(h.sway + 1, -15, 15);
         sc.lines.push({ key: ok ? "sc.take.ok" : "sc.take.no", params: name(who) });
         return ok ? undefined : hers();
