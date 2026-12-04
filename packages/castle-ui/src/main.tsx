@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-24";
+export const BUILD = "castle-25";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -98,6 +98,7 @@ function start(): GameState | null {
 function Start({ go }: { go: (s: GameState) => void }) {
   const [name, setName] = useState("");
   const [red, setRed] = useState<string[]>([]);
+  const [start, setStart] = useState("fresh");
   return (
     <div className="startscreen">
       <h1>Замок</h1>
@@ -107,8 +108,9 @@ function Start({ go }: { go: (s: GameState) => void }) {
         <b>Чего в игре не будет</b> <small>(можно поменять в меню)</small>
         {Object.keys(RED_BLOCKS).map((b) => <label key={b}><input type="checkbox" checked={red.includes(b)} onChange={() => setRed(red.includes(b) ? red.filter((x) => x !== b) : [...red, b])} /> {RED_NAMES[b] ?? b}</label>)}
       </div>
+      <p>{t("ui.start.body")} {["fresh", "pent", "trained"].map((k) => <button key={k} className={`mini${start === k ? " on" : ""}`} onClick={() => setStart(k)}>{t(`ui.start.${k}`)}</button>)}</p>
       <p>{t("ui.start")}</p>
-      {["clean", "living", "heel"].map((p) => <button key={p} className="primary" onClick={() => go(newGame({ contract: p, name, red: red.join(",") }))}>{t(`ui.start.${p}`)}</button>)}
+      {["clean", "living", "heel"].map((p) => <button key={p} className="primary" onClick={() => go(newGame({ contract: p, name, red: red.join(","), start }))}>{t(`ui.start.${p}`)}</button>)}
     </div>
   );
 }
@@ -357,7 +359,7 @@ function Menu({ state, send, notes, addNote, report, undo, canUndo, close }: { s
   const S = cs(state);
   const [copied, setCopied] = useState(false);
   const set = (key: string, value: number) => send({ type: "castle/setting", payload: { key, value } });
-  const opt = (key: "pester" | "ecoSpeed" | "yuri", values: number[], names: string[]) => values.map((v, i) => <button key={v} className={`mini${S.settings[key] === v ? " on" : ""}`} onClick={() => set(key, v)}>{names[i]}</button>);
+  const opt = (key: "pester" | "ecoSpeed" | "yuri" | "tone" | "short", values: number[], names: string[]) => values.map((v, i) => <button key={v} className={`mini${S.settings[key] === v ? " on" : ""}`} onClick={() => set(key, v)}>{names[i]}</button>);
   const RED: Record<string, string> = { ass: "его зад", pain: "шлепки", bondage: "связывание", denial: "воздержание и пояс", humiliation: "имена, колени, \"без отказа\"", feet: "ноги и поклонение", facesit: "сесть на лицо" };
   const CH: Record<string, string> = { coin: "+500 монет", favor: "благосклонность +20 всем", mood: "настроение +20 всем", arousal0: "возбуждение 0", arousal80: "возбуждение 80", dry3: "+3 дня без оргазма", prestige: "+3 престижа", goods: "+50 товара", stretch: "растянутость +1", hour: "прошёл час" };
   return (
@@ -383,6 +385,8 @@ function Menu({ state, send, notes, addNote, report, undo, canUndo, close }: { s
             <p>Как часто пристают: {opt("pester", [0.5, 1, 2], ["реже", "обычно", "чаще"])}</p>
             <p>Скорость хозяйства: {opt("ecoSpeed", [1, 2, 4], ["x1", "x2", "x4"])}</p>
             <p>Сцены между героинями: {opt("yuri", [1, 0], ["да", "нет"])}</p>
+            <p>Тон: {opt("tone", [-1, 0, 1], ["мягче", "обычно", "строже"])}</p>
+            <p>Тексты: {opt("short", [0, 1], ["полные", "короче"])}</p>
             <h2>Красные линии <small>выключенное не предлагают и не делают</small></h2>
             {Object.keys(RED_BLOCKS).map((b) => <p key={b}><label><input type="checkbox" checked={!S.settings.red.includes(b)} onChange={() => send({ type: "castle/setting", payload: { red: b } })} /> {RED[b] ?? b}</label></p>)}
           </div>

@@ -146,7 +146,7 @@ export interface CastleState {
   key: HeroineId | null; // W-4: who has stolen the key of the cage; null = it is with the one who holds the clause
   council: CouncilState | null;
   calendar: { nights: (HeroineId | null)[]; swapped?: number }; // C-8: whose night each day of the week is
-  settings: { pester: number; ecoSpeed: number; yuri: number; red: string[] }; // the player's settings; changeable at any moment
+  settings: { pester: number; ecoSpeed: number; yuri: number; red: string[]; tone?: number; short?: number }; // tone: -1 softer, 0, 1 stricter; short: 1 = fewer flavour lines // the player's settings; changeable at any moment
   eco: EcoState;
   scene: SceneState | null;
   contract: ContractState;

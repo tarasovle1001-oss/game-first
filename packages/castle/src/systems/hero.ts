@@ -69,6 +69,18 @@ function nightWith(ctx: Ctx, her: "marta" | "ingrid" | "lissa" | "isolde" | "ved
     if (morning.n === 118) S.key = "lissa"; // she put the stolen cage key to use
   }
   if (out.length) return out;
+  // nights of their own for each (05.12: Ingrid and Isolde had none of their own)
+  const own: [boolean, () => Line[]][] = [
+    [her === "isolde" && has(S, her, "oral_her"), () => ((h.desire = 0), (hero.arousal += 15), [{ key: "night.isolde_serve", params: p }])],
+    [her === "isolde" && has(S, her, "worship"), () => ((hero.arousal += 8), [{ key: "night.isolde_feet", params: p }])],
+    [her === "ingrid", () => ((hero.arousal += 10), [{ key: "night.ingrid_hold", params: p }])],
+    [her === "ingrid" && has(S, her, "vaginal") && !cage, () => [{ key: "night.ingrid_ride", params: p }, ...(ruleHolder(S, "ask_to_cum") && ruleHolder(S, "ask_to_cum") !== "ingrid" ? [] : orgasm(ctx, "her"))]],
+    [her === "marta" && has(S, her, "long_edge"), () => ((hero.arousal = Math.max(hero.arousal, 85)), [{ key: "night.marta_edge", params: p }])],
+    [her === "lissa" && has(S, her, "feet"), () => ((hero.arousal += 15), [{ key: "night.lissa_feet", params: p }])],
+    [her === "veda" && has(S, her, "dose"), () => ((hero.arousal += 15), [{ key: "night.veda_dream", params: p }])],
+  ];
+  const pickOwn = own.filter(([ok]) => ok);
+  if (pickOwn.length && ctx.rng.chance(0.45)) return ctx.rng.pick(pickOwn)[1]();
   if (cage && her === "marta") return [{ key: "night.night_check", params: p }];
   if (her === "veda" && has(S, her, "fingers_in") && ctx.rng.chance(0.5)) return (S.eco.essence += 1), [{ key: "night.sleep_milk", params: p }];
   if (her === "veda") return (hero.arousal += 10), [{ key: "night.night_nurse", params: p }];

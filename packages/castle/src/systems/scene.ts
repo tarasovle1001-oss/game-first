@@ -108,7 +108,8 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
 function pickAct(ctx: Ctx, quiet = false): void {
   const S = cs(ctx.state), sc = S.scene!, who = sc.who, h = S.her[who];
   // with a second heroine in the room the acts for two come first; an act of her potion-grown body is a rare treat she will not miss
-  const weight = (a: ActDef) => (a.group ? 3 : a.futa ? 6 : a.only ? TASTE[who][a.id] ?? 3 : TASTE[who][a.id] ?? 0.3) * (h.mood < -8 && a.femdom ? 2.5 : 1) * (a.id === sc.act ? 0.4 : 1);
+  const tone = 1 + 0.4 * (S.settings.tone ?? 0); // the player's "softer - stricter": femdom acts weigh more or less
+  const weight = (a: ActDef) => (a.femdom ? tone : 1) * (a.group ? 3 : a.futa ? 6 : a.only ? TASTE[who][a.id] ?? 3 : TASTE[who][a.id] ?? 0.3) * (h.mood < -8 && a.femdom ? 2.5 : 1) * (a.id === sc.act ? 0.4 : 1);
   const pool = ACTS.filter((a) => usable(S, sc, a));
   const want = ctx.rng.weighted(pool.map((item) => ({ item, weight: weight(item) })));
   if (!want.free && !has(S, who, clauseOf(want))) {
@@ -146,13 +147,13 @@ function beat(ctx: Ctx): void {
       // X-3: this beat was hers - she scores what she gave him; the turn passes to the other
       const her = wg.turn === 0 ? wg.a : wg.b;
       wg.pts[wg.turn] += Math.round(hero.arousal - before);
-      if (sc.beats % 2 === 0) sc.lines.push({ key: `wager.turn.${ctx.rng.int(1, 3)}`, params: { name: `name.${her}`, other: `name.${wg.turn === 0 ? wg.b : wg.a}`, a: wg.pts[0], b: wg.pts[1] } });
+      if (sc.beats % 2 === 0 && !S.settings.short) sc.lines.push({ key: `wager.turn.${ctx.rng.int(1, 3)}`, params: { name: `name.${her}`, other: `name.${wg.turn === 0 ? wg.b : wg.a}`, a: wg.pts[0], b: wg.pts[1] } });
       if (hero.arousal < 100) wg.turn = wg.turn === 0 ? 1 : 0;
     }
     sc.lines.push({ key: `sc.${a.id}.${a.lines === 1 ? 1 : (sc.beats % 2) + 1}`, params: { ...name(who), other: `name.${sc.others[0] ?? who}` } });
     if (a.id === "precum_collect" && hero.arousal >= 70 && ctx.rng.chance(0.5)) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" }); // V-3 // two lines per act, taken in turn so that one is never said twice in a row
     if (ruleHolder(S, "cage") && a.zone === "penis") sc.lines.push({ key: "sc.cage" });
-    if (sc.others.length && ctx.rng.chance(0.6)) sc.lines.push({ key: `sc.other.${ctx.rng.int(1, 4)}`, params: { ...name(who), other: `name.${sc.others[0]}` } });
+    if (sc.others.length && !S.settings.short && ctx.rng.chance(0.6)) sc.lines.push({ key: `sc.other.${ctx.rng.int(1, 4)}`, params: { ...name(who), other: `name.${sc.others[0]}` } });
     if (a.stretch !== undefined && (hero.stretchWork += (fx(S, "pliant") ? 3 : 1) * (a.id === "stretch_course" ? 2 : 1)) >= 4 + hero.stretch && hero.stretch < (a.id === "fisting" ? STRETCH_CM.length - 1 : toyMax(S))) {
       hero.stretchWork = 0;
       hero.stretch += 1;
@@ -197,10 +198,10 @@ function herDecision(ctx: Ctx, begged = false): void {
   if (sc.bound && has(S, who, "bind_alone") && sc.phase === "edge" && ctx.rng.chance(0.4)) return finish(ctx, "left_bound");
   const canWave = has(S, who, "edging") && sc.waves < (has(S, who, "long_edge") ? LENGTH[who].waves : 1) && !cage; // hours on the edge are a clause of their own
   const pick = ctx.rng.weighted([
-    { item: "full", weight: barred ? 0 : def.ends.full * (h.mood >= 0 ? 1 : 0.4) * (1 + hero.daysDry * 0.1) * (begged ? 1.6 : 1) },
-    { item: "ruined", weight: barred || hero.arousal < 70 ? 0 : def.ends.ruined },
+    { item: "full", weight: barred ? 0 : (1 - 0.3 * (S.settings.tone ?? 0)) * def.ends.full * (h.mood >= 0 ? 1 : 0.4) * (1 + hero.daysDry * 0.1) * (begged ? 1.6 : 1) },
+    { item: "ruined", weight: barred || hero.arousal < 70 ? 0 : def.ends.ruined * (1 + 0.5 * (S.settings.tone ?? 0)) },
     { item: "wave", weight: canWave && hero.arousal >= 70 ? def.ends.tease * 1.5 : 0 },
-    { item: "deny", weight: def.ends.tease * 0.6 + (barred ? 2 : 0) + 0.2 },
+    { item: "deny", weight: (def.ends.tease * 0.6 + (barred ? 2 : 0) + 0.2) * (1 + 0.5 * (S.settings.tone ?? 0)) },
     { item: "left", weight: sc.herCame > 0 ? def.ends.serve : 0 },
   ]);
   if (pick === "wave") {

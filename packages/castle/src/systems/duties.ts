@@ -96,6 +96,10 @@ export function registerDuties(api: ModApi): void {
     const S = cs(ctx.state), setup = (e.payload?.setup ?? {}) as { name?: string; red?: string; contract?: string };
     S.lordName = String(setup.name || "").slice(0, 24);
     S.settings.red = String(setup.red || "").split(",").filter(Boolean);
+    // N-1: how he starts - rested, pent up after a long dry spell, or already trained by them
+    const start = String((setup as Record<string, unknown>).start || "fresh");
+    if (start === "pent") (S.hero.arousal = 60), (S.hero.daysDry = 6), (S.hero.sens.penis = 1.3);
+    if (start === "trained") (S.hero.stretch = 4), (S.hero.sens.ass = 1.25), (S.hero.daysDry = 2);
     schedule(ctx, 13 * DAY + 18 * 60, "feast");
     // N-2: a few lines of opening, and the first scene is the signing of the contract
     S.prompt = { kind: "report", lines: [{ key: "intro.1" }, { key: "intro.2" }, { key: `intro.sign.${setup.contract && ["clean", "living", "heel"].includes(setup.contract) ? setup.contract : "living"}` }, { key: "intro.3" }] };

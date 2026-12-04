@@ -25,7 +25,7 @@ export function registerMeta(api: ModApi): void {
     apply(ctx, a) {
       const S = cs(ctx.state), p = a.payload!;
       if (typeof p.red === "string") S.settings.red = S.settings.red.includes(p.red) ? S.settings.red.filter((x) => x !== p.red) : [...S.settings.red, p.red];
-      else S.settings[p.key as "pester" | "ecoSpeed" | "yuri"] = p.value as number;
+      else S.settings[p.key as "pester" | "ecoSpeed" | "yuri" | "tone" | "short"] = p.value as number;
     },
   });
   api.actions.register({

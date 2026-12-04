@@ -5,6 +5,7 @@ import { rival } from "../state";
 import { advance, schedule } from "../clock";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, STRETCH_CM, type CastleState, type HeroineId, type Line } from "../state";
 import { has, ruleHolder } from "./contract";
+import { blocked } from "./meta";
 import { earn } from "./economy";
 import { orgasm } from "./hero";
 import { report } from "./heroines";
@@ -161,17 +162,26 @@ export function registerAlchemy(api: ModApi): void {
   api.actions.register({
     id: "castle/buy",
     labelKey: "act.buy",
-    describe: (a) => ({ key: `act.buy.${a.payload!.what}`, params: { coin: a.payload!.coin as number } }),
+    describe: (a) => ({ key: `act.buy.${a.payload!.what}`, params: { coin: a.payload!.coin as number, potion: `potion.${a.payload!.id ?? "heat"}` } }),
     enumerate(state) {
       const S = cs(state);
       if (!free(state) || state.where[HERO] !== "village") return [];
       const out: Action[] = [];
       if (S.hero.coin >= 15 && S.eco.herbs < 30) out.push(A("castle/buy", { what: "herbs", coin: 15 }));
       if (toyMax(S) < 11 && S.hero.coin >= toyPrice(S)) out.push(A("castle/buy", { what: "toy", coin: toyPrice(S) }));
+      // the market buys what he brews: a vial of the first level for 12 coins, the second 25, the third 45
+      for (const [id, n] of Object.entries(S.stash)) if (n > 0) { const lv = POTIONS.find((p) => p.id === id)?.level ?? 1; out.push(A("castle/buy", { what: "sell", id, coin: [0, 12, 25, 45][lv]! })); }
       return out;
     },
     apply(ctx, a) {
       const S = cs(ctx.state), what = a.payload!.what as string;
+      if (what === "sell") {
+        const id = a.payload!.id as string;
+        S.stash[id] = (S.stash[id] ?? 1) - 1;
+        if (!S.stash[id]) delete S.stash[id];
+        earn(S, a.payload!.coin as number);
+        return report(ctx, [{ key: "buy.sell", params: { potion: `potion.${id}`, coin: a.payload!.coin as number } }]);
+      }
       earn(S, -(a.payload!.coin as number));
       if (what === "herbs") S.eco.herbs = Math.min(30, S.eco.herbs + 8);
       else S.flags.toys = (S.flags.toys ?? 0) + 1;
@@ -203,6 +213,22 @@ export function registerAlchemy(api: ModApi): void {
     if (hour % 2 === 0) hero.mana = Math.min(10, hero.mana + 1);
     if (hour === 7) S.eco.herbs = Math.min(30, S.eco.herbs + 2); // M-6: Veda goes for herbs every morning
     if (hour === 7 && fx(S, "dream")) (hero.arousal += 20), say("potion.dream.morning"), delete S.effects.dream;
+    // sheet column "Кто применяет": "пьёт любая" - in the evening a heroine in a good mood may take something herself, for the night ahead
+    if (hour === 20) for (const h of HEROINES) {
+      const her = S.her[h];
+      if (!awake(h) || her.mood < 10 || her.desire < 35 || !ctx.rng.chance(0.07)) continue;
+      const lv = potionLevel(S);
+      const pick = ctx.rng.pick([
+        "passion",
+        ...(lv >= 3 && !fx(S, `futa_${h}`) && !blocked(S, "futa") && has(S, h, "futa") ? ["futa"] : []),
+        ...(lv >= 3 && !fx(S, `bloom_${h}`) ? ["bloom"] : []),
+      ]);
+      if (pick === "passion") her.desire = clamp(her.desire + 30, 0, 100);
+      else S.effects[`${pick}_${h}`] = S.now + (pick === "futa" ? 12 : 24) * 60;
+      say(`potion.self.${pick}`, h);
+      S.flags.notice = 1;
+      break;
+    }
     if (hero.asleep || S.scene || hero.bound) return;
     // --- potions slipped to him (sheet column "Кто применяет"): with the clause "dose" by anyone, without it only Lissa's prank with heat-grass ---
     if (hour === 9) {
