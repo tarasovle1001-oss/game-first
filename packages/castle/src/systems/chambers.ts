@@ -10,7 +10,7 @@ import { has, ruleHolder, slip } from "./contract";
 import { blocked } from "./meta";
 import { report } from "./heroines";
 import { startScene } from "./scene";
-import { sideOf } from "./side";
+import { sideOf, walkedIn } from "./side";
 import { actDef, clauseOf } from "../content/acts";
 
 const A = (payload: Record<string, string | number>): Action => ({ type: "castle/chamber", payload });
@@ -58,13 +58,16 @@ export function registerChambers(api: ModApi): void {
     },
     apply(ctx, a) {
       const S = cs(ctx.state), hero = S.hero, what = a.payload!.do as string, lines: Line[] = [];
+      const interrupted = () => !!S.scene || !!S.prompt || !!S.hero.bound; // the world went on while he was at it (B-23): someone came for him
       if (what === "calm") {
         advance(ctx, 30);
+        if (interrupted()) return void (S.scene || report(ctx, []));
         hero.arousal = Math.max(0, hero.arousal - 20);
         return report(ctx, [{ key: "chamber.calm" }]);
       }
       if (what === "salon") {
         advance(ctx, 60);
+        if (interrupted()) return void (S.scene || report(ctx, []));
         hero.name = clamp(hero.name + 1, 0, 100);
         const h = S.her.isolde;
         if (!awake(S, "isolde")) return report(ctx, [{ key: "chamber.salon.alone" }]);
@@ -88,6 +91,7 @@ export function registerChambers(api: ModApi): void {
       }
       if (what === "trial") {
         advance(ctx, 45);
+        if (interrupted()) return void (S.scene || report(ctx, []));
         ctx.state.where.veda = "laboratory";
         bump(S, "veda", 2, 3);
         S.eco.herbs += 1;
@@ -100,6 +104,7 @@ export function registerChambers(api: ModApi): void {
       }
       if (what === "gossip") {
         advance(ctx, 20);
+        if (interrupted()) return void (S.scene || report(ctx, []));
         bump(S, "lissa", 1, 2);
         hero.arousal += 3;
         // she tells who wants him most right now and who is cross with whom - a lord should know his house
@@ -114,6 +119,7 @@ export function registerChambers(api: ModApi): void {
       }
       if (what === "box") {
         advance(ctx, 10);
+        if (interrupted()) return void (S.scene || report(ctx, []));
         const cage = ruleHolder(S, "cage");
         // the key lies in her box when nobody has stolen it; taking it gives him an hour out of the cage - unless she comes back
         if (cage && !S.key && keyHolder(S) === cage) {
@@ -134,6 +140,7 @@ export function registerChambers(api: ModApi): void {
       }
       if (what === "posts") {
         advance(ctx, 30);
+        if (interrupted()) return void (S.scene || report(ctx, []));
         hero.name = clamp(hero.name + 0.3, 0, 100);
         if (!awake(S, "ingrid") || ctx.state.where.ingrid !== "guardroom") return report(ctx, [{ key: "room.posts" }]);
         bump(S, "ingrid", 1, 2);
@@ -147,6 +154,7 @@ export function registerChambers(api: ModApi): void {
       }
       if (what === "dress") {
         advance(ctx, 30);
+        if (interrupted()) return void (S.scene || report(ctx, []));
         const h = S.her.isolde, evening = hour(S) >= 18;
         bump(S, "isolde", has(S, "isolde", "serve") ? 3 : 1, 4);
         hero.arousal += 10;
@@ -156,6 +164,7 @@ export function registerChambers(api: ModApi): void {
       }
       if (what === "nap") {
         advance(ctx, 60);
+        if (interrupted()) return void (S.scene || report(ctx, []));
         hero.arousal = Math.max(0, hero.arousal - 10);
         // sheet row 68: whoever wants him most and is near may wake him her own way
         const waker = HEROINES.filter((h) => awake(S, h) && S.her[h].desire >= 55 && S.contract.access[h] !== "asks").sort((x, y) => S.her[y].desire - S.her[x].desire)[0];
@@ -167,9 +176,11 @@ export function registerChambers(api: ModApi): void {
       }
       if (what === "stroll") {
         advance(ctx, 20);
-        const who = HEROINES.filter((h) => awake(S, h) && roomOpen(S.eco.chambers, ctx.state.where[h]!) && ctx.state.where[h] !== "village").sort((x, y) => S.her[y].desire - S.her[x].desire)[0];
+        if (interrupted()) return void (S.scene || report(ctx, []));
+        const who = HEROINES.filter((h) => (awake(S, h) || (!!sideOf(S, h) && S.her[h].doing !== "sleep")) && roomOpen(S.eco.chambers, ctx.state.where[h]!) && ctx.state.where[h] !== "village").sort((x, y) => S.her[y].desire - S.her[x].desire)[0];
         if (!who) return report(ctx, [{ key: "room.stroll.empty" }]);
         ctx.state.where[HERO] = ctx.state.where[who]!;
+        if (walkedIn(ctx)) return; // she is busy with someone else there - he walked in on it
         S.her[who].desire = clamp(S.her[who].desire + 5, 0, 100);
         const ev = pickEvent(ctx, "roam", who);
         if (ev) {
@@ -181,6 +192,7 @@ export function registerChambers(api: ModApi): void {
       }
       if (what === "watch_drill") {
         advance(ctx, 30);
+        if (interrupted()) return void (S.scene || report(ctx, []));
         hero.arousal += 6;
         const drilling = awake(S, "ingrid") && S.her.ingrid.doing === "drill";
         if (drilling) bump(S, "ingrid", 1, 3), (S.her.ingrid.desire = clamp(S.her.ingrid.desire + 10, 0, 100));
@@ -188,17 +200,20 @@ export function registerChambers(api: ModApi): void {
       }
       if (what === "tavern") {
         advance(ctx, 45);
+        if (interrupted()) return void (S.scene || report(ctx, []));
         hero.coin = Math.max(0, hero.coin - 3);
         hero.name = clamp(hero.name + 0.5, 0, 100);
         return report(ctx, [{ key: `room.tavern.${ctx.rng.int(1, 4)}`, params: { name: Math.round(hero.name) } }]);
       }
       if (what === "accounts") {
         advance(ctx, 20);
+        if (interrupted()) return void (S.scene || report(ctx, []));
         const r = ecoView(S).rates; // the household ticks every hour
         return report(ctx, [{ key: "room.accounts", params: { coin: Math.round(r.coin * 24), grain: Math.round(r.grain * 24) } }]);
       }
       if (what === "spar") {
         advance(ctx, 60);
+        if (interrupted()) return void (S.scene || report(ctx, []));
         ctx.state.where.ingrid = "armory";
         bump(S, "ingrid", 2, 4);
         S.her.ingrid.grip = Math.min(2, S.her.ingrid.grip + 0.02);
