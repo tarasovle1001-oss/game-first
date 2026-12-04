@@ -156,6 +156,23 @@ export function registerSide(api: ModApi): void {
     },
   });
 
+  // R-3, P-2: the bath - he calls one of them over to wash together, and it goes where it goes
+  api.actions.register({
+    id: "castle/bathe",
+    labelKey: "act.bathe",
+    describe: (a) => ({ key: "act.bathe", params: { name: `name.${a.payload!.her}` } }),
+    enumerate(state) {
+      const S = cs(state);
+      if (!free(state) || state.where[HERO] !== "bath" || !S.eco.chambers.includes("bath")) return [];
+      return HEROINES.filter((h) => !busy(S, h) && S.her[h].doing !== "sleep" && S.her[h].awayUntil <= S.now).map((her) => A("castle/bathe", { her }));
+    },
+    apply(ctx, a) {
+      const S = cs(ctx.state), her = a.payload!.her as HeroineId, h = S.her[her];
+      if (h.mood < -10 || (h.desire < 20 && h.favor < 10)) return report(ctx, [{ key: "bathe.no", params: { name: `name.${her}` } }]);
+      startScene(ctx, her, true, has(S, her, "kiss") ? (her === "veda" ? "herbal_bath" : "bath_together") : undefined, [{ key: "bathe.yes", params: { name: `name.${her}` } }]);
+    },
+  });
+
   api.invariants.add("side", (s) => {
     const S = cs(s);
     for (const sd of S.side) {

@@ -89,6 +89,7 @@ function work(ctx: Ctx): void {
   const coin = def.coin < 0 ? Math.max(-Math.floor(hero.coin), def.coin) : Math.round(def.coin * q); // a cost (the tournament) is paid whole, as far as the purse goes
   earn(S, coin);
   hero.name = clamp(hero.name + def.name * q * (def.id === "letters" && S.eco.chambers.includes("library") ? 2 : 1), 0, 100); // R-3: the library
+  if (def.id === "read") hero.mana = Math.min(10, hero.mana + 2);
   if (def.id === "herbs") S.eco.herbs = Math.min(30, S.eco.herbs + 3);
   const extra = taskAftermath(ctx, def);
   whenFree(ctx);

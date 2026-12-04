@@ -22,5 +22,6 @@ export const TASKS: TaskDef[] = [
   { id: "morning", room: "hall", minutes: 45, hours: [8, 10], coin: 5, name: 1, public: true, every: 2 }, // A-1: the morning council of the household, every other day
   { id: "hunt", room: "yard", minutes: 300, hours: [7, 12], coin: 10, name: 4, away: true, every: 10 }, // A-8: the hunt, Ingrid rides along
   { id: "tourney", room: "yard", minutes: 180, hours: [10, 16], coin: -20, name: 5, public: true, every: 15 }, // A-8: a tournament before the whole county
+  { id: "read", room: "library", minutes: 60, coin: 0, name: 0.5 }, // R-3: the library - reading brings back his own magic
   { id: "rest", room: null, minutes: 30, coin: 0, name: 0 },
 ];
