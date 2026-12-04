@@ -1,3 +1,4 @@
+import { voiceRu } from "./voice";
 // Рабочие русские тексты шага 1 (писал Claude, литературная правка позже). Все персонажи взрослые.
 import type { Dict } from "@tc/core";
 
@@ -810,4 +811,5 @@ export const ru: Dict = {
   "chamber.do.hide": "Перепрятать зелья в тайник (10 мин)", "room.hide": "Ты вынимаешь камень за изголовьем и прячешь склянки. Дня три их никто не найдёт.",
   // 05.12: names of the base acts in the scene bar (they used to borrow the clause names, "ложе" for riding)
   "act.vaginal": "она сверху", "act.hands": "рукой", "act.oral_him": "ртом", "act.oral_her": "он ей ртом", "act.feet": "ступнями", "act.facesit": "на лице", "act.pegging": "пристяжным", "act.fisting": "кулак", "act.edging": "держит на краю", "act.fingers_in": "пальцы в нём", "act.toy_in": "игрушка в нём",
+  ...voiceRu,
 };

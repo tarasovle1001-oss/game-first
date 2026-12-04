@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-27";
+export const BUILD = "castle-28";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -280,6 +280,16 @@ function Pic({ keys, tick = 0, cum = false }: { keys: string[]; tick?: number; c
   return null;
 }
 
+/** What is on her mind right now (Alexey 05.12: thoughts by state): mind.<her>.<desire word>.<n>, or mind.<her>.cross.<n> when she is in a bad mood; the variant changes every hour. */
+function mind(state: GameState, id: HeroineId): string | null {
+  const S = cs(state), h = S.her[id];
+  if (S.scene && (S.scene.who === id || S.scene.others.includes(id))) return null; // in a scene with him her lines speak for her
+  const topic = h.mood < -8 ? "cross" : h.doing === "sleep" ? "sleep" : desireWord(h.desire);
+  const keys: string[] = [];
+  for (let n = 1; n <= 6 && `mind.${id}.${topic}.${n}` in castleRu; n++) keys.push(`mind.${id}.${topic}.${n}`);
+  return keys.length ? keys[Math.floor(S.now / 60) % keys.length]! : null;
+}
+
 function Card({ state, id, big, numbers, onClick }: { state: GameState; id: HeroineId; big?: boolean; numbers: boolean; onClick?: () => void }) {
   const h = cs(state).her[id];
   const side = cs(state).side.find((x) => x.who.includes(id)); // B-27: her own scene, shown like any other
@@ -291,6 +301,7 @@ function Card({ state, id, big, numbers, onClick }: { state: GameState; id: Hero
         <div>{t(`room.${state.where[id]}`)} - {t(`doing.${h.doing}`)}, {t(`wear.${outfit(state, id)}`)}</div>
         {side && <div className="sidetext">{t(side.ev ? `ev.${side.ev}` : `side.${side.kind}`, { name: `name.${side.who[0]}`, other: `name.${side.who[1] ?? ""}` })}</div>}
         <div className="words">{t(`desire.${desireWord(h.desire)}`)}, {t(`mood.${moodWord(h.mood)}`)}{big ? `, ${t(`favor.${favorWord(h.favor)}`)}` : ""}</div>
+        {big && !side && mind(state, id) && <div className="mind">{t(mind(state, id)!, { name: `name.${id}` })}</div>}
         {(numbers || (cs(state).effects[`truth_${id}`] ?? 0) > cs(state).now) && <div className="num">желание {Math.round(h.desire)} - настроение {Math.round(h.mood)} - {t("ui.power")} {h.power} - благосклонность {h.favor}</div>}
       </div>
     </div>
@@ -512,7 +523,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
           <div className="say">
             {sc && !p && sc.lines.map((l, i) => <p key={`s${i}`}>{t(l.key, l.params)}</p>)}
             {sc && p?.kind === "offer" && sc.lines.map((l, i) => <p key={`o${i}`} className="dim">{t(l.key, l.params)}</p>)}
-            {p?.kind === "approach" && <p className="her">{t(`prompt.approach.${p.who}`)}{p.during ? ` ${t("prompt.during")}` : ""}</p>}
+            {p?.kind === "approach" && <p className="her">{t(p.line ?? `prompt.approach.${p.who}`)}{p.during ? ` ${t("prompt.during")}` : ""}</p>}
             {p?.kind === "offer" && <p className="her">{t(`offer.${p.why}.${p.who}`, { clause: `clause.${p.clause}` })}</p>}
             {p?.kind === "walkin" && (() => {
               const sd = S.side.find((x) => x.who[0] === p.who[0]);

@@ -8,6 +8,7 @@ import { ruleHolder, write } from "./contract";
 import { heroBusy } from "./hero";
 import { finish, startScene, walkIn } from "./scene";
 import { first } from "./duties";
+import { thought, voice } from "./voice";
 import { MOVED, roomOpen } from "../content/rooms";
 
 const place = (ctx: Ctx, who: HeroineId) => {
@@ -84,7 +85,7 @@ export function registerHeroines(api: ModApi): void {
     ctx.state.where[who] = ctx.state.where[HERO]!;
     h.doing = "withHim";
     first(ctx, "approach");
-    if (!heroBusy(ctx.state)) return void (S.prompt = { kind: "approach", who, during: null });
+    if (!heroBusy(ctx.state)) return void (S.prompt = { kind: "approach", who, during: null, line: voice(ctx, who, "come")?.key });
     // B-23: he is busy - her character decides
     if (S.scene) {
       // B-24: the bold ones walk right into a running scene; the one who leads it may send her away
@@ -93,7 +94,7 @@ export function registerHeroines(api: ModApi): void {
     }
     // "о доступе": with plain access she never breaks into his work and waits for him to finish
     const mayInterrupt = !S.scene && S.contract.access[who] !== "asks"; // nobody asks him questions in the middle of a scene
-    if (mayInterrupt && (h.intent === "evening" || def.whenBusy === "enter" || hourOf(S.now) >= 20)) return void (S.prompt = { kind: "approach", who, during: S.hero.task?.id ?? null });
+    if (mayInterrupt && (h.intent === "evening" || def.whenBusy === "enter" || hourOf(S.now) >= 20)) return void (S.prompt = { kind: "approach", who, during: S.hero.task?.id ?? null, line: voice(ctx, who, "come")?.key });
     S.missed.push({ key: `missed.${who}.busy` });
     if (def.whenBusy === "after" || def.whenBusy === "enter" || h.intent === "evening" || hourOf(S.now) >= 20) return void (h.intent = "waiting"); // stays near and comes up the moment he is done
     // Marta checks in the evening, Isolde remembers and sends for him in the evening; then they do not ask whether he is busy
@@ -192,7 +193,7 @@ export function whenFree(ctx: Ctx): void {
     if (S.her[who].intent !== "waiting") continue;
     S.her[who].intent = "coming";
     if (S.prompt) schedule(ctx, S.now + 5, "approach", who);
-    else S.prompt = { kind: "approach", who, during: null };
+    else S.prompt = { kind: "approach", who, during: null, line: voice(ctx, who, "come")?.key };
   }
 }
 
@@ -204,6 +205,7 @@ export function report(ctx: Ctx, lines: Line[]): void {
   if (S.prompt) return void S.missed.push(...lines);
   const all = [...lines, ...S.missed];
   S.missed = [];
+  if (!S.scene && all.length && !S.settings.short && !S.prompt && ctx.rng.chance(0.25)) { const th = thought(ctx); if (th) all.push(th); }
   for (const l of all) ctx.log(l.key, l.params);
   if (all.length) S.prompt = { kind: "report", lines: all };
 }

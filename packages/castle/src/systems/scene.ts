@@ -13,6 +13,7 @@ import { cancel, schedule } from "../clock";
 import { first as firstTime } from "./duties";
 import { evLine, pickEvent } from "./events";
 import { orgasm } from "./hero";
+import { thought, voice } from "./voice";
 import { report, whenFree } from "./heroines";
 
 const EDGE = 85;
@@ -169,6 +170,7 @@ function beat(ctx: Ctx): void {
     sc.lines.push({ key: `sc.${a.id}.${a.lines === 1 ? 1 : (sc.beats % 2) + 1}`, params: { ...name(who), other: `name.${sc.others[0] ?? who}` } });
     if (a.id === "precum_collect" && hero.arousal >= 70 && ctx.rng.chance(0.5)) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" }); // V-3 // two lines per act, taken in turn so that one is never said twice in a row
     if (ruleHolder(S, "cage") && a.zone === "penis") sc.lines.push({ key: "sc.cage" });
+    if (!S.settings.short && ctx.rng.chance(sc.others.length ? 0.2 : 0.4)) { const v = voice(ctx, who, sc.lead === "him" ? "led" : "beat"); if (v) sc.lines.push(v); } // her voice by her power and mood
     if (sc.others.length && !S.settings.short && ctx.rng.chance(0.6)) sc.lines.push({ key: `sc.other.${ctx.rng.int(1, 4)}`, params: { ...name(who), other: `name.${sc.others[0]}` } });
     if (a.stretch !== undefined && (hero.stretchWork += (fx(S, "pliant") ? 3 : 1) * (a.id === "stretch_course" ? 2 : 1)) >= 4 + hero.stretch && hero.stretch < (a.id === "fisting" ? STRETCH_CM.length - 1 : toyMax(S))) {
       hero.stretchWork = 0;
@@ -192,7 +194,8 @@ function beat(ctx: Ctx): void {
     sc.phase = "edge";
     sc.note = true;
     firstTime(ctx, "edge");
-    sc.lines.push({ key: `sc.edge.${who}` });
+    sc.lines.push(voice(ctx, who, "edge") ?? { key: `sc.edge.${who}` });
+    if (!S.settings.short && ctx.rng.chance(0.5)) { const th = thought(ctx); if (th) sc.lines.push(th); }
   }
 }
 
@@ -300,7 +303,7 @@ export function finish(ctx: Ctx, how: string): void {
   // B-15: how she treats him afterwards; B-19: she may want more
   sc.more = sc.round < 3 && how !== "stopped" && how !== "left" && how !== "left_bound" && (sc.forceMore || (h.desire > 30 && ctx.rng.chance(0.4)));
   sc.forceMore = false;
-  if (how !== "left_bound") sc.lines.push({ key: `after.${who}.${sc.more ? "more" : h.mood >= 0 ? "warm" : "cold"}` });
+  if (how !== "left_bound") sc.lines.push(voice(ctx, who, sc.more ? "after_more" : h.mood >= 0 ? "after_warm" : "after_cold") ?? { key: `after.${who}.${sc.more ? "more" : h.mood >= 0 ? "warm" : "cold"}` });
 }
 
 function close(ctx: Ctx): void {
@@ -455,6 +458,8 @@ export function registerScene(api: ModApi): void {
         if (what === "sweet") h.mood = clamp(h.mood + 2, -100, 100);
         hero.arousal += 3;
         sc.lines.push({ key: `sc.say.${what}`, params: name(who) });
+        const reply = what === "kiss" ? null : voice(ctx, who, `reply_${what}`);
+        if (reply) sc.lines.push(reply);
         return hers();
       }
       if (what === "beg") return herDecision(ctx, true);
