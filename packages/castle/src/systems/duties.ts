@@ -5,6 +5,8 @@ import { schedule } from "../clock";
 import type { TaskDef } from "../content/tasks";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, type HeroineId, type Line } from "../state";
 import { has } from "./contract";
+import { evLine, pickEvent } from "./events";
+import { orgasm } from "./hero";
 
 const HINTS = new Set(["approach", "scene", "offer", "edge", "council", "eco"]);
 /** N-4, N-3: notes a first time; the first time also brings one line of explanation, and that is the whole tutorial. */
@@ -26,7 +28,12 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
     // sheet row 45: under the table while he sits before people
     const under = def.public && (pest === "ingrid" || pest === "lissa") && has(S, pest, "oral_him") && ctx.rng.chance(0.4);
     if (under) hero.arousal += 15;
-    lines.push({ key: under ? "pester.under_table" : `pester.${pest}`, params: { name: `name.${pest}` } });
+    const ev = pickEvent(ctx, "pester", pest, { task: def.id });
+    if (ev) {
+      hero.arousal += ev.arousal ?? 0;
+      lines.push(evLine(ev, pest));
+      if (ev.cum) lines.push(...orgasm(ctx, "handsfree")), def.public && (hero.name = clamp(hero.name - 2, 0, 100));
+    } else lines.push({ key: under ? "pester.under_table" : `pester.${pest}`, params: { name: `name.${pest}` } });
     S.her[pest].desire = clamp(S.her[pest].desire + 5, 0, 100);
   }
   if (her) (S.her[her].grip = Math.min(2, S.her[her].grip + 0.02)), (S.her[her].favor = clamp(S.her[her].favor + 1, -100, 100)), (S.her[her].mood = clamp(S.her[her].mood + 3, -100, 100));

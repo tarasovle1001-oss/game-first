@@ -9,6 +9,7 @@ import { startScene } from "./scene";
 import { walkedIn } from "./side";
 import { taskAftermath } from "./duties";
 import { tonight } from "./council";
+import { evLine, pickEvent } from "./events";
 import { earn } from "./economy";
 import { report, whenFree } from "./heroines";
 
@@ -54,6 +55,18 @@ function nightWith(ctx: Ctx, her: "marta" | "ingrid" | "lissa" | "isolde" | "ved
   h.desire = clamp(h.desire - 20, 0, 100);
   const p = { name: `name.${her}` };
   if (h.mood < -8) return [{ key: "night.cold_back", params: p }];
+  // ideas from the sheet: the night itself and the waking
+  const out: Line[] = [];
+  const night = ctx.rng.chance(0.6) ? pickEvent(ctx, "night", her) : null;
+  if (night) (hero.arousal += night.arousal ?? 0), out.push(evLine(night, her)), night.cum && out.push(...orgasm(ctx, "her"));
+  const morning = ctx.rng.chance(0.6) ? pickEvent(ctx, "morning", her) : null;
+  if (morning) {
+    hero.arousal += morning.arousal ?? 0;
+    out.push(evLine(morning, her));
+    if (morning.cum) out.push(...orgasm(ctx, "her"));
+    if (morning.n === 118) S.key = "lissa"; // she put the stolen cage key to use
+  }
+  if (out.length) return out;
   if (cage && her === "marta") return [{ key: "night.night_check", params: p }];
   if (her === "veda" && has(S, her, "fingers_in") && ctx.rng.chance(0.5)) return (S.eco.essence += 1), [{ key: "night.sleep_milk", params: p }];
   if (her === "veda") return (hero.arousal += 10), [{ key: "night.night_nurse", params: p }];

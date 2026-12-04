@@ -11,6 +11,7 @@ import { blocked } from "./meta";
 import { drink, dryLocked, fx, keyHolder, sens as sensOf, toyMax } from "./alchemy";
 import { cancel, schedule } from "../clock";
 import { first as firstTime } from "./duties";
+import { evLine, pickEvent } from "./events";
 import { orgasm } from "./hero";
 import { report, whenFree } from "./heroines";
 
@@ -46,7 +47,7 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   S.her[who].intent = "none";
   S.her[who].doing = "withHim";
   ctx.state.where[who] = ctx.state.where[HERO]!;
-  S.scene = { who, others: [], room: ctx.state.where[HERO]!, wanted: null, gag: false, phase: "acts", act: first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, { key: `sc.enter.${who}` }] };
+  S.scene = { who, others: [], room: ctx.state.where[HERO]!, wanted: null, gag: false, forceMore: false, phase: "acts", act: first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, { key: `sc.enter.${who}` }] };
   const sc = S.scene;
   firstTime(ctx, "scene");
   if (who === "veda" && S.flags.checkup === 1) {
@@ -76,6 +77,14 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     const up = S.hero.size < 2 && ctx.rng.chance(0.4);
     S.hero.size = clamp(S.hero.size + (up ? 1 : -1), 0, 2);
     sc.lines.push({ key: up ? "sc.size.up" : "sc.size.down", params: name(who) });
+  }
+  // an idea from the sheet as the way her visit begins
+  const ev = !first && ctx.rng.chance(0.6) ? pickEvent(ctx, "opener", who) : null;
+  if (ev) {
+    sc.lines.push(evLine(ev, who));
+    if (ev.bound) sc.bound = true;
+    if (ev.act && usable(S, sc, actDef(ev.act)) && (actDef(ev.act).free || has(S, who, clauseOf(actDef(ev.act))))) first = ev.act;
+    if (first) sc.act = first;
   }
   if (!first) pickAct(ctx, true);
 }
@@ -219,6 +228,8 @@ export function finish(ctx: Ctx, how: string): void {
     else if (fin === "fin_mouth" && has(S, who, "cleanup") && ctx.rng.chance(0.5)) sc.lines.push({ key: "fin.snowball", params: name(who) });
     else if (fin === "fin_inside" && has(S, who, "oral_her") && ctx.rng.chance(0.3)) sc.lines.push({ key: "fin.lick_clean", params: name(who) });
     if (!sc.herCame && sc.her >= 50 && ctx.rng.chance(0.5)) (sc.herCame += 1), sc.lines.push({ key: "fin.finishing_herself", params: name(who) });
+    const after = ctx.rng.chance(0.4) ? pickEvent(ctx, "after", who) : null;
+    if (after) sc.lines.push(evLine(after, who)), (sc.forceMore = true);
   }
   sc.end = how;
   sc.phase = "after";
@@ -233,7 +244,8 @@ export function finish(ctx: Ctx, how: string): void {
   h.mood = clamp(h.mood + (sc.willing ? 6 : 2) + (sc.herCame ? 8 : 0) + (how === "stopped" ? -8 : 0), -100, 100);
   h.sway = clamp(h.sway + (how === "stopped" ? -1 : sc.willing ? 1 : 2), -15, 15);
   // B-15: how she treats him afterwards; B-19: she may want more
-  sc.more = sc.round < 3 && how !== "stopped" && how !== "left" && how !== "left_bound" && h.desire > 30 && ctx.rng.chance(0.4);
+  sc.more = sc.round < 3 && how !== "stopped" && how !== "left" && how !== "left_bound" && (sc.forceMore || (h.desire > 30 && ctx.rng.chance(0.4)));
+  sc.forceMore = false;
   if (how !== "left_bound") sc.lines.push({ key: `after.${who}.${sc.more ? "more" : h.mood >= 0 ? "warm" : "cold"}` });
 }
 

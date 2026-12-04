@@ -14,8 +14,8 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 /** Params that are names of heroines also come in cases: {nameG} of whom, {nameD} to whom, {nameA} whom. */
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
-const SAVE = "castle_save_v13";
-export const BUILD = "castle-13";
+const SAVE = "castle_save_v14";
+export const BUILD = "castle-14";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,

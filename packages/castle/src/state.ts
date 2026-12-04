@@ -91,6 +91,7 @@ export interface SceneState {
   soft: number; // B-20: beats until he is hard again; 0 = hard
   bound: boolean;
   gag: boolean;
+  forceMore: boolean; // an "after" idea: she does not let go and goes for another round
   willing: boolean;
   started: number;
   offered: boolean; // one proposal to write something in per scene is enough
@@ -128,6 +129,7 @@ export interface CouncilState {
 }
 
 export interface CastleState {
+  seenEv: Record<number, number>; // which ideas from the sheet "Идеи сцен" have already happened, and how many times
   firsts: Record<string, number>; // N-4: the chronicle of first times: what -> the minute it first happened
   lordName: string;
   effects: Record<string, number>; // potions and spells at work: id -> the minute it ends (M-1, M-2)

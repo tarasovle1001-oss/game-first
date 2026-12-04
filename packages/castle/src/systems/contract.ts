@@ -6,6 +6,8 @@ import { clauseDef, CLAUSES, PRESETS, WISHES } from "../content/clauses";
 import { clamp, cs, DAY, HEROINES, hourOf, type CastleState, type ClauseState, type HeroineId } from "../state";
 import { report } from "./heroines";
 import { blocked } from "./meta";
+import { evLine, pickEvent } from "./events";
+import { orgasm } from "./hero";
 
 const active = (S: CastleState, c: ClauseState) => c.until === 0 || c.until > S.now;
 export const has = (S: CastleState, her: HeroineId, id: string) => !blocked(S, id) && S.contract.clauses.some((c) => c.her === her && c.id === id && active(S, c));
@@ -75,6 +77,8 @@ export function registerContract(api: ModApi): void {
     S.her[t.by].mood = clamp(S.her[t.by].mood + 10, -100, 100);
     S.contract.rewards += 1;
     S.missed.push({ key: "rule.term.kept", params: { name: `name.${t.by}` } });
+    const ev = pickEvent(ctx, "reward", t.by);
+    if (ev) S.missed.push(evLine(ev, t.by)), ev.cum && S.missed.push(...orgasm(ctx, "her"));
     S.flags.notice = 1;
   });
 

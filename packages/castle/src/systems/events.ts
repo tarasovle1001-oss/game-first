@@ -1,0 +1,40 @@
+// The ideas of situations from the sheet "Идеи сцен" brought into play (see content/events.ts). What has been seen is remembered: unseen ideas come first.
+import type { Ctx, ModApi } from "@tc/core";
+import { EVENTS, type EvDef } from "../content/events";
+import { clamp, cs, HERO, HEROINES, hourOf, type HeroineId, type Line } from "../state";
+import { has, ruleHolder } from "./contract";
+
+/** Picks an idea of this kind that fits the moment, or nothing. Unseen ones weigh four times more. */
+export function pickEvent(ctx: Ctx, kind: EvDef["kind"], who: HeroineId, at: { task?: string; room?: string; other?: HeroineId } = {}): EvDef | null {
+  const S = cs(ctx.state), room = at.room ?? ctx.state.where[HERO]!, hour = hourOf(S.now);
+  const fits = (e: EvDef) =>
+    e.kind === kind && (e.who === who || e.who === "any") && (e.needs ?? []).every((c) => has(S, who, c)) && (!e.cage || !!ruleHolder(S, "cage")) && (!e.rooms || e.rooms.includes(room)) &&
+    (!e.tasks || (!!at.task && e.tasks.includes(at.task))) && (!e.chamber || S.eco.chambers.includes(e.chamber)) && (!e.hours || (hour >= e.hours[0] && hour < e.hours[1])) &&
+    (!e.with || (kind === "group" ? at.other === e.with : ctx.state.where[e.with] === room)) && !(e.cum && (!!ruleHolder(S, "cage") || !!ruleHolder(S, "ask_to_cum")) && kind !== "reward");
+  const pool = EVENTS.filter(fits);
+  if (!pool.length) return null;
+  const ev = ctx.rng.weighted(pool.map((item) => ({ item, weight: S.seenEv[item.n] ? 1 : 4 })));
+  S.seenEv[ev.n] = (S.seenEv[ev.n] ?? 0) + 1;
+  return ev;
+}
+export const evLine = (ev: EvDef, who: HeroineId, other?: HeroineId): Line => ({ key: `ev.${ev.n}`, params: { name: `name.${who}`, other: `name.${other ?? who}` } });
+
+export function registerEvents(api: ModApi, startScene: (ctx: Ctx, who: HeroineId, willing: boolean, first?: string, lines?: Line[]) => void): void {
+  // "roam": she simply happens to be where he is
+  api.events.on("castle:hour", (ctx) => {
+    const S = cs(ctx.state), hero = S.hero;
+    if (hero.asleep || hero.task || S.scene || S.prompt || hero.bound || (S.effects.veil ?? 0) > S.now) return;
+    for (const who of HEROINES) {
+      const h = S.her[who];
+      if (ctx.state.where[who] !== ctx.state.where[HERO] || h.doing === "sleep" || h.intent !== "none" || S.side.some((x) => x.who.includes(who)) || !ctx.rng.chance(0.14 * S.settings.pester)) continue;
+      const ev = pickEvent(ctx, "roam", who);
+      if (!ev) continue;
+      hero.arousal += ev.arousal ?? 0;
+      h.desire = clamp(h.desire + 5, 0, 100);
+      if (ev.scene) startScene(ctx, who, true, ev.act && has(S, who, ev.act) ? ev.act : undefined, [evLine(ev, who)]);
+      else S.missed.push(evLine(ev, who));
+      S.flags.notice = 1;
+      return;
+    }
+  }, -30);
+}
