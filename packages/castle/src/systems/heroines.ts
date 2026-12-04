@@ -166,9 +166,11 @@ export function registerHeroines(api: ModApi): void {
         write(ctx, p.who, p.clause, p.why);
         h.favor = clamp(h.favor + 3, -100, 100); // balance 05.12: was 5
         lines.push({ key: "offer.signed", params: { name: `name.${p.who}`, clause: `clause.${p.clause}` } });
+        const v = voice(ctx, p.who, "signed");
+        if (v) lines.push(v);
       } else {
         h.mood = clamp(h.mood - 2, -100, 100);
-        lines.push({ key: `offer.declined.${p.why}`, params: { name: `name.${p.who}` } });
+        lines.push(voice(ctx, p.who, `declined_${p.why}`) ?? { key: `offer.declined.${p.why}`, params: { name: `name.${p.who}` } });
       }
       if (!sc) return report(ctx, lines);
       // inside a scene: the answer is part of it - a signed act begins, a signature on the edge is paid at once

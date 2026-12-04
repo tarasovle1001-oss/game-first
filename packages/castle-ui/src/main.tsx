@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-28";
+export const BUILD = "castle-29";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -524,7 +524,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             {sc && !p && sc.lines.map((l, i) => <p key={`s${i}`}>{t(l.key, l.params)}</p>)}
             {sc && p?.kind === "offer" && sc.lines.map((l, i) => <p key={`o${i}`} className="dim">{t(l.key, l.params)}</p>)}
             {p?.kind === "approach" && <p className="her">{t(p.line ?? `prompt.approach.${p.who}`)}{p.during ? ` ${t("prompt.during")}` : ""}</p>}
-            {p?.kind === "offer" && <p className="her">{t(`offer.${p.why}.${p.who}`, { clause: `clause.${p.clause}` })}</p>}
+            {p?.kind === "offer" && <p className="her">{t(p.line ?? `offer.${p.why}.${p.who}`, { clause: `clause.${p.clause}`, name: `name.${p.who}` })}</p>}
             {p?.kind === "walkin" && (() => {
               const sd = S.side.find((x) => x.who[0] === p.who[0]);
               return <><p className="dim">{t("walkin.ask")}</p>{sd && <p className="her">{t(sd.ev ? `ev.${sd.ev}` : `side.${sd.kind}`, { name: `name.${sd.who[0]}`, other: `name.${sd.who[1] ?? ""}` })}</p>}</>;

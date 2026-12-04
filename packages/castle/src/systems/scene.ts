@@ -14,6 +14,7 @@ import { first as firstTime } from "./duties";
 import { evLine, pickEvent } from "./events";
 import { orgasm } from "./hero";
 import { thought, voice } from "./voice";
+import { ru as castleRu } from "../locale/ru";
 import { report, whenFree } from "./heroines";
 
 const EDGE = 85;
@@ -134,7 +135,7 @@ function pickAct(ctx: Ctx, quiet = false): void {
     if (!sc.offered && !quiet && (clauseDef(clauseOf(want)).needs ?? []).every((n) => has(S, who, n)) && ctx.rng.chance(0.6)) {
       sc.offered = true;
       firstTime(ctx, "offer");
-      S.prompt = { kind: "offer", who, clause: clauseOf(want), why: "act" };
+      S.prompt = { kind: "offer", who, clause: clauseOf(want), why: "act", line: voice(ctx, who, "offer_act")?.key };
       sc.wanted = want.id;
       return;
     }
@@ -167,7 +168,10 @@ function beat(ctx: Ctx): void {
       if (sc.beats % 2 === 0 && !S.settings.short) sc.lines.push({ key: `wager.turn.${ctx.rng.int(1, 3)}`, params: { name: `name.${her}`, other: `name.${wg.turn === 0 ? wg.b : wg.a}`, a: wg.pts[0], b: wg.pts[1] } });
       if (hero.arousal < 100) wg.turn = wg.turn === 0 ? 1 : 0;
     }
-    sc.lines.push({ key: `sc.${a.id}.${a.lines === 1 ? 1 : (sc.beats % 2) + 1}`, params: { ...name(who), other: `name.${sc.others[0] ?? who}` } });
+    // her own lines in the acts she loves (05.12): sc.<act>.<her>.<n>, taken more often than the common ones
+    const own = [1, 2, 3, 4].map((n) => `sc.${a.id}.${who}.${n}`).filter((k) => k in castleRu);
+    const key = own.length && ctx.rng.chance(0.7) ? own[(sc.beats + ctx.rng.int(0, own.length - 1)) % own.length]! : `sc.${a.id}.${a.lines === 1 ? 1 : (sc.beats % 2) + 1}`;
+    sc.lines.push({ key, params: { ...name(who), other: `name.${sc.others[0] ?? who}` } });
     if (a.id === "precum_collect" && hero.arousal >= 70 && ctx.rng.chance(0.5)) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" }); // V-3 // two lines per act, taken in turn so that one is never said twice in a row
     if (ruleHolder(S, "cage") && a.zone === "penis") sc.lines.push({ key: "sc.cage" });
     if (!S.settings.short && ctx.rng.chance(sc.others.length ? 0.2 : 0.4)) { const v = voice(ctx, who, sc.lead === "him" ? "led" : "beat"); if (v) sc.lines.push(v); } // her voice by her power and mood
@@ -210,7 +214,7 @@ function herDecision(ctx: Ctx, begged = false): void {
   const wish = nextWish(S, who);
   if (sc.phase === "edge" && wish && !barred && !sc.offered && ctx.rng.chance(0.5)) {
     sc.offered = true;
-    S.prompt = { kind: "offer", who, clause: wish, why: "edge" }; // K-5
+    S.prompt = { kind: "offer", who, clause: wish, why: "edge", line: voice(ctx, who, "offer_edge")?.key }; // K-5
     return;
   }
   // K-17: with the right clauses she may simply tie him up and leave him so

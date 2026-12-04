@@ -6,6 +6,7 @@ import type { TaskDef } from "../content/tasks";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, type HeroineId, type Line } from "../state";
 import { has } from "./contract";
 import { blocked } from "./meta";
+import { voice } from "./voice";
 import { startScene } from "./scene";
 import { evLine, pickEvent } from "./events";
 import { orgasm } from "./hero";
@@ -51,7 +52,8 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
       hero.arousal += ev.arousal ?? 0;
       lines.push(evLine(ev, pest));
       if (ev.cum) lines.push(...orgasm(ctx, "handsfree")), def.public && (hero.name = clamp(hero.name - 2, 0, 100));
-    } else lines.push({ key: second ? "pester.under_table_two" : under ? "pester.under_table" : flash ? `pester.flash.${pest}` : `pester.${pest}`, params: { name: `name.${pest}`, other: `name.${second ?? pest}` } });
+    } else if (her && !under && ctx.rng.chance(0.75) && voice(ctx, her, "duo")) lines.push(voice(ctx, her, "duo")!);
+    else lines.push({ key: second ? "pester.under_table_two" : under ? "pester.under_table" : flash ? `pester.flash.${pest}` : `pester.${pest}`, params: { name: `name.${pest}`, other: `name.${second ?? pest}` } });
     S.her[pest].desire = clamp(S.her[pest].desire + 5, 0, 100);
   }
   if (def.id === "hunt" || def.id === "tourney") (S.her.ingrid.grip = Math.min(2, S.her.ingrid.grip + 0.03)), (S.her.ingrid.favor = clamp(S.her.ingrid.favor + 2, -100, 100)), (S.her.ingrid.mood = clamp(S.her.ingrid.mood + 5, -100, 100));
