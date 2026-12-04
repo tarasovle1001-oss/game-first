@@ -7,6 +7,7 @@ import { clamp, cs, DAY, HERO, HEROINES, hourOf, type HeroineId, type Line } fro
 import { ruleHolder, write } from "./contract";
 import { heroBusy } from "./hero";
 import { finish, startScene, walkIn } from "./scene";
+import { first } from "./duties";
 
 const place = (ctx: Ctx, who: HeroineId) => {
   const S = cs(ctx.state), def = HEROINE_DEFS[who], h = S.her[who];
@@ -40,7 +41,7 @@ export function registerHeroines(api: ModApi): void {
         continue;
       }
       const someoneComing = HEROINES.some((x) => S.her[x].intent === "coming");
-      if (h.desire >= def.threshold && !someoneComing && !S.hero.bound && (S.effects.veil ?? 0) <= S.now && !S.side.some((x) => x.who.includes(who)) && !S.hero.asleep && !S.hero.task?.away && ctx.rng.chance(((h.desire - def.threshold + 10) / 60) * S.settings.pester)) {
+      if (h.desire >= def.threshold && !someoneComing && !S.hero.bound && (S.effects.veil ?? 0) <= S.now && !S.side.some((x) => x.who.includes(who)) && !S.hero.asleep && !S.hero.task?.away && ctx.rng.chance(((h.desire - def.threshold + 10) / 100) * S.settings.pester)) {
         h.intent = "coming";
         h.doing = "coming";
         schedule(ctx, S.now + ctx.rng.int(3, 25), "approach", who);
@@ -70,6 +71,7 @@ export function registerHeroines(api: ModApi): void {
     if (S.prompt) return void schedule(ctx, S.now + 10, "approach", who);
     ctx.state.where[who] = ctx.state.where[HERO]!;
     h.doing = "withHim";
+    first(ctx, "approach");
     if (!heroBusy(ctx.state)) return void (S.prompt = { kind: "approach", who, during: null });
     // B-23: he is busy - her character decides
     if (S.scene) {

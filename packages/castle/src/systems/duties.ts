@@ -1,0 +1,71 @@
+// The rest of the lord's days: work together with a heroine (A-5), guests (A-4), saving face before people (D-05), feasts of the calendar (A-6),
+// Veda's morning examination (D-08, V-1..V-3), the opening of the game (N-1..N-3) and the chronicle of first times (N-4).
+import type { Ctx, ModApi } from "@tc/core";
+import { schedule } from "../clock";
+import type { TaskDef } from "../content/tasks";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, type HeroineId, type Line } from "../state";
+
+const HINTS = new Set(["approach", "scene", "offer", "edge", "council", "eco"]);
+/** N-4, N-3: notes a first time; the first time also brings one line of explanation, and that is the whole tutorial. */
+export function first(ctx: Ctx, id: string, params?: Record<string, string | number>): void {
+  const S = cs(ctx.state);
+  if (S.firsts[id] !== undefined) return;
+  S.firsts[id] = S.now;
+  if (HINTS.has(id)) S.missed.push({ key: `hint.${id}` });
+  void params;
+}
+
+/** A-5, D-05: what her company and other people's eyes do to a finished task. Returns extra lines. */
+export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
+  const S = cs(ctx.state), hero = S.hero, lines: Line[] = [];
+  const her = def.duo as HeroineId | undefined;
+  const pest = her ?? (def.public ? HEROINES.find((h) => ctx.state.where[h] === ctx.state.where[HERO] && S.her[h].doing !== "sleep" && S.her[h].desire >= 50 && ctx.rng.chance(0.35)) : undefined);
+  if (pest) {
+    hero.arousal += 12 + ctx.rng.int(0, 12);
+    lines.push({ key: `pester.${pest}` });
+    S.her[pest].desire = clamp(S.her[pest].desire + 5, 0, 100);
+  }
+  if (her) (S.her[her].grip = Math.min(2, S.her[her].grip + 0.02)), (S.her[her].favor = clamp(S.her[her].favor + 1, -100, 100)), (S.her[her].mood = clamp(S.her[her].mood + 3, -100, 100));
+  if (def.public && (pest || hero.arousal > 50)) {
+    // D-05: did he keep his face?
+    const kept = !ctx.rng.chance(clamp((hero.arousal - 30) / 100, 0.05, 0.8));
+    hero.name = clamp(hero.name + (kept ? 0.5 : -2), 0, 100);
+    lines.push({ key: kept ? "face.kept" : "face.lost" });
+  }
+  return lines;
+}
+
+export function registerDuties(api: ModApi): void {
+  api.events.on("game:init", (ctx, e) => {
+    const S = cs(ctx.state), setup = (e.payload?.setup ?? {}) as { name?: string; red?: string; contract?: string };
+    S.lordName = String(setup.name || "").slice(0, 24);
+    S.settings.red = String(setup.red || "").split(",").filter(Boolean);
+    schedule(ctx, 13 * DAY + 18 * 60, "feast");
+    // N-2: a few lines of opening, and the first scene is the signing of the contract
+    S.prompt = { kind: "report", lines: [{ key: "intro.1" }, { key: "intro.2" }, { key: `intro.sign.${setup.contract && ["clean", "living", "heel"].includes(setup.contract) ? setup.contract : "living"}` }, { key: "intro.3" }] };
+  }, -50);
+
+  // A-6: a feast of the calendar every two weeks - all five at one table
+  api.events.on("castle:due:feast", (ctx) => {
+    const S = cs(ctx.state);
+    schedule(ctx, S.now + 14 * DAY, "feast");
+    if (S.hero.asleep || S.hero.task?.away || S.scene || S.hero.bound) return void S.missed.push({ key: "feast.missed" });
+    for (const h of HEROINES) (S.her[h].mood = clamp(S.her[h].mood + 10, -100, 100)), (S.her[h].desire = clamp(S.her[h].desire + 15, 0, 100));
+    S.hero.arousal += 25;
+    S.hero.coin = Math.max(0, S.hero.coin - 30);
+    S.hero.name = clamp(S.hero.name + 2, 0, 100);
+    S.missed.push({ key: "feast.1" }, { key: "feast.2" });
+    S.flags.notice = 1;
+  });
+
+  // D-08, V-1, V-2: every other morning Veda comes to look him over, and her visit always ends in something worth it
+  api.events.on("castle:hour", (ctx) => {
+    const S = cs(ctx.state), h = S.her.veda;
+    if (hourOf(S.now) !== 8 || Math.floor(S.now / DAY) % 2 !== 0 || h.intent !== "none" || S.hero.asleep || S.scene || S.hero.bound || S.side.some((x) => x.who.includes("veda"))) return;
+    h.intent = "coming";
+    h.doing = "coming";
+    h.desire = Math.max(h.desire, 60);
+    S.flags.checkup = 1;
+    schedule(ctx, S.now + 10, "approach", "veda");
+  }, 5);
+}

@@ -79,7 +79,9 @@ describe("castle step 1", () => {
     for (const p of POTIONS) keys.add(`potion.${p.id}`), p.id !== "longing" && keys.add(`potion.${p.id}.drunk`);
     for (const sp of SPELLS) keys.add(`spell.${sp.id}`), keys.add(`spell.${sp.id}.cast`);
     for (const k of ["solo", "spill", "spar", "spank", "dress", "bath", "wager", "waiting"]) keys.add(`side.${k}`);
-    for (const h of HEROINES) keys.add(`gift.${h}`);
+    for (const h of HEROINES) keys.add(`gift.${h}`), keys.add(`pester.${h}`);
+    for (const k of ["approach", "scene", "offer", "edge", "council"]) keys.add(`hint.${k}`), keys.add(`first.${k}`);
+    for (const k of ["clean", "living", "heel"]) keys.add(`intro.sign.${k}`);
     for (const c of CLAUSES) keys.add(`clause.${c.id}`), keys.add(`clause.${c.id}.text`);
     expect([...keys].filter((k) => !(k in castleRu))).toEqual([]);
   });

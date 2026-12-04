@@ -98,6 +98,7 @@ export interface SceneState {
 export interface EcoState {
   grain: number;
   goods: number;
+  essence: number; // V-3: what Veda collects from him on the edge - the dear ingredient of the strongest potions
   herbs: number; // W-7: the common stock of herbs, grown in Veda's garden
   pop: number;
   jobs: Record<"farm" | "tax" | "craft" | "trade", number>; // E-2
@@ -122,6 +123,8 @@ export interface CouncilState {
 }
 
 export interface CastleState {
+  firsts: Record<string, number>; // N-4: the chronicle of first times: what -> the minute it first happened
+  lordName: string;
   effects: Record<string, number>; // potions and spells at work: id -> the minute it ends (M-1, M-2)
   stash: Record<string, number>; // W-7: his own potions
   gifted: Record<string, number>; // W-5: the day each of them last got a gift

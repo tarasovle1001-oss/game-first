@@ -7,6 +7,7 @@ import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, type Line } from "../
 import { has, nextWish, ruleHolder, write } from "./contract";
 import { startScene } from "./scene";
 import { walkedIn } from "./side";
+import { taskAftermath } from "./duties";
 import { earn } from "./economy";
 import { report, whenFree } from "./heroines";
 
@@ -50,8 +51,9 @@ function work(ctx: Ctx): void {
   earn(S, coin);
   hero.name = clamp(hero.name + def.name * q * (def.id === "letters" && S.eco.chambers.includes("library") ? 2 : 1), 0, 100); // R-3: the library
   if (def.id === "herbs") S.eco.herbs = Math.min(30, S.eco.herbs + 3);
+  const extra = taskAftermath(ctx, def);
   whenFree(ctx);
-  report(ctx, [{ key: `task.${def.id}.done${q < 0.8 ? ".poor" : ""}`, params: { coin } }]);
+  report(ctx, [{ key: `task.${def.id}.done${q < 0.8 ? ".poor" : ""}`, params: { coin } }, ...extra]);
 }
 
 export function registerHero(api: ModApi): void {
@@ -103,7 +105,10 @@ export function registerHero(api: ModApi): void {
     enumerate(state) {
       if (!free(state)) return [];
       const hour = hourOf(cs(state).now);
-      return TASKS.filter((t) => (!t.room || t.room === state.where[HERO]) && (!t.hours || (hour >= t.hours[0] && hour < t.hours[1]))).map((t) => ({ type: "castle/work", payload: { task: t.id } }));
+      const S = cs(state), day = Math.floor(S.now / DAY) + 1;
+      // a task with a heroine is offered where she is, while she is at work (A-5)
+      const duoOk = (her: string) => state.where[her] === state.where[HERO] && !["sleep", "self", "together", "coming", "errand"].includes(S.her[her as "marta"].doing) && S.her[her as "marta"].intent === "none";
+      return TASKS.filter((t) => (!t.room || t.room === state.where[HERO]) && (!t.hours || (hour >= t.hours[0] && hour < t.hours[1])) && (!t.every || day % t.every === 0) && (!t.duo || duoOk(t.duo))).map((t) => ({ type: "castle/work", payload: { task: t.id } }));
     },
     apply(ctx, action) {
       const def = TASKS.find((t) => t.id === action.payload!.task)!;

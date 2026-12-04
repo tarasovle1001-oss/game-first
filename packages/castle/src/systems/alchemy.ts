@@ -45,10 +45,11 @@ export function registerAlchemy(api: ModApi): void {
     labelKey: "act.brew",
     describe: (a) => ({ key: "act.brew", params: { potion: `potion.${a.payload!.id}`, herbs: a.payload!.herbs as number } }),
     // M-6: brewing is simple - herbs from the common stock, half an hour at Veda's table
-    enumerate: (state) => (free(state) && state.where[HERO] === "infirmary" ? POTIONS.filter((p) => p.level <= potionLevel(cs(state)) && cs(state).eco.herbs >= p.level * 2).map((p) => A("castle/brew", { id: p.id, herbs: p.level * 2 })) : []),
+    enumerate: (state) => (free(state) && state.where[HERO] === "infirmary" ? POTIONS.filter((p) => p.level <= potionLevel(cs(state)) && cs(state).eco.herbs >= p.level * 2 && (p.level < 3 || cs(state).eco.essence >= 1)).map((p) => A("castle/brew", { id: p.id, herbs: p.level * 2 })) : []),
     apply(ctx, a) {
       const S = cs(ctx.state), id = a.payload!.id as string;
       S.eco.herbs -= a.payload!.herbs as number;
+      if (POTIONS.find((p) => p.id === id)!.level >= 3) S.eco.essence -= 1; // V-3
       S.stash[id] = (S.stash[id] ?? 0) + 1;
       advance(ctx, 30);
       report(ctx, [{ key: "brew.done", params: { potion: `potion.${id}` } }]);

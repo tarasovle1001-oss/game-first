@@ -1,7 +1,7 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
 import { createEngine, createTranslator, loadGame, saveGame, setSaveBuild, type Action, type GameState } from "@tc/core";
-import { BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, STRETCH_CM, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -11,9 +11,11 @@ const tr = createTranslator({ ru: [castleRu] }, "ru", "ru");
 /** Params that are themselves text keys (room names) are translated on the way. */
 /** Russian numerals: "1 минуту", "3 минуты", "25 минут". */
 const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, (_, d: string) => { const n = +d % 100, k = n % 10; return `${d} ${n > 10 && n < 20 ? "минут" : k === 1 ? "минуту" : k >= 2 && k <= 4 ? "минуты" : "минут"}`; });
-const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === "string" && v in castleRu ? tr(v) : v]))));
-const SAVE = "castle_save_v7";
-export const BUILD = "castle-7";
+/** Params that are names of heroines also come in cases: {nameG} of whom, {nameD} to whom, {nameA} whom. */
+const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
+const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
+const SAVE = "castle_save_v8";
+export const BUILD = "castle-8";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -75,11 +77,12 @@ const label = (a: Action) => {
   return got ? t(got.key, got.params) : t(d.labelKey);
 };
 
-const newGame = (contract: string) => {
+const RED_NAMES: Record<string, string> = { ass: "его зад", pain: "шлепки", bondage: "связывание", denial: "воздержание и пояс", humiliation: "имена, колени, \"без отказа\"", feet: "ноги и поклонение", facesit: "сесть на лицо" };
+const newGame = (setup: Record<string, string>) => {
   const seed = (Date.now() % 100000) + 1;
-  keep(JOURNAL, { build: BUILD, base: { seed, setup: { contract } }, actions: [] } satisfies Journal);
+  keep(JOURNAL, { build: BUILD, base: { seed, setup }, actions: [] } satisfies Journal);
   keep(NOTES, []);
-  return engine.init(seed, { contract });
+  return engine.init(seed, setup);
 };
 function start(): GameState | null {
   try {
@@ -91,13 +94,42 @@ function start(): GameState | null {
   return null;
 }
 
-/** N-1: the new game screen - for now only the choice of the starting contract. */
+/** N-1: the new game screen - the name, the red lines, the contract he starts with. Everything can be changed later in the menu. */
 function Start({ go }: { go: (s: GameState) => void }) {
+  const [name, setName] = useState("");
+  const [red, setRed] = useState<string[]>([]);
   return (
     <div className="startscreen">
       <h1>Замок</h1>
+      <p className="dim">18+. Все персонажи взрослые.</p>
+      <p>{t("ui.name.ask")} <input value={name} onChange={(e) => setName(e.target.value)} placeholder="лорд" maxLength={24} /></p>
+      <div className="redlines">
+        <b>Чего в игре не будет</b> <small>(можно поменять в меню)</small>
+        {Object.keys(RED_BLOCKS).map((b) => <label key={b}><input type="checkbox" checked={red.includes(b)} onChange={() => setRed(red.includes(b) ? red.filter((x) => x !== b) : [...red, b])} /> {RED_NAMES[b] ?? b}</label>)}
+      </div>
       <p>{t("ui.start")}</p>
-      {["clean", "living", "heel"].map((p) => <button key={p} className="primary" onClick={() => go(newGame(p))}>{t(`ui.start.${p}`)}</button>)}
+      {["clean", "living", "heel"].map((p) => <button key={p} className="primary" onClick={() => go(newGame({ contract: p, name, red: red.join(",") }))}>{t(`ui.start.${p}`)}</button>)}
+    </div>
+  );
+}
+
+/** W-7 and around: his potions, spells, gifts and earned scenes, kept out of the main list of actions. */
+function Bag({ state, actions, act, close }: { state: GameState; actions: Action[]; act: (a: Action) => void; close: () => void }) {
+  const S = cs(state);
+  const group = (type: string) => actions.filter((a) => a.type === type);
+  const row = (title: string, list: Action[], empty: string) => <><h2>{title}</h2>{list.length ? list.map((a, i) => <button key={i} className="mini wide" onClick={() => { act(a); close(); }}>{label(a)}</button>) : <p className="dim"><small>{empty}</small></p>}</>;
+  return (
+    <div className="overlay" onClick={close}>
+      <div className="ledger narrow" onClick={(e) => e.stopPropagation()}>
+        <button className="closeb" onClick={close}>{t("ui.close")}</button>
+        <h1>{t("ui.bag")}</h1>
+        <p>{t("ui.mana")}: {S.hero.mana}/10 - {t("ui.eco.herbs")}: {Math.floor(S.eco.herbs)} - {t("ui.essence")}: {S.eco.essence} - склянки: {Object.entries(S.stash).filter(([, n]) => n > 0).map(([id, n]) => `${t(`potion.${id}`)} x${n}`).join(", ") || "нет"}</p>
+        {row("Выпить или дать", group("castle/drink"), "Склянок нет. Варить можно в лекарской Веды.")}
+        {row("Сварить", group("castle/brew"), "Варят в лекарской Веды, из трав.")}
+        {row("Заклинания", group("castle/cast"), "Не хватает маны.")}
+        {row("Подарки", group("castle/gift"), "Подарки продают в деревне, 30 монет.")}
+        {row("Сцена по твоему выбору", group("castle/reward"), S.contract.rewards ? "Она должна быть рядом и свободна." : "Даётся за выдержанный срок пункта.")}
+      </div>
     </div>
   );
 }
@@ -216,6 +248,7 @@ function Economy({ state, actions, act, close }: { state: GameState; actions: Ac
           <span>{t("ui.eco.grain")}: <b>{Math.floor(e.grain)}</b> / {v.caps.grain} <i>{rate(v.rates.grain)}</i></span>
           {e.title >= 1 && <span>{t("ui.eco.goods")}: <b>{Math.floor(e.goods)}</b> / {v.caps.goods} <i>{rate(v.rates.goods)}</i></span>}
           <span>{t("ui.eco.herbs")}: <b>{Math.floor(e.herbs)}</b></span>
+          <span>{t("ui.essence")}: <b>{e.essence}</b></span>
           <span>{t("ui.eco.pop")}: <b>{e.pop}</b> / {v.caps.pop}, {t("ui.eco.idle")} {v.idle}</span>
         </div>
         <div className="cols">
@@ -273,6 +306,8 @@ function Menu({ state, send, notes, addNote, report, undo, canUndo, close }: { s
             <p>Заметил баг, стало скучно или что-то понравилось - жми F2 и пиши пару слов. Заметка запомнит этот самый момент. В конце сохрани отчёт и пришли файл: в нём заметки, ошибки, состояние, хроника и все ходы.</p>
             <p><button onClick={addNote}>Заметка (F2)</button> <button className="primary" onClick={() => downloadReport(report())}>Сохранить отчёт</button> <button onClick={() => { void navigator.clipboard?.writeText(report()).then(() => setCopied(true)); }}>{copied ? "Скопировано" : "Скопировать текстом"}</button></p>
             <p><button disabled={!canUndo} onClick={undo}>Шаг назад</button> <small>до 20 ходов</small></p>
+            <h2>{t("ui.firsts")}</h2>
+            {Object.entries(S.firsts).sort((a, b) => a[1] - b[1]).map(([id, at]) => t(`first.${id}`) && <p key={id}><small>д{Math.floor(at / 1440) + 1} {clock(at % 1440)} - {t(`first.${id}`)}</small></p>)}
             <h2>Заметки ({notes.length})</h2>
             {notes.slice(-6).reverse().map((n, i) => <p key={i}><small>{n}</small></p>)}
           </div>
@@ -305,6 +340,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const [showContract, setShowContract] = useState(false);
   const [showEco, setShowEco] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [showBag, setShowBag] = useState(false);
   const [notes, setNotes] = useState<string[]>(() => stored<string[]>(NOTES, []));
   const journal = useRef<Journal | null>(stored<Journal | null>(JOURNAL, null));
   const past = useRef<GameState[]>([]);
@@ -348,13 +384,14 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const herWord = (v: number) => (v < 30 ? "cool" : v < 60 ? "warm" : v < 85 ? "hot" : "peak");
   const rest = order.filter((id) => id !== first);
   const goTo = (room: string) => { const a = actions.find((x) => x.type === "castle/go" && x.payload!.to === room); if (a) act(a); };
-  const main = actions.filter((a) => !["castle/go", "castle/strike", "castle/ask", "castle/breather", "castle/eco"].includes(a.type));
+  const main = actions.filter((a) => !["castle/go", "castle/strike", "castle/ask", "castle/breather", "castle/eco", "castle/brew", "castle/drink", "castle/cast", "castle/gift", "castle/reward"].includes(a.type));
   const moves = actions.filter((a) => a.type === "castle/go");
   const p = S.prompt;
   return (
     <div className="app">
       <header>
         <b>{t("ui.day", { day: state.time.day })}, {clock(state.time.minute)}</b>
+        {S.lordName && <span>{S.lordName}</span>}
         <span>{t("ui.coin")}: {S.hero.coin}</span>
         <span>{t("ui.name")}: {Math.round(S.hero.name)}</span>
         <span className="bar" title={`${Math.round(S.hero.arousal)}`}>{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal > 40 ? "hot" : ""} /></em> {Math.round(S.hero.arousal)}</span>
@@ -367,6 +404,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
         <label><input type="checkbox" checked={numbers} onChange={(e) => { setNumbers(e.target.checked); localStorage.setItem("castle_numbers", e.target.checked ? "1" : "0"); }} /> {t("ui.numbers")}</label>
         <button onClick={addNote} title="F2">Заметка{notes.length ? ` (${notes.length})` : ""}</button>
         <button onClick={() => setShowMenu(true)}>Меню</button>
+        <button onClick={() => setShowBag(true)}>{t("ui.bag")}</button>
         <button onClick={() => setShowEco(true)}>{t("ui.eco")}</button>
         <button onClick={() => setShowContract(true)}>{t("ui.contract")}</button>
         <button onClick={() => { if (confirm("Начать заново?")) { localStorage.removeItem(SAVE); setState(null); } }}>{t("ui.new")}</button>
@@ -378,6 +416,13 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             <div className="small">{rest.slice(0, 3).map((id) => <Card key={id} state={state} id={id} numbers={numbers} onClick={() => setPick(id)} />)}</div>
           </div>
           {rest[3] && <div className="fifth" onClick={() => setPick(rest[3]!)}>{t(`name.${rest[3]}`)}: {t(`room.${state.where[rest[3]]}`)} - {t(`doing.${S.her[rest[3]].doing}`)}</div>}
+          <div className="wear">
+            {ruleHolder(S, "cage") && <span>{t("ui.wear.cage", { name: `name.${keyHolder(S)}` })}</span>}
+            {ruleHolder(S, "wear_toy") && <span>{t("ui.wear.toy")}</span>}
+            {(S.effects.seal ?? 0) > S.now && <span>{t("ui.wear.seal")}</span>}
+            {(S.hero.bound || sc?.bound) && <span>{t("ui.wear.bound")}</span>}
+            {S.hero.stretch > 0 && <span>{t("ui.wear.stretch", { cm: STRETCH_CM[S.hero.stretch]! })}</span>}
+          </div>
           {sc && (
             <div className="scenebar">
               <b>{sc.act === "talk" ? "..." : t(`clause.${sc.act}`)}</b>
@@ -414,6 +459,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
         </aside>
       </main>
       {showMenu && <Menu state={state} send={act} notes={notes} addNote={addNote} report={() => reportText(state, notes, journal.current)} undo={undo} canUndo={past.current.length > 0} close={() => setShowMenu(false)} />}
+      {showBag && <Bag state={state} actions={actions} act={act} close={() => setShowBag(false)} />}
       {showEco && <Economy state={state} actions={actions} act={act} close={() => setShowEco(false)} />}
       {showContract && <Contract state={state} actions={actions} act={act} numbers={numbers} close={() => setShowContract(false)} />}
     </div>

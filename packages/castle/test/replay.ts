@@ -14,7 +14,7 @@ const at = text.indexOf("=== replay ===");
 if (at < 0) throw new Error("no move record in this file");
 const journal = JSON.parse(text.slice(at + "=== replay ===".length).trim().split("\n")[0]!) as { build: string; base: { seed: number; setup: Record<string, string> }; actions: Action[] };
 const engine = createEngine([castleMod]);
-const t = (k: string, p?: Record<string, string | number>) => (castleRu[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => { const v = p?.[n]; return typeof v === "string" && v in castleRu ? castleRu[v]! : String(v ?? n); });
+const t = (k: string, p?: Record<string, string | number>) => (castleRu[k] ?? k).replace(/\{(\w+?)([GDA]?)\}/g, (_, n: string, c: string) => { const v = p?.[n] ?? p?.[n + c]; return typeof v === "string" && v in castleRu ? castleRu[c ? `${v}.${c}` : v] ?? castleRu[v]! : String(v ?? n); });
 const notesEnd = text.indexOf("\n\n===", text.indexOf("=== notes") + 5);
 const marks = [...text.slice(0, notesEnd < 0 ? at : notesEnd).matchAll(/запись (\d+) \|[^\n]*\n(?: {2}[^\n]*\n)* {2}([^\n]*)/g)].map((m) => ({ n: Number(m[1]), note: m[2]! }));
 const stops = stopArg ? [{ n: Number(stopArg), note: "" }] : marks;

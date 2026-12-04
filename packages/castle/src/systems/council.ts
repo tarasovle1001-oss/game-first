@@ -8,6 +8,7 @@ import { clamp, cs, DAY, HEROINES, hourOf, type CastleState, type HeroineId, typ
 import { nextWish, write } from "./contract";
 import { earn } from "./economy";
 import { report } from "./heroines";
+import { first } from "./duties";
 
 const CAMP: Record<HeroineId, HeroineId | null> = { marta: "isolde", isolde: "marta", ingrid: "lissa", lissa: "ingrid", veda: null };
 const HIS_VOTE = 40, NO_VOTE_ABOVE = 260, VETO_COST = 10;
@@ -111,6 +112,7 @@ export function registerCouncil(api: ModApi): void {
       return;
     }
     if (S.prompt) return void ((S.council = null), schedule(ctx, S.now + 30, "council:late")); // he is in the middle of an answer: they wait half an hour
+    first(ctx, "council");
     S.prompt = { kind: "council" };
   });
   api.events.on("castle:due:council:late", (ctx) => {

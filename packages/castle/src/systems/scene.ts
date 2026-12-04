@@ -9,6 +9,7 @@ import { has, nextWish, ruleHolder } from "./contract";
 import { blocked } from "./meta";
 import { drink, fx, keyHolder, sens as sensOf, toyMax } from "./alchemy";
 import { schedule } from "../clock";
+import { first as firstTime } from "./duties";
 import { orgasm } from "./hero";
 import { report, whenFree } from "./heroines";
 
@@ -33,6 +34,14 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   ctx.state.where[who] = ctx.state.where[HERO]!;
   S.scene = { who, others: [], phase: "acts", act: first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, { key: `sc.enter.${who}` }] };
   const sc = S.scene;
+  firstTime(ctx, "scene");
+  if (who === "veda" && S.flags.checkup === 1) {
+    // V-1: the examination - her journal first, then the thing itself
+    S.flags.checkup = 0;
+    sc.lines.push({ key: "veda.checkup", params: { days: S.hero.daysDry, cm: STRETCH_CM[S.hero.stretch]! } });
+    if (!first && has(S, who, "fingers_in") && usable(S, sc, actDef("fingers_in"))) first = "fingers_in";
+    if (first) sc.act = first;
+  }
   // H-07, M-1: Veda likes to begin with a vial
   if (who === "veda" && ctx.rng.chance(0.25)) {
     const id = ctx.rng.chance(0.5) ? "ardor" : "pliant";
@@ -55,6 +64,7 @@ function pickAct(ctx: Ctx, quiet = false): void {
     // not in the contract: once per scene she proposes to write it in; a "no" does not break the scene (B-17)
     if (!sc.offered && !quiet && ctx.rng.chance(0.6)) {
       sc.offered = true;
+      firstTime(ctx, "offer");
       S.prompt = { kind: "offer", who, clause: want.id, why: "act" };
       return;
     }
@@ -81,6 +91,7 @@ function beat(ctx: Ctx): void {
     sc.her = clamp(sc.her + a.hers * (sc.lead === "him" ? 1.4 : 1), 0, 100);
     sc.lines.push({ key: `sc.${a.id}.${(sc.beats % 2) + 1}`, params: name(who) }); // two lines per act, taken in turn so that one is never said twice in a row
     if (ruleHolder(S, "cage") && a.zone === "penis") sc.lines.push({ key: "sc.cage" });
+    if (sc.others.length && ctx.rng.chance(0.6)) sc.lines.push({ key: `sc.other.${ctx.rng.int(1, 4)}`, params: { ...name(who), other: `name.${sc.others[0]}` } });
     if (a.stretch !== undefined && (hero.stretchWork += fx(S, "pliant") ? 3 : 1) >= 4 + hero.stretch && hero.stretch < (a.id === "fisting" ? STRETCH_CM.length - 1 : toyMax(S))) {
       hero.stretchWork = 0;
       hero.stretch += 1;
@@ -100,6 +111,7 @@ function beat(ctx: Ctx): void {
   if (sc.phase === "acts" && hero.arousal >= EDGE) {
     sc.phase = "edge";
     sc.note = true;
+    firstTime(ctx, "edge");
     sc.lines.push({ key: `sc.edge.${who}` });
   }
 }
@@ -158,6 +170,7 @@ export function finish(ctx: Ctx, how: string): void {
     S.her[holder].mood = clamp(S.her[holder].mood - 6, -100, 100);
     sc.lines.push({ key: "fin.unasked", params: { holder: `name.${holder}` } });
   }
+  if (who === "veda" && (how === "deny" || sc.waves > 0 || (how === "full" && sc.act === "fingers_in"))) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" });
   sc.end = how;
   sc.phase = "after";
   sc.lead = "her";

@@ -7,10 +7,16 @@ export interface TaskDef {
   coin: number;
   name: number; // S-8
   away?: boolean; // A-3: out of the castle, nobody comes to him
+  public?: boolean; // done before people: an aroused lord risks his face (D-05)
+  duo?: string; // A-5: done together with this heroine, who cannot keep her hands to herself
+  every?: number; // only on every N-th day
 }
 export const TASKS: TaskDef[] = [
   { id: "letters", room: "study", minutes: 60, coin: 6, name: 0.5 },
-  { id: "court", room: "hall", minutes: 120, hours: [9, 15], coin: 4, name: 2 },
+  { id: "court", room: "hall", minutes: 120, hours: [9, 15], coin: 4, name: 2, public: true },
+  { id: "guests", room: "hall", minutes: 120, hours: [17, 21], coin: 20, name: 3, public: true, every: 5 }, // A-4
+  { id: "duo_marta", room: null, minutes: 60, coin: 10, name: 0.5, duo: "marta" }, { id: "duo_ingrid", room: null, minutes: 60, coin: 0, name: 1, duo: "ingrid" },
+  { id: "duo_lissa", room: null, minutes: 45, coin: 0, name: 0, duo: "lissa" }, { id: "duo_isolde", room: null, minutes: 90, coin: 8, name: 2, duo: "isolde", public: true }, { id: "duo_veda", room: null, minutes: 45, coin: 0, name: 0, duo: "veda" },
   { id: "rounds", room: "yard", minutes: 240, hours: [7, 14], coin: 14, name: 1, away: true },
   { id: "herbs", room: "yard", minutes: 60, hours: [6, 20], coin: 0, name: 0 }, // M-6: he may go for herbs himself
   { id: "rest", room: null, minutes: 30, coin: 0, name: 0 },
