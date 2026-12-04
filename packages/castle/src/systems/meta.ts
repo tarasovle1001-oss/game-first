@@ -1,0 +1,57 @@
+// Settings and cheats (N-8, section "Настройки"). Both are ordinary actions, so a playtest record replays them like any other move.
+import type { ModApi } from "@tc/core";
+import { schedule } from "../clock";
+import { clamp, cs, HEROINES, type CastleState, type HeroineId } from "../state";
+
+/** Red lines: blocks of kinks the player switches off. A blocked clause is never offered, never picked in a scene, and sleeps if already written. */
+export const RED_BLOCKS: Record<string, string[]> = {
+  ass: ["fingers_in", "toy_in", "pegging", "fisting", "wear_toy"], pain: ["spank"], bondage: ["bind", "bind_alone"], denial: ["edging", "cage", "ask_to_cum", "no_touch"],
+  humiliation: ["names", "kneel", "no_refuse"], feet: ["feet", "worship"], facesit: ["facesit"],
+};
+export const blocked = (S: CastleState, clause: string) => S.settings.red.some((b) => RED_BLOCKS[b]?.includes(clause));
+export const SETTINGS = { pester: [0.5, 1, 2], ecoSpeed: [1, 2, 4], yuri: [0, 1] } as const;
+export const CHEATS = ["coin", "favor", "mood", "arousal0", "arousal80", "dry3", "prestige", "goods", "stretch", "hour"] as const;
+
+export function registerMeta(api: ModApi): void {
+  api.actions.register({
+    id: "castle/setting",
+    labelKey: "act.setting",
+    enumerate: () => [],
+    accepts(_s, a) {
+      const p = a.payload ?? {};
+      if (typeof p.red === "string") return p.red in RED_BLOCKS;
+      return typeof p.key === "string" && p.key in SETTINGS && (SETTINGS[p.key as keyof typeof SETTINGS] as readonly number[]).includes(p.value as number);
+    },
+    apply(ctx, a) {
+      const S = cs(ctx.state), p = a.payload!;
+      if (typeof p.red === "string") S.settings.red = S.settings.red.includes(p.red) ? S.settings.red.filter((x) => x !== p.red) : [...S.settings.red, p.red];
+      else S.settings[p.key as "pester" | "ecoSpeed" | "yuri"] = p.value as number;
+    },
+  });
+  api.actions.register({
+    id: "castle/cheat",
+    labelKey: "act.cheat",
+    enumerate: () => [],
+    accepts: (_s, a) => (CHEATS as readonly string[]).includes(String(a.payload?.do)) || (a.payload?.do === "call" && HEROINES.includes(a.payload.who as HeroineId)),
+    apply(ctx, a) {
+      const S = cs(ctx.state), what = a.payload!.do as string;
+      S.flags.cheated = 1;
+      if (what === "coin") S.hero.coin += 500;
+      else if (what === "favor") for (const h of HEROINES) S.her[h].favor = clamp(S.her[h].favor + 20, -100, 100);
+      else if (what === "mood") for (const h of HEROINES) S.her[h].mood = clamp(S.her[h].mood + 20, -100, 100);
+      else if (what === "arousal0") S.hero.arousal = 0;
+      else if (what === "arousal80") S.hero.arousal = 80;
+      else if (what === "dry3") S.hero.daysDry += 3;
+      else if (what === "prestige") S.eco.prestige += 3;
+      else if (what === "goods") S.eco.goods += 50;
+      else if (what === "stretch") S.hero.stretch = Math.min(11, S.hero.stretch + 1);
+      else if (what === "hour") ctx.emit("castle:cheat:hour");
+      else if (what === "call") {
+        // "let her come now": her desire to the top and an approach in five minutes
+        const who = a.payload!.who as HeroineId, h = S.her[who];
+        h.desire = 100;
+        if (h.intent === "none" && !S.scene) (h.intent = "coming"), schedule(ctx, S.now + 5, "approach", who);
+      }
+    },
+  });
+}

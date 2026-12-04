@@ -53,6 +53,10 @@ function work(ctx: Ctx): void {
 }
 
 export function registerHero(api: ModApi): void {
+  // cheat: an hour passes right now, whatever he is doing
+  api.events.on("castle:cheat:hour", (ctx) => {
+    if (!cs(ctx.state).scene && !cs(ctx.state).prompt) advance(ctx, 60);
+  });
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state), hero = S.hero;
     if (hourOf(S.now) === 6) hero.daysDry += 1;

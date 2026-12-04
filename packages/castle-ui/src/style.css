@@ -40,3 +40,5 @@ aside{width:580px;flex:none;border-left:1px solid #3d3023;padding:10px;overflow:
 .ledger h1{margin:0 0 10px;font-size:24px}.ledger h1 small{font-size:14px;color:#a8997f;font-weight:normal;margin-left:10px}.ledger h2{font-size:15px;margin:14px 0 6px;color:#d0b98a;border-bottom:1px solid #3d3023}.ledger h2 small{color:#8d7f68;font-weight:normal}
 .ledger .res{display:flex;flex-wrap:wrap;gap:22px;padding:8px 12px;background:#1b1611;border-radius:5px}.ledger .res i{color:#8d7f68;font-style:normal;font-size:12.5px}
 .ledger .cols{display:flex;gap:26px}.ledger .cols>div{flex:1;min-width:0}.ledger p{margin:6px 0}.ledger small{color:#a8997f}.ledger button:disabled{opacity:.35;cursor:default}
+
+.mini.on{background:#6b4a22;border-color:#a37a3c}.ledger .mini{margin:2px 4px 2px 0}

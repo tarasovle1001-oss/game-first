@@ -36,11 +36,11 @@ export const ecoView = (S: CastleState) => ({ caps: caps(S), rates: rates(S), id
 
 export function registerEconomy(api: ModApi): void {
   api.events.on("castle:hour", (ctx) => {
-    const S = cs(ctx.state), e = S.eco, r = rates(S), c = caps(S);
-    e.grain = clamp(e.grain + r.grain, 0, c.grain);
-    e.goods = clamp(e.goods + r.goods, 0, c.goods);
+    const S = cs(ctx.state), e = S.eco, r = rates(S), c = caps(S), k = S.settings.ecoSpeed;
+    e.grain = clamp(e.grain + r.grain * (r.grain > 0 ? k : 1), 0, c.grain);
+    e.goods = clamp(e.goods + r.goods * (r.goods > 0 ? k : 1), 0, c.goods);
     e.herbs = clamp(e.herbs + r.herbs, 0, 30);
-    e.coinFrac = (e.coinFrac ?? 0) + r.coin;
+    e.coinFrac = (e.coinFrac ?? 0) + r.coin * k;
     const whole = Math.floor(e.coinFrac);
     e.coinFrac -= whole;
     earn(S, whole);

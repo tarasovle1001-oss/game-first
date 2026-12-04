@@ -5,11 +5,12 @@ import { schedule } from "../clock";
 import { clauseDef, CLAUSES, PRESETS, WISHES } from "../content/clauses";
 import { clamp, cs, DAY, HEROINES, hourOf, type CastleState, type ClauseState, type HeroineId } from "../state";
 import { report } from "./heroines";
+import { blocked } from "./meta";
 
 const active = (S: CastleState, c: ClauseState) => c.until === 0 || c.until > S.now;
-export const has = (S: CastleState, her: HeroineId, id: string) => S.contract.clauses.some((c) => c.her === her && c.id === id && active(S, c));
+export const has = (S: CastleState, her: HeroineId, id: string) => !blocked(S, id) && S.contract.clauses.some((c) => c.her === her && c.id === id && active(S, c));
 /** A rule binds him while someone holds it and he has not called a breather. Returns who holds it. */
-export const ruleHolder = (S: CastleState, id: string): HeroineId | null => (S.contract.breatherUntil > S.now ? null : S.contract.clauses.find((c) => c.id === id && active(S, c))?.her ?? null);
+export const ruleHolder = (S: CastleState, id: string): HeroineId | null => (S.contract.breatherUntil > S.now || blocked(S, id) ? null : S.contract.clauses.find((c) => c.id === id && active(S, c))?.her ?? null);
 export const powerOf = (S: CastleState, her: HeroineId) =>
   clamp(Math.round(S.contract.clauses.filter((c) => c.her === her && active(S, c)).reduce((a, c) => a + clauseDef(c.id).w, 0) * 1.6 + ({ asks: 0, free: 6, any: 14 })[S.contract.access[her]] + S.contract.nights[her] * 3 + S.her[her].sway), 0, 100);
 export const strikeCost = (id: string) => clauseDef(id).w * 4;
@@ -17,7 +18,7 @@ export const askCost = (id: string) => clauseDef(id).w * 2;
 
 /** K-4: the next thing she will try to get written in, or null when her list is done. */
 export function nextWish(S: CastleState, her: HeroineId): string | null {
-  return WISHES[her].find((id) => !has(S, her, id) && (clauseDef(id).needs ?? []).every((n) => has(S, her, n)) && (clauseDef(id).kind === "act" || !S.contract.clauses.some((c) => c.id === id && active(S, c)))) ?? null;
+  return WISHES[her].find((id) => !blocked(S, id) && !has(S, her, id) && (clauseDef(id).needs ?? []).every((n) => has(S, her, n)) && (clauseDef(id).kind === "act" || !S.contract.clauses.some((c) => c.id === id && active(S, c)))) ?? null;
 }
 
 export function write(ctx: Ctx, her: HeroineId, id: string, how: "edge" | "act" | "punish" | "favor", days = 0): void {
@@ -104,7 +105,7 @@ export function registerContract(api: ModApi): void {
     enumerate(state) {
       const S = cs(state);
       if (!free(state)) return [];
-      return HEROINES.flatMap((her) => CLAUSES.filter((c) => c.kind === "act" && !has(S, her, c.id) && (c.needs ?? []).every((n) => has(S, her, n)) && S.her[her].favor >= askCost(c.id)).map((c) => ({ type: "castle/ask", payload: { her, clause: c.id } })));
+      return HEROINES.flatMap((her) => CLAUSES.filter((c) => c.kind === "act" && !blocked(S, c.id) && !has(S, her, c.id) && (c.needs ?? []).every((n) => has(S, her, n)) && S.her[her].favor >= askCost(c.id)).map((c) => ({ type: "castle/ask", payload: { her, clause: c.id } })));
     },
     apply(ctx, action) {
       const S = cs(ctx.state);

@@ -74,6 +74,7 @@ describe("castle step 1", () => {
     }
     for (const t of TASKS) for (const k of [`task.${t.id}`, `task.${t.id}.done`, `task.${t.id}.done.poor`, `task.${t.id}.dropped`]) keys.add(k);
     for (const r of ROOMS) keys.add(`room.${r.id}`);
+    for (const z of ["penis", "ass", "her", "none"]) keys.add(`fin.full.${z}`);
     for (const c of CLAUSES) keys.add(`clause.${c.id}`), keys.add(`clause.${c.id}.text`);
     expect([...keys].filter((k) => !(k in castleRu))).toEqual([]);
   });

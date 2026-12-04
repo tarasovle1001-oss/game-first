@@ -6,6 +6,7 @@ import { actDef, ACTS, LENGTH, TASTE, type ActDef } from "../content/acts";
 import { HEROINE_DEFS } from "../content/heroines";
 import { clamp, cs, HERO, STRETCH_CM, type CastleState, type HeroineId, type Line, type SceneState } from "../state";
 import { has, nextWish, ruleHolder } from "./contract";
+import { blocked } from "./meta";
 import { orgasm } from "./hero";
 import { report, whenFree } from "./heroines";
 
@@ -14,6 +15,7 @@ const name = (who: HeroineId) => ({ name: `name.${who}` });
 
 /** May this act be done right now, apart from the contract: he is hard enough, stretched enough, not locked away. */
 function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
+  if (blocked(S, a.id)) return false; // the player's red lines
   if (a.hard && sc.soft > 0) return false;
   if (a.stretch !== undefined && S.hero.stretch < (a.id === "fisting" && sc.who !== "lissa" ? a.stretch : a.stretch - (a.id === "fisting" ? 1 : 0))) return false;
   const cage = ruleHolder(S, "cage");
@@ -96,7 +98,7 @@ function herDecision(ctx: Ctx, begged = false): void {
   const cage = ruleHolder(S, "cage"), ask = ruleHolder(S, "ask_to_cum");
   const barred = (cage && cage !== who) || (ask && ask !== who && who !== "ingrid");
   const wish = nextWish(S, who);
-  if (sc.phase === "edge" && wish && !sc.offered && ctx.rng.chance(0.5)) {
+  if (sc.phase === "edge" && wish && !barred && !sc.offered && ctx.rng.chance(0.5)) {
     sc.offered = true;
     S.prompt = { kind: "offer", who, clause: wish, why: "edge" }; // K-5
     return;
@@ -129,7 +131,7 @@ export function finish(ctx: Ctx, how: string): void {
   if (sc.end && sc.phase === "after") return;
   const minutes = S.now - sc.started;
   const came = how === "full" || how === "early" || how === "handsfree" || how === "own";
-  if (how === "full") sc.lines.push({ key: `visit.${who}.full`, params: { minutes } }, ...(sc.act === "vaginal" && sc.her >= 60 ? [{ key: "fin.lock", params: name(who) }] : []), ...orgasm(ctx, "her"));
+  if (how === "full") sc.lines.push({ key: `fin.full.${sc.act === "talk" ? "none" : actDef(sc.act).zone}`, params: name(who) }, ...(sc.act === "vaginal" && sc.her >= 60 ? [{ key: "fin.lock", params: name(who) }] : []), ...orgasm(ctx, "her"));
   else if (how === "ruined") (hero.arousal = hero.arousal / 2), sc.lines.push({ key: `visit.${who}.ruined`, params: { minutes } });
   else if (how === "deny") sc.lines.push({ key: `visit.${who}.tease`, params: { minutes } });
   else if (how === "left") sc.lines.push({ key: `visit.${who}.serve`, params: { minutes } });

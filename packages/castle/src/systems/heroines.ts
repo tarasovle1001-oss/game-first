@@ -39,7 +39,7 @@ export function registerHeroines(api: ModApi): void {
         continue;
       }
       const someoneComing = HEROINES.some((x) => S.her[x].intent === "coming");
-      if (h.desire >= def.threshold && !someoneComing && !S.hero.asleep && !S.hero.task?.away && ctx.rng.chance((h.desire - def.threshold + 10) / 60)) {
+      if (h.desire >= def.threshold && !someoneComing && !S.hero.asleep && !S.hero.task?.away && ctx.rng.chance(((h.desire - def.threshold + 10) / 60) * S.settings.pester)) {
         h.intent = "coming";
         h.doing = "coming";
         schedule(ctx, S.now + ctx.rng.int(3, 25), "approach", who);

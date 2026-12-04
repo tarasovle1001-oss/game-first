@@ -1,16 +1,73 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
-import { createEngine, createTranslator, loadGame, saveGame, type Action, type GameState } from "@tc/core";
-import { BUILDINGS, CHAMBERS, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
-import { useEffect, useMemo, useState } from "react";
+import { createEngine, createTranslator, loadGame, saveGame, setSaveBuild, type Action, type GameState } from "@tc/core";
+import { BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 
 const engine = createEngine([castleMod]);
 const tr = createTranslator({ ru: [castleRu] }, "ru", "ru");
 /** Params that are themselves text keys (room names) are translated on the way. */
-const t = (key: string, params?: Record<string, string | number>) => tr(key, params && Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === "string" && v in castleRu ? tr(v) : v])));
-const SAVE = "castle_save_v4";
+/** Russian numerals: "1 минуту", "3 минуты", "25 минут". */
+const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, (_, d: string) => { const n = +d % 100, k = n % 10; return `${d} ${n > 10 && n < 20 ? "минут" : k === 1 ? "минуту" : k >= 2 && k <= 4 ? "минуты" : "минут"}`; });
+const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === "string" && v in castleRu ? tr(v) : v]))));
+const SAVE = "castle_save_v5";
+export const BUILD = "castle-5";
+setSaveBuild(BUILD);
+
+// ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
+// a readable summary of the state, the last lines of the chronicle and every move, so that tools can replay the game (packages/castle/test/replay.ts).
+const NOTES = "castle_notes", JOURNAL = "castle_journal", MARK = "=== replay ===";
+type Journal = { build: string; base: { seed: number; setup: Record<string, string> }; actions: Action[] };
+const stored = <T,>(key: string, def: T): T => { try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? def; } catch { return def; } };
+const keep = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* no room: the report of this session is still in memory */ } };
+const errorsSeen: string[] = [];
+const noteError = (what: string) => { errorsSeen.push(`${new Date().toISOString().slice(11, 19)} ${what}`.slice(0, 1500)); if (errorsSeen.length > 40) errorsSeen.shift(); };
+window.addEventListener("error", (e) => noteError(`${e.message} @ ${e.filename?.split("/").pop() ?? ""}:${e.lineno}${e.error?.stack ? `\n${e.error.stack}` : ""}`));
+window.addEventListener("unhandledrejection", (e) => noteError(`promise: ${(e.reason as Error)?.stack ?? String(e.reason)}`));
+/** One line about where the game is right now: what a note is pinned to and what the report opens with. */
+function moment(state: GameState, moves: number): string {
+  const S = cs(state), h = S.hero;
+  const where = S.scene ? `сцена с ${t(`name.${S.scene.who}`)}: ${S.scene.act}, фаза ${S.scene.phase}, ведёт ${S.scene.lead}, момент ${S.scene.beats}, её ${Math.round(S.scene.her)}` : S.prompt ? `вопрос: ${S.prompt.kind}${"who" in S.prompt ? ` ${S.prompt.who}` : ""}` : h.task ? `дело ${h.task.id}, осталось ${h.task.left}` : "свободен";
+  return `день ${state.time.day}, ${clock(state.time.minute)}, запись ${moves} | ${t(`room.${state.where[HERO]}`)} | ${where} | он: возб ${Math.round(h.arousal)}, дней ${h.daysDry}, чувств ${h.sens.penis.toFixed(2)}/${h.sens.ass.toFixed(2)}, растяж ${h.stretch}, имя ${Math.round(h.name)}, монет ${h.coin}`;
+}
+const herLine = (state: GameState) => HEROINES.map((id) => { const x = cs(state).her[id]; return `${t(`name.${id}`)}: жел ${Math.round(x.desire)}, настр ${Math.round(x.mood)}, благ ${x.favor}, власть ${x.power}, ${x.doing}@${state.where[id]}${x.intent !== "none" ? `, ${x.intent}` : ""}`; }).join("\n  ");
+function reportText(state: GameState | null, notes: string[], journal: Journal | null): string {
+  const head = `castle report · build ${BUILD} · ${new Date().toISOString().slice(0, 16).replace("T", " ")} · ${navigator.userAgent}`;
+  const parts = [head, notes.length ? `=== notes (${notes.length}) ===\n${notes.join("\n\n")}` : "=== notes ===\n(заметок нет)"];
+  if (errorsSeen.length) parts.push(`=== errors ===\n${errorsSeen.join("\n")}`);
+  if (state) {
+    const S = cs(state), e = S.eco;
+    parts.push(`=== now ===\n${moment(state, journal?.actions.length ?? 0)}\n  ${herLine(state)}`);
+    parts.push(`=== contract ===\n${HEROINES.map((id) => `${t(`name.${id}`)} (доступ ${S.contract.access[id]}, ночей ${S.contract.nights[id]}): ${S.contract.clauses.filter((c) => c.her === id).map((c) => c.id + (c.until ? `(до д${Math.floor(c.until / 1440) + 1})` : "")).join(", ")}`).join("\n")}\nвычеркнуто ${S.contract.struck.length}, приписок ${S.contract.notes.length}, наград ${S.contract.rewards}`);
+    parts.push(`=== household ===\nтитул ${e.title}, престиж ${e.prestige}, забегов ${e.runs}, заработано ${e.earned}, зерно ${Math.floor(e.grain)}, товар ${Math.floor(e.goods)}, травы ${Math.floor(e.herbs)}, люди ${e.pop} ${JSON.stringify(e.jobs)}, постройки ${JSON.stringify(e.b)}, участки ${JSON.stringify(e.hold)}, покои ${e.chambers.join(",") || "-"}`);
+    parts.push(`=== settings ===\n${JSON.stringify(S.settings)}${S.flags.cheated ? " | ЧИТЫ ИСПОЛЬЗОВАЛИСЬ" : ""}`);
+    parts.push(`=== chronicle (последние 80) ===\n${state.log.slice(-80).map((l) => `д${l.day} ${clock(l.minute)} ${t(l.key, l.params)}`).join("\n")}`);
+  }
+  if (journal) parts.push(`${MARK}\n${JSON.stringify(journal)}`);
+  return parts.join("\n\n") + "\n";
+}
+const downloadReport = (text: string) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" })); a.download = `castle-notes-${BUILD}.txt`; a.click(); };
+
+/** If the game itself falls over, the screen is not left blank: what happened, and the report with the notes and the moves. */
+class Crash extends Component<{ children: ReactNode }, { error: Error | null }> {
+  override state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  override componentDidCatch(error: Error) { noteError(`crash: ${error.stack ?? error.message}`); }
+  override render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <div className="startscreen">
+        <h1>Игра упала</h1>
+        <p>{String(this.state.error.message)}</p>
+        <p>Сохрани отчёт и пришли его: в нём заметки, ошибка и все ходы - по ним падение можно повторить. Потом перезагрузи страницу: автосохранение на месте.</p>
+        <button className="primary" onClick={() => downloadReport(reportText(null, stored<string[]>(NOTES, []), stored<Journal | null>(JOURNAL, null)))}>Сохранить отчёт</button>
+        <button onClick={() => { localStorage.removeItem(SAVE); location.reload(); }}>Начать новую игру</button>
+      </div>
+    );
+  }
+}
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const label = (a: Action) => {
   const d = engine.actionDef(a.type)!;
@@ -18,7 +75,12 @@ const label = (a: Action) => {
   return got ? t(got.key, got.params) : t(d.labelKey);
 };
 
-const newGame = (contract: string) => engine.init((Date.now() % 100000) + 1, { contract });
+const newGame = (contract: string) => {
+  const seed = (Date.now() % 100000) + 1;
+  keep(JOURNAL, { build: BUILD, base: { seed, setup: { contract } }, actions: [] } satisfies Journal);
+  keep(NOTES, []);
+  return engine.init(seed, { contract });
+};
 function start(): GameState | null {
   try {
     const raw = localStorage.getItem(SAVE);
@@ -189,6 +251,48 @@ function Economy({ state, actions, act, close }: { state: GameState; actions: Ac
   );
 }
 
+/** Notes and the report, settings, cheats: everything a tester needs, in one place. */
+function Menu({ state, send, notes, addNote, report, undo, canUndo, close }: { state: GameState; send: (a: Action) => void; notes: string[]; addNote: () => void; report: () => string; undo: () => void; canUndo: boolean; close: () => void }) {
+  const S = cs(state);
+  const [copied, setCopied] = useState(false);
+  const set = (key: string, value: number) => send({ type: "castle/setting", payload: { key, value } });
+  const opt = (key: "pester" | "ecoSpeed" | "yuri", values: number[], names: string[]) => values.map((v, i) => <button key={v} className={`mini${S.settings[key] === v ? " on" : ""}`} onClick={() => set(key, v)}>{names[i]}</button>);
+  const RED: Record<string, string> = { ass: "его зад", pain: "шлепки", bondage: "связывание", denial: "воздержание и пояс", humiliation: "имена, колени, \"без отказа\"", feet: "ноги и поклонение", facesit: "сесть на лицо" };
+  const CH: Record<string, string> = { coin: "+500 монет", favor: "благосклонность +20 всем", mood: "настроение +20 всем", arousal0: "возбуждение 0", arousal80: "возбуждение 80", dry3: "+3 дня без оргазма", prestige: "+3 престижа", goods: "+50 товара", stretch: "растянутость +1", hour: "прошёл час" };
+  return (
+    <div className="overlay" onClick={close}>
+      <div className="ledger" onClick={(e) => e.stopPropagation()}>
+        <button className="closeb" onClick={close}>{t("ui.close")}</button>
+        <h1>Меню <small>сборка {BUILD}</small></h1>
+        <div className="cols">
+          <div>
+            <h2>Отчёт для разработки</h2>
+            <p>Заметил баг, стало скучно или что-то понравилось - жми F2 и пиши пару слов. Заметка запомнит этот самый момент. В конце сохрани отчёт и пришли файл: в нём заметки, ошибки, состояние, хроника и все ходы.</p>
+            <p><button onClick={addNote}>Заметка (F2)</button> <button className="primary" onClick={() => downloadReport(report())}>Сохранить отчёт</button> <button onClick={() => { void navigator.clipboard?.writeText(report()).then(() => setCopied(true)); }}>{copied ? "Скопировано" : "Скопировать текстом"}</button></p>
+            <p><button disabled={!canUndo} onClick={undo}>Шаг назад</button> <small>до 20 ходов</small></p>
+            <h2>Заметки ({notes.length})</h2>
+            {notes.slice(-6).reverse().map((n, i) => <p key={i}><small>{n}</small></p>)}
+          </div>
+          <div>
+            <h2>Настройки</h2>
+            <p>Как часто пристают: {opt("pester", [0.5, 1, 2], ["реже", "обычно", "чаще"])}</p>
+            <p>Скорость хозяйства: {opt("ecoSpeed", [1, 2, 4], ["x1", "x2", "x4"])}</p>
+            <p>Сцены между героинями: {opt("yuri", [1, 0], ["да", "нет"])}</p>
+            <h2>Красные линии <small>выключенное не предлагают и не делают</small></h2>
+            {Object.keys(RED_BLOCKS).map((b) => <p key={b}><label><input type="checkbox" checked={!S.settings.red.includes(b)} onChange={() => send({ type: "castle/setting", payload: { red: b } })} /> {RED[b] ?? b}</label></p>)}
+          </div>
+          <div>
+            <h2>Читы <small>попадают в отчёт</small></h2>
+            <p>{CHEATS.map((c) => <button key={c} className="mini" onClick={() => send({ type: "castle/cheat", payload: { do: c } })}>{CH[c] ?? c}</button>)}</p>
+            <h2>Позвать прямо сейчас</h2>
+            <p>{HEROINES.map((h) => <button key={h} className="mini" onClick={() => send({ type: "castle/cheat", payload: { do: "call", who: h } })}>{t(`name.${h}`)}</button>)}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [state, setState] = useState<GameState | null>(start);
   return state ? <Game state={state} setState={setState} /> : <Start go={setState} />;
@@ -197,6 +301,10 @@ function App() {
 function Game({ state, setState }: { state: GameState; setState: (f: GameState | null | ((s: GameState | null) => GameState | null)) => void }) {
   const [showContract, setShowContract] = useState(false);
   const [showEco, setShowEco] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+  const [notes, setNotes] = useState<string[]>(() => stored<string[]>(NOTES, []));
+  const journal = useRef<Journal | null>(stored<Journal | null>(JOURNAL, null));
+  const past = useRef<GameState[]>([]);
   const [pick, setPick] = useState<HeroineId | null>(null);
   const [numbers, setNumbers] = useState(() => localStorage.getItem("castle_numbers") === "1");
   const S = cs(state);
@@ -204,7 +312,32 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   useEffect(() => {
     try { localStorage.setItem(SAVE, saveGame(state, engine)); } catch { /* no storage */ }
   }, [state]);
-  const act = (a: Action) => { if (a.type !== "castle/eco") setPick(null); setState((s) => (s ? engine.dispatch(s, a) : s)); };
+  const act = (a: Action) => {
+    if (a.type !== "castle/eco") setPick(null);
+    const next = engine.dispatch(state, a);
+    past.current = [...past.current.slice(-19), state];
+    if (journal.current) (journal.current.actions.push(a), keep(JOURNAL, journal.current));
+    setState(next);
+  };
+  const undo = () => {
+    const prev = past.current.pop();
+    if (!prev) return;
+    if (journal.current) (journal.current.actions.pop(), keep(JOURNAL, journal.current));
+    setState(prev);
+  };
+  const addNote = () => {
+    const text = window.prompt("Заметка к этому моменту:");
+    if (!text) return;
+    const last = state.log.slice(-3).map((l) => t(l.key, l.params)).join(" / ");
+    const next = [...notes, `[${BUILD}] ${moment(state, journal.current?.actions.length ?? 0)}\n  ${herLine(state)}\n  перед этим: ${last}\n  ${text}`];
+    setNotes(next);
+    keep(NOTES, next);
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "F2") { e.preventDefault(); addNote(); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   const order = focusOrder(state);
   // a question from a heroine always takes the big picture; otherwise the one the player clicked, otherwise the focus order
   const sc = S.scene;
@@ -225,6 +358,8 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
         <span>{t("ui.dry")}: {S.hero.daysDry}</span>
         <span className="grow" />
         <label><input type="checkbox" checked={numbers} onChange={(e) => { setNumbers(e.target.checked); localStorage.setItem("castle_numbers", e.target.checked ? "1" : "0"); }} /> {t("ui.numbers")}</label>
+        <button onClick={addNote} title="F2">Заметка{notes.length ? ` (${notes.length})` : ""}</button>
+        <button onClick={() => setShowMenu(true)}>Меню</button>
         <button onClick={() => setShowEco(true)}>{t("ui.eco")}</button>
         <button onClick={() => setShowContract(true)}>{t("ui.contract")}</button>
         <button onClick={() => { if (confirm("Начать заново?")) { localStorage.removeItem(SAVE); setState(null); } }}>{t("ui.new")}</button>
@@ -263,10 +398,11 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
           <div className="log"><b>{t("ui.log")}</b>{[...state.log].reverse().slice(0, 40).map((l, i) => <p key={i}><small>д{l.day} {clock(l.minute)}</small> {t(l.key, l.params)}</p>)}</div>
         </aside>
       </main>
+      {showMenu && <Menu state={state} send={act} notes={notes} addNote={addNote} report={() => reportText(state, notes, journal.current)} undo={undo} canUndo={past.current.length > 0} close={() => setShowMenu(false)} />}
       {showEco && <Economy state={state} actions={actions} act={act} close={() => setShowEco(false)} />}
       {showContract && <Contract state={state} actions={actions} act={act} numbers={numbers} close={() => setShowContract(false)} />}
     </div>
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<Crash><App /></Crash>);

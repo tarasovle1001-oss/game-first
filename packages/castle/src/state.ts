@@ -110,6 +110,7 @@ export interface EcoState {
 }
 
 export interface CastleState {
+  settings: { pester: number; ecoSpeed: number; yuri: number; red: string[] }; // the player's settings; changeable at any moment
   eco: EcoState;
   scene: SceneState | null;
   contract: ContractState;
