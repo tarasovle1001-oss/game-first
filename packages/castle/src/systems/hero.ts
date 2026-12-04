@@ -86,7 +86,7 @@ function work(ctx: Ctx): void {
   hero.task = null;
   // sheet rows 4 and 35: the potion of clarity and the "clear head" spell - arousal does not get in the way of work
   const q = workQuality((S.effects.clarity ?? 0) > S.now || (S.effects.clear_head ?? 0) > S.now ? Math.min(hero.arousal, 40) : hero.arousal);
-  const coin = Math.round(def.coin * q);
+  const coin = def.coin < 0 ? Math.max(-Math.floor(hero.coin), def.coin) : Math.round(def.coin * q); // a cost (the tournament) is paid whole, as far as the purse goes
   earn(S, coin);
   hero.name = clamp(hero.name + def.name * q * (def.id === "letters" && S.eco.chambers.includes("library") ? 2 : 1), 0, 100); // R-3: the library
   if (def.id === "herbs") S.eco.herbs = Math.min(30, S.eco.herbs + 3);
@@ -119,7 +119,7 @@ export function registerHero(api: ModApi): void {
     id: "castle/go",
     labelKey: "act.go",
     describe: (a) => ({ key: "act.go", params: { to: `room.${a.payload!.to}`, minutes: a.payload!.minutes as number } }),
-    enumerate: (state) => (free(state) ? ROOMS.filter((r) => r.id !== state.where[HERO]).map((r) => ({ type: "castle/go", payload: { to: r.id, minutes: steps(state.where[HERO]!, r.id) * (cs(state).eco.chambers.includes("passages") ? 1 : 2) } })) : []),
+    enumerate: (state) => (free(state) ? ROOMS.filter((r) => r.id !== state.where[HERO] && (!r.chamber || cs(state).eco.chambers.includes(r.chamber))).map((r) => ({ type: "castle/go", payload: { to: r.id, minutes: steps(state.where[HERO]!, r.id) * (cs(state).eco.chambers.includes("passages") ? 1 : 2) } })) : []),
     apply(ctx, action) {
       ctx.state.where[HERO] = action.payload!.to as string;
       advance(ctx, action.payload!.minutes as number);

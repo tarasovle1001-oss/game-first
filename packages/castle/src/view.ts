@@ -16,10 +16,19 @@ export const moodWord = (v: number) => (v <= -30 ? "angry" : v <= -8 ? "cold" : 
 export const desireWord = (v: number) => (v < 25 ? "calm" : v < 50 ? "thinking" : v < 75 ? "wants" : "burning");
 export const favorWord = (v: number) => (v <= -20 ? "owed" : v < -5 ? "cool" : v < 15 ? "even" : v < 50 ? "warm" : "fond");
 
+/** W-1, W-6: what she has on right now. Derived, never stored: nude in a scene, home clothes when she rests, the dress he gave her when she is in a good mood (every other day), work clothes otherwise. */
+export function outfit(state: GameState, id: HeroineId): "nude" | "home" | "gift" | "work" {
+  const S = cs(state), h = S.her[id], sc = S.scene;
+  if ((sc && (sc.who === id || sc.others.includes(id)) && sc.act !== "talk") || S.side.some((x) => x.who.includes(id))) return "nude";
+  if (["sleep", "rest", "evening", "toilette"].includes(h.doing)) return "home";
+  if (h.gown && h.mood >= 8 && (Math.floor(S.now / 1440) + id.length) % 2 === 0) return "gift";
+  return "work";
+}
+
 /**
  * Picture keys (the 6th topic of the design): what to show for a heroine right now, most specific first.
  * A pack is a folder of files named `<key>.png` (or `<key>~2.png` for a second frame) next to the game; a missing file falls back to the next key and then to the plain card.
- * Scene with him: `<her>_<act>` by the act's id in the sheet "Акты и сцены". Her own scene: `<her>_her_solo`, a pair: `y_<kind>`. Otherwise a portrait: `<her>_work` / `<her>_nude` / `<her>_rest`.
+ * Scene with him: `<her>_<act>` by the act's id in the sheet "Акты и сцены". Her own scene: `<her>_her_solo`, a pair: `y_<kind>`. Otherwise a portrait: `<her>_work` / `<her>_nude` / `<her>_rest` (home clothes) / `<her>_gift` (the dress he gave).
  */
 export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: string) => string): string[] {
   const S = cs(state), sc = S.scene, h = S.her[id];
@@ -27,6 +36,7 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
   const side = S.side.find((x) => x.who.includes(id));
   if (side) return side.who.length > 1 ? [`y_${side.kind}`, `${id}_nude`, `${id}_work`] : [`${id}_her_solo`, `${id}_nude`, `${id}_work`];
   if (h.doing === "sleep" || h.doing === "rest" || h.doing === "evening") return [`${id}_rest`, `${id}_work`];
-  if (h.doing === "withHim" || h.doing === "coming") return [`${id}_wants_him`, `${id}_work`];
-  return [`${id}_work`];
+  const gift = outfit(state, id) === "gift";
+  if (h.doing === "withHim" || h.doing === "coming") return [...(gift ? [`${id}_gift`] : []), `${id}_wants_him`, `${id}_work`];
+  return gift ? [`${id}_gift`, `${id}_work`] : [`${id}_work`];
 }

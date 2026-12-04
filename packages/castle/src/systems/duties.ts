@@ -31,7 +31,7 @@ export function first(ctx: Ctx, id: string, params?: Record<string, string | num
 export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
   const S = cs(ctx.state), hero = S.hero, lines: Line[] = [];
   const her = def.duo as HeroineId | undefined;
-  const along = def.id === "rounds" && S.her.isolde.mood >= 0 && ctx.rng.chance(0.3) ? ("isolde" as HeroineId) : undefined;
+  const along = def.id === "hunt" && S.her.ingrid.doing !== "sleep" ? ("ingrid" as HeroineId) : def.id === "rounds" && S.her.isolde.mood >= 0 && ctx.rng.chance(0.3) ? ("isolde" as HeroineId) : undefined;
   const pest = her ?? along ?? (def.public ? HEROINES.find((h) => ctx.state.where[h] === ctx.state.where[HERO] && S.her[h].doing !== "sleep" && S.her[h].desire >= 50 && ctx.rng.chance(0.35)) : undefined);
   if (pest) {
     hero.arousal += 12 + ctx.rng.int(0, 12);
@@ -46,6 +46,8 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
     } else lines.push({ key: under ? "pester.under_table" : `pester.${pest}`, params: { name: `name.${pest}` } });
     S.her[pest].desire = clamp(S.her[pest].desire + 5, 0, 100);
   }
+  if (def.id === "hunt" || def.id === "tourney") (S.her.ingrid.grip = Math.min(2, S.her.ingrid.grip + 0.03)), (S.her.ingrid.favor = clamp(S.her.ingrid.favor + 2, -100, 100)), (S.her.ingrid.mood = clamp(S.her.ingrid.mood + 5, -100, 100));
+  if (def.id === "tourney") for (const h of HEROINES) S.her[h].desire = clamp(S.her[h].desire + 8, 0, 100); // they all watched
   if (her) (S.her[her].grip = Math.min(2, S.her[her].grip + 0.02)), (S.her[her].favor = clamp(S.her[her].favor + 1, -100, 100)), (S.her[her].mood = clamp(S.her[her].mood + 3, -100, 100));
   // A-2: every sitting of the court ends with one suit he has to rule on himself
   if (def.id === "court" && !S.prompt) S.prompt = { kind: "case", id: ctx.rng.pick(Object.keys(CASES)) };

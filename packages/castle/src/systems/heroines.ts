@@ -8,6 +8,7 @@ import { ruleHolder, write } from "./contract";
 import { heroBusy } from "./hero";
 import { finish, startScene, walkIn } from "./scene";
 import { first } from "./duties";
+import { MOVED, roomOpen } from "../content/rooms";
 
 const place = (ctx: Ctx, who: HeroineId) => {
   const S = cs(ctx.state), def = HEROINE_DEFS[who], h = S.her[who];
@@ -16,6 +17,8 @@ const place = (ctx: Ctx, who: HeroineId) => {
   if (S.side.some((x) => x.who.includes(who))) return; // or in one without him
   const slot = slotAt(def, hourOf(S.now));
   let room = slot.room;
+  const moved = MOVED.find((m) => m[0] === who && m[1] === slot.doing && (who !== "marta" || hourOf(S.now) >= 15)); // P-2: built chambers are used
+  if (moved && roomOpen(S.eco.chambers, moved[2])) room = moved[2];
   // the maid works in different rooms and more often where the master is
   if (who === "lissa" && slot.doing === "cleaning" && ctx.rng.chance(0.35)) room = ctx.state.where[HERO]!;
   ctx.state.where[who] = room;

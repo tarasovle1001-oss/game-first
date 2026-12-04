@@ -25,6 +25,7 @@ export interface HeroineState {
   doing: string; // what she is busy with right now (text key suffix)
   awayUntil: number; // short absences (R-5); 0 = not away
   intent: "none" | "coming" | "waiting" | "evening"; // on her way to him / waits by the door till he is done / will come in the evening
+  gown?: boolean; // W-6: he has given her a dress from the village; she wears it when she is in the mood
   remembered: number; // times she wanted him and he was busy or refused (B-23), used by her character later
 }
 

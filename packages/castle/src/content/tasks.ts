@@ -19,5 +19,8 @@ export const TASKS: TaskDef[] = [
   { id: "duo_lissa", room: null, minutes: 45, coin: 0, name: 0, duo: "lissa" }, { id: "duo_isolde", room: null, minutes: 90, coin: 8, name: 2, duo: "isolde", public: true }, { id: "duo_veda", room: null, minutes: 45, coin: 0, name: 0, duo: "veda" },
   { id: "rounds", room: "yard", minutes: 240, hours: [7, 14], coin: 14, name: 1, away: true },
   { id: "herbs", room: "yard", minutes: 60, hours: [6, 20], coin: 0, name: 0 }, // M-6: he may go for herbs himself
+  { id: "morning", room: "hall", minutes: 45, hours: [8, 10], coin: 5, name: 1, public: true, every: 2 }, // A-1: the morning council of the household, every other day
+  { id: "hunt", room: "yard", minutes: 300, hours: [7, 12], coin: 10, name: 4, away: true, every: 10 }, // A-8: the hunt, Ingrid rides along
+  { id: "tourney", room: "yard", minutes: 180, hours: [10, 16], coin: -20, name: 5, public: true, every: 15 }, // A-8: a tournament before the whole county
   { id: "rest", room: null, minutes: 30, coin: 0, name: 0 },
 ];

@@ -154,6 +154,23 @@ export function registerAlchemy(api: ModApi): void {
     },
   });
 
+  // W-6: a dress from the village - once for each; she wears it when she is in the mood, and the day she first puts it on she comes to show it
+  api.actions.register({
+    id: "castle/outfit",
+    labelKey: "act.outfit",
+    describe: (a) => ({ key: "act.outfit", params: { name: `name.${a.payload!.her}` } }),
+    enumerate: (state) => (free(state) && state.where[HERO] === "village" && cs(state).hero.coin >= 60 ? HEROINES.filter((h) => !cs(state).her[h].gown).map((her) => A("castle/outfit", { her })) : []),
+    apply(ctx, a) {
+      const S = cs(ctx.state), her = a.payload!.her as HeroineId;
+      earn(S, -60);
+      S.her[her].gown = true;
+      S.her[her].favor = clamp(S.her[her].favor + 10, -100, 100);
+      S.her[her].mood = clamp(S.her[her].mood + 8, -100, 100);
+      S.her[her].desire = clamp(S.her[her].desire + 10, 0, 100);
+      report(ctx, [{ key: `outfit.${her}` }]);
+    },
+  });
+
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state), hero = S.hero, hour = hourOf(S.now);
     const say = (key: string, who?: HeroineId) => S.missed.push({ key, params: { name: `name.${who ?? "lissa"}` } });

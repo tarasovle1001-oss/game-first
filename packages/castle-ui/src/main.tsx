@@ -1,7 +1,7 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
 import { createEngine, createTranslator, loadGame, saveGame, setSaveBuild, type Action, type GameState } from "@tc/core";
-import { BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, pictureKeys, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, outfit, pictureKeys, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -14,8 +14,8 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 /** Params that are names of heroines also come in cases: {nameG} of whom, {nameD} to whom, {nameA} whom. */
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
-const SAVE = "castle_save_v16";
-export const BUILD = "castle-16";
+const SAVE = "castle_save_v17";
+export const BUILD = "castle-17";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -193,7 +193,7 @@ function CastleMap({ state, go }: { state: GameState; go: (room: string) => void
   const who = (room: string) => [HERO, ...HEROINES].filter((id) => state.where[id] === room);
   return (
     <svg className="map" viewBox={`-4 -4 ${16 * CELL + 8} ${10 * CELL + 8}`}>
-      {ROOMS.map((r) => {
+      {ROOMS.filter((r) => !r.chamber || cs(state).eco.chambers.includes(r.chamber)).map((r) => {
         const [x, y, w, h] = r.rect;
         const here = state.where[HERO] === r.id;
         return (
@@ -230,7 +230,7 @@ function Card({ state, id, big, numbers, onClick }: { state: GameState; id: Hero
       <div className="pic"><span>{t(`name.${id}`)}</span>{big && <small>{t("ui.pic")}</small>}<Pic keys={pictureKeys(state, id, (a) => SHEET_ID[a] ?? a)} /></div>
       <div className="meta">
         <b>{t(`name.${id}`)}</b> <i>{t(`role.${id}`)}</i>
-        <div>{t(`room.${state.where[id]}`)} - {t(`doing.${h.doing}`)}</div>
+        <div>{t(`room.${state.where[id]}`)} - {t(`doing.${h.doing}`)}, {t(`wear.${outfit(state, id)}`)}</div>
         {side && <div className="sidetext">{t(side.ev ? `ev.${side.ev}` : `side.${side.kind}`, { name: `name.${side.who[0]}`, other: `name.${side.who[1] ?? ""}` })}</div>}
         <div className="words">{t(`desire.${desireWord(h.desire)}`)}, {t(`mood.${moodWord(h.mood)}`)}{big ? `, ${t(`favor.${favorWord(h.favor)}`)}` : ""}</div>
         {(numbers || (cs(state).effects[`truth_${id}`] ?? 0) > cs(state).now) && <div className="num">желание {Math.round(h.desire)} - настроение {Math.round(h.mood)} - {t("ui.power")} {h.power} - благосклонность {h.favor}</div>}
