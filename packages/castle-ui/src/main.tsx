@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-30";
+export const BUILD = "castle-31";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -372,7 +372,7 @@ function Menu({ state, send, notes, addNote, report, undo, canUndo, close }: { s
   const set = (key: string, value: number) => send({ type: "castle/setting", payload: { key, value } });
   const opt = (key: "pester" | "ecoSpeed" | "yuri" | "tone" | "short", values: number[], names: string[]) => values.map((v, i) => <button key={v} className={`mini${S.settings[key] === v ? " on" : ""}`} onClick={() => set(key, v)}>{names[i]}</button>);
   const RED: Record<string, string> = { ass: "его зад", pain: "шлепки", bondage: "связывание", denial: "воздержание и пояс", humiliation: "имена, колени, \"без отказа\"", feet: "ноги и поклонение", facesit: "сесть на лицо" };
-  const CH: Record<string, string> = { coin: "+500 монет", favor: "благосклонность +20 всем", mood: "настроение +20 всем", arousal0: "возбуждение 0", arousal80: "возбуждение 80", dry3: "+3 дня без оргазма", prestige: "+3 престижа", goods: "+50 товара", stretch: "растянутость +1", hour: "прошёл час" };
+  const CH: Record<string, string> = { coin: "+500 монет", favor: "благосклонность +20 всем", mood: "настроение +20 всем", arousal0: "возбуждение 0", arousal80: "возбуждение 80", dry3: "+3 дня без оргазма", prestige: "+3 престижа", goods: "+50 товара", stretch: "растянутость +1", hour: "прошёл час", chambers: "все покои сразу" };
   return (
     <div className="overlay" onClick={close}>
       <div className="ledger" onClick={(e) => e.stopPropagation()}>

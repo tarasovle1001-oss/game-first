@@ -1,6 +1,7 @@
 // Settings and cheats (N-8, section "Настройки"). Both are ordinary actions, so a playtest record replays them like any other move.
 import type { ModApi } from "@tc/core";
 import { schedule } from "../clock";
+import { CHAMBERS } from "../content/economy";
 import { clamp, cs, HEROINES, type CastleState, type HeroineId, HERO } from "../state";
 
 /** Red lines: blocks of kinks the player switches off. A blocked clause is never offered, never picked in a scene, and sleeps if already written. */
@@ -10,7 +11,7 @@ export const RED_BLOCKS: Record<string, string[]> = {
 };
 export const blocked = (S: CastleState, clause: string) => S.settings.red.some((b) => RED_BLOCKS[b]?.includes(clause));
 export const SETTINGS = { pester: [0.5, 1, 2], ecoSpeed: [1, 2, 4], yuri: [0, 1] } as const;
-export const CHEATS = ["coin", "favor", "mood", "arousal0", "arousal80", "dry3", "prestige", "goods", "stretch", "hour"] as const;
+export const CHEATS = ["coin", "favor", "mood", "arousal0", "arousal80", "dry3", "prestige", "goods", "stretch", "hour", "chambers"] as const;
 
 export function registerMeta(api: ModApi): void {
   api.actions.register({
@@ -46,6 +47,7 @@ export function registerMeta(api: ModApi): void {
       else if (what === "goods") S.eco.goods += 50;
       else if (what === "stretch") S.hero.stretch = Math.min(11, S.hero.stretch + 1);
       else if (what === "hour") ctx.emit("castle:cheat:hour");
+      else if (what === "chambers") S.eco.chambers = [...new Set([...S.eco.chambers, ...CHAMBERS.map((c) => c.id)])]; // every chamber of the castle at once, for testing the rooms
       else if (what === "call") {
         // "let her come now": her desire to the top and an approach in five minutes
         const who = a.payload!.who as HeroineId, h = S.her[who];

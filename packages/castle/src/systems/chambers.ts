@@ -33,6 +33,7 @@ export function registerChambers(api: ModApi): void {
       const out: Action[] = [];
       // the salon of Isolde: an evening of music and talk in her company - she keeps him at her chair
       if (at === "salon" && built(S, "salon") && hour(S) >= 16 && hour(S) < 22) out.push(A({ do: "salon" }));
+      if (at === "salon" && built(S, "salon") && hour(S) >= 10 && hour(S) < 16 && awake(S, "isolde")) out.push(A({ do: "tea" })); // by day: tea with the lady
       // the quiet room: give himself to whoever holds the rope - or sit in the silence alone and cool down
       if (at === "quiet" && built(S, "quiet")) {
         out.push(A({ do: "calm" }));
@@ -45,6 +46,8 @@ export function registerChambers(api: ModApi): void {
       // --- the ordinary rooms (Alexey 05.12: every room should have something of its own) ---
       const here = (h: HeroineId) => state.where[h] === at && awake(S, h);
       if (at === "kitchen" && here("lissa")) out.push(A({ do: "gossip" })); // X-1: Lissa's gossip over tea
+      if (at === "kitchen") for (const h of HEROINES) if (awake(S, h) && S.hero.coin >= 5) out.push(A({ do: "treat", her: h })); // a treat made by his own hands - she will come to thank him
+      if (at === "library") out.push(A({ do: "engravings" })); // an old book with engravings nobody shows to guests
       if (at === "storeroom" && !here("marta")) out.push(A({ do: "box" })); // W-3, W-4: Marta's box - and the key in it
       if (at === "guardroom") out.push(A({ do: "posts" })); // check the watch; Ingrid is impulsive
       if (at === "infirmary" && here("veda")) out.push(A({ do: "exam" })); // D-08: an examination when he asks for it
@@ -162,6 +165,29 @@ export function registerChambers(api: ModApi): void {
         lines.push({ key: evening ? "room.dress.undress" : "room.dress.dress" });
         if (h.desire >= 50 || (evening && ctx.rng.chance(0.4))) return startScene(ctx, "isolde", true, firstOk(S, "isolde", ["worship", "oral_her", "kneel_serve"]), [...lines, { key: "room.dress.stay" }]);
         return report(ctx, lines);
+      }
+      if (what === "tea") {
+        advance(ctx, 30);
+        if (interrupted()) return void (S.scene || report(ctx, []));
+        ctx.state.where.isolde = "salon";
+        bump(S, "isolde", 1, 3);
+        return report(ctx, [{ key: `room.tea.${ctx.rng.int(1, 3)}` }]);
+      }
+      if (what === "treat") {
+        const her = a.payload!.her as HeroineId;
+        advance(ctx, 30);
+        if (interrupted()) return void (S.scene || report(ctx, []));
+        hero.coin -= 5;
+        bump(S, her, 2, 5);
+        S.her[her].desire = clamp(S.her[her].desire + 15, 0, 100);
+        return report(ctx, [{ key: `room.treat.${her}` }]);
+      }
+      if (what === "engravings") {
+        advance(ctx, 30);
+        if (interrupted()) return void (S.scene || report(ctx, []));
+        hero.arousal += 12;
+        hero.mana = Math.min(10, hero.mana + 1);
+        return report(ctx, [{ key: `room.engravings.${ctx.rng.int(1, 3)}` }]);
       }
       if (what === "hide") {
         advance(ctx, 10);
