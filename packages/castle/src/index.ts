@@ -22,7 +22,7 @@ export { CASES } from "./systems/duties";
 
 export * from "./state";
 export { HEROINE_DEFS, slotAt } from "./content/heroines";
-export { MOVED, ROOMS, roomOpen } from "./content/rooms";
+export { MOVED, ROOMS, roomOpen, neighbours, SECRET, stepToward } from "./content/rooms";
 export { TASKS } from "./content/tasks";
 export { advance, schedule } from "./clock";
 export { steps, workQuality } from "./systems/hero";

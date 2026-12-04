@@ -1,7 +1,7 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
 import { createEngine, createTranslator, loadGame, saveGame, setSaveBuild, type Action, type GameState } from "@tc/core";
-import { BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-21";
+export const BUILD = "castle-22";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -189,17 +189,35 @@ function Contract({ state, actions, act, numbers, close }: { state: GameState; a
 }
 
 const CELL = 34;
+type Rect = [number, number, number, number];
+/** Where two rooms meet: the middle of their shared wall and whether it runs across (horizontal) or not; null when they do not touch. */
+function doorAt(a: Rect, b: Rect): { x: number; y: number; across: boolean } | null {
+  const [ax, ay, aw, ah] = a, [bx, by, bw, bh] = b;
+  const ox = [Math.max(ax, bx), Math.min(ax + aw, bx + bw)], oy = [Math.max(ay, by), Math.min(ay + ah, by + bh)];
+  if ((ay + ah === by || by + bh === ay) && ox[1]! - ox[0]! > 0) return { x: (ox[0]! + ox[1]!) / 2, y: ay + ah === by ? by : ay, across: true };
+  if ((ax + aw === bx || bx + bw === ax) && oy[1]! - oy[0]! > 0) return { x: ax + aw === bx ? bx : ax, y: (oy[0]! + oy[1]!) / 2, across: false };
+  return null;
+}
+const centre = (r: Rect) => [(r[0] + r[2] / 2) * CELL, (r[1] + r[3] / 2) * CELL] as const;
+
+/** R-1: the plan of the castle. Doors between rooms that connect; a road or a path where they do not touch; secret passages dashed once built. Only the rooms next door can be clicked (Alexey 05.12). */
 function CastleMap({ state, go }: { state: GameState; go: (room: string) => void }) {
+  const S = cs(state), ch = S.eco.chambers, at = state.where[HERO]!;
   const who = (room: string) => [HERO, ...HEROINES].filter((id) => state.where[id] === room);
+  const open = ROOMS.filter((r) => roomOpen(ch, r.id));
+  const near = new Set(neighbours(ch, at).map((n) => n.to));
+  const pairs: [typeof ROOMS[number], typeof ROOMS[number]][] = [];
+  for (const a of open) for (const id of a.links) { const b = open.find((x) => x.id === id); if (b && a.id < b.id && !pairs.some(([p, q]) => p.id === a.id && q.id === b.id)) pairs.push([a, b]); }
   return (
     <svg className="map" viewBox={`-4 -4 ${16 * CELL + 8} ${10 * CELL + 8}`}>
-      {ROOMS.filter((r) => !r.chamber || cs(state).eco.chambers.includes(r.chamber)).map((r) => {
+      {open.map((r) => {
         const [x, y, w, h] = r.rect;
-        const here = state.where[HERO] === r.id;
+        const here = at === r.id;
+        const cls = `room ${r.cls}${here ? " here" : near.has(r.id) ? " near" : " far"}`;
         return (
-          <g key={r.id} className={`room ${r.cls}${here ? " here" : ""}`} onClick={() => go(r.id)}>
+          <g key={r.id} className={cls} onClick={() => near.has(r.id) && go(r.id)}>
             <rect x={x * CELL} y={y * CELL} width={w * CELL} height={h * CELL} rx={3} />
-            <text x={x * CELL + 5} y={y * CELL + 13} className="rname">{t(`room.${r.id}`)}</text>
+            {w === 1 ? <text x={x * CELL + 12} y={y * CELL + 6} className="rname" transform={`rotate(90 ${x * CELL + 12} ${y * CELL + 6})`}>{t(`room.${r.id}`)}</text> : <text x={x * CELL + 5} y={y * CELL + 13} className="rname">{t(`room.${r.id}`)}</text>}
             {who(r.id).map((id, i) => (
               <g key={id} transform={`translate(${x * CELL + 14 + (i % 4) * 22}, ${y * CELL + 30 + Math.floor(i / 4) * 22})`}>
                 <circle r={9} className={`dot ${id}`} />
@@ -209,6 +227,15 @@ function CastleMap({ state, go }: { state: GameState; go: (room: string) => void
           </g>
         );
       })}
+      {pairs.map(([a, b]) => {
+        const d = doorAt(a.rect, b.rect);
+        if (d) return d.across ? <rect key={a.id + b.id} className="door" x={d.x * CELL - 7} y={d.y * CELL - 2.5} width={14} height={5} /> : <rect key={a.id + b.id} className="door" x={d.x * CELL - 2.5} y={d.y * CELL - 7} width={5} height={14} />;
+        const [x1, y1] = centre(a.rect), [x2, y2] = centre(b.rect);
+        return <line key={a.id + b.id} className="path" x1={x1} y1={y1} x2={x2} y2={y2} />;
+      })}
+      {ch.includes("passages") && open.flatMap((r) => SECRET.filter((q) => q.includes(r.id)).map((q) => (q[0] === r.id ? q[1] : q[0])).filter((to) => roomOpen(ch, to)).map((to, k) => (
+        <text key={`s${r.id}${to}`} className="secret" x={(r.rect[0] + r.rect[2]) * CELL - 4} y={(r.rect[1] + r.rect[3]) * CELL - 5 - k * 11} textAnchor="end">{"\u2726 " + t(`room.${to}`)}</text>
+      )))}
     </svg>
   );
 }
@@ -425,7 +452,6 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const rest = order.filter((id) => id !== first);
   const goTo = (room: string) => { const a = actions.find((x) => x.type === "castle/go" && x.payload!.to === room); if (a) act(a); };
   const main = actions.filter((a) => !["castle/go", "castle/strike", "castle/ask", "castle/breather", "castle/eco", "castle/brew", "castle/drink", "castle/cast", "castle/gift", "castle/reward", "castle/night"].includes(a.type));
-  const moves = actions.filter((a) => a.type === "castle/go");
   const p = S.prompt;
   return (
     <div className="app">
@@ -499,7 +525,6 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
         </section>
         <aside>
           <CastleMap state={state} go={goTo} />
-          {moves.length > 0 && <div className="go"><b>{t("ui.go")}:</b> {moves.map((a, i) => <button key={i} onClick={() => act(a)}>{label(a)}</button>)}</div>}
           <div className="log"><b>{t("ui.log")}</b>{[...state.log].reverse().slice(0, 40).map((l, i) => <p key={i}><small>д{l.day} {clock(l.minute)}</small> {t(l.key, l.params)}</p>)}</div>
         </aside>
       </main>

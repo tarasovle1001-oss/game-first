@@ -1,9 +1,12 @@
 // R-3, P-2: what each built chamber lets him do. The bath and the library live elsewhere (side.ts, the "read" task); here are the salon, the quiet room, the laboratory and the armory.
 import type { Action, GameState, ModApi } from "@tc/core";
 import { advance } from "../clock";
-import { clamp, cs, HERO, HEROINES, type CastleState, type HeroineId, type Line } from "../state";
-import { drink, fx } from "./alchemy";
-import { has } from "./contract";
+import { clamp, cs, HERO, HEROINES, STRETCH_CM, type CastleState, type HeroineId, type Line } from "../state";
+import { drink, fx, keyHolder, toyMax } from "./alchemy";
+import { evLine, pickEvent } from "./events";
+import { ecoView } from "./economy";
+import { roomOpen } from "../content/rooms";
+import { has, ruleHolder, slip } from "./contract";
 import { blocked } from "./meta";
 import { report } from "./heroines";
 import { startScene } from "./scene";
@@ -39,6 +42,18 @@ export function registerChambers(api: ModApi): void {
       if (at === "laboratory" && built(S, "laboratory") && awake(S, "veda") && hour(S) >= 8 && hour(S) < 20) out.push(A({ do: "trial" }));
       // the armory: train with Ingrid; a wrestling match can end anywhere
       if (at === "armory" && built(S, "armory") && awake(S, "ingrid") && hour(S) >= 7 && hour(S) < 21) out.push(A({ do: "spar" }));
+      // --- the ordinary rooms (Alexey 05.12: every room should have something of its own) ---
+      const here = (h: HeroineId) => state.where[h] === at && awake(S, h);
+      if (at === "kitchen" && here("lissa")) out.push(A({ do: "gossip" })); // X-1: Lissa's gossip over tea
+      if (at === "storeroom" && !here("marta")) out.push(A({ do: "box" })); // W-3, W-4: Marta's box - and the key in it
+      if (at === "guardroom") out.push(A({ do: "posts" })); // check the watch; Ingrid is impulsive
+      if (at === "infirmary" && here("veda")) out.push(A({ do: "exam" })); // D-08: an examination when he asks for it
+      if (at === "isolde_rooms" && here("isolde")) out.push(A({ do: "dress" })); // help the lady dress or undress
+      if (at === "bedchamber" && hour(S) >= 9 && hour(S) < 19) out.push(A({ do: "nap" })); // a nap by day - someone may wake him
+      if (at === "gallery" || at === "stairs" || at === "hall") out.push(A({ do: "stroll" })); // walk the castle and run into one of them
+      if (at === "yard") out.push(A({ do: "watch_drill" })); // watch the guard drill - and their captain
+      if (at === "village" && hour(S) >= 12) out.push(A({ do: "tavern" })); // the tavern: rumours of the county
+      if (at === "study") out.push(A({ do: "accounts" })); // look over the books: what the household brings
       return out;
     },
     apply(ctx, a) {
@@ -82,6 +97,105 @@ export function registerChambers(api: ModApi): void {
         if (S.her.veda.desire >= 40 || ctx.rng.chance(0.35)) return startScene(ctx, "veda", true, firstOk(S, "veda", ["precum_collect", "milking_couch", "prostate_stroke", "hands"]), [...lines, { key: "chamber.trial.after" }]);
         lines.push({ key: "chamber.trial.notes" });
         return report(ctx, lines);
+      }
+      if (what === "gossip") {
+        advance(ctx, 20);
+        bump(S, "lissa", 1, 2);
+        hero.arousal += 3;
+        // she tells who wants him most right now and who is cross with whom - a lord should know his house
+        const hot = [...HEROINES].filter((h) => h !== "lissa").sort((x, y) => S.her[y].desire - S.her[x].desire)[0]!;
+        const cross = [...HEROINES].filter((h) => h !== "lissa").sort((x, y) => S.her[x].mood - S.her[y].mood)[0]!;
+        const pairs = Object.entries(S.rivals).sort((x, y) => y[1] - x[1])[0];
+        lines.push({ key: "room.gossip.hot", params: { name: `name.${hot}` } });
+        if (S.her[cross].mood < -5) lines.push({ key: "room.gossip.cross", params: { name: `name.${cross}` } });
+        if (pairs && pairs[1] >= 2) { const [x, y] = pairs[0].split(":"); lines.push({ key: "room.gossip.rival", params: { name: `name.${x}`, other: `name.${y}` } }); }
+        if (S.her.lissa.desire >= 60 && ctx.rng.chance(0.4)) lines.push({ key: "room.gossip.lap" }), (hero.arousal += 8);
+        return report(ctx, lines);
+      }
+      if (what === "box") {
+        advance(ctx, 10);
+        const cage = ruleHolder(S, "cage");
+        // the key lies in her box when nobody has stolen it; taking it gives him an hour out of the cage - unless she comes back
+        if (cage && !S.key && keyHolder(S) === cage) {
+          const back = S.her.marta.intent === "none" && ctx.rng.chance(0.3);
+          if (back) {
+            ctx.state.where.marta = "storeroom";
+            S.her.marta.mood = clamp(S.her.marta.mood - 8, -100, 100);
+            lines.push({ key: "room.box.caught" });
+            slip(ctx, lines);
+            return report(ctx, lines);
+          }
+          S.effects.unlocked = S.now + 60;
+          lines.push({ key: "room.box.key" });
+          return report(ctx, lines);
+        }
+        lines.push({ key: "room.box.look", params: { cm: STRETCH_CM[Math.min(toyMax(S), STRETCH_CM.length - 1)]! } });
+        return report(ctx, lines);
+      }
+      if (what === "posts") {
+        advance(ctx, 30);
+        hero.name = clamp(hero.name + 0.3, 0, 100);
+        if (!awake(S, "ingrid") || ctx.state.where.ingrid !== "guardroom") return report(ctx, [{ key: "room.posts" }]);
+        bump(S, "ingrid", 1, 2);
+        if (S.her.ingrid.desire >= 50 && ctx.rng.chance(0.5)) return startScene(ctx, "ingrid", true, firstOk(S, "ingrid", ["oral_him", "thigh_ride", "kiss"]), [{ key: "room.posts.ingrid" }]);
+        return report(ctx, [{ key: "room.posts.with" }]);
+      }
+      if (what === "exam") {
+        S.flags.checkup = 1; // the same examination as her morning one: the journal first, then the thing itself
+        bump(S, "veda", 2, 3);
+        return startScene(ctx, "veda", true, undefined, [{ key: "room.exam" }]);
+      }
+      if (what === "dress") {
+        advance(ctx, 30);
+        const h = S.her.isolde, evening = hour(S) >= 18;
+        bump(S, "isolde", has(S, "isolde", "serve") ? 3 : 1, 4);
+        hero.arousal += 10;
+        lines.push({ key: evening ? "room.dress.undress" : "room.dress.dress" });
+        if (h.desire >= 50 || (evening && ctx.rng.chance(0.4))) return startScene(ctx, "isolde", true, firstOk(S, "isolde", ["worship", "oral_her", "kneel_serve"]), [...lines, { key: "room.dress.stay" }]);
+        return report(ctx, lines);
+      }
+      if (what === "nap") {
+        advance(ctx, 60);
+        hero.arousal = Math.max(0, hero.arousal - 10);
+        // sheet row 68: whoever wants him most and is near may wake him her own way
+        const waker = HEROINES.filter((h) => awake(S, h) && S.her[h].desire >= 55 && S.contract.access[h] !== "asks").sort((x, y) => S.her[y].desire - S.her[x].desire)[0];
+        if (waker && ctx.rng.chance(0.5)) {
+          ctx.state.where[waker] = "bedchamber";
+          return startScene(ctx, waker, true, firstOk(S, waker, ["oral_him", "hands", "lap_sit"]), [{ key: "room.nap.woken", params: { name: `name.${waker}` } }]);
+        }
+        return report(ctx, [{ key: "room.nap" }]);
+      }
+      if (what === "stroll") {
+        advance(ctx, 20);
+        const who = HEROINES.filter((h) => awake(S, h) && roomOpen(S.eco.chambers, ctx.state.where[h]!) && ctx.state.where[h] !== "village").sort((x, y) => S.her[y].desire - S.her[x].desire)[0];
+        if (!who) return report(ctx, [{ key: "room.stroll.empty" }]);
+        ctx.state.where[HERO] = ctx.state.where[who]!;
+        S.her[who].desire = clamp(S.her[who].desire + 5, 0, 100);
+        const ev = pickEvent(ctx, "roam", who);
+        if (ev) {
+          hero.arousal += ev.arousal ?? 0;
+          if (ev.scene) return startScene(ctx, who, true, ev.act && has(S, who, ev.act) ? ev.act : undefined, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, evLine(ev, who)]);
+          return report(ctx, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, evLine(ev, who)]);
+        }
+        return report(ctx, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, { key: `room.stroll.${who}` }]);
+      }
+      if (what === "watch_drill") {
+        advance(ctx, 30);
+        hero.arousal += 6;
+        const drilling = awake(S, "ingrid") && S.her.ingrid.doing === "drill";
+        if (drilling) bump(S, "ingrid", 1, 3), (S.her.ingrid.desire = clamp(S.her.ingrid.desire + 10, 0, 100));
+        return report(ctx, [{ key: drilling ? "room.drill.ingrid" : "room.drill" }]);
+      }
+      if (what === "tavern") {
+        advance(ctx, 45);
+        hero.coin = Math.max(0, hero.coin - 3);
+        hero.name = clamp(hero.name + 0.5, 0, 100);
+        return report(ctx, [{ key: `room.tavern.${ctx.rng.int(1, 4)}`, params: { name: Math.round(hero.name) } }]);
+      }
+      if (what === "accounts") {
+        advance(ctx, 20);
+        const r = ecoView(S).rates; // the household ticks every hour
+        return report(ctx, [{ key: "room.accounts", params: { coin: Math.round(r.coin * 24), grain: Math.round(r.grain * 24) } }]);
       }
       if (what === "spar") {
         advance(ctx, 60);

@@ -1,7 +1,7 @@
 // Step 1 of the castle: the clock rules (T-1..T-7), the map, heroines on schedules, and a random bot that must never get stuck.
 import { createEngine, loadGame, makeRng, saveGame, type GameState } from "@tc/core";
 import { describe, expect, it } from "vitest";
-import { ACTS, EVENTS, FIXED, FINISH, castleMod, castleRu, ecoView, POTIONS, SPELLS, CLAUSES, clauseDef, cs, has, HERO, HEROINES, nextWish, powerOf, PRESETS, ROOMS, ruleHolder, steps, TASKS, workQuality } from "../src/index";
+import { stepToward, ACTS, EVENTS, FIXED, FINISH, castleMod, castleRu, ecoView, POTIONS, SPELLS, CLAUSES, clauseDef, cs, has, HERO, HEROINES, nextWish, powerOf, PRESETS, ROOMS, ruleHolder, steps, TASKS, workQuality } from "../src/index";
 
 const engine = createEngine([castleMod]);
 
@@ -116,7 +116,7 @@ describe("castle step 1", () => {
       for (let i = 0; i < 2500; i++) {
         const as = engine.listActions(state);
         const pick = as.find((a) => a.type === "castle/ok") ?? as.find((a) => a.type === "castle/case") ?? as.find((a) => a.type === "castle/council" && a.payload!.how === "auto") ?? as.find((a) => a.type === "castle/scene" && a.payload!.do === "done") ?? as.find((a) => a.type === "castle/scene" && a.payload!.do === "go") ?? as.find((a) => a.type === "castle/scene") ?? as.find((a) => a.payload?.how === "sign") ?? as.find((a) => a.payload?.how === "yield") ?? as.find((a) => a.type === "castle/strike") ?? as.find((a) => a.type === "castle/continue") ??
-          as.find((a) => a.type === "castle/sleep") ?? as.find((a) => a.type === "castle/work" && a.payload!.task === "letters") ?? as.find((a) => a.type === "castle/go" && a.payload!.to === (Math.floor(state.time.minute / 60) >= 21 ? "bedchamber" : "study")) ?? as.find((a) => a.type === "castle/wait")!;
+          as.find((a) => a.type === "castle/sleep") ?? as.find((a) => a.type === "castle/work" && a.payload!.task === "letters") ?? as.find((a) => a.type === "castle/go" && a.payload!.to === stepToward(cs(state).eco.chambers, state.where[HERO]!, Math.floor(state.time.minute / 60) >= 21 ? "bedchamber" : "study")) ?? as.find((a) => a.type === "castle/wait")!;
         state = engine.dispatch(state, pick);
         expect(engine.checkInvariants(state)).toEqual([]);
       }
@@ -171,7 +171,7 @@ describe("castle step 1", () => {
       const a = as.find((x) => x.type === "castle/ok") ?? as.find((x) => x.type === "castle/case") ?? as.find((x) => x.type === "castle/council" && x.payload!.how === "auto") ?? as.find((x) => x.type === "castle/scene" && x.payload!.do === "done") ?? as.find((x) => x.type === "castle/scene" && x.payload!.do === "go") ?? as.find((x) => x.type === "castle/scene") ??
         as.find((x) => x.payload?.how === "sign") ?? as.find((x) => x.payload?.how === "yield") ?? eco((p) => p.do === "title") ?? (ecoView(S).gain >= 4 && S.eco.title === 0 && S.eco.prestige < 4 ? eco((p) => p.do === "reset") : undefined) ??
         eco((p) => p.do === "build") ?? eco((p) => p.do === "job" && p.d === 1 && p.job === "tax") ?? as.find((x) => x.type === "castle/continue") ?? as.find((x) => x.type === "castle/sleep") ??
-        as.find((x) => x.type === "castle/work" && x.payload!.task === "letters") ?? as.find((x) => x.type === "castle/go" && x.payload!.to === (Math.floor(state.time.minute / 60) >= 21 ? "bedchamber" : "study")) ?? as.find((x) => x.type === "castle/wait")!;
+        as.find((x) => x.type === "castle/work" && x.payload!.task === "letters") ?? as.find((x) => x.type === "castle/go" && x.payload!.to === stepToward(cs(state).eco.chambers, state.where[HERO]!, Math.floor(state.time.minute / 60) >= 21 ? "bedchamber" : "study")) ?? as.find((x) => x.type === "castle/wait")!;
       if (a.payload?.do === "reset") (resets += 1), (clauses = S.contract.clauses.length);
       const before = cs(state);
       state = engine.dispatch(state, a);

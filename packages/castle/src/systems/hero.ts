@@ -1,7 +1,7 @@
 // S-1, S-2, S-8, S-11, A-2, A-3, A-7: the lord himself - arousal, days without release, his own work, sleep, moving around.
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { advance, cancel } from "../clock";
-import { ROOMS } from "../content/rooms";
+import { neighbours, ROOMS } from "../content/rooms";
 import { HEROINE_DEFS } from "../content/heroines";
 import { TASKS } from "../content/tasks";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, type Line } from "../state";
@@ -122,7 +122,7 @@ export function registerHero(api: ModApi): void {
     id: "castle/go",
     labelKey: "act.go",
     describe: (a) => ({ key: "act.go", params: { to: `room.${a.payload!.to}`, minutes: a.payload!.minutes as number } }),
-    enumerate: (state) => (free(state) ? ROOMS.filter((r) => r.id !== state.where[HERO] && (!r.chamber || cs(state).eco.chambers.includes(r.chamber))).map((r) => ({ type: "castle/go", payload: { to: r.id, minutes: steps(state.where[HERO]!, r.id) * (cs(state).eco.chambers.includes("passages") ? 1 : 2) } })) : []),
+    enumerate: (state) => (free(state) ? neighbours(cs(state).eco.chambers, state.where[HERO]!).map((n) => ({ type: "castle/go", payload: { to: n.to, minutes: n.minutes } })) : []),
     apply(ctx, action) {
       ctx.state.where[HERO] = action.payload!.to as string;
       advance(ctx, action.payload!.minutes as number);
