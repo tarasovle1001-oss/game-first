@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-32";
+export const BUILD = "castle-33";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -531,6 +531,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
               return <><p className="dim">{t("walkin.ask")}</p>{sd && <p className="her">{t(sd.ev ? `ev.${sd.ev}` : sd.v && sd.v > 1 && `side.${sd.kind}.${sd.v}` in castleRu ? `side.${sd.kind}.${sd.v}` : `side.${sd.kind}`, { name: `name.${sd.who[0]}`, other: `name.${sd.who[1] ?? ""}` })}</p>}</>;
             })()}
             {p?.kind === "case" && <p className="her">{t(`case.${p.id}.ask`)}</p>}
+            {p?.kind === "game" && <p className="her">{t(`game.${p.id}.ask`)}</p>}
             {p?.kind === "council" && S.council && (() => {
               const item = S.council.items[S.council.at]!;
               return <>{S.council.lines.map((l, i) => <p key={i} className={i ? "" : "dim"}>{t(l.key, l.params)}</p>)}<p className="her">{t(`council.ask.${item.kind}`, { name: `name.${item.her}`, clause: item.clause ? `clause.${item.clause}` : "" })}</p></>;
@@ -538,7 +539,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             {p?.kind === "report" && p.lines.map((l, i) => <p key={i}>{t(l.key, l.params)}</p>)}
             {!p && !sc && S.hero.task && <p className="dim">{t("ui.task", { minutes: S.hero.task.left })}</p>}
           </div>
-          <div className="acts">{main.map((a, i) => <button key={i} className={["castle/ok", "castle/answer", "castle/offer", "castle/council", "castle/walkin", "castle/bound", "castle/case"].includes(a.type) || (a.type === "castle/scene" && ["go", "done"].includes(a.payload!.do as string)) ? "primary" : ""} onClick={() => act(a)}>{label(a)}</button>)}</div>
+          <div className="acts">{main.map((a, i) => <button key={i} className={["castle/ok", "castle/answer", "castle/offer", "castle/council", "castle/walkin", "castle/bound", "castle/case", "castle/game"].includes(a.type) || (a.type === "castle/scene" && ["go", "done"].includes(a.payload!.do as string)) ? "primary" : ""} onClick={() => act(a)}>{label(a)}</button>)}</div>
         </section>
         <aside>
           <CastleMap state={state} go={goTo} />

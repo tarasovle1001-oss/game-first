@@ -217,7 +217,7 @@ describe("castle step 1", () => {
 
   it("potions, spells, side scenes and being left tied up all happen and never break the game", () => {
     const seen = new Set<string>();
-    for (const seed of [1, 2, 3, 4]) {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
       let state = engine.init(seed, { contract: "heel" });
       for (const c of ["coin", "coin", "prestige", "prestige", "goods", "goods"]) state = engine.dispatch(state, { type: "castle/cheat", payload: { do: c } });
       const rng = makeRng({ rng: seed * 13 });

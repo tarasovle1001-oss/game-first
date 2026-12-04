@@ -52,6 +52,7 @@ export type Prompt =
   | { kind: "walkin"; who: HeroineId[] } // he walked in on a scene of theirs
   | { kind: "case"; id: string } // A-2: a suit before the lord's court, two ways to rule
   | { kind: "council" } // C-1: the weekly council asks for his vote on the question at hand
+  | { kind: "game"; id: "chess" | "cards" | "dice"; who?: HeroineId } // a game with one of them or in the tavern: how he plays
   | { kind: "report"; lines: Line[] };
 
 /** One written clause. `her` holds it: an act is what she may do with him, a rule is what he keeps and she watches over. */
