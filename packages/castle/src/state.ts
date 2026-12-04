@@ -19,7 +19,8 @@ export interface HeroineState {
   desire: number; // S-4, 0..100
   mood: number; // S-5, -100..100, drifts to 0
   favor: number; // S-6, -100..100
-  power: number; // S-7, 0..100 (step 2: mostly counted from her clauses of the contract)
+  power: number; // S-7, 0..100: counted after every move from her clauses of the contract plus `sway`
+  sway: number; // the small part of power that comes from behaviour: he gave in / he refused and held (-15..15)
   grip: number; // S-13, skill of her own part of the household
   doing: string; // what she is busy with right now (text key suffix)
   awayUntil: number; // short absences (R-5); 0 = not away
@@ -43,15 +44,37 @@ export type Line = { key: string; params?: Record<string, string | number> };
 /** T-4: what the player must answer before time moves on. Never depends on the clock. */
 export type Prompt =
   | { kind: "approach"; who: HeroineId; during: string | null }
+  | { kind: "offer"; who: HeroineId; clause: string; why: "edge" | "act"; end?: string } // K-5, B-17: she proposes to write something in
   | { kind: "report"; lines: Line[] };
 
+/** One written clause. `her` holds it: an act is what she may do with him, a rule is what he keeps and she watches over. */
+export interface ClauseState {
+  id: string;
+  her: HeroineId;
+  mode: "always" | "punish"; // K-2 (shown only in the interface)
+  since: number;
+  until: number; // K-6: 0 = for good
+}
+export interface ContractState {
+  clauses: ClauseState[];
+  access: Record<HeroineId, "asks" | "free" | "any">;
+  nights: Record<HeroineId, number>;
+  notes: { at: number; key: string; params?: Record<string, string | number> }[]; // K-9: the history lives in the margins
+  struck: { id: string; her: HeroineId; at: number }[];
+  breatherUntil: number; // K-22: his word pauses the rules for a day
+  breatherNext: number;
+  rewards: number; // K-22: scenes of his choice earned by keeping a term (spent in the scene mode)
+}
+
 export interface CastleState {
+  contract: ContractState;
   now: number; // T-1: the only clock, absolute minutes from day 1 00:00, only goes forward
   nextId: number;
   agenda: AgendaItem[];
   hero: HeroState;
   her: Record<HeroineId, HeroineState>;
   prompt: Prompt | null;
+  pendingOffer: { who: HeroineId; clause: string } | null; // an offer made on the edge, asked right after the report of the visit
   missed: Line[]; // B-23: "while you were busy" lines, shown and cleared with the next report
   flags: Record<string, number>;
   stats: { due: number; fired: number }; // T-7: every scheduled item must fire exactly once

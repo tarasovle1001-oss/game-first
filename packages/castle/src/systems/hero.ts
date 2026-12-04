@@ -4,6 +4,7 @@ import { advance } from "../clock";
 import { ROOMS } from "../content/rooms";
 import { TASKS } from "../content/tasks";
 import { clamp, cs, DAY, HERO, hourOf, minuteOf, type Line } from "../state";
+import { nextWish, ruleHolder, write } from "./contract";
 import { report, whenFree } from "./heroines";
 
 export const heroBusy = (state: GameState) => !!cs(state).hero.task || cs(state).flags.inScene === 1;
@@ -53,7 +54,7 @@ export function registerHero(api: ModApi): void {
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state), hero = S.hero;
     if (hourOf(S.now) === 6) hero.daysDry += 1;
-    hero.arousal += hero.asleep ? 0.2 : 1 + hero.daysDry * 0.5;
+    hero.arousal += (hero.asleep ? 0.2 : 1 + hero.daysDry * 0.5) + (ruleHolder(S, "wear_toy") ? 1 : 0);
     hero.sens.penis = clamp(hero.sens.penis + 0.03 + hero.daysDry * 0.005, 0.2, 1 + hero.daysDry * 0.05);
     if (hero.arousal >= 100 && S.flags.inScene !== 1) {
       // H-21: came untouched from sheer arousal, anywhere
@@ -123,7 +124,11 @@ export function registerHero(api: ModApi): void {
     labelKey: "act.ok",
     enumerate: (state) => (cs(state).prompt?.kind === "report" ? [{ type: "castle/ok" }] : []),
     apply(ctx) {
-      cs(ctx.state).prompt = null;
+      const S = cs(ctx.state);
+      S.prompt = null;
+      // an offer made on the edge is asked as soon as the report of the visit is read
+      if (S.pendingOffer) S.prompt = { kind: "offer", who: S.pendingOffer.who, clause: S.pendingOffer.clause, why: "edge" };
+      S.pendingOffer = null;
     },
   });
 
@@ -148,12 +153,25 @@ export function registerHero(api: ModApi): void {
   api.actions.register({
     id: "castle/relieve",
     labelKey: "act.relieve",
-    enumerate: (state) => (free(state) && state.where[HERO] === "bedchamber" ? [{ type: "castle/relieve" }] : []),
+    enumerate: (state) => (free(state) && state.where[HERO] === "bedchamber" && !ruleHolder(cs(state), "cage") ? [{ type: "castle/relieve" }] : []),
     apply(ctx) {
       advance(ctx, 15);
       // interrupted by someone at the door: nothing happened yet (R-5 "caught at it" comes with the scene mode)
-      if (cs(ctx.state).prompt) return;
-      report(ctx, orgasm(ctx, "self"));
+      const S = cs(ctx.state);
+      if (S.prompt) return;
+      const lines = orgasm(ctx, "self");
+      const holder = ruleHolder(S, "no_touch");
+      if (holder) {
+        // he broke a rule: she either finds out (and takes her due) or it stays his secret
+        if (ctx.rng.chance(0.5)) {
+          const wish = nextWish(S, holder);
+          S.her[holder].mood = clamp(S.her[holder].mood - 10, -100, 100);
+          S.her[holder].sway = clamp(S.her[holder].sway + 2, -15, 15);
+          if (wish) write(ctx, holder, wish, "punish", 3);
+          lines.push({ key: wish ? "rule.no_touch.caught" : "rule.no_touch.scolded", params: { name: `name.${holder}`, clause: `clause.${wish ?? "no_touch"}` } });
+        } else lines.push({ key: "rule.no_touch.secret", params: { name: `name.${holder}` } });
+      }
+      report(ctx, lines);
     },
   });
 }

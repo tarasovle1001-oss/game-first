@@ -3,6 +3,7 @@ import type { Mod } from "@tc/core";
 import { HEROINE_DEFS } from "./content/heroines";
 import { ROOMS } from "./content/rooms";
 import { CASTLE_ID, cs, HERO, HEROINES, type CastleState, type HeroineId, type HeroineState } from "./state";
+import { registerContract, settleContract } from "./systems/contract";
 import { registerHero } from "./systems/hero";
 import { registerHeroines } from "./systems/heroines";
 
@@ -12,6 +13,8 @@ export { ROOMS } from "./content/rooms";
 export { TASKS } from "./content/tasks";
 export { advance, schedule } from "./clock";
 export { steps, workQuality } from "./systems/hero";
+export { CLAUSES, clauseDef, PRESETS, WISHES } from "./content/clauses";
+export { askCost, has, nextWish, powerOf, ruleHolder, strikeCost } from "./systems/contract";
 export { focusOrder, moodWord, desireWord, favorWord } from "./view";
 export { ru as castleRu } from "./locale/ru";
 
@@ -19,13 +22,15 @@ const START = 7 * 60; // day 1, 07:00
 
 export const castleMod: Mod = {
   id: CASTLE_ID,
-  version: 1,
+  version: 2,
   initState: () =>
     ({
-      now: START, nextId: 1, agenda: [], prompt: null, missed: [], flags: { hourMark: START / 60, inScene: 0, notice: 0 }, stats: { due: 0, fired: 0 },
+      now: START, nextId: 1, agenda: [], prompt: null, pendingOffer: null, missed: [],
+      contract: { clauses: [], access: {} as never, nights: {} as never, notes: [], struck: [], breatherUntil: 0, breatherNext: 0, rewards: 0 }, flags: { hourMark: START / 60, inScene: 0, notice: 0 }, stats: { due: 0, fired: 0 },
       hero: { arousal: 20, daysDry: 0, sens: { penis: 1, ass: 1 }, stretch: 0, stretchWork: 0, name: 30, coin: 20, asleep: false, task: null },
-      her: Object.fromEntries(HEROINES.map((id) => [id, { desire: HEROINE_DEFS[id].start.desire, mood: HEROINE_DEFS[id].start.mood, favor: 0, power: HEROINE_DEFS[id].start.power, grip: 1, doing: "sleep", awayUntil: 0, intent: "none", remembered: 0 } satisfies HeroineState])) as Record<HeroineId, HeroineState>,
+      her: Object.fromEntries(HEROINES.map((id) => [id, { desire: HEROINE_DEFS[id].start.desire, mood: HEROINE_DEFS[id].start.mood, favor: 0, power: 0, sway: 0, grip: 1, doing: "sleep", awayUntil: 0, intent: "none", remembered: 0 } satisfies HeroineState])) as Record<HeroineId, HeroineState>,
     }) satisfies CastleState as any,
+  settle: settleContract,
   register(api) {
     // the core wants at least one phase; the castle keeps its own clock (T-1), so there is exactly one and it is never left
     api.phases.register({ id: "castle", labelKey: "phase.castle", order: 0, canLeave: () => false });
@@ -41,6 +46,7 @@ export const castleMod: Mod = {
       }
       ctx.log("start.morning");
     });
+    registerContract(api);
     registerHeroines(api);
     registerHero(api);
 
@@ -57,7 +63,7 @@ export const castleMod: Mod = {
       for (const id of HEROINES) {
         const h = S.her[id];
         if (h.desire < 0 || h.desire > 100 || Math.abs(h.mood) > 100 || Math.abs(h.favor) > 100 || h.power < 0 || h.power > 100) return `${id} scale out of range`;
-        if (h.intent === "coming" && !S.agenda.some((a) => a.type === "approach" && a.who === id) && !(S.prompt?.kind === "approach" && S.prompt.who === id)) return `${id} is coming but nothing is scheduled`;
+        if (h.intent === "coming" && !S.agenda.some((a) => a.type === "approach" && a.who === id) && !((S.prompt?.kind === "approach" || S.prompt?.kind === "offer") && S.prompt.who === id)) return `${id} is coming but nothing is scheduled`;
       }
       if (S.hero.arousal < 0 || S.hero.name < 0 || S.hero.name > 100) return "hero scale out of range";
       return null;

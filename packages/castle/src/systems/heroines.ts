@@ -4,6 +4,8 @@ import type { Ctx, ModApi } from "@tc/core";
 import { advance, schedule } from "../clock";
 import { HEROINE_DEFS, slotAt } from "../content/heroines";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, type HeroineId, type Line } from "../state";
+import { END_ACT } from "../content/clauses";
+import { has, nextWish, ruleHolder, write } from "./contract";
 import { heroBusy, orgasm } from "./hero";
 
 const place = (ctx: Ctx, who: HeroineId) => {
@@ -66,9 +68,11 @@ export function registerHeroines(api: ModApi): void {
     if (!heroBusy(ctx.state)) return void (S.prompt = { kind: "approach", who, during: null });
     // B-23: he is busy - her character decides
     if (S.flags.inScene === 1) return void schedule(ctx, S.now + 10, "approach", who); // walking into a running scene comes with the scene mode (B-24)
-    if (h.intent === "evening" || def.whenBusy === "enter" || hourOf(S.now) >= 20) return void (S.prompt = { kind: "approach", who, during: S.hero.task?.id ?? null });
+    // "о доступе": with plain access she never breaks into his work and waits for him to finish
+    const mayInterrupt = S.contract.access[who] !== "asks";
+    if (mayInterrupt && (h.intent === "evening" || def.whenBusy === "enter" || hourOf(S.now) >= 20)) return void (S.prompt = { kind: "approach", who, during: S.hero.task?.id ?? null });
     S.missed.push({ key: `missed.${who}.busy` });
-    if (def.whenBusy === "after") return void (h.intent = "waiting"); // stays near and comes up the moment he is done
+    if (def.whenBusy === "after" || def.whenBusy === "enter" || h.intent === "evening" || hourOf(S.now) >= 20) return void (h.intent = "waiting"); // stays near and comes up the moment he is done
     // Marta checks in the evening, Isolde remembers and sends for him in the evening; then they do not ask whether he is busy
     if (def.whenBusy === "remember") h.mood = clamp(h.mood - 5, -100, 100);
     h.remembered += 1;
@@ -103,19 +107,46 @@ export function registerHeroines(api: ModApi): void {
         schedule(ctx, Math.floor(S.now / DAY) * DAY + 21 * 60, "approach", who);
         lines.push({ key: `visit.${who}.later` });
         place(ctx, who);
-      } else if (how === "refuse" && !ctx.rng.chance(clamp((h.power - 40) / 100, 0, 0.6))) {
-        // K-21: his "no" stands unless her power lets her ignore it
+      } else if (how === "refuse" && !ctx.rng.chance(ruleHolder(S, "no_refuse") === who ? 1 : clamp((h.power - 40) / 100 + (S.contract.access[who] === "any" ? 0.4 : 0), 0, 0.8))) {
+        // K-21: his "no" stands unless her power, her access or a clause lets her ignore it
         h.intent = "none";
         h.mood = clamp(h.mood - 10, -100, 100);
-        h.power = clamp(h.power - 1, 0, 100);
+        h.sway = clamp(h.sway - 1, -15, 15);
         h.desire = clamp(h.desire - 15, 0, 100);
         h.remembered += 1;
         lines.push({ key: `visit.${who}.refused` });
         place(ctx, who);
       } else {
         if (how === "refuse") lines.push({ key: `visit.${who}.ignored` });
+        if (how === "yield") h.favor = clamp(h.favor + 1, -100, 100); // S-6: a request he granted
         lines.push(...encounter(ctx, who, how === "yield"));
       }
+      report(ctx, lines);
+    },
+  });
+
+  // K-5, B-17: his answer to her proposal to write something into the contract
+  api.actions.register({
+    id: "castle/offer",
+    labelKey: "act.offer",
+    describe: (a) => ({ key: `act.offer.${a.payload!.how}` }),
+    enumerate: (state) => (cs(state).prompt?.kind === "offer" ? ["sign", "decline"].map((how) => ({ type: "castle/offer", payload: { how } })) : []),
+    apply(ctx, action) {
+      const S = cs(ctx.state);
+      const p = S.prompt as { kind: "offer"; who: HeroineId; clause: string; why: "edge" | "act"; end?: "tease" | "ruined" | "full" | "serve" };
+      const h = S.her[p.who], sign = action.payload!.how === "sign";
+      S.prompt = null;
+      const lines: Line[] = [];
+      if (sign) {
+        write(ctx, p.who, p.clause, p.why);
+        h.favor = clamp(h.favor + 5, -100, 100);
+        lines.push({ key: "offer.signed", params: { name: `name.${p.who}`, clause: `clause.${p.clause}` } });
+      } else {
+        h.mood = clamp(h.mood - 2, -100, 100);
+        lines.push({ key: `offer.declined.${p.why}`, params: { name: `name.${p.who}` } });
+      }
+      if (p.why === "act") lines.push(...encounter(ctx, p.who, true, sign ? p.end : "tease", true));
+      else if (sign) lines.push(...orgasm(ctx, "her"));
       report(ctx, lines);
     },
   });
@@ -151,25 +182,44 @@ export function report(ctx: Ctx, lines: Line[]): void {
 }
 
 /**
- * STUB until the scene mode (step 3 of the plan): her visit is settled in one go by her usual way of ending things.
+ * STUB until the scene mode (step 3 of the plan): her visit is settled in one go by her usual way of ending things,
+ * but already by the contract: what is not written in she first offers to write in (B-17), and the rules he lives by are kept (or broken).
  * The world goes on meanwhile (B-23); the minutes are real.
  */
-function encounter(ctx: Ctx, who: HeroineId, willing: boolean) {
+export function encounter(ctx: Ctx, who: HeroineId, willing: boolean, forced?: "tease" | "ruined" | "full" | "serve", checked = false): Line[] {
   const S = cs(ctx.state), def = HEROINE_DEFS[who], h = S.her[who], hero = S.hero;
-  const end = ctx.rng.weighted((Object.keys(def.ends) as (keyof typeof def.ends)[]).map((item) => ({ item, weight: def.ends[item] })));
+  let end = forced ?? ctx.rng.weighted((Object.keys(def.ends) as (keyof typeof def.ends)[]).map((item) => ({ item, weight: def.ends[item] })));
+  const act = END_ACT[who][end === "ruined" ? "tease" : end];
+  if (!checked && !has(S, who, act)) {
+    // not in the contract: she proposes to write it in; the visit goes on after his answer
+    S.prompt = { kind: "offer", who, clause: act, why: "act", end };
+    return [];
+  }
   const minutes = ctx.rng.int(15, 45);
   S.flags.inScene = 1;
   advance(ctx, minutes, false);
   S.flags.inScene = 0;
-  const lines: Line[] = [{ key: `visit.${who}.${end}`, params: { minutes } }];
+  const lines: Line[] = [];
+  if (end === "full") {
+    const cage = ruleHolder(S, "cage"), ask = ruleHolder(S, "ask_to_cum");
+    if (cage && cage !== who && !(who === "veda" && has(S, who, "fingers_in"))) (end = "tease"), lines.push({ key: "rule.cage.blocked", params: { name: `name.${who}`, holder: `name.${cage}` } });
+    else if (ask && ask !== who) {
+      if (who === "ingrid") (S.her[ask].mood = clamp(S.her[ask].mood - 8, -100, 100)), S.missed.push({ key: "rule.ask.broken", params: { name: `name.${who}`, holder: `name.${ask}` } }); // H-04: she spoils Marta's tasks on purpose
+      else (end = "tease"), lines.push({ key: "rule.ask.blocked", params: { name: `name.${who}`, holder: `name.${ask}` } });
+    }
+  }
+  lines.unshift({ key: `visit.${who}.${end}`, params: { minutes } });
   if (end === "tease") hero.arousal += 25 * hero.sens.penis;
   else if (end === "ruined") hero.arousal = hero.arousal / 2;
   else if (end === "full") lines.push(...orgasm(ctx, "her"));
   else hero.arousal += 15;
   h.desire = clamp(h.desire - 60, 0, 100);
   h.mood = clamp(h.mood + (willing ? 8 : 3) + (end === "serve" ? 6 : 0), -100, 100);
-  h.power = clamp(h.power + (willing ? 1 : 2), 0, 100);
+  h.sway = clamp(h.sway + (willing ? 1 : 2), -15, 15);
   h.intent = "none";
+  // K-5: he is on the edge - the best moment to get something written in
+  const wish = nextWish(S, who);
+  if (end === "tease" && wish && hero.arousal >= 45 && ctx.rng.chance(0.6)) S.pendingOffer = { who, clause: wish };
   place(ctx, who);
   return lines;
 }

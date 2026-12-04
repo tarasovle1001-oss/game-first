@@ -1,7 +1,7 @@
 // Step 1 of the castle: the clock rules (T-1..T-7), the map, heroines on schedules, and a random bot that must never get stuck.
 import { createEngine, loadGame, makeRng, saveGame, type GameState } from "@tc/core";
 import { describe, expect, it } from "vitest";
-import { castleMod, castleRu, cs, HERO, HEROINES, ROOMS, steps, TASKS, workQuality } from "../src/index";
+import { castleMod, castleRu, CLAUSES, clauseDef, cs, has, HERO, HEROINES, nextWish, powerOf, PRESETS, ROOMS, ruleHolder, steps, TASKS, workQuality } from "../src/index";
 
 const engine = createEngine([castleMod]);
 
@@ -65,18 +65,54 @@ describe("castle step 1", () => {
         for (const a of actions) keys.add(engine.actionDef(a.type)!.describe?.(a).key ?? engine.actionDef(a.type)!.labelKey);
         const p = cs(state).prompt;
         if (p?.kind === "approach") keys.add(`prompt.approach.${p.who}`);
+        if (p?.kind === "offer") keys.add(`offer.${p.why}.${p.who}`);
+        for (const n of cs(state).contract.notes) keys.add(n.key);
         state = engine.dispatch(state, actions[rng.int(0, actions.length - 1)]!);
         for (const l of state.log) keys.add(l.key);
       }
     }
     for (const t of TASKS) for (const k of [`task.${t.id}`, `task.${t.id}.done`, `task.${t.id}.done.poor`, `task.${t.id}.dropped`]) keys.add(k);
     for (const r of ROOMS) keys.add(`room.${r.id}`);
+    for (const c of CLAUSES) keys.add(`clause.${c.id}`), keys.add(`clause.${c.id}.text`);
     expect([...keys].filter((k) => !(k in castleRu))).toEqual([]);
   });
 
   it("arousal helps work up to a point and then spoils it (D-02)", () => {
     expect(workQuality(30)).toBeGreaterThan(workQuality(0));
     expect(workQuality(95)).toBeLessThan(workQuality(0));
+  });
+
+  it("contract presets start as written and power is read from the contract (S-7)", () => {
+    const power = (preset: string) => { const s = engine.init(1, { contract: preset }); return HEROINES.reduce((a, h) => a + cs(s).her[h].power, 0); };
+    expect(power("clean")).toBeLessThan(power("living"));
+    expect(power("living")).toBeLessThan(power("heel"));
+    const heel = cs(engine.init(1, { contract: "heel" }));
+    expect(ruleHolder(heel, "cage")).toBe("marta");
+    for (const her of HEROINES) expect(powerOf(heel, her)).toBe(heel.her[her].power);
+    for (const p of Object.values(PRESETS)) for (const her of HEROINES) for (const id of p.clauses[her] ?? []) for (const need of clauseDef(id).needs ?? []) expect([...p.all, ...(p.clauses[her] ?? [])]).toContain(need);
+  });
+
+  it("the contract moves in play: clauses get written, and there is always a way out (G-2)", () => {
+    let written = 0, struck = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      // a player who always gives in and signs everything
+      let state = engine.init(seed, { contract: "living" });
+      for (let i = 0; i < 2500; i++) {
+        const as = engine.listActions(state);
+        const pick = as.find((a) => a.type === "castle/ok") ?? as.find((a) => a.payload?.how === "sign") ?? as.find((a) => a.payload?.how === "yield") ?? as.find((a) => a.type === "castle/strike") ?? as.find((a) => a.type === "castle/continue") ??
+          as.find((a) => a.type === "castle/sleep") ?? as.find((a) => a.type === "castle/work" && a.payload!.task === "letters") ?? as.find((a) => a.type === "castle/go" && a.payload!.to === (Math.floor(state.time.minute / 60) >= 21 ? "bedchamber" : "study")) ?? as.find((a) => a.type === "castle/wait")!;
+        state = engine.dispatch(state, pick);
+        expect(engine.checkInvariants(state)).toEqual([]);
+      }
+      const S = cs(state);
+      written += S.contract.notes.filter((n) => n.key === "note.edge" || n.key === "note.act").length;
+      struck += S.contract.struck.length;
+      // every wish that got in respects its dependencies
+      for (const c of S.contract.clauses) for (const need of clauseDef(c.id).needs ?? []) expect(has(S, c.her, need)).toBe(true);
+      void nextWish;
+    }
+    expect(written).toBeGreaterThan(5);
+    expect(struck).toBeGreaterThan(0);
   });
 
   it("a save loads back into the same state", () => {

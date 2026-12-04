@@ -1,0 +1,145 @@
+// The contract ("уговор"), D-10, K-0..K-22, G-2: the central thing they all fight over. Power (S-7) is read from it.
+// There is always a way out (G-2): keep the term, buy a clause out with favor, her mercy, his "breather".
+import type { Ctx, GameState, ModApi } from "@tc/core";
+import { schedule } from "../clock";
+import { clauseDef, CLAUSES, PRESETS, WISHES } from "../content/clauses";
+import { clamp, cs, DAY, HEROINES, hourOf, type CastleState, type ClauseState, type HeroineId } from "../state";
+import { report } from "./heroines";
+
+const active = (S: CastleState, c: ClauseState) => c.until === 0 || c.until > S.now;
+export const has = (S: CastleState, her: HeroineId, id: string) => S.contract.clauses.some((c) => c.her === her && c.id === id && active(S, c));
+/** A rule binds him while someone holds it and he has not called a breather. Returns who holds it. */
+export const ruleHolder = (S: CastleState, id: string): HeroineId | null => (S.contract.breatherUntil > S.now ? null : S.contract.clauses.find((c) => c.id === id && active(S, c))?.her ?? null);
+export const powerOf = (S: CastleState, her: HeroineId) =>
+  clamp(Math.round(S.contract.clauses.filter((c) => c.her === her && active(S, c)).reduce((a, c) => a + clauseDef(c.id).w, 0) * 1.6 + ({ asks: 0, free: 6, any: 14 })[S.contract.access[her]] + S.contract.nights[her] * 3 + S.her[her].sway), 0, 100);
+export const strikeCost = (id: string) => clauseDef(id).w * 4;
+export const askCost = (id: string) => clauseDef(id).w * 2;
+
+/** K-4: the next thing she will try to get written in, or null when her list is done. */
+export function nextWish(S: CastleState, her: HeroineId): string | null {
+  return WISHES[her].find((id) => !has(S, her, id) && (clauseDef(id).needs ?? []).every((n) => has(S, her, n)) && (clauseDef(id).kind === "act" || !S.contract.clauses.some((c) => c.id === id && active(S, c)))) ?? null;
+}
+
+export function write(ctx: Ctx, her: HeroineId, id: string, how: "edge" | "act" | "punish" | "favor", days = 0): void {
+  const S = cs(ctx.state);
+  if (has(S, her, id)) return;
+  const until = days ? S.now + days * DAY : 0;
+  S.contract.clauses.push({ id, her, mode: how === "punish" ? "punish" : "always", since: S.now, until });
+  S.contract.notes.push({ at: S.now, key: `note.${how}`, params: { name: `name.${her}`, clause: `clause.${id}`, days } });
+  if (until) schedule(ctx, until, "clause:end", her, { clause: id });
+}
+
+export function strike(ctx: Ctx, her: HeroineId, id: string, how: "favor" | "mercy" | "term"): void {
+  const S = cs(ctx.state);
+  // what depends on it goes with it (K-7)
+  const gone = new Set([id]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const c of S.contract.clauses) if (c.her === her && !gone.has(c.id) && (clauseDef(c.id).needs ?? []).some((n) => gone.has(n))) (gone.add(c.id), (grew = true));
+  }
+  S.contract.clauses = S.contract.clauses.filter((c) => !(c.her === her && gone.has(c.id)));
+  for (const g of gone) S.contract.struck.push({ id: g, her, at: S.now });
+  S.contract.notes.push({ at: S.now, key: `note.struck.${how}`, params: { name: `name.${her}`, clause: `clause.${id}` } });
+}
+
+export function registerContract(api: ModApi): void {
+  api.events.on("game:init", (ctx, e) => {
+    const S = cs(ctx.state);
+    const preset = PRESETS[String((e.payload?.setup as { contract?: string } | undefined)?.contract ?? "living")] ?? PRESETS.living!;
+    S.contract.access = { ...preset.access };
+    S.contract.nights = { ...preset.nights };
+    for (const her of HEROINES) for (const id of [...preset.all, ...(preset.clauses[her] ?? [])]) S.contract.clauses.push({ id, her, mode: "always", since: S.now, until: 0 });
+    S.contract.notes.push({ at: S.now, key: "note.signed" });
+    for (const her of HEROINES) S.her[her].power = powerOf(S, her);
+  }, 10);
+
+  // K-22: a term kept to the end - the clause is gone, she is pleased, he has earned a scene of his choice
+  api.events.on("castle:due:clause:end", (ctx, e) => {
+    const S = cs(ctx.state);
+    const her = e.payload!.who as HeroineId, id = e.payload!.clause as string;
+    if (!S.contract.clauses.some((c) => c.her === her && c.id === id)) return; // bought out earlier
+    strike(ctx, her, id, "term");
+    S.her[her].favor = clamp(S.her[her].favor + 10, -100, 100);
+    S.contract.rewards += 1;
+    S.missed.push({ key: "contract.term.kept", params: { name: `name.${her}`, clause: `clause.${id}` } });
+    S.flags.notice = 1;
+  });
+
+  // K-22 "mercy": in a good mood she lets a rule go by herself
+  api.events.on("castle:hour", (ctx) => {
+    const S = cs(ctx.state);
+    if (hourOf(S.now) !== 21) return;
+    for (const her of HEROINES) {
+      const rule = S.contract.clauses.find((c) => c.her === her && clauseDef(c.id).kind === "rule" && active(S, c) && S.now - c.since > 3 * DAY);
+      if (rule && S.her[her].mood >= 30 && ctx.rng.chance(0.25)) {
+        strike(ctx, her, rule.id, "mercy");
+        S.missed.push({ key: "contract.mercy", params: { name: `name.${her}`, clause: `clause.${rule.id}` } });
+        S.flags.notice = 1;
+      }
+    }
+  });
+
+  const free = (state: GameState) => !cs(state).prompt && !cs(state).hero.task;
+  api.actions.register({
+    id: "castle/strike",
+    labelKey: "act.strike",
+    describe: (a) => ({ key: "act.strike", params: { name: `name.${a.payload!.her}`, clause: `clause.${a.payload!.clause}`, cost: strikeCost(a.payload!.clause as string) } }),
+    enumerate(state) {
+      const S = cs(state);
+      if (!free(state)) return [];
+      return S.contract.clauses.filter((c) => active(S, c) && S.her[c.her].favor >= strikeCost(c.id)).map((c) => ({ type: "castle/strike", payload: { her: c.her, clause: c.id } }));
+    },
+    apply(ctx, action) {
+      const S = cs(ctx.state);
+      const her = action.payload!.her as HeroineId, id = action.payload!.clause as string;
+      S.her[her].favor -= strikeCost(id);
+      strike(ctx, her, id, "favor");
+      report(ctx, [{ key: "contract.struck", params: { name: `name.${her}`, clause: `clause.${id}` } }]);
+    },
+  });
+  api.actions.register({
+    id: "castle/ask",
+    labelKey: "act.ask",
+    describe: (a) => ({ key: "act.ask", params: { name: `name.${a.payload!.her}`, clause: `clause.${a.payload!.clause}`, cost: askCost(a.payload!.clause as string) } }),
+    enumerate(state) {
+      const S = cs(state);
+      if (!free(state)) return [];
+      return HEROINES.flatMap((her) => CLAUSES.filter((c) => c.kind === "act" && !has(S, her, c.id) && (c.needs ?? []).every((n) => has(S, her, n)) && S.her[her].favor >= askCost(c.id)).map((c) => ({ type: "castle/ask", payload: { her, clause: c.id } })));
+    },
+    apply(ctx, action) {
+      const S = cs(ctx.state);
+      const her = action.payload!.her as HeroineId, id = action.payload!.clause as string;
+      S.her[her].favor -= askCost(id);
+      write(ctx, her, id, "favor");
+      report(ctx, [{ key: "contract.asked", params: { name: `name.${her}`, clause: `clause.${id}` } }]);
+    },
+  });
+  api.actions.register({
+    id: "castle/breather",
+    labelKey: "act.breather",
+    enumerate: (state) => (free(state) && cs(state).now >= cs(state).contract.breatherNext && cs(state).contract.clauses.some((c) => clauseDef(c.id).kind === "rule") ? [{ type: "castle/breather" }] : []),
+    apply(ctx) {
+      const S = cs(ctx.state);
+      S.contract.breatherUntil = S.now + DAY;
+      S.contract.breatherNext = S.now + 7 * DAY;
+      S.contract.notes.push({ at: S.now, key: "note.breather" });
+      report(ctx, [{ key: "contract.breather" }]);
+    },
+  });
+
+  api.invariants.add("contract", (s) => {
+    const S = cs(s);
+    for (const c of S.contract.clauses) {
+      if (!CLAUSES.some((d) => d.id === c.id)) return `unknown clause ${c.id}`;
+      if (c.until && c.until > S.now && !S.agenda.some((a) => a.type === "clause:end" && a.who === c.her && a.data?.clause === c.id)) return `clause ${c.id} of ${c.her} has a term but no end on the agenda`;
+    }
+    return null;
+  });
+}
+
+/** After every move: power is whatever the contract says now. */
+export function settleContract(ctx: Ctx): void {
+  const S = cs(ctx.state);
+  S.contract.clauses = S.contract.clauses.filter((c) => active(S, c) || S.agenda.some((a) => a.type === "clause:end" && a.who === c.her && a.data?.clause === c.id));
+  for (const her of HEROINES) S.her[her].power = powerOf(S, her);
+}

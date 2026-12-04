@@ -13,18 +13,20 @@ while (s.time.day <= days) {
   const p = S.prompt;
   if (p?.kind === "approach") count[`visit ${p.who}`] = (count[`visit ${p.who}`] ?? 0) + 1;
   const a =
-    find(as, "castle/ok") ?? find(as, "castle/answer", (x) => x.payload!.how === "yield") ?? find(as, "castle/continue", (x) => x.payload!.how === "continue") ??
+    find(as, "castle/ok") ?? find(as, "castle/offer", (x) => x.payload!.how === "sign") ?? find(as, "castle/answer", (x) => x.payload!.how === "yield") ?? find(as, "castle/continue", (x) => x.payload!.how === "continue") ??
     (hour >= 22 || hour < 5 ? find(as, "castle/sleep") ?? find(as, "castle/go", (x) => x.payload!.to === "bedchamber") : undefined) ??
     find(as, "castle/work", (x) => x.payload!.task !== "rest") ?? (s.where[HERO] !== "study" && hour < 22 ? find(as, "castle/go", (x) => x.payload!.to === "study") : undefined) ?? find(as, "castle/wait", (x) => x.payload!.minutes === 60)!;
   s = engine.dispatch(s, a);
   for (const l of s.log.slice(logged > s.log.length ? 0 : logged)) {
     const kind = l.key.split(".").filter((x) => !HEROINES.includes(x as never)).slice(0, 3).join(".");
     count[kind] = (count[kind] ?? 0) + 1;
-    if (s.time.day <= 2) console.log(`д${l.day} ${String(Math.floor(l.minute / 60)).padStart(2, "0")}:${String(l.minute % 60).padStart(2, "0")}  ${t(l.key, l.params)}`);
+    if (s.time.day <= 1) console.log(`д${l.day} ${String(Math.floor(l.minute / 60)).padStart(2, "0")}:${String(l.minute % 60).padStart(2, "0")}  ${t(l.key, l.params)}`);
   }
   logged = s.log.length;
 }
 const S = cs(s);
 console.log("\nза", days, "дней:", JSON.stringify(count, null, 0));
 console.log("лорд:", { arousal: Math.round(S.hero.arousal), daysDry: S.hero.daysDry, coin: S.hero.coin, name: Math.round(S.hero.name) });
-for (const id of HEROINES) console.log(id, { desire: Math.round(S.her[id].desire), mood: Math.round(S.her[id].mood), power: S.her[id].power, remembered: S.her[id].remembered });
+console.log("уговор:", HEROINES.map((h) => `${h}: ${S.contract.clauses.filter((c) => c.her === h).map((c) => c.id + (c.until ? "*" : "")).join(",")}`).join(" | "));
+console.log("вычеркнуто:", S.contract.struck.length, "приписок:", S.contract.notes.length);
+for (const id of HEROINES) console.log(id, { desire: Math.round(S.her[id].desire), mood: Math.round(S.her[id].mood), power: S.her[id].power, favor: S.her[id].favor, remembered: S.her[id].remembered });
