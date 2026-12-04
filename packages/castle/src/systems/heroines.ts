@@ -1,16 +1,17 @@
 // R-5, S-4, S-5, T-5, B-23: heroines live by a schedule, leave for short errands, want him more with every hour
 // and at hour marks decide whether to come. What happens when she finds him busy is a matter of her character.
 import type { Ctx, ModApi } from "@tc/core";
-import { advance, schedule } from "../clock";
+import { schedule } from "../clock";
 import { HEROINE_DEFS, slotAt } from "../content/heroines";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, type HeroineId, type Line } from "../state";
-import { END_ACT } from "../content/clauses";
-import { has, nextWish, ruleHolder, write } from "./contract";
-import { heroBusy, orgasm } from "./hero";
+import { ruleHolder, write } from "./contract";
+import { heroBusy } from "./hero";
+import { finish, startScene, walkIn } from "./scene";
 
 const place = (ctx: Ctx, who: HeroineId) => {
   const S = cs(ctx.state), def = HEROINE_DEFS[who], h = S.her[who];
   if (h.awayUntil > S.now || h.intent === "coming" || h.intent === "waiting") return;
+  if (S.scene && (S.scene.who === who || S.scene.others.includes(who))) return; // she is in a scene with him
   const slot = slotAt(def, hourOf(S.now));
   let room = slot.room;
   // the maid works in different rooms and more often where the master is
@@ -29,7 +30,7 @@ export function registerHeroines(api: ModApi): void {
       place(ctx, who);
       const asleep = h.doing === "sleep";
       h.desire = clamp(h.desire + def.desireRate * (asleep ? 0.3 : 1) + (ctx.state.where[who] === ctx.state.where[HERO] ? 2 : 0), 0, 100);
-      if (asleep || h.awayUntil > S.now || h.intent !== "none") continue;
+      if (asleep || h.awayUntil > S.now || h.intent !== "none" || (S.scene && (S.scene.who === who || S.scene.others.includes(who)))) continue;
       if (hour >= 8 && hour < 20 && ctx.rng.chance(def.errand)) {
         h.awayUntil = S.now + ctx.rng.int(10, 40);
         h.doing = "errand";
@@ -67,9 +68,13 @@ export function registerHeroines(api: ModApi): void {
     h.doing = "withHim";
     if (!heroBusy(ctx.state)) return void (S.prompt = { kind: "approach", who, during: null });
     // B-23: he is busy - her character decides
-    if (S.flags.inScene === 1) return void schedule(ctx, S.now + 10, "approach", who); // walking into a running scene comes with the scene mode (B-24)
+    if (S.scene) {
+      // B-24: the bold ones walk right into a running scene; the one who leads it may send her away
+      if (def.whenBusy === "enter" && S.contract.access[who] !== "asks" && walkIn(ctx, who)) return void (h.intent = "none");
+      if (def.whenBusy === "enter") return giveUp(`missed.${who}.busy`);
+    }
     // "о доступе": with plain access she never breaks into his work and waits for him to finish
-    const mayInterrupt = S.contract.access[who] !== "asks";
+    const mayInterrupt = !S.scene && S.contract.access[who] !== "asks"; // nobody asks him questions in the middle of a scene
     if (mayInterrupt && (h.intent === "evening" || def.whenBusy === "enter" || hourOf(S.now) >= 20)) return void (S.prompt = { kind: "approach", who, during: S.hero.task?.id ?? null });
     S.missed.push({ key: `missed.${who}.busy` });
     if (def.whenBusy === "after" || def.whenBusy === "enter" || h.intent === "evening" || hourOf(S.now) >= 20) return void (h.intent = "waiting"); // stays near and comes up the moment he is done
@@ -119,7 +124,7 @@ export function registerHeroines(api: ModApi): void {
       } else {
         if (how === "refuse") lines.push({ key: `visit.${who}.ignored` });
         if (how === "yield") h.favor = clamp(h.favor + 1, -100, 100); // S-6: a request he granted
-        lines.push(...encounter(ctx, who, how === "yield"));
+        return startScene(ctx, who, how === "yield", undefined, lines);
       }
       report(ctx, lines);
     },
@@ -133,8 +138,8 @@ export function registerHeroines(api: ModApi): void {
     enumerate: (state) => (cs(state).prompt?.kind === "offer" ? ["sign", "decline"].map((how) => ({ type: "castle/offer", payload: { how } })) : []),
     apply(ctx, action) {
       const S = cs(ctx.state);
-      const p = S.prompt as { kind: "offer"; who: HeroineId; clause: string; why: "edge" | "act"; end?: "tease" | "ruined" | "full" | "serve" };
-      const h = S.her[p.who], sign = action.payload!.how === "sign";
+      const p = S.prompt as { kind: "offer"; who: HeroineId; clause: string; why: "edge" | "act" };
+      const h = S.her[p.who], sign = action.payload!.how === "sign", sc = S.scene;
       S.prompt = null;
       const lines: Line[] = [];
       if (sign) {
@@ -145,9 +150,11 @@ export function registerHeroines(api: ModApi): void {
         h.mood = clamp(h.mood - 2, -100, 100);
         lines.push({ key: `offer.declined.${p.why}`, params: { name: `name.${p.who}` } });
       }
-      if (p.why === "act") lines.push(...encounter(ctx, p.who, true, sign ? p.end : "tease", true));
-      else if (sign) lines.push(...orgasm(ctx, "her"));
-      report(ctx, lines);
+      if (!sc) return report(ctx, lines);
+      // inside a scene: the answer is part of it - a signed act begins, a signature on the edge is paid at once
+      sc.lines = lines;
+      if (sign && p.why === "act") sc.act = p.clause;
+      if (sign && p.why === "edge") finish(ctx, "full");
     },
   });
 
@@ -179,47 +186,4 @@ export function report(ctx: Ctx, lines: Line[]): void {
   S.missed = [];
   for (const l of all) ctx.log(l.key, l.params);
   if (all.length) S.prompt = { kind: "report", lines: all };
-}
-
-/**
- * STUB until the scene mode (step 3 of the plan): her visit is settled in one go by her usual way of ending things,
- * but already by the contract: what is not written in she first offers to write in (B-17), and the rules he lives by are kept (or broken).
- * The world goes on meanwhile (B-23); the minutes are real.
- */
-export function encounter(ctx: Ctx, who: HeroineId, willing: boolean, forced?: "tease" | "ruined" | "full" | "serve", checked = false): Line[] {
-  const S = cs(ctx.state), def = HEROINE_DEFS[who], h = S.her[who], hero = S.hero;
-  let end = forced ?? ctx.rng.weighted((Object.keys(def.ends) as (keyof typeof def.ends)[]).map((item) => ({ item, weight: def.ends[item] })));
-  const act = END_ACT[who][end === "ruined" ? "tease" : end];
-  if (!checked && !has(S, who, act)) {
-    // not in the contract: she proposes to write it in; the visit goes on after his answer
-    S.prompt = { kind: "offer", who, clause: act, why: "act", end };
-    return [];
-  }
-  const minutes = ctx.rng.int(15, 45);
-  S.flags.inScene = 1;
-  advance(ctx, minutes, false);
-  S.flags.inScene = 0;
-  const lines: Line[] = [];
-  if (end === "full") {
-    const cage = ruleHolder(S, "cage"), ask = ruleHolder(S, "ask_to_cum");
-    if (cage && cage !== who && !(who === "veda" && has(S, who, "fingers_in"))) (end = "tease"), lines.push({ key: "rule.cage.blocked", params: { name: `name.${who}`, holder: `name.${cage}` } });
-    else if (ask && ask !== who) {
-      if (who === "ingrid") (S.her[ask].mood = clamp(S.her[ask].mood - 8, -100, 100)), S.missed.push({ key: "rule.ask.broken", params: { name: `name.${who}`, holder: `name.${ask}` } }); // H-04: she spoils Marta's tasks on purpose
-      else (end = "tease"), lines.push({ key: "rule.ask.blocked", params: { name: `name.${who}`, holder: `name.${ask}` } });
-    }
-  }
-  lines.unshift({ key: `visit.${who}.${end}`, params: { minutes } });
-  if (end === "tease") hero.arousal += 25 * hero.sens.penis;
-  else if (end === "ruined") hero.arousal = hero.arousal / 2;
-  else if (end === "full") lines.push(...orgasm(ctx, "her"));
-  else hero.arousal += 15;
-  h.desire = clamp(h.desire - 60, 0, 100);
-  h.mood = clamp(h.mood + (willing ? 8 : 3) + (end === "serve" ? 6 : 0), -100, 100);
-  h.sway = clamp(h.sway + (willing ? 1 : 2), -15, 15);
-  h.intent = "none";
-  // K-5: he is on the edge - the best moment to get something written in
-  const wish = nextWish(S, who);
-  if (end === "tease" && wish && hero.arousal >= 45 && ctx.rng.chance(0.6)) S.pendingOffer = { who, clause: wish };
-  place(ctx, who);
-  return lines;
 }

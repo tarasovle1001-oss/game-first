@@ -10,7 +10,7 @@ const engine = createEngine([castleMod]);
 const tr = createTranslator({ ru: [castleRu] }, "ru", "ru");
 /** Params that are themselves text keys (room names) are translated on the way. */
 const t = (key: string, params?: Record<string, string | number>) => tr(key, params && Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === "string" && v in castleRu ? tr(v) : v])));
-const SAVE = "castle_save_v2";
+const SAVE = "castle_save_v3";
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const label = (a: Action) => {
   const d = engine.actionDef(a.type)!;
@@ -150,7 +150,9 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const act = (a: Action) => { setPick(null); setState((s) => (s ? engine.dispatch(s, a) : s)); };
   const order = focusOrder(state);
   // a question from a heroine always takes the big picture; otherwise the one the player clicked, otherwise the focus order
-  const first = S.prompt?.kind === "approach" || S.prompt?.kind === "offer" ? S.prompt.who : pick ?? order[0]!;
+  const sc = S.scene;
+  const first = sc ? sc.who : S.prompt?.kind === "approach" || S.prompt?.kind === "offer" ? S.prompt.who : pick ?? order[0]!;
+  const herWord = (v: number) => (v < 30 ? "cool" : v < 60 ? "warm" : v < 85 ? "hot" : "peak");
   const rest = order.filter((id) => id !== first);
   const goTo = (room: string) => { const a = actions.find((x) => x.type === "castle/go" && x.payload!.to === room); if (a) act(a); };
   const main = actions.filter((a) => !["castle/go", "castle/strike", "castle/ask", "castle/breather"].includes(a.type));
@@ -176,13 +178,26 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             <div className="small">{rest.slice(0, 3).map((id) => <Card key={id} state={state} id={id} numbers={numbers} onClick={() => setPick(id)} />)}</div>
           </div>
           {rest[3] && <div className="fifth" onClick={() => setPick(rest[3]!)}>{t(`name.${rest[3]}`)}: {t(`room.${state.where[rest[3]]}`)} - {t(`doing.${S.her[rest[3]].doing}`)}</div>}
+          {sc && (
+            <div className="scenebar">
+              <b>{sc.act === "talk" ? "..." : t(`clause.${sc.act}`)}</b>
+              <span>{t(`ui.scene.lead.${sc.lead}`)}</span>
+              <span>{t("ui.scene.time", { minutes: S.now - sc.started })}</span>
+              <span className="bar wide">{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal >= 85 ? "hot" : ""} /><u /></em>{sc.phase === "edge" ? ` ${t("ui.scene.edge")}!` : ""}</span>
+              <span>{t("ui.scene.her")}: {t(`her.${herWord(sc.her)}`)}{numbers ? ` (${Math.round(sc.her)})` : ""}</span>
+              {sc.soft > 0 && <span className="dim">{t("ui.scene.soft")}</span>}
+              {sc.others.map((o) => <span key={o}>{t("ui.scene.with", { name: `name.${o}` })}</span>)}
+            </div>
+          )}
           <div className="say">
+            {sc && !p && sc.lines.map((l, i) => <p key={`s${i}`}>{t(l.key, l.params)}</p>)}
+            {sc && p?.kind === "offer" && sc.lines.map((l, i) => <p key={`o${i}`} className="dim">{t(l.key, l.params)}</p>)}
             {p?.kind === "approach" && <p className="her">{t(`prompt.approach.${p.who}`)}{p.during ? ` ${t("prompt.during")}` : ""}</p>}
             {p?.kind === "offer" && <p className="her">{t(`offer.${p.why}.${p.who}`, { clause: `clause.${p.clause}` })}</p>}
             {p?.kind === "report" && p.lines.map((l, i) => <p key={i}>{t(l.key, l.params)}</p>)}
-            {!p && S.hero.task && <p className="dim">{t("ui.task", { minutes: S.hero.task.left })}</p>}
+            {!p && !sc && S.hero.task && <p className="dim">{t("ui.task", { minutes: S.hero.task.left })}</p>}
           </div>
-          <div className="acts">{main.map((a, i) => <button key={i} className={["castle/ok", "castle/answer", "castle/offer"].includes(a.type) ? "primary" : ""} onClick={() => act(a)}>{label(a)}</button>)}</div>
+          <div className="acts">{main.map((a, i) => <button key={i} className={["castle/ok", "castle/answer", "castle/offer"].includes(a.type) || (a.type === "castle/scene" && ["go", "done"].includes(a.payload!.do as string)) ? "primary" : ""} onClick={() => act(a)}>{label(a)}</button>)}</div>
         </section>
         <aside>
           <CastleMap state={state} go={goTo} />

@@ -44,7 +44,7 @@ export type Line = { key: string; params?: Record<string, string | number> };
 /** T-4: what the player must answer before time moves on. Never depends on the clock. */
 export type Prompt =
   | { kind: "approach"; who: HeroineId; during: string | null }
-  | { kind: "offer"; who: HeroineId; clause: string; why: "edge" | "act"; end?: string } // K-5, B-17: she proposes to write something in
+  | { kind: "offer"; who: HeroineId; clause: string; why: "edge" | "act" } // K-5, B-17: she proposes to write something in
   | { kind: "report"; lines: Line[] };
 
 /** One written clause. `her` holds it: an act is what she may do with him, a rule is what he keeps and she watches over. */
@@ -66,7 +66,33 @@ export interface ContractState {
   rewards: number; // K-22: scenes of his choice earned by keeping a term (spent in the scene mode)
 }
 
+/** B-1..B-29: a running scene. Lives in the state like everything else; what is on screen is `lines` until the next step (T-4). */
+export interface SceneState {
+  who: HeroineId; // the one who leads it (or led it before he took over)
+  others: HeroineId[]; // B-24: whoever walked in and was let stay
+  phase: "acts" | "edge" | "after"; // entry is the first beat, the resolution is the step into "after" (B-6)
+  act: string;
+  lead: "her" | "him"; // B-4: she leads by default
+  pace: number; // -1 slower, 0, 1 harder
+  her: number; // her pleasure, 0..100 (B-14)
+  herCame: number;
+  beats: number;
+  plan: number; // how many significant moments she means to take (B-21)
+  waves: number; // how many times she has taken him to the edge and back (B-12)
+  round: number; // B-19: second and third go
+  soft: number; // B-20: beats until he is hard again; 0 = hard
+  bound: boolean;
+  willing: boolean;
+  started: number;
+  offered: boolean; // one proposal to write something in per scene is enough
+  end: string | null; // how it resolved; set once
+  more: boolean; // she wants another round (B-19)
+  note: boolean; // something worth stopping a skip for happened on this beat
+  lines: Line[];
+}
+
 export interface CastleState {
+  scene: SceneState | null;
   contract: ContractState;
   now: number; // T-1: the only clock, absolute minutes from day 1 00:00, only goes forward
   nextId: number;
@@ -74,7 +100,6 @@ export interface CastleState {
   hero: HeroState;
   her: Record<HeroineId, HeroineState>;
   prompt: Prompt | null;
-  pendingOffer: { who: HeroineId; clause: string } | null; // an offer made on the edge, asked right after the report of the visit
   missed: Line[]; // B-23: "while you were busy" lines, shown and cleared with the next report
   flags: Record<string, number>;
   stats: { due: number; fired: number }; // T-7: every scheduled item must fire exactly once

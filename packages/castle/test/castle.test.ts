@@ -67,6 +67,7 @@ describe("castle step 1", () => {
         if (p?.kind === "approach") keys.add(`prompt.approach.${p.who}`);
         if (p?.kind === "offer") keys.add(`offer.${p.why}.${p.who}`);
         for (const n of cs(state).contract.notes) keys.add(n.key);
+        for (const l of cs(state).scene?.lines ?? []) keys.add(l.key);
         state = engine.dispatch(state, actions[rng.int(0, actions.length - 1)]!);
         for (const l of state.log) keys.add(l.key);
       }
@@ -99,7 +100,7 @@ describe("castle step 1", () => {
       let state = engine.init(seed, { contract: "living" });
       for (let i = 0; i < 2500; i++) {
         const as = engine.listActions(state);
-        const pick = as.find((a) => a.type === "castle/ok") ?? as.find((a) => a.payload?.how === "sign") ?? as.find((a) => a.payload?.how === "yield") ?? as.find((a) => a.type === "castle/strike") ?? as.find((a) => a.type === "castle/continue") ??
+        const pick = as.find((a) => a.type === "castle/ok") ?? as.find((a) => a.type === "castle/scene" && a.payload!.do === "done") ?? as.find((a) => a.type === "castle/scene" && a.payload!.do === "go") ?? as.find((a) => a.type === "castle/scene") ?? as.find((a) => a.payload?.how === "sign") ?? as.find((a) => a.payload?.how === "yield") ?? as.find((a) => a.type === "castle/strike") ?? as.find((a) => a.type === "castle/continue") ??
           as.find((a) => a.type === "castle/sleep") ?? as.find((a) => a.type === "castle/work" && a.payload!.task === "letters") ?? as.find((a) => a.type === "castle/go" && a.payload!.to === (Math.floor(state.time.minute / 60) >= 21 ? "bedchamber" : "study")) ?? as.find((a) => a.type === "castle/wait")!;
         state = engine.dispatch(state, pick);
         expect(engine.checkInvariants(state)).toEqual([]);
@@ -113,6 +114,37 @@ describe("castle step 1", () => {
     }
     expect(written).toBeGreaterThan(5);
     expect(struck).toBeGreaterThan(0);
+  });
+
+  it("scenes run to exactly one resolution, take real minutes and always end (B-6, T-6)", () => {
+    const ends = new Set<string>();
+    let scenes = 0, rounds = 0, acts = new Set<string>();
+    for (const seed of [1, 2, 3, 4, 5]) {
+      let state = engine.init(seed, { contract: seed % 2 ? "heel" : "living" });
+      const rng = makeRng({ rng: seed * 31 });
+      let inScene = 0, startedAt = 0;
+      for (let i = 0; i < 3000; i++) {
+        const as = engine.listActions(state), S = cs(state);
+        if (S.scene) {
+          if (!inScene) (scenes += 1), (startedAt = S.now);
+          inScene += 1;
+          acts.add(S.scene.act);
+          rounds = Math.max(rounds, S.scene.round);
+          if (S.scene.end) ends.add(S.scene.end);
+          expect(inScene).toBeLessThan(200); // no endless scene
+        } else {
+          if (inScene) expect(S.now).toBeGreaterThanOrEqual(startedAt);
+          inScene = 0;
+        }
+        const yieldTo = as.find((a) => a.type === "castle/answer" && a.payload!.how === "yield");
+        state = engine.dispatch(state, yieldTo ?? as[rng.int(0, as.length - 1)]!);
+        expect(engine.checkInvariants(state)).toEqual([]);
+      }
+    }
+    expect(scenes).toBeGreaterThan(20);
+    expect(ends.size).toBeGreaterThan(3);
+    expect(acts.size).toBeGreaterThan(6);
+    expect(rounds).toBeGreaterThan(1);
   });
 
   it("a save loads back into the same state", () => {

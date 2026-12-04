@@ -79,7 +79,7 @@ export function registerContract(api: ModApi): void {
     }
   });
 
-  const free = (state: GameState) => !cs(state).prompt && !cs(state).hero.task;
+  const free = (state: GameState) => !cs(state).prompt && !cs(state).hero.task && !cs(state).scene;
   api.actions.register({
     id: "castle/strike",
     labelKey: "act.strike",

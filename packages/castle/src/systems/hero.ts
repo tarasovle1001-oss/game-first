@@ -3,13 +3,14 @@ import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { advance } from "../clock";
 import { ROOMS } from "../content/rooms";
 import { TASKS } from "../content/tasks";
-import { clamp, cs, DAY, HERO, hourOf, minuteOf, type Line } from "../state";
-import { nextWish, ruleHolder, write } from "./contract";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, type Line } from "../state";
+import { has, nextWish, ruleHolder, write } from "./contract";
+import { startScene } from "./scene";
 import { report, whenFree } from "./heroines";
 
 export const heroBusy = (state: GameState) => !!cs(state).hero.task || cs(state).flags.inScene === 1;
 /** Only a plain turn of the player: nothing is asked, he is not in the middle of a task. */
-const free = (state: GameState) => !cs(state).prompt && !cs(state).hero.task;
+const free = (state: GameState) => !cs(state).prompt && !cs(state).hero.task && !cs(state).scene;
 
 /** Steps between two rooms along the links. */
 export function steps(from: string, to: string): number {
@@ -108,7 +109,7 @@ export function registerHero(api: ModApi): void {
     id: "castle/continue",
     labelKey: "act.continue",
     describe: (a) => ({ key: `act.${a.payload!.how}` }),
-    enumerate: (state): Action[] => (!cs(state).prompt && cs(state).hero.task ? [{ type: "castle/continue", payload: { how: "continue" } }, { type: "castle/continue", payload: { how: "drop" } }] : []),
+    enumerate: (state): Action[] => (!cs(state).prompt && !cs(state).scene && cs(state).hero.task ? [{ type: "castle/continue", payload: { how: "continue" } }, { type: "castle/continue", payload: { how: "drop" } }] : []),
     apply(ctx, action) {
       if (action.payload!.how === "continue") return work(ctx);
       const hero = cs(ctx.state).hero;
@@ -126,9 +127,6 @@ export function registerHero(api: ModApi): void {
     apply(ctx) {
       const S = cs(ctx.state);
       S.prompt = null;
-      // an offer made on the edge is asked as soon as the report of the visit is read
-      if (S.pendingOffer) S.prompt = { kind: "offer", who: S.pendingOffer.who, clause: S.pendingOffer.clause, why: "edge" };
-      S.pendingOffer = null;
     },
   });
 
@@ -159,11 +157,22 @@ export function registerHero(api: ModApi): void {
       // interrupted by someone at the door: nothing happened yet (R-5 "caught at it" comes with the scene mode)
       const S = cs(ctx.state);
       if (S.prompt) return;
+      // R-5: caught at it. Whoever is in the room (the maid looks in more often) reacts by her own state.
+      const here = HEROINES.filter((id) => ctx.state.where[id] === ctx.state.where[HERO] && S.her[id].doing !== "sleep");
+      const witness = here[0] ?? (S.her.lissa.doing === "cleaning" && ctx.rng.chance(0.15) ? "lissa" : null);
+      if (witness && ruleHolder(S, "no_touch") !== witness) {
+        if (S.her[witness].desire >= 50) {
+          S.hero.arousal = Math.max(S.hero.arousal, 70);
+          return startScene(ctx, witness, true, has(S, witness, "hands") ? "hands" : undefined, [{ key: "caught.join", params: { name: `name.${witness}` } }]);
+        }
+        S.her[witness].desire = clamp(S.her[witness].desire + 20, 0, 100);
+        return report(ctx, [{ key: "caught.watch", params: { name: `name.${witness}` } }, ...orgasm(ctx, "self")]);
+      }
       const lines = orgasm(ctx, "self");
       const holder = ruleHolder(S, "no_touch");
       if (holder) {
         // he broke a rule: she either finds out (and takes her due) or it stays his secret
-        if (ctx.rng.chance(0.5)) {
+        if (witness === holder || ctx.rng.chance(0.5)) {
           const wish = nextWish(S, holder);
           S.her[holder].mood = clamp(S.her[holder].mood - 10, -100, 100);
           S.her[holder].sway = clamp(S.her[holder].sway + 2, -15, 15);

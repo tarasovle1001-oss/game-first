@@ -27,15 +27,6 @@ export const WISHES: Record<HeroineId, string[]> = {
   isolde: ["worship", "oral_her", "kneel", "facesit", "names", "ask_to_cum", "no_refuse"],
   veda: ["hands", "fingers_in", "toy_in", "edging", "wear_toy", "fisting"],
 };
-/** Which practice stands behind each way her visit can end (the stub of step 1 now asks the contract). */
-export const END_ACT: Record<HeroineId, { full: string; serve: string; tease: string }> = {
-  marta: { full: "hands", serve: "oral_her", tease: "edging" },
-  ingrid: { full: "oral_him", serve: "facesit", tease: "hands" },
-  lissa: { full: "hands", serve: "oral_her", tease: "edging" },
-  isolde: { full: "feet", serve: "oral_her", tease: "worship" },
-  veda: { full: "fingers_in", serve: "kiss", tease: "hands" },
-};
-
 export type Access = "asks" | "free" | "any"; // "о доступе": comes when he is free / may interrupt his work / his "no" is not heard
 export interface Preset { clauses: Partial<Record<HeroineId, string[]>>; all: string[]; access: Record<HeroineId, Access>; nights: Record<HeroineId, number> }
 const living: Preset = {
