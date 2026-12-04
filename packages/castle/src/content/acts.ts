@@ -44,7 +44,7 @@ export const ACTS: ActDef[] = [
   // sheet rows 41, 47, 92, 116, 120: moments outside the scene choice - text and a picture key, never picked as an act
   { id: "tied_left", clause: "bind_alone", zone: "ass", gain: 0, hers: 0, cond: "never", lines: 1 }, { id: "unseen_touch", clause: "kiss", zone: "penis", gain: 0, hers: 0, cond: "never", lines: 1 },
   { id: "flash", clause: "kiss", zone: "none", gain: 0, hers: 0, cond: "never", lines: 1 }, { id: "under_table", clause: "oral_him", zone: "penis", gain: 0, hers: 0, cond: "never", lines: 1 },
-  { id: "g_under_table_two", clause: "two_on_one", zone: "penis", gain: 0, hers: 0, cond: "never", group: true, lines: 1 }, { id: "g_council_under", clause: "two_on_one", zone: "penis", gain: 9, hers: 3, cond: "council", group: true, femdom: true, lines: 1 },
+  { id: "g_under_table_two", clause: "two_on_one", zone: "penis", gain: 0, hers: 0, cond: "never", group: true, lines: 1 }, { id: "g_council_under", clause: "two_on_one", zone: "penis", gain: 9, hers: 3, cond: "council", group: true, femdom: true },
   // --- Veda's medical acts, rows 61-66 ---
   { id: "exam", zone: "none", gain: 5, hers: 2, only: "veda", free: true }, { id: "milking_couch", clause: "fingers_in", zone: "ass", gain: 12, hers: 2, only: "veda", femdom: true },
   { id: "precum_collect", clause: "edging", zone: "penis", gain: 12, hers: 3, only: "veda", femdom: true }, { id: "bedrest", clause: "bind", zone: "ass", gain: 9, hers: 3, only: "veda", femdom: true },
@@ -64,7 +64,7 @@ export const ACTS: ActDef[] = [
       ["g_ride_facesit", "vaginal", "penis", 16, 14], ["g_lazy_two", "hands", "penis", 9, 0], ["g_key_dispute", "cage", "none", 8, 3],
       ["g_post_two", "post_orgasm", "penis", 12, 4], ["g_all_five", "two_on_one", "penis", 16, 6],
     ] as [string, string, ActDef["zone"], number, number][]
-  ).map(([id, clause, zone, gain, hers]): ActDef => ({ id, clause, zone, gain, hers, lines: 1, group: true, femdom: true, ...(id === "g_exam_assist" ? { only: "veda" as const } : {}), ...(id === "g_bath_two" ? { room: "bath" } : {}), ...(id === "g_ride_facesit" ? { hard: true } : {}), ...(id === "g_key_dispute" ? { cond: "cage" as const } : {}), ...(id === "g_post_two" ? { cond: "soft" as const } : {}), ...(id === "g_facesit_toy" ? { stretch: 1 } : {}), ...(id === "g_peg_bj" ? { stretch: 3 } : {}) })),
+  ).map(([id, clause, zone, gain, hers]): ActDef => ({ id, clause, zone, gain, hers, group: true, femdom: true, ...(id === "g_exam_assist" ? { only: "veda" as const } : {}), ...(id === "g_bath_two" ? { room: "bath" } : {}), ...(id === "g_ride_facesit" ? { hard: true } : {}), ...(id === "g_key_dispute" ? { cond: "cage" as const } : {}), ...(id === "g_post_two" ? { cond: "soft" as const } : {}), ...(id === "g_facesit_toy" ? { stretch: 1 } : {}), ...(id === "g_peg_bj" ? { stretch: 3 } : {}) })),
 ];
 /** The sheet's name for the acts that were in the game before the sync. */
 export const SHEET_ID: Record<string, string> = { kiss: "kissing", hands: "handjob", oral_him: "blowjob", oral_her: "cunnilingus", vaginal: "riding", feet: "footjob", worship: "foot_worship", facesit: "facesitting", spank: "spank_him", fingers_in: "prostate", toy_in: "dildo_him", fisting: "fisting_him" };

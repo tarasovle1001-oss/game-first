@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-23";
+export const BUILD = "castle-24";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -502,6 +502,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
               <span>{t("ui.scene.her")}: {t(`her.${herWord(sc.her)}`)}{numbers ? ` (${Math.round(sc.her)})` : ""}</span>
               {sc.soft > 0 && <span className="dim">{t("ui.scene.soft")}</span>}
               {sc.others.map((o) => <span key={o}>{t("ui.scene.with", { name: `name.${o}` })}</span>)}
+              {sc.wager && <span className="warn">{t("ui.scene.wager", { a: `name.${sc.wager.a}`, b: `name.${sc.wager.b}`, x: sc.wager.pts[0], y: sc.wager.pts[1] })}{sc.wager.turn === 0 ? " <" : " >"}</span>}
             </div>
           )}
           <div className="say">

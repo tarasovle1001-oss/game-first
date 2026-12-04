@@ -139,8 +139,16 @@ function beat(ctx: Ctx): void {
   } else {
     const a = actDef(sc.act);
     const sens = a.zone === "penis" || a.zone === "ass" ? sensOf(S, a.zone) : 1;
-    hero.arousal += a.gain * sens * (1 + sc.pace * 0.3) * (sc.others.length ? 1.3 : 1) * (sc.soft > 0 && a.zone === "penis" ? 0.5 : 1) * (a.id === "pegging" && who === "ingrid" ? 1.3 : 1); // Ingrid's strap is enchanted (M-3)
+    const wg = sc.wager, before = hero.arousal;
+    hero.arousal += (wg && wg.lean === wg.turn ? 1.35 : 1) * a.gain * sens * (1 + sc.pace * 0.3) * (sc.others.length ? 1.3 : 1) * (sc.soft > 0 && a.zone === "penis" ? 0.5 : 1) * (a.id === "pegging" && who === "ingrid" ? 1.3 : 1); // Ingrid's strap is enchanted (M-3)
     sc.her = clamp(sc.her + a.hers * (sc.lead === "him" ? 1.4 : 1), 0, 100);
+    if (wg) {
+      // X-3: this beat was hers - she scores what she gave him; the turn passes to the other
+      const her = wg.turn === 0 ? wg.a : wg.b;
+      wg.pts[wg.turn] += Math.round(hero.arousal - before);
+      if (sc.beats % 2 === 0) sc.lines.push({ key: `wager.turn.${ctx.rng.int(1, 3)}`, params: { name: `name.${her}`, other: `name.${wg.turn === 0 ? wg.b : wg.a}`, a: wg.pts[0], b: wg.pts[1] } });
+      if (hero.arousal < 100) wg.turn = wg.turn === 0 ? 1 : 0;
+    }
     sc.lines.push({ key: `sc.${a.id}.${a.lines === 1 ? 1 : (sc.beats % 2) + 1}`, params: { ...name(who), other: `name.${sc.others[0] ?? who}` } });
     if (a.id === "precum_collect" && hero.arousal >= 70 && ctx.rng.chance(0.5)) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" }); // V-3 // two lines per act, taken in turn so that one is never said twice in a row
     if (ruleHolder(S, "cage") && a.zone === "penis") sc.lines.push({ key: "sc.cage" });
@@ -241,7 +249,15 @@ export function finish(ctx: Ctx, how: string): void {
   }
   if (who === "veda" && (how === "deny" || sc.waves > 0 || (how === "full" && sc.act === "fingers_in"))) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" });
   // X-3: two of them on him - whoever brings him over wins the wager
-  if (came && sc.others[0] && ctx.rng.chance(0.6)) { const w = ctx.rng.chance(0.5) ? who : sc.others[0]; sc.lines.push(rival(S, w, w === who ? sc.others[0] : who, "wager")); }
+  if (sc.wager) {
+    const wg = sc.wager;
+    if (came) {
+      const w = wg.turn === 0 ? wg.a : wg.b, l = w === wg.a ? wg.b : wg.a;
+      sc.lines.push({ key: "wager.won", params: { name: `name.${w}`, other: `name.${l}`, a: wg.pts[0], b: wg.pts[1] } }, rival(S, w, l, "wager"));
+      if (wg.lean >= 0) { const fav = wg.lean === 0 ? wg.a : wg.b; S.her[fav].favor = clamp(S.her[fav].favor + (fav === w ? 3 : 1), -100, 100); S.her[fav === wg.a ? wg.b : wg.a].mood = clamp(S.her[fav === wg.a ? wg.b : wg.a].mood - 4, -100, 100); }
+    } else sc.lines.push({ key: "wager.draw", params: { name: `name.${wg.a}`, other: `name.${wg.b}` } });
+    sc.wager = null;
+  }
   if (came && how === "full") {
     // sheet rows 38, 56-58, 81: what she does with it afterwards, by who she is
     if (has(S, who, "post_orgasm") && ctx.rng.chance(0.5)) (hero.sens.penis = clamp(hero.sens.penis - 0.2, 0.2, 2)), sc.lines.push({ key: "fin.post_orgasm", params: name(who) });
@@ -298,6 +314,14 @@ export function groupOpener(ctx: Ctx): void {
   if (ev.act && usable(S, sc, actDef(ev.act)) && has(S, sc.who, clauseOf(actDef(ev.act)))) sc.act = ev.act;
 }
 
+/** X-3: the two of them make a wager of it - who brings him over first. Turns alternate beat by beat; the one whose turn it is when he comes wins. */
+export function startWager(ctx: Ctx): void {
+  const S = cs(ctx.state), sc = S.scene;
+  if (!sc || !sc.others[0] || sc.wager || sc.lead === "him" || S.flags.councilScene || !ctx.rng.chance(0.6)) return;
+  sc.wager = { a: sc.who, b: sc.others[0], pts: [0, 0], turn: 0, lean: -1 };
+  sc.lines.push({ key: "wager.start", params: { name: `name.${sc.who}`, other: `name.${sc.others[0]}` } });
+}
+
 /** B-24: someone walks into a running scene; the one who leads may send her away. Returns true when she stayed. */
 export function walkIn(ctx: Ctx, who: HeroineId): boolean {
   const S = cs(ctx.state), sc = S.scene!;
@@ -311,6 +335,7 @@ export function walkIn(ctx: Ctx, who: HeroineId): boolean {
     S.her[who].doing = "withHim";
     ctx.state.where[who] = ctx.state.where[HERO]!;
     groupOpener(ctx);
+    startWager(ctx);
   }
   return stays;
 }
@@ -321,7 +346,7 @@ export function registerScene(api: ModApi): void {
   api.actions.register({
     id: "castle/scene",
     labelKey: "act.scene",
-    describe: (a) => ({ key: a.payload!.act ? "scene.do.act" : `scene.do.${a.payload!.do}`, params: a.payload!.act ? { act: `act.${a.payload!.act}` } : undefined }),
+    describe: (a) => ({ key: a.payload!.act ? "scene.do.act" : `scene.do.${a.payload!.do}`, params: (a.payload!.act ? { act: `act.${a.payload!.act}` } : a.payload!.her ? { name: `name.${a.payload!.her}` } : undefined) as Record<string, string> | undefined }),
     enumerate(state) {
       const S = cs(state), sc = S.scene;
       if (!sc || S.prompt) return [];
@@ -329,7 +354,8 @@ export function registerScene(api: ModApi): void {
       if (sc.phase === "after") return [d("done"), ...(sc.round < 3 && sc.end !== "stopped" && sc.end !== "left_bound" ? [d("again")] : [])];
       if (sc.lead === "him") return [...HIS_ACTS.filter((id) => has(S, sc.who, clauseOf(actDef(id))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 ? [d("cum")] : []), d("give"), d("stop")];
       if (sc.gag) return [d("go"), d("skip"), ...(sc.phase === "edge" ? [d("hold")] : [])]; // gagged: no words at all
-      return [d("go"), d("skip"), ...(sc.pace > -1 ? [d("slower")] : []), ...(sc.pace < 1 ? [d("harder")] : []), ...(has(S, sc.who, "kiss") ? [d("kiss")] : []), d("dirty"), d("sweet"),
+      const lean = sc.wager ? [0, 1].filter((i) => sc.wager!.lean !== i).map((i): Action => ({ type: "castle/scene", payload: { do: "lean", her: i === 0 ? sc.wager!.a : sc.wager!.b, i } })) : [];
+      return [d("go"), d("skip"), ...lean, ...(sc.pace > -1 ? [d("slower")] : []), ...(sc.pace < 1 ? [d("harder")] : []), ...(has(S, sc.who, "kiss") ? [d("kiss")] : []), d("dirty"), d("sweet"),
         ...(sc.phase === "edge" ? [d("beg"), d("hold")] : []), ...(sc.bound ? [] : [d("take")]), ...(S.her[sc.who].favor >= (S.her[sc.who].mood < -8 ? 15 : 3) ? [d("change")] : []), d("stop")];
     },
     apply(ctx, action) {
@@ -387,6 +413,12 @@ export function registerScene(api: ModApi): void {
         const obeys = !ctx.rng.chance(h.power / 150);
         if (obeys) sc.pace = clamp(sc.pace + (what === "harder" ? 1 : -1), -1, 1);
         sc.lines.push({ key: obeys ? `sc.pace.${what}` : "sc.pace.no", params: name(who) });
+        return hers();
+      }
+      if (what === "lean" && sc.wager) {
+        // X-3: he gives himself more to one of them - her turns now work better on him; the other notices
+        sc.wager.lean = action.payload!.i as 0 | 1;
+        sc.lines.push({ key: "wager.lean", params: { name: `name.${action.payload!.her}` } });
         return hers();
       }
       if (what === "kiss" || what === "dirty" || what === "sweet") {

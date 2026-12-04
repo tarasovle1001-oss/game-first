@@ -8,7 +8,7 @@ import { fx } from "./alchemy";
 import { has } from "./contract";
 import { orgasm } from "./hero";
 import { report } from "./heroines";
-import { groupOpener, startScene } from "./scene";
+import { groupOpener, startScene, startWager } from "./scene";
 import { pickEvent } from "./events";
 
 export const sideOf = (S: CastleState, who: HeroineId) => S.side.find((x) => x.who.includes(who));
@@ -122,7 +122,7 @@ export function registerSide(api: ModApi): void {
       S.side = S.side.filter((x) => x !== sd);
       cancel(ctx, (type, who) => type === "side:end" && who === sd.who[0]);
       startScene(ctx, sd.who[0]!, true, undefined, [{ key: "walkin.join", params: { name: `name.${sd.who[0]}` } }]);
-      if (sd.who[1]) (S.scene!.others.push(sd.who[1]), (S.her[sd.who[1]].doing = "withHim"), groupOpener(ctx));
+      if (sd.who[1]) (S.scene!.others.push(sd.who[1]), (S.her[sd.who[1]].doing = "withHim"), groupOpener(ctx), startWager(ctx));
     },
   });
   // K-22: the scene of his choice - he leads from the first moment

@@ -100,6 +100,7 @@ export interface SceneState {
   end: string | null; // how it resolved; set once
   more: boolean; // she wants another round (B-19)
   note: boolean; // something worth stopping a skip for happened on this beat
+  wager?: { a: HeroineId; b: HeroineId; pts: [number, number]; turn: 0 | 1; lean: -1 | 0 | 1 } | null; // X-3: two of them on him race to bring him over; turns alternate, he may lean towards one
   lines: Line[];
 }
 
