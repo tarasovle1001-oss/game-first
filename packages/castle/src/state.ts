@@ -91,7 +91,26 @@ export interface SceneState {
   lines: Line[];
 }
 
+export interface EcoState {
+  grain: number;
+  goods: number;
+  herbs: number; // W-7: the common stock of herbs, grown in Veda's garden
+  pop: number;
+  jobs: Record<"farm" | "tax" | "craft" | "trade", number>; // E-2
+  b: Record<string, number>; // levels of household buildings
+  queue: { id: string; until: number } | null; // E-4
+  hold: Record<HeroineId, number>; // levels of the heroines' own buildings (P-7)
+  chambers: string[]; // P-5: forever
+  title: number; // 0, 1 baron, 2 count
+  prestige: number; // points in hand
+  coinFrac?: number; // the part of an hour's income that has not yet made a whole coin
+  earned: number; // coin earned in this run: what the next reset pays prestige for
+  ups: Record<string, number>;
+  runs: number;
+}
+
 export interface CastleState {
+  eco: EcoState;
   scene: SceneState | null;
   contract: ContractState;
   now: number; // T-1: the only clock, absolute minutes from day 1 00:00, only goes forward

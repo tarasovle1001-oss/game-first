@@ -3,7 +3,9 @@ import type { Mod } from "@tc/core";
 import { HEROINE_DEFS } from "./content/heroines";
 import { ROOMS } from "./content/rooms";
 import { CASTLE_ID, cs, HERO, HEROINES, type CastleState, type HeroineId, type HeroineState } from "./state";
+import { START as ECO_START } from "./content/economy";
 import { registerContract, settleContract } from "./systems/contract";
+import { registerEconomy } from "./systems/economy";
 import { registerHero } from "./systems/hero";
 import { registerHeroines } from "./systems/heroines";
 import { registerScene } from "./systems/scene";
@@ -16,6 +18,8 @@ export { advance, schedule } from "./clock";
 export { steps, workQuality } from "./systems/hero";
 export { CLAUSES, clauseDef, PRESETS, WISHES } from "./content/clauses";
 export { ACTS, actDef } from "./content/acts";
+export { BUILDINGS, CHAMBERS, HOLDINGS, JOBS, TITLES, UPGRADES, prestigeFor } from "./content/economy";
+export { ecoView } from "./systems/economy";
 export { askCost, has, nextWish, powerOf, ruleHolder, strikeCost } from "./systems/contract";
 export { focusOrder, moodWord, desireWord, favorWord } from "./view";
 export { ru as castleRu } from "./locale/ru";
@@ -24,10 +28,11 @@ const START = 7 * 60; // day 1, 07:00
 
 export const castleMod: Mod = {
   id: CASTLE_ID,
-  version: 3,
+  version: 4,
   initState: () =>
     ({
       now: START, nextId: 1, agenda: [], prompt: null, scene: null, missed: [],
+      eco: { grain: ECO_START.grain, goods: 0, herbs: 0, pop: ECO_START.pop, jobs: { ...ECO_START.jobs }, b: {}, queue: null, hold: { marta: 0, ingrid: 0, lissa: 0, isolde: 0, veda: 0 }, chambers: [], title: 0, prestige: 0, earned: 0, ups: {}, runs: 0 },
       contract: { clauses: [], access: {} as never, nights: {} as never, notes: [], struck: [], breatherUntil: 0, breatherNext: 0, rewards: 0 }, flags: { hourMark: START / 60, inScene: 0, notice: 0 }, stats: { due: 0, fired: 0 },
       hero: { arousal: 20, daysDry: 0, sens: { penis: 1, ass: 1 }, stretch: 0, stretchWork: 0, name: 30, coin: 20, asleep: false, task: null },
       her: Object.fromEntries(HEROINES.map((id) => [id, { desire: HEROINE_DEFS[id].start.desire, mood: HEROINE_DEFS[id].start.mood, favor: 0, power: 0, sway: 0, grip: 1, doing: "sleep", awayUntil: 0, intent: "none", remembered: 0 } satisfies HeroineState])) as Record<HeroineId, HeroineState>,
@@ -60,6 +65,7 @@ export const castleMod: Mod = {
     registerHeroines(api);
     registerHero(api);
     registerScene(api);
+    registerEconomy(api);
 
     api.invariants.add("clock", (s) => {
       const S = cs(s);

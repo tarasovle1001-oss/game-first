@@ -1,7 +1,7 @@
 // Step 1 of the castle: the clock rules (T-1..T-7), the map, heroines on schedules, and a random bot that must never get stuck.
 import { createEngine, loadGame, makeRng, saveGame, type GameState } from "@tc/core";
 import { describe, expect, it } from "vitest";
-import { castleMod, castleRu, CLAUSES, clauseDef, cs, has, HERO, HEROINES, nextWish, powerOf, PRESETS, ROOMS, ruleHolder, steps, TASKS, workQuality } from "../src/index";
+import { castleMod, castleRu, ecoView, CLAUSES, clauseDef, cs, has, HERO, HEROINES, nextWish, powerOf, PRESETS, ROOMS, ruleHolder, steps, TASKS, workQuality } from "../src/index";
 
 const engine = createEngine([castleMod]);
 
@@ -145,6 +145,33 @@ describe("castle step 1", () => {
     expect(ends.size).toBeGreaterThan(3);
     expect(acts.size).toBeGreaterThan(6);
     expect(rounds).toBeGreaterThan(1);
+  });
+
+  it("the household grows, can be reset for prestige and never breaks the rest of the game (E-10, P-1)", () => {
+    let state = engine.init(7, { contract: "living" });
+    const eco = (test: (p: Record<string, unknown>) => boolean) => engine.listActions(state).find((a) => a.type === "castle/eco" && test(a.payload!));
+    let resets = 0, titles = 0, clauses = 0;
+    for (let i = 0; i < 9000 && titles < 1; i++) {
+      const as = engine.listActions(state), S = cs(state);
+      const a = as.find((x) => x.type === "castle/ok") ?? as.find((x) => x.type === "castle/scene" && x.payload!.do === "done") ?? as.find((x) => x.type === "castle/scene" && x.payload!.do === "go") ?? as.find((x) => x.type === "castle/scene") ??
+        as.find((x) => x.payload?.how === "sign") ?? as.find((x) => x.payload?.how === "yield") ?? eco((p) => p.do === "title") ?? (ecoView(S).gain >= 4 && S.eco.title === 0 && S.eco.prestige < 4 ? eco((p) => p.do === "reset") : undefined) ??
+        eco((p) => p.do === "build") ?? eco((p) => p.do === "job" && p.d === 1 && p.job === "tax") ?? as.find((x) => x.type === "castle/continue") ?? as.find((x) => x.type === "castle/sleep") ??
+        as.find((x) => x.type === "castle/work" && x.payload!.task === "letters") ?? as.find((x) => x.type === "castle/go" && x.payload!.to === (Math.floor(state.time.minute / 60) >= 21 ? "bedchamber" : "study")) ?? as.find((x) => x.type === "castle/wait")!;
+      if (a.payload?.do === "reset") (resets += 1), (clauses = S.contract.clauses.length);
+      const before = cs(state);
+      state = engine.dispatch(state, a);
+      if (a.payload?.do === "reset") {
+        expect(cs(state).contract.clauses.length).toBe(clauses);
+        expect(cs(state).her).toEqual(before.her);
+        expect(cs(state).eco.b).toEqual({});
+      }
+      if (a.payload?.do === "title") titles += 1;
+      expect(engine.checkInvariants(state)).toEqual([]);
+    }
+    expect(resets).toBeGreaterThan(0);
+    expect(titles).toBe(1);
+    expect(state.time.day).toBeGreaterThan(10); // a run is weeks, not days (E-14)
+    expect(state.time.day).toBeLessThan(60);
   });
 
   it("a save loads back into the same state", () => {

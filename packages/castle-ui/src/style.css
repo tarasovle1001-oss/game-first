@@ -35,3 +35,8 @@ aside{width:580px;flex:none;border-left:1px solid #3d3023;padding:10px;overflow:
 
 .scenebar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:10px;padding:8px 12px;background:#2a1a1c;border:1px solid #5a3035;border-radius:6px;font-size:14px}
 .scenebar b{font-size:16px;color:#f3d9b0}.bar.wide em{width:220px;position:relative;overflow:visible}.bar.wide em i{border-radius:5px}.bar.wide em u{position:absolute;left:85%;top:-3px;bottom:-3px;width:2px;background:#f3e6c8}
+
+.ledger{position:relative;width:1180px;max-width:100%;background:#221b14;border:1px solid #5a4630;border-radius:6px;padding:22px 26px;font-size:14.5px}
+.ledger h1{margin:0 0 10px;font-size:24px}.ledger h1 small{font-size:14px;color:#a8997f;font-weight:normal;margin-left:10px}.ledger h2{font-size:15px;margin:14px 0 6px;color:#d0b98a;border-bottom:1px solid #3d3023}.ledger h2 small{color:#8d7f68;font-weight:normal}
+.ledger .res{display:flex;flex-wrap:wrap;gap:22px;padding:8px 12px;background:#1b1611;border-radius:5px}.ledger .res i{color:#8d7f68;font-style:normal;font-size:12.5px}
+.ledger .cols{display:flex;gap:26px}.ledger .cols>div{flex:1;min-width:0}.ledger p{margin:6px 0}.ledger small{color:#a8997f}.ledger button:disabled{opacity:.35;cursor:default}

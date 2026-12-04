@@ -6,6 +6,7 @@ import { TASKS } from "../content/tasks";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, type Line } from "../state";
 import { has, nextWish, ruleHolder, write } from "./contract";
 import { startScene } from "./scene";
+import { earn } from "./economy";
 import { report, whenFree } from "./heroines";
 
 export const heroBusy = (state: GameState) => !!cs(state).hero.task || cs(state).flags.inScene === 1;
@@ -45,8 +46,8 @@ function work(ctx: Ctx): void {
   hero.task = null;
   const q = workQuality(hero.arousal);
   const coin = Math.round(def.coin * q);
-  hero.coin += coin;
-  hero.name = clamp(hero.name + def.name * q, 0, 100);
+  earn(S, coin);
+  hero.name = clamp(hero.name + def.name * q * (def.id === "letters" && S.eco.chambers.includes("library") ? 2 : 1), 0, 100); // R-3: the library
   whenFree(ctx);
   report(ctx, [{ key: `task.${def.id}.done${q < 0.8 ? ".poor" : ""}`, params: { coin } }]);
 }
@@ -70,7 +71,7 @@ export function registerHero(api: ModApi): void {
     id: "castle/go",
     labelKey: "act.go",
     describe: (a) => ({ key: "act.go", params: { to: `room.${a.payload!.to}`, minutes: a.payload!.minutes as number } }),
-    enumerate: (state) => (free(state) ? ROOMS.filter((r) => r.id !== state.where[HERO]).map((r) => ({ type: "castle/go", payload: { to: r.id, minutes: steps(state.where[HERO]!, r.id) * 2 } })) : []),
+    enumerate: (state) => (free(state) ? ROOMS.filter((r) => r.id !== state.where[HERO]).map((r) => ({ type: "castle/go", payload: { to: r.id, minutes: steps(state.where[HERO]!, r.id) * (cs(state).eco.chambers.includes("passages") ? 1 : 2) } })) : []),
     apply(ctx, action) {
       ctx.state.where[HERO] = action.payload!.to as string;
       advance(ctx, action.payload!.minutes as number);

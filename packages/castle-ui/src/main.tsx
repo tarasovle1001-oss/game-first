@@ -1,7 +1,7 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
 import { createEngine, createTranslator, loadGame, saveGame, type Action, type GameState } from "@tc/core";
-import { castleMod, castleRu, clauseDef, cs, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { BUILDINGS, CHAMBERS, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
 import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -10,7 +10,7 @@ const engine = createEngine([castleMod]);
 const tr = createTranslator({ ru: [castleRu] }, "ru", "ru");
 /** Params that are themselves text keys (room names) are translated on the way. */
 const t = (key: string, params?: Record<string, string | number>) => tr(key, params && Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === "string" && v in castleRu ? tr(v) : v])));
-const SAVE = "castle_save_v3";
+const SAVE = "castle_save_v4";
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const label = (a: Action) => {
   const d = engine.actionDef(a.type)!;
@@ -133,6 +133,62 @@ function Card({ state, id, big, numbers, onClick }: { state: GameState; id: Hero
   );
 }
 
+/** The household: an incremental sub-game on its own screen (E-1..E-14). All of it is plain actions of the game. */
+function Economy({ state, actions, act, close }: { state: GameState; actions: Action[]; act: (a: Action) => void; close: () => void }) {
+  const S = cs(state), e = S.eco, v = ecoView(S);
+  const find = (test: (p: Record<string, unknown>) => boolean) => actions.find((a) => a.type === "castle/eco" && test(a.payload!));
+  const btn = (a: Action | undefined, text: string) => <button className="mini" disabled={!a} onClick={() => a && act(a)}>{text}</button>;
+  const rate = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(1)} ${t("ui.eco.perhour")}`;
+  const titleName = t(`eco.title.${["none", "baron", "count"][e.title]}`);
+  const next = TITLES[e.title];
+  return (
+    <div className="overlay" onClick={close}>
+      <div className="ledger" onClick={(ev) => ev.stopPropagation()}>
+        <button className="closeb" onClick={close}>{t("ui.close")}</button>
+        <h1>{t("ui.eco")} <small>{t("ui.eco.title", { title: titleName })}</small></h1>
+        <div className="res">
+          <span>{t("ui.coin")}: <b>{S.hero.coin}</b> <i>{rate(v.rates.coin)}</i></span>
+          <span>{t("ui.eco.grain")}: <b>{Math.floor(e.grain)}</b> / {v.caps.grain} <i>{rate(v.rates.grain)}</i></span>
+          {e.title >= 1 && <span>{t("ui.eco.goods")}: <b>{Math.floor(e.goods)}</b> / {v.caps.goods} <i>{rate(v.rates.goods)}</i></span>}
+          <span>{t("ui.eco.herbs")}: <b>{Math.floor(e.herbs)}</b></span>
+          <span>{t("ui.eco.pop")}: <b>{e.pop}</b> / {v.caps.pop}, {t("ui.eco.idle")} {v.idle}</span>
+        </div>
+        <div className="cols">
+          <div>
+            <h2>{t("ui.eco.jobs")}</h2>
+            {JOBS.filter((j) => j.layer <= e.title).map((j) => (
+              <p key={j.id}>{btn(find((p) => p.do === "job" && p.job === j.id && p.d === -1), "-")} <b>{e.jobs[j.id]}</b> {btn(find((p) => p.do === "job" && p.job === j.id && p.d === 1), "+")} {t(`eco.job.${j.id}`)}</p>
+            ))}
+            <h2>{t("ui.eco.build")} <small>{t("ui.eco.levels", { n: v.levels, max: v.caps.levels })}</small></h2>
+            {e.queue && <p className="dim">{t("ui.eco.building", { what: `eco.b.${e.queue.id}`, time: `д${Math.floor(e.queue.until / 1440) + 1} ${clock(e.queue.until % 1440)}` })}</p>}
+            {BUILDINGS.filter((b) => b.layer <= e.title).map((b) => (
+              <p key={b.id}><b>{t(`eco.b.${b.id}`)}</b> {t("ui.eco.level", { n: e.b[b.id] ?? 0 })}/{b.max} {btn(find((p) => p.do === "build" && p.id === b.id), t("eco.do.build", { cost: b.cost }))}<br /><small>{t(`eco.b.${b.id}.d`)}</small></p>
+            ))}
+          </div>
+          <div>
+            <h2>{t("ui.eco.hold")}</h2>
+            {HEROINES.map((h) => (
+              <p key={h}><b>{t(`eco.hold.${h}`)}</b> {t("ui.eco.level", { n: e.hold[h] })}/5 {btn(find((p) => p.do === "invest" && p.her === h), t("eco.do.invest", { cost: 40 * (e.hold[h] + 1) }))}<br /><small>{t(`eco.hold.${h}.d`)} - {t(`favor.${favorWord(S.her[h].favor)}`)}</small></p>
+            ))}
+            <h2>{t("ui.eco.chambers")}</h2>
+            {CHAMBERS.map((c) => (
+              <p key={c.id}><b>{t(`eco.chamber.${c.id}`)}</b> {e.chambers.includes(c.id) ? <i>{t("ui.eco.built")}</i> : <>{btn(find((p) => p.do === "chamber" && p.id === c.id), t("eco.do.chamber"))} <small>{c.goods ? t("ui.eco.need2", { coin: c.coin, goods: c.goods }) : t("ui.eco.need", { coin: c.coin })}</small></>}<br /><small>{t(`eco.chamber.${c.id}.d`)}</small></p>
+            ))}
+          </div>
+          <div>
+            <h2>{t("ui.eco.prestige")}</h2>
+            <p>{t("ui.eco.have", { n: e.prestige, gain: v.gain })}</p>
+            {next && <p>{t("ui.eco.next", { title: `eco.title.${next.id}`, n: next.prestige })} {btn(find((p) => p.do === "title"), t("eco.do.title"))}</p>}
+            {UPGRADES.map((u) => <p key={u.id}><b>{t(`eco.up.${u.id}`)}</b> {e.ups[u.id] ?? 0}/{u.max} {btn(find((p) => p.do === "upgrade" && p.id === u.id), `${t("eco.do.upgrade")} (${u.cost})`)}<br /><small>{t(`eco.up.${u.id}.d`)}</small></p>)}
+            <p>{btn(find((p) => p.do === "reset"), t("eco.do.reset", { gain: v.gain }))}</p>
+            <p className="dim"><small>{t("ui.eco.resetnote")}</small></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [state, setState] = useState<GameState | null>(start);
   return state ? <Game state={state} setState={setState} /> : <Start go={setState} />;
@@ -140,6 +196,7 @@ function App() {
 
 function Game({ state, setState }: { state: GameState; setState: (f: GameState | null | ((s: GameState | null) => GameState | null)) => void }) {
   const [showContract, setShowContract] = useState(false);
+  const [showEco, setShowEco] = useState(false);
   const [pick, setPick] = useState<HeroineId | null>(null);
   const [numbers, setNumbers] = useState(() => localStorage.getItem("castle_numbers") === "1");
   const S = cs(state);
@@ -147,7 +204,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   useEffect(() => {
     try { localStorage.setItem(SAVE, saveGame(state, engine)); } catch { /* no storage */ }
   }, [state]);
-  const act = (a: Action) => { setPick(null); setState((s) => (s ? engine.dispatch(s, a) : s)); };
+  const act = (a: Action) => { if (a.type !== "castle/eco") setPick(null); setState((s) => (s ? engine.dispatch(s, a) : s)); };
   const order = focusOrder(state);
   // a question from a heroine always takes the big picture; otherwise the one the player clicked, otherwise the focus order
   const sc = S.scene;
@@ -155,7 +212,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const herWord = (v: number) => (v < 30 ? "cool" : v < 60 ? "warm" : v < 85 ? "hot" : "peak");
   const rest = order.filter((id) => id !== first);
   const goTo = (room: string) => { const a = actions.find((x) => x.type === "castle/go" && x.payload!.to === room); if (a) act(a); };
-  const main = actions.filter((a) => !["castle/go", "castle/strike", "castle/ask", "castle/breather"].includes(a.type));
+  const main = actions.filter((a) => !["castle/go", "castle/strike", "castle/ask", "castle/breather", "castle/eco"].includes(a.type));
   const moves = actions.filter((a) => a.type === "castle/go");
   const p = S.prompt;
   return (
@@ -168,6 +225,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
         <span>{t("ui.dry")}: {S.hero.daysDry}</span>
         <span className="grow" />
         <label><input type="checkbox" checked={numbers} onChange={(e) => { setNumbers(e.target.checked); localStorage.setItem("castle_numbers", e.target.checked ? "1" : "0"); }} /> {t("ui.numbers")}</label>
+        <button onClick={() => setShowEco(true)}>{t("ui.eco")}</button>
         <button onClick={() => setShowContract(true)}>{t("ui.contract")}</button>
         <button onClick={() => { if (confirm("Начать заново?")) { localStorage.removeItem(SAVE); setState(null); } }}>{t("ui.new")}</button>
       </header>
@@ -205,6 +263,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
           <div className="log"><b>{t("ui.log")}</b>{[...state.log].reverse().slice(0, 40).map((l, i) => <p key={i}><small>д{l.day} {clock(l.minute)}</small> {t(l.key, l.params)}</p>)}</div>
         </aside>
       </main>
+      {showEco && <Economy state={state} actions={actions} act={act} close={() => setShowEco(false)} />}
       {showContract && <Contract state={state} actions={actions} act={act} numbers={numbers} close={() => setShowContract(false)} />}
     </div>
   );
