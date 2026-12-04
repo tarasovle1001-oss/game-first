@@ -16,7 +16,7 @@ for (const seed of [1, 2, 3, 4]) {
     const buy = as.find((a) => a.type === "castle/eco" && ["chamber", "title", "invest"].includes(a.payload!.do as string)) ?? as.find((a) => ["castle/brew", "castle/drink", "castle/cast", "castle/reward"].includes(a.type) && rng.chance(0.3));
     const a = buy ?? as[rng.int(0, as.length - 1)]!;
     state = engine.dispatch(state, a);
-    for (const l of state.log) if (/punish|bound|flash|under_table|sleep_hers|all_five/.test(l.key)) cnt[l.key] = (cnt[l.key] ?? 0) + 1;
+    if (i % 1 === 0) for (const l of state.log.slice(-3)) if (/^chamber|brew.done.twice/.test(l.key)) cnt[l.key] = (cnt[l.key] ?? 0) + 1;
   }
   console.log(seed, state.time.day, JSON.stringify(cnt));
 }

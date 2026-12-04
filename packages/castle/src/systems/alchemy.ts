@@ -61,14 +61,15 @@ export function registerAlchemy(api: ModApi): void {
     labelKey: "act.brew",
     describe: (a) => ({ key: "act.brew", params: { potion: `potion.${a.payload!.id}`, herbs: a.payload!.herbs as number } }),
     // M-6: brewing is simple - herbs from the common stock, half an hour at Veda's table; the strongest need her essence (V-3)
-    enumerate: (state) => (free(state) && state.where[HERO] === "infirmary" ? POTIONS.filter((p) => p.level <= potionLevel(cs(state)) && cs(state).eco.herbs >= p.level * 2 && (p.level < 3 || cs(state).eco.essence >= 1)).map((p) => A("castle/brew", { id: p.id, herbs: p.level * 2 })) : []),
+    enumerate: (state) => (free(state) && (state.where[HERO] === "infirmary" || state.where[HERO] === "laboratory") ? POTIONS.filter((p) => p.level <= potionLevel(cs(state)) && cs(state).eco.herbs >= p.level * 2 && (p.level < 3 || cs(state).eco.essence >= 1)).map((p) => A("castle/brew", { id: p.id, herbs: p.level * 2 })) : []),
     apply(ctx, a) {
       const S = cs(ctx.state), id = a.payload!.id as string;
       S.eco.herbs -= a.payload!.herbs as number;
       if (POTIONS.find((p) => p.id === id)!.level >= 3) S.eco.essence -= 1;
-      S.stash[id] = (S.stash[id] ?? 0) + 1;
+      const twice = ctx.state.where[HERO] === "laboratory" && ctx.rng.chance(0.35); // R-3: the laboratory - the good glassware sometimes yields a second vial
+      S.stash[id] = (S.stash[id] ?? 0) + (twice ? 2 : 1);
       advance(ctx, 30);
-      report(ctx, [{ key: "brew.done", params: { potion: `potion.${id}` } }]);
+      report(ctx, [{ key: twice ? "brew.done.twice" : "brew.done", params: { potion: `potion.${id}` } }]);
     },
   });
   api.actions.register({

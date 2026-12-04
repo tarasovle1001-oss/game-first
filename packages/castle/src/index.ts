@@ -13,6 +13,7 @@ import { registerMeta } from "./systems/meta";
 import { registerCouncil } from "./systems/council";
 import { registerAlchemy } from "./systems/alchemy";
 import { registerSide } from "./systems/side";
+import { registerChambers } from "./systems/chambers";
 import { registerDuties } from "./systems/duties";
 import { registerEvents } from "./systems/events";
 import { startScene } from "./systems/scene";
@@ -81,6 +82,7 @@ export const castleMod: Mod = {
     registerCouncil(api);
     registerAlchemy(api);
     registerSide(api);
+    registerChambers(api);
     registerDuties(api);
     registerEvents(api, startScene);
 
