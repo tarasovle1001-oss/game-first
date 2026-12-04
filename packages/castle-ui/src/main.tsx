@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-29";
+export const BUILD = "castle-30";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -299,7 +299,7 @@ function Card({ state, id, big, numbers, onClick }: { state: GameState; id: Hero
       <div className="meta">
         <b>{t(`name.${id}`)}</b> <i>{t(`role.${id}`)}</i>
         <div>{t(`room.${state.where[id]}`)} - {t(`doing.${h.doing}`)}, {t(`wear.${outfit(state, id)}`)}</div>
-        {side && <div className="sidetext">{t(side.ev ? `ev.${side.ev}` : `side.${side.kind}`, { name: `name.${side.who[0]}`, other: `name.${side.who[1] ?? ""}` })}</div>}
+        {side && <div className="sidetext">{t(side.ev ? `ev.${side.ev}` : side.v && side.v > 1 && `side.${side.kind}.${side.v}` in castleRu ? `side.${side.kind}.${side.v}` : `side.${side.kind}`, { name: `name.${side.who[0]}`, other: `name.${side.who[1] ?? ""}` })}</div>}
         <div className="words">{t(`desire.${desireWord(h.desire)}`)}, {t(`mood.${moodWord(h.mood)}`)}{big ? `, ${t(`favor.${favorWord(h.favor)}`)}` : ""}</div>
         {big && !side && mind(state, id) && <div className="mind">{t(mind(state, id)!, { name: `name.${id}` })}</div>}
         {(numbers || (cs(state).effects[`truth_${id}`] ?? 0) > cs(state).now) && <div className="num">желание {Math.round(h.desire)} - настроение {Math.round(h.mood)} - {t("ui.power")} {h.power} - благосклонность {h.favor}</div>}
@@ -527,7 +527,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             {p?.kind === "offer" && <p className="her">{t(p.line ?? `offer.${p.why}.${p.who}`, { clause: `clause.${p.clause}`, name: `name.${p.who}` })}</p>}
             {p?.kind === "walkin" && (() => {
               const sd = S.side.find((x) => x.who[0] === p.who[0]);
-              return <><p className="dim">{t("walkin.ask")}</p>{sd && <p className="her">{t(sd.ev ? `ev.${sd.ev}` : `side.${sd.kind}`, { name: `name.${sd.who[0]}`, other: `name.${sd.who[1] ?? ""}` })}</p>}</>;
+              return <><p className="dim">{t("walkin.ask")}</p>{sd && <p className="her">{t(sd.ev ? `ev.${sd.ev}` : sd.v && sd.v > 1 && `side.${sd.kind}.${sd.v}` in castleRu ? `side.${sd.kind}.${sd.v}` : `side.${sd.kind}`, { name: `name.${sd.who[0]}`, other: `name.${sd.who[1] ?? ""}` })}</p>}</>;
             })()}
             {p?.kind === "case" && <p className="her">{t(`case.${p.id}.ask`)}</p>}
             {p?.kind === "council" && S.council && (() => {

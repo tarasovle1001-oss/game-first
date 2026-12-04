@@ -13,6 +13,7 @@ import { tonight } from "./council";
 import { evLine, pickEvent } from "./events";
 import { earn } from "./economy";
 import { report, whenFree } from "./heroines";
+import { voice } from "./voice";
 
 export const heroBusy = (state: GameState) => !!cs(state).hero.task || cs(state).flags.inScene === 1;
 /** Only a plain turn of the player: nothing is asked, he is not in the middle of a task. */
@@ -59,6 +60,7 @@ function nightWith(ctx: Ctx, her: "marta" | "ingrid" | "lissa" | "isolde" | "ved
   if (h.mood < -8) return [{ key: "night.cold_back", params: p }];
   // ideas from the sheet: the night itself and the waking
   const out: Line[] = [];
+  if (ctx.rng.chance(0.5)) { const v = voice(ctx, her, "night"); if (v) out.push(v); }
   const night = ctx.rng.chance(0.6) ? pickEvent(ctx, "night", her) : null;
   if (night) (hero.arousal += night.arousal ?? 0), out.push(evLine(night, her)), night.cum && out.push(...orgasm(ctx, "her"));
   const morning = ctx.rng.chance(0.6) ? pickEvent(ctx, "morning", her) : null;

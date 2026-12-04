@@ -56,6 +56,7 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
     else lines.push({ key: second ? "pester.under_table_two" : under ? "pester.under_table" : flash ? `pester.flash.${pest}` : `pester.${pest}`, params: { name: `name.${pest}`, other: `name.${second ?? pest}` } });
     S.her[pest].desire = clamp(S.her[pest].desire + 5, 0, 100);
   }
+  if (def.id === "hunt" || def.id === "tourney") { const v = voice(ctx, "ingrid", def.id); if (v) lines.push(v); }
   if (def.id === "hunt" || def.id === "tourney") (S.her.ingrid.grip = Math.min(2, S.her.ingrid.grip + 0.03)), (S.her.ingrid.favor = clamp(S.her.ingrid.favor + 2, -100, 100)), (S.her.ingrid.mood = clamp(S.her.ingrid.mood + 5, -100, 100));
   if (def.id === "tourney") for (const h of HEROINES) S.her[h].desire = clamp(S.her[h].desire + 8, 0, 100); // they all watched
   if (her) (S.her[her].grip = Math.min(2, S.her[her].grip + 0.02)), (S.her[her].favor = clamp(S.her[her].favor + 1, -100, 100)), (S.her[her].mood = clamp(S.her[her].mood + 3, -100, 100));
@@ -116,7 +117,9 @@ export function registerDuties(api: ModApi): void {
     S.hero.arousal += 25;
     S.hero.coin = Math.max(0, S.hero.coin - 30);
     S.hero.name = clamp(S.hero.name + 2, 0, 100);
-    S.missed.push({ key: "feast.1" }, { key: "ev.92" }, { key: "feast.2" });
+    S.missed.push({ key: "feast.1" }, { key: "ev.92" });
+    for (const h of [...HEROINES].map((x) => [x, ctx.rng.float()] as const).sort((p, q) => p[1] - q[1]).slice(0, 3).map((p) => p[0])) { const v = voice(ctx, h, "feast"); if (v) S.missed.push(v); }
+    S.missed.push({ key: "feast.2" });
     S.seenEv[92] = (S.seenEv[92] ?? 0) + 1;
     S.flags.notice = 1;
     // sheet row 119: after the feast, if sharing him is written in, they take him all together - eyes covered, he guesses whose hands

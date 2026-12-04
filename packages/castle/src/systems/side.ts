@@ -37,7 +37,8 @@ export function registerSide(api: ModApi): void {
         if (a >= b || busy(S, a) || busy(S, b) || room(a) !== room(b) || room(a) === room(HERO as never)) continue;
         if (S.her[a].desire < 55 || S.her[b].desire < 55 || !ctx.rng.chance(0.1)) continue;
         const until = S.now + ctx.rng.int(25, 45);
-        S.side.push({ kind: pairKind(S, a, b, room(a)), who: [a, b], room: room(a), until });
+        const kind = pairKind(S, a, b, room(a));
+        S.side.push({ kind, who: [a, b], room: room(a), until, v: ctx.rng.int(1, 3) });
         for (const h of [a, b]) S.her[h].doing = "together";
         schedule(ctx, until, "side:end", a);
       }
@@ -46,7 +47,7 @@ export function registerSide(api: ModApi): void {
       if (busy(S, h) || S.her[h].desire < 85 || room(h) === ctx.state.where[HERO] || !ctx.rng.chance(S.hero.asleep || S.hero.task?.away ? 0.5 : 0.15)) continue;
       const until = S.now + ctx.rng.int(15, 30);
       const ev = pickEvent(ctx, "solo", h, { room: room(h) });
-      S.side.push({ kind: "solo", who: [h], room: room(h), until, ...(ev ? { ev: ev.n } : {}) });
+      S.side.push({ kind: "solo", who: [h], room: room(h), until, ...(ev ? { ev: ev.n } : { v: ctx.rng.int(1, 3) }) });
       S.her[h].doing = "self";
       schedule(ctx, until, "side:end", h);
     }

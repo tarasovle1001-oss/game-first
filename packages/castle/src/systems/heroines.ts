@@ -74,7 +74,7 @@ export function registerHeroines(api: ModApi): void {
     const giveUp = (line: string) => {
       h.intent = "none";
       h.remembered += 1;
-      S.missed.push({ key: line });
+      S.missed.push(voice(ctx, who, line.endsWith("absent") ? "missed_absent" : "missed_busy") ?? { key: line });
       place(ctx, who);
     };
     if (S.hero.asleep || S.hero.task?.away || S.hero.bound || (S.effects.veil ?? 0) > S.now) {
@@ -95,7 +95,7 @@ export function registerHeroines(api: ModApi): void {
     // "о доступе": with plain access she never breaks into his work and waits for him to finish
     const mayInterrupt = !S.scene && S.contract.access[who] !== "asks"; // nobody asks him questions in the middle of a scene
     if (mayInterrupt && (h.intent === "evening" || def.whenBusy === "enter" || hourOf(S.now) >= 20)) return void (S.prompt = { kind: "approach", who, during: S.hero.task?.id ?? null, line: voice(ctx, who, "come")?.key });
-    S.missed.push({ key: `missed.${who}.busy` });
+    S.missed.push(voice(ctx, who, "missed_busy") ?? { key: `missed.${who}.busy` });
     if (def.whenBusy === "after" || def.whenBusy === "enter" || h.intent === "evening" || hourOf(S.now) >= 20) return void (h.intent = "waiting"); // stays near and comes up the moment he is done
     // Marta checks in the evening, Isolde remembers and sends for him in the evening; then they do not ask whether he is busy
     if (def.whenBusy === "remember") h.mood = clamp(h.mood - 5, -100, 100);

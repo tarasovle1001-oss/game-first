@@ -10,6 +10,7 @@ import { earn } from "./economy";
 import { report } from "./heroines";
 import { first } from "./duties";
 import { blocked } from "./meta";
+import { voice } from "./voice";
 import { startScene } from "./scene";
 
 const CAMP: Record<HeroineId, HeroineId | null> = { marta: "isolde", isolde: "marta", ingrid: "lissa", lissa: "ingrid", veda: null };
@@ -60,6 +61,7 @@ function decide(ctx: Ctx, his: number, vetoed = false, bought: HeroineId | null 
   const pass = !vetoed && yes > no;
   const params = { name: `name.${her}`, clause: item.clause ? `clause.${item.clause}` : "", yes, no };
   c.lines.push({ key: vetoed ? "council.vetoed" : pass ? `council.${item.kind}.pass` : `council.${item.kind}.fail`, params });
+  if (ctx.rng.chance(0.7)) { const v = voice(ctx, her, vetoed ? "council_veto" : pass ? "council_pass" : "council_fail"); if (v) c.lines.push(v); }
   if (vetoed) (S.her[her].favor = clamp(S.her[her].favor - VETO_COST, -100, 100)), (S.her[her].mood = clamp(S.her[her].mood - 6, -100, 100)), (c.veto = false);
   else if (pass) {
     if (item.kind === "night") {
