@@ -36,7 +36,7 @@ const START = 7 * 60; // day 1, 07:00
 
 export const castleMod: Mod = {
   id: CASTLE_ID,
-  version: 12,
+  version: 13,
   initState: () =>
     ({
       now: START, nextId: 1, agenda: [], prompt: null, scene: null, firsts: {}, lordName: "", effects: {}, stash: {}, gifted: {}, key: null, side: [], council: null, calendar: { nights: [] }, missed: [], settings: { pester: 1, ecoSpeed: 1, yuri: 1, red: [] },

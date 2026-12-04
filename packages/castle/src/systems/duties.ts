@@ -32,7 +32,7 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
   if (her) (S.her[her].grip = Math.min(2, S.her[her].grip + 0.02)), (S.her[her].favor = clamp(S.her[her].favor + 1, -100, 100)), (S.her[her].mood = clamp(S.her[her].mood + 3, -100, 100));
   if (def.public && (pest || hero.arousal > 50)) {
     // D-05: did he keep his face?
-    const kept = !ctx.rng.chance(clamp((hero.arousal - 30) / 100, 0.05, 0.8));
+    const kept = (S.effects.silence ?? 0) > S.now || !ctx.rng.chance(clamp((hero.arousal - 30) / 100, 0.05, 0.8)); // sheet row 34: his "silence" spell
     hero.name = clamp(hero.name + (kept ? 0.5 : -2), 0, 100);
     lines.push({ key: kept ? "face.kept" : "face.lost" });
   }

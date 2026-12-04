@@ -1,45 +1,53 @@
-// Potions, magic and things (M-1..M-8, W-3..W-5). NOTE: the lists here are Claude's short selection; the accepted sheet "Зелья и магия"
-// (21 potions, 17 spells, 2 enchanted things) is not synced row by row yet.
+// Potions, magic and enchanted things - synced with the sheet "Зелья и магия" (04.12): 21 potions, 9 spells of the heroines, 2 enchanted things, 8 spells of his own.
 // Potions work for hours or days and change the body and the scales (M-1); magic is instant and brief (M-2); his magic is about work and ways out (M-5, G-2).
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
-import { advance } from "../clock";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, type CastleState, type HeroineId } from "../state";
-import { ruleHolder } from "./contract";
+import { advance, schedule } from "../clock";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, type CastleState, type HeroineId, type Line } from "../state";
+import { has, ruleHolder } from "./contract";
 import { earn } from "./economy";
+import { orgasm } from "./hero";
 import { report } from "./heroines";
 
-export const POTIONS: { id: string; level: number; hours: number }[] = [
-  { id: "calm", level: 1, hours: 0 }, { id: "ardor", level: 1, hours: 12 }, { id: "keen", level: 1, hours: 24 }, { id: "numb", level: 2, hours: 24 }, { id: "deep", level: 2, hours: 24 },
-  { id: "pliant", level: 2, hours: 24 }, { id: "tighten", level: 2, hours: 0 }, { id: "stamina", level: 2, hours: 24 }, { id: "longing", level: 3, hours: 0 }, { id: "fever", level: 3, hours: 48 },
-  // H-16: body changes - limited scenes of their own, not an axis of the whole game
-  { id: "size_up", level: 3, hours: 0 }, { id: "size_down", level: 2, hours: 0 }, { id: "bloom", level: 2, hours: 48 }, { id: "futa", level: 3, hours: 12 },
+/** `her`: given to a heroine instead of drunk by him. Hours 0 = works at once. */
+export const POTIONS: { id: string; level: number; hours: number; her?: boolean }[] = [
+  { id: "heat", level: 1, hours: 12 }, { id: "cold", level: 1, hours: 0 }, { id: "clarity", level: 3, hours: 24 }, { id: "keen_front", level: 1, hours: 24 }, { id: "numb_front", level: 2, hours: 48 },
+  { id: "keen_back", level: 1, hours: 24 }, { id: "numb_back", level: 2, hours: 24 }, { id: "dry_lock", level: 2, hours: 6 }, { id: "hair_trigger", level: 2, hours: 6 }, { id: "second_wave", level: 3, hours: 12 },
+  { id: "full_cup", level: 2, hours: 24 }, { id: "pliant", level: 1, hours: 12 }, { id: "tighten", level: 1, hours: 0 }, { id: "size_down", level: 3, hours: 0 }, { id: "size_up", level: 3, hours: 0 },
+  { id: "passion", level: 1, hours: 0, her: true }, { id: "peace", level: 2, hours: 0, her: true }, { id: "futa", level: 3, hours: 12, her: true }, { id: "bloom", level: 3, hours: 24, her: true },
+  { id: "dream", level: 2, hours: 12 }, { id: "truth", level: 3, hours: 24, her: true },
 ];
-/** Potions that are given to a heroine, not drunk by him. */
-export const FOR_HER = ["longing", "bloom", "futa"];
-export const SPELLS: { id: string; level: number; mana: number }[] = [{ id: "cool", level: 1, mana: 2 }, { id: "focus", level: 1, mana: 2 }, { id: "veil", level: 2, mana: 3 }, { id: "unlock", level: 3, mana: 5 }];
+export const FOR_HER = POTIONS.filter((p) => p.her).map((p) => p.id);
+/** His own spells (sheet rows 34-41). `her`: aimed at one heroine. */
+export const SPELLS: { id: string; level: number; mana: number; her?: boolean }[] = [
+  { id: "silence", level: 1, mana: 1 }, { id: "quick_hands", level: 1, mana: 2 }, { id: "clear_head", level: 2, mana: 2 }, { id: "misdirect", level: 2, mana: 3 },
+  { id: "good_hour", level: 2, mana: 3 }, { id: "call", level: 2, mana: 3, her: true }, { id: "veil", level: 2, mana: 3 }, { id: "dispel", level: 3, mana: 5 },
+];
 export const fx = (S: CastleState, id: string) => (S.effects[id] ?? 0) > S.now;
 /** M-4: what he may brew and cast grows with Veda's garden, the laboratory, the library and his title. */
 export const potionLevel = (S: CastleState) => 1 + (S.eco.chambers.includes("laboratory") ? 1 : 0) + (S.eco.chambers.includes("laboratory") && S.eco.hold.veda >= 3 ? 1 : 0);
 export const spellLevel = (S: CastleState) => 1 + (S.eco.chambers.includes("library") ? 1 : 0) + (S.eco.title >= 1 && S.eco.chambers.includes("library") ? 1 : 0);
-/** S-11 with potions on top: how much an act in this zone gives him. Both zones are never dulled at once. */
-export const sens = (S: CastleState, zone: "penis" | "ass") => (zone === "penis" ? (fx(S, "numb") ? 0.3 : S.hero.sens.penis + (fx(S, "keen") ? 0.4 : 0)) : S.hero.sens.ass + (fx(S, "deep") ? 0.5 : 0));
+/** S-11 with potions on top: how much an act in this zone gives him. One zone always stays open. */
+export const sens = (S: CastleState, zone: "penis" | "ass") =>
+  zone === "penis" ? (fx(S, "numb_front") ? 0.05 : S.hero.sens.penis * (fx(S, "keen_front") ? 2 : 1)) : fx(S, "numb_back") ? 0.05 : S.hero.sens.ass * (fx(S, "keen_back") ? 2 : 1);
 /** W-3: the largest toy the castle has; the workshop in the village makes bigger ones. */
 export const toyMax = (S: CastleState) => Math.min(11, 4 + (S.eco.b.workshop ?? 0) * 2);
 /** W-4: who holds the key of the cage right now (it can be stolen). */
 export const keyHolder = (S: CastleState): HeroineId | null => (ruleHolder(S, "cage") ? S.key ?? ruleHolder(S, "cage") : null);
+/** Sheet row 33: Marta's key sealed by Isolde - while the two are on good terms, no charm opens the cage. */
+export const sealedKey = (S: CastleState) => ruleHolder(S, "cage") === "marta" && S.her.isolde.mood >= 0 && S.her.marta.power >= 50;
+/** May he not finish at all right now, whoever tries (a potion or a seal)? */
+export const dryLocked = (S: CastleState) => fx(S, "dry_lock");
 
-export function drink(ctx: Ctx, id: string, by: "self" | HeroineId): void {
+/** He drinks it (or it is slipped to him). */
+export function drink(ctx: Ctx, id: string): void {
   const S = cs(ctx.state), hero = S.hero, p = POTIONS.find((x) => x.id === id)!;
   if (p.hours) S.effects[id] = S.now + p.hours * 60;
-  if (id === "calm") hero.arousal = Math.max(0, hero.arousal - 40);
-  if (id === "ardor") hero.arousal += 30;
-  if (id === "numb") delete S.effects.keen;
-  if (id === "keen") delete S.effects.numb;
-  if (id === "tighten") hero.stretch = Math.max(0, hero.stretch - 2);
-  if (id === "fever") hero.daysDry += 3;
+  if (id === "cold") hero.arousal = hero.arousal / 2;
+  if (id === "numb_front") delete S.effects.numb_back; // never both zones at once
+  if (id === "numb_back") delete S.effects.numb_front;
+  if (id === "tighten") hero.stretch = Math.max(0, hero.stretch - 1);
   if (id === "size_up") hero.size = Math.min(2, hero.size + 1);
   if (id === "size_down") hero.size = Math.max(0, hero.size - 1);
-  void by;
 }
 
 export function registerAlchemy(api: ModApi): void {
@@ -50,12 +58,12 @@ export function registerAlchemy(api: ModApi): void {
     id: "castle/brew",
     labelKey: "act.brew",
     describe: (a) => ({ key: "act.brew", params: { potion: `potion.${a.payload!.id}`, herbs: a.payload!.herbs as number } }),
-    // M-6: brewing is simple - herbs from the common stock, half an hour at Veda's table
+    // M-6: brewing is simple - herbs from the common stock, half an hour at Veda's table; the strongest need her essence (V-3)
     enumerate: (state) => (free(state) && state.where[HERO] === "infirmary" ? POTIONS.filter((p) => p.level <= potionLevel(cs(state)) && cs(state).eco.herbs >= p.level * 2 && (p.level < 3 || cs(state).eco.essence >= 1)).map((p) => A("castle/brew", { id: p.id, herbs: p.level * 2 })) : []),
     apply(ctx, a) {
       const S = cs(ctx.state), id = a.payload!.id as string;
       S.eco.herbs -= a.payload!.herbs as number;
-      if (POTIONS.find((p) => p.id === id)!.level >= 3) S.eco.essence -= 1; // V-3
+      if (POTIONS.find((p) => p.id === id)!.level >= 3) S.eco.essence -= 1;
       S.stash[id] = (S.stash[id] ?? 0) + 1;
       advance(ctx, 30);
       report(ctx, [{ key: "brew.done", params: { potion: `potion.${id}` } }]);
@@ -68,37 +76,66 @@ export function registerAlchemy(api: ModApi): void {
     enumerate(state) {
       const S = cs(state);
       if (!free(state)) return [];
-      const have = POTIONS.filter((p) => (S.stash[p.id] ?? 0) > 0);
-      // "longing" is for her: he can offer it to whoever is in the room with him
-      return have.flatMap((p) => (FOR_HER.includes(p.id) ? HEROINES.filter((h) => state.where[h] === state.where[HERO] && S.her[h].doing !== "sleep").map((her) => A("castle/drink", { id: p.id, her })) : [A("castle/drink", { id: p.id })]));
+      const here = HEROINES.filter((h) => state.where[h] === state.where[HERO] && S.her[h].doing !== "sleep");
+      return POTIONS.filter((p) => (S.stash[p.id] ?? 0) > 0).flatMap((p) => (p.her ? here.map((her) => A("castle/drink", { id: p.id, her })) : [A("castle/drink", { id: p.id })]));
     },
     apply(ctx, a) {
       const S = cs(ctx.state), id = a.payload!.id as string, her = a.payload!.her as HeroineId | undefined;
       S.stash[id]! -= 1;
+      const lines: Line[] = [{ key: her ? `potion.${id}.given` : `potion.${id}.drunk`, params: { name: `name.${her ?? ""}` } }];
       if (her) {
-        S.her[her].desire = clamp(S.her[her].desire + (id === "longing" ? 50 : 20), 0, 100);
-        if (id !== "longing") S.effects[`${id}_${her}`] = S.now + POTIONS.find((p) => p.id === id)!.hours * 60;
-      } else drink(ctx, id, "self");
-      report(ctx, [{ key: her ? `potion.${id}.given` : `potion.${id}.drunk`, params: { name: `name.${her ?? ""}` } }]);
+        const h = S.her[her], p = POTIONS.find((x) => x.id === id)!;
+        if (p.hours) S.effects[`${id}_${her}`] = S.now + p.hours * 60;
+        if (id === "passion") h.desire = clamp(h.desire + 50, 0, 100);
+        if (id === "peace") {
+          h.desire = clamp(h.desire - 50, 0, 100);
+          // she may notice what he slipped her
+          if (ctx.rng.chance(0.3)) (h.mood = clamp(h.mood - 8, -100, 100)), lines.push({ key: "potion.peace.noticed", params: { name: `name.${her}` } });
+        }
+        if (id === "futa" || id === "bloom") h.desire = clamp(h.desire + 20, 0, 100);
+      } else drink(ctx, id);
+      report(ctx, lines);
     },
   });
   api.actions.register({
     id: "castle/cast",
     labelKey: "act.cast",
-    describe: (a) => ({ key: "act.cast", params: { spell: `spell.${a.payload!.id}`, mana: a.payload!.mana as number } }),
+    describe: (a) => ({ key: a.payload!.her ? "act.cast.her" : "act.cast", params: { spell: `spell.${a.payload!.id}`, mana: a.payload!.mana as number, name: `name.${a.payload!.her ?? ""}` } }),
     enumerate(state) {
       const S = cs(state);
       if (!free(state)) return [];
-      return SPELLS.filter((s) => s.level <= spellLevel(S) && S.hero.mana >= s.mana && (s.id !== "unlock" || ruleHolder(S, "cage"))).map((s) => A("castle/cast", { id: s.id, mana: s.mana }));
+      const sealed = fx(S, "seal") || fx(S, "seal_zone") || !!ruleHolder(S, "cage");
+      return SPELLS.filter((s) => s.level <= spellLevel(S) && S.hero.mana >= s.mana && (s.id !== "dispel" || sealed)).flatMap((s) =>
+        s.her ? HEROINES.filter((h) => S.her[h].doing !== "sleep" && S.her[h].intent === "none").map((her) => A("castle/cast", { id: s.id, mana: s.mana, her })) : [A("castle/cast", { id: s.id, mana: s.mana })]);
     },
     apply(ctx, a) {
-      const S = cs(ctx.state), id = a.payload!.id as string;
+      const S = cs(ctx.state), id = a.payload!.id as string, her = a.payload!.her as HeroineId | undefined;
       S.hero.mana -= a.payload!.mana as number;
-      if (id === "cool") S.hero.arousal = Math.max(0, S.hero.arousal - 25);
-      if (id === "focus") S.effects.focus = S.now + 180;
-      if (id === "veil") S.effects.veil = S.now + 120; // M-8: unseen for two hours - nobody finds him, and he can catch them unawares
-      if (id === "unlock") S.effects.unlocked = S.now + 60; // G-2: an hour out of the cage; the holder of the key will not like it if she learns
-      report(ctx, [{ key: `spell.${id}.cast` }]);
+      const lines: Line[] = [{ key: `spell.${id}.cast`, params: { name: `name.${her ?? ""}` } }];
+      if (id === "silence") S.effects.silence = S.now + 180;
+      if (id === "quick_hands") S.effects.quick_hands = S.now + 8 * 60;
+      if (id === "clear_head") S.effects.clear_head = S.now + 60;
+      if (id === "misdirect") S.effects.misdirect = S.now + 6 * 60;
+      if (id === "veil") S.effects.veil = S.now + 60; // sheet row 41: unseen for up to an hour - nobody finds him, and he can catch them unawares
+      if (id === "good_hour") ctx.emit("castle:eco:tick");
+      if (id === "call" && her) {
+        // sheet row 39: his side of free use - her desire goes up and she comes
+        S.her[her].desire = clamp(S.her[her].desire + 40, 0, 100);
+        S.her[her].intent = "coming";
+        schedule(ctx, S.now + 5, "approach", her);
+      }
+      if (id === "dispel") {
+        // sheet row 40: a way out of a heavy contract - and she does not like it
+        if (fx(S, "seal") || fx(S, "seal_zone")) (delete S.effects.seal), (delete S.effects.seal_zone), (S.her.isolde.mood = clamp(S.her.isolde.mood - 10, -100, 100)), lines.push({ key: "spell.dispel.seal" });
+        else if (sealedKey(S)) lines.push({ key: "spell.dispel.sealed" });
+        else {
+          const holder = ruleHolder(S, "cage")!;
+          S.effects.unlocked = S.now + 60;
+          S.her[holder].mood = clamp(S.her[holder].mood - 6, -100, 100);
+          lines.push({ key: "spell.dispel.cage" });
+        }
+      }
+      report(ctx, lines);
     },
   });
   // W-5: gifts from the market in the village - once a day for each of them
@@ -119,11 +156,49 @@ export function registerAlchemy(api: ModApi): void {
 
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state), hero = S.hero, hour = hourOf(S.now);
+    const say = (key: string, who?: HeroineId) => S.missed.push({ key, params: { name: `name.${who ?? "lissa"}` } });
+    const awake = (h: HeroineId) => S.her[h].doing !== "sleep";
     if (hour % 2 === 0) hero.mana = Math.min(10, hero.mana + 1);
-    if (fx(S, "ardor") || fx(S, "fever")) hero.arousal += 2;
     if (hour === 7) S.eco.herbs = Math.min(30, S.eco.herbs + 2); // M-6: Veda goes for herbs every morning
-    // M-2: Lissa's little spell from afar - he just suddenly feels warm
-    if (!hero.asleep && !S.scene && S.her.lissa.desire >= 50 && S.her.lissa.doing !== "sleep" && ctx.rng.chance(0.06)) (hero.arousal += 10), S.missed.push({ key: "spell.lissa.itch" });
+    if (hour === 7 && fx(S, "dream")) (hero.arousal += 20), say("potion.dream.morning"), delete S.effects.dream;
+    if (hero.asleep || S.scene || hero.bound) return;
+    // --- potions slipped to him (sheet column "Кто применяет"): with the clause "dose" by anyone, without it only Lissa's prank with heat-grass ---
+    if (hour === 9) {
+      const SLIP: Record<HeroineId, string[]> = { marta: ["dry_lock", "numb_front"], ingrid: ["hair_trigger", "keen_back", "heat"], lissa: ["heat", "keen_front", "hair_trigger"], isolde: ["dry_lock", "numb_front", "dream"], veda: ["heat", "full_cup", "pliant", "keen_back"] };
+      for (const h of HEROINES) {
+        const allowed = has(S, h, "dose");
+        if (!awake(h) || !ctx.rng.chance(allowed ? 0.15 : h === "lissa" ? 0.04 : 0)) continue;
+        const id = allowed ? ctx.rng.pick(SLIP[h]) : "heat";
+        drink(ctx, id);
+        S.missed.push({ key: "potion.slipped", params: { name: `name.${h}`, potion: `potion.${id}` } });
+        break;
+      }
+    }
+    // --- magic of Lissa and Isolde from afar (sheet rows 23-31) ---
+    const mage = (["lissa", "isolde"] as HeroineId[]).find((h) => awake(h) && S.her[h].desire >= 45 && S.her[h].intent === "none");
+    const near = (["lissa", "isolde"] as HeroineId[]).find((h) => awake(h) && ctx.state.where[h] === ctx.state.where[HERO]);
+    if (mage && hero.task && ctx.rng.chance(0.08)) (hero.arousal += 8), say("spell.whisper", mage); // row 24: a voice in his head while he works
+    else if (awake("lissa") && hero.task && ["court", "guests", "duo_isolde"].includes(hero.task.id) && ctx.rng.chance(0.1)) {
+      // row 23: an unseen hand before people - with a check of his face
+      hero.arousal += 12;
+      const kept = fx(S, "silence") || !ctx.rng.chance(clamp((hero.arousal - 30) / 100, 0.05, 0.8));
+      hero.name = clamp(hero.name + (kept ? 0.5 : -2), 0, 100);
+      say("spell.unseen_hand", "lissa");
+      say(kept ? "face.kept" : "face.lost");
+    } else if (S.side.some((x) => x.kind === "solo" && (x.who[0] === "lissa" || x.who[0] === "isolde")) && ctx.rng.chance(0.5)) {
+      (hero.arousal += 20), say("spell.echo", S.side.find((x) => x.kind === "solo")!.who[0]); // row 25: he feels what she feels
+    } else if (near && hero.arousal >= 80 && !dryLocked(S) && ctx.rng.chance(0.1)) {
+      say("spell.pass", near); // row 31: pushed over the top without a touch
+      S.missed.push(...orgasm(ctx, "handsfree"));
+      S.flags.notice = 1;
+    } else if (fx(S, "word") && HEROINES.some((h) => awake(h) && ctx.state.where[h] === ctx.state.where[HERO]) && ctx.rng.chance(0.08)) {
+      (hero.arousal += 25), say("spell.word", HEROINES.find((h) => awake(h) && ctx.state.where[h] === ctx.state.where[HERO])); // row 27
+    }
+    // row 32: the enchanted toy works by itself and listens to its mistress from afar
+    const toy = ruleHolder(S, "wear_toy");
+    if (toy && (toy === "marta" || toy === "ingrid") && ctx.rng.chance(0.12)) (hero.arousal += 10), say("item.toy", toy);
+    // row 38: "a good hour" as Isolde's gift when she is pleased
+    if (hour === 12 && S.her.isolde.mood >= 30 && ctx.rng.chance(0.2)) ctx.emit("castle:eco:tick"), say("spell.good_hour.gift", "isolde");
     // W-4: the key changes hands - Lissa or Ingrid steal it, Marta takes it back in the evening
     const holder = ruleHolder(S, "cage");
     if (holder && hour === 11 && !S.key && ctx.rng.chance(0.12)) {

@@ -71,7 +71,8 @@ function work(ctx: Ctx): void {
   task.left -= advance(ctx, task.left);
   if (task.left > 0) return report(ctx, []); // interrupted: the task waits, its minutes do not run
   hero.task = null;
-  const q = workQuality(hero.arousal) * ((S.effects.focus ?? 0) > S.now ? 1.3 : 1); // M-5: his "focus" spell
+  // sheet rows 4 and 35: the potion of clarity and the "clear head" spell - arousal does not get in the way of work
+  const q = workQuality((S.effects.clarity ?? 0) > S.now || (S.effects.clear_head ?? 0) > S.now ? Math.min(hero.arousal, 40) : hero.arousal);
   const coin = Math.round(def.coin * q);
   earn(S, coin);
   hero.name = clamp(hero.name + def.name * q * (def.id === "letters" && S.eco.chambers.includes("library") ? 2 : 1), 0, 100); // R-3: the library
@@ -89,8 +90,9 @@ export function registerHero(api: ModApi): void {
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state), hero = S.hero;
     if (hourOf(S.now) === 6) hero.daysDry += 1;
-    hero.arousal += (hero.asleep ? 0.2 : 1 + hero.daysDry * 0.5) + (ruleHolder(S, "wear_toy") ? 1 : 0);
+    hero.arousal += ((hero.asleep ? 0.2 : 1 + hero.daysDry * 0.5) + (ruleHolder(S, "wear_toy") ? 1 : 0)) * ((S.effects.heat ?? 0) > S.now ? 2 : 1); // sheet row 2: heat-grass doubles it
     hero.sens.penis = clamp(hero.sens.penis + 0.03 + hero.daysDry * 0.005, 0.2, 1 + hero.daysDry * 0.05);
+    if (hero.arousal >= 100 && (S.effects.dry_lock ?? 0) > S.now) hero.arousal = 99;
     if (hero.arousal >= 100 && S.flags.inScene !== 1) {
       // H-21: came untouched from sheer arousal, anywhere
       const inPublic = hero.task?.id === "court";
@@ -137,7 +139,9 @@ export function registerHero(api: ModApi): void {
     },
     apply(ctx, action) {
       const def = TASKS.find((t) => t.id === action.payload!.task)!;
-      cs(ctx.state).hero.task = { id: def.id, left: def.minutes, away: !!def.away };
+      const quick = (cs(ctx.state).effects.quick_hands ?? 0) > cs(ctx.state).now; // sheet row 37: one task twice as fast
+      if (quick) delete cs(ctx.state).effects.quick_hands;
+      cs(ctx.state).hero.task = { id: def.id, left: Math.round(def.minutes / (quick ? 2 : 1)), away: !!def.away };
       work(ctx);
     },
   });
@@ -220,7 +224,7 @@ export function registerHero(api: ModApi): void {
       const holder = ruleHolder(S, "no_touch");
       if (holder) {
         // he broke a rule: she either finds out (and takes her due) or it stays his secret
-        if (witness === holder || holder === "marta" || ctx.rng.chance(0.5)) { // M-3: Marta's enchanted key ring tells her everything
+        if ((S.effects.misdirect ?? 0) > S.now ? ctx.rng.chance(0.2) : witness === holder || holder === "marta" || ctx.rng.chance(0.5)) { // row 36: "misdirect" hides it, unless she sees through the spell // M-3: Marta's enchanted key ring tells her everything
           const wish = nextWish(S, holder);
           S.her[holder].mood = clamp(S.her[holder].mood - 10, -100, 100);
           S.her[holder].sway = clamp(S.her[holder].sway + 2, -15, 15);

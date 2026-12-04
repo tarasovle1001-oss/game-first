@@ -8,8 +8,8 @@ import { clamp, cs, HERO, STRETCH_CM, type CastleState, type HeroineId, type Lin
 import { has, nextWish, ruleHolder } from "./contract";
 import { clauseDef } from "../content/clauses";
 import { blocked } from "./meta";
-import { drink, fx, keyHolder, sens as sensOf, toyMax } from "./alchemy";
-import { schedule } from "../clock";
+import { drink, dryLocked, fx, keyHolder, sens as sensOf, toyMax } from "./alchemy";
+import { cancel, schedule } from "../clock";
 import { first as firstTime } from "./duties";
 import { orgasm } from "./hero";
 import { report, whenFree } from "./heroines";
@@ -36,6 +36,12 @@ function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
 
 export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: string, lines: Line[] = []): void {
   const S = cs(ctx.state), len = LENGTH[who];
+  // whatever she was doing without him ends here
+  for (const sd of S.side.filter((x) => x.who.includes(who))) {
+    cancel(ctx, (type, w) => type === "side:end" && w === sd.who[0]);
+    for (const h of sd.who) if (h !== who) S.her[h].doing = "rest";
+  }
+  S.side = S.side.filter((x) => !x.who.includes(who));
   S.flags.inScene = 1;
   S.her[who].intent = "none";
   S.her[who].doing = "withHim";
@@ -52,12 +58,13 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   }
   // H-07, M-1: Veda likes to begin with a vial
   if (who === "veda" && has(S, who, "dose") && ctx.rng.chance(0.35)) {
-    const id = ctx.rng.chance(0.5) ? "ardor" : "pliant";
-    drink(ctx, id, "veda");
+    const id = ctx.rng.pick(["heat", "pliant", "full_cup", "keen_back"]);
+    drink(ctx, id);
     sc.lines.push({ key: "potion.veda.dose", params: { potion: `potion.${id}` } });
   }
   // M-7: "freeze" - Lissa's and Isolde's spell: the whole scene he cannot move; K-17: or plain rope, where it is written in
-  if ((who === "lissa" || who === "isolde") && ctx.rng.chance(0.15)) (sc.bound = true), sc.lines.push({ key: "spell.freeze", params: name(who) });
+  if (who === "lissa" && ctx.rng.chance(0.15)) (sc.bound = true), sc.lines.push({ key: "spell.freeze", params: name(who) });
+  else if (who === "isolde" && ctx.rng.chance(0.15)) (sc.bound = true), sc.lines.push({ key: "spell.bonds", params: name(who) }); // row 30: held without ropes, anywhere
   else if (has(S, who, "bind") && ctx.rng.chance(S.eco.chambers.includes("quiet") ? 0.5 : 0.25)) {
     sc.bound = true;
     sc.gag = has(S, who, "gag") && ctx.rng.chance(0.5); // sheet row 46: with a gag he cannot say a word
@@ -128,6 +135,8 @@ function beat(ctx: Ctx): void {
     sc.lines.push({ key: "sc.her_came", params: name(who) });
     sc.note = true;
   }
+  if (dryLocked(S)) hero.arousal = Math.min(hero.arousal, 97); // sheet row 9: he cannot finish whatever they do
+  else if (fx(S, "hair_trigger") && hero.arousal >= 55) return finish(ctx, "early"); // row 10: finishes at the slightest touch
   if (hero.arousal >= 100) return finish(ctx, sc.act !== "talk" && actDef(sc.act).zone === "penis" ? "early" : "handsfree");
   if (sc.act === "edging" && hero.arousal > 96) hero.arousal = 96;
   if (sc.phase === "acts" && hero.arousal >= EDGE) {
@@ -142,9 +151,9 @@ function beat(ctx: Ctx): void {
 function herDecision(ctx: Ctx, begged = false): void {
   const S = cs(ctx.state), sc = S.scene!, who = sc.who, h = S.her[who], def = HEROINE_DEFS[who], hero = S.hero;
   const cage = ruleHolder(S, "cage"), ask = ruleHolder(S, "ask_to_cum");
-  const sealed = fx(S, "seal") && who !== "isolde"; // M-2: Isolde's seal - only with her
+  const sealed = (fx(S, "seal") && who !== "isolde") || dryLocked(S); // M-2: Isolde's seal - only with her; or the potion of the dry lock
   const term = S.contract.term && S.contract.term.until > S.now && S.contract.breatherUntil <= S.now ? S.contract.term.by : null; // a term of abstinence binds everyone (Ingrid may break it, H-04)
-  const analOnly = !!ruleHolder(S, "anal_only") && (sc.act === "talk" || actDef(sc.act).zone !== "ass");
+  const analOnly = (!!ruleHolder(S, "anal_only") || fx(S, "seal_zone")) && (sc.act === "talk" || actDef(sc.act).zone !== "ass");
   const barred = (term && who !== "ingrid") || analOnly || (cage && keyHolder(S) !== who) || (ask && ask !== who && who !== "ingrid") || sealed;
   const wish = nextWish(S, who);
   if (sc.phase === "edge" && wish && !barred && !sc.offered && ctx.rng.chance(0.5)) {
@@ -214,9 +223,12 @@ export function finish(ctx: Ctx, how: string): void {
   sc.end = how;
   sc.phase = "after";
   sc.lead = "her";
-  if (came) sc.soft = fx(S, "stamina") ? 0 : hero.daysDry === 0 ? 3 : 2;
+  if (came) sc.soft = fx(S, "second_wave") ? 0 : hero.daysDry === 0 ? 3 : 2;
   if (who === "isolde" && how !== "stopped" && !fx(S, "seal") && (h.mood < 0 || ctx.rng.chance(0.12))) (S.effects.seal = S.now + 2 * 1440), sc.lines.push({ key: "seal.placed" });
   else if (who === "isolde" && fx(S, "seal") && h.mood >= 10) (delete S.effects.seal), sc.lines.push({ key: "seal.lifted" });
+  else if (who === "isolde" && !fx(S, "seal_zone") && ctx.rng.chance(0.06)) (S.effects.seal_zone = S.now + 2 * 1440), sc.lines.push({ key: "seal.zone" }); // row 29
+  else if (who === "isolde" && !fx(S, "word") && h.mood >= 0 && ctx.rng.chance(0.1)) (S.effects.word = S.now + 7 * 1440), sc.lines.push({ key: "spell.word.set" }); // row 27
+  if (hero.sens.penis < 1 && fx(S, "second_wave")) hero.sens.penis = 1; // row 11: no fall of feeling
   h.desire = clamp(h.desire - (sc.herCame ? 80 : 55), 0, 100);
   h.mood = clamp(h.mood + (sc.willing ? 6 : 2) + (sc.herCame ? 8 : 0) + (how === "stopped" ? -8 : 0), -100, 100);
   h.sway = clamp(h.sway + (how === "stopped" ? -1 : sc.willing ? 1 : 2), -15, 15);

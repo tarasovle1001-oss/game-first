@@ -35,6 +35,13 @@ const idle = (S: CastleState) => S.eco.pop - JOBS.reduce((a, j) => a + S.eco.job
 export const ecoView = (S: CastleState) => ({ caps: caps(S), rates: rates(S), idle: idle(S), levels: BUILDINGS.reduce((a, b) => a + lvl(S, b.id), 0), gain: prestigeFor(S.eco.earned) });
 
 export function registerEconomy(api: ModApi): void {
+  // sheet rows 38: "a good hour" gives one more tick of income at once
+  api.events.on("castle:eco:tick", (ctx) => {
+    const S = cs(ctx.state), e = S.eco, r = rates(S), c = caps(S);
+    e.grain = clamp(e.grain + Math.max(0, r.grain), 0, c.grain);
+    e.goods = clamp(e.goods + Math.max(0, r.goods), 0, c.goods);
+    earn(S, Math.round(r.coin));
+  });
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state), e = S.eco, r = rates(S), c = caps(S), k = S.settings.ecoSpeed;
     e.grain = clamp(e.grain + r.grain * (r.grain > 0 ? k : 1), 0, c.grain);
