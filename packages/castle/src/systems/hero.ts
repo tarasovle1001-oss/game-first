@@ -8,6 +8,7 @@ import { has, nextWish, ruleHolder, write } from "./contract";
 import { startScene } from "./scene";
 import { walkedIn } from "./side";
 import { taskAftermath } from "./duties";
+import { tonight } from "./council";
 import { earn } from "./economy";
 import { report, whenFree } from "./heroines";
 
@@ -35,6 +36,22 @@ export function orgasm(ctx: Ctx, how: "her" | "self" | "handsfree"): Line[] {
   hero.daysDry = 0;
   hero.sens.penis = clamp(hero.sens.penis - 0.3, 0.2, 2); // S-11: the second time in a row gives less
   return [{ key: days >= 3 ? `orgasm.${how}.long` : `orgasm.${how}`, params: { days } }];
+}
+
+/** Sheet rows 67-73: what a night next to her brings. Returns the lines for the morning. */
+function nightWith(ctx: Ctx, her: "marta" | "ingrid" | "lissa" | "isolde" | "veda" | null): Line[] {
+  if (!her) return [];
+  const S = cs(ctx.state), hero = S.hero, h = S.her[her], cage = ruleHolder(S, "cage");
+  ctx.state.where[her] = ctx.state.where[HERO]!;
+  h.desire = clamp(h.desire - 20, 0, 100);
+  const p = { name: `name.${her}` };
+  if (h.mood < -8) return [{ key: "night.cold_back", params: p }];
+  if (cage && her === "marta") return [{ key: "night.night_check", params: p }];
+  if (her === "veda" && has(S, her, "fingers_in") && ctx.rng.chance(0.5)) return (S.eco.essence += 1), [{ key: "night.sleep_milk", params: p }];
+  if (her === "veda") return (hero.arousal += 10), [{ key: "night.night_nurse", params: p }];
+  if ((her === "ingrid" || her === "lissa") && has(S, her, "oral_him") && !cage && !ruleHolder(S, "ask_to_cum") && ctx.rng.chance(0.5)) return [{ key: "night.wake_mouth", params: p }, ...orgasm(ctx, "her")];
+  if ((her === "lissa" || her === "marta") && ctx.rng.chance(0.5)) return (hero.arousal += 20), [{ key: "night.fd_tease", params: p }];
+  return [{ key: "night.sleeping", params: p }];
 }
 
 /** How well he works: arousal helps up to a point and then gets in the way (D-02). */
@@ -152,19 +169,30 @@ export function registerHero(api: ModApi): void {
     apply(ctx) {
       const S = cs(ctx.state), hero = S.hero;
       const wake = (minuteOf(S.now) < 7 * 60 ? 0 : DAY) + Math.floor(S.now / DAY) * DAY + 7 * 60;
+      // D-12: on her night she sleeps in his bed (unless she is busy, away or cross with him)
+      const mate = tonight(S);
+      const bedmate = mate && S.her[mate].intent === "none" && S.her[mate].awayUntil <= S.now && !S.side.some((x) => x.who.includes(mate)) && S.her[mate].mood > -30 ? mate : null;
       hero.asleep = true;
       advance(ctx, wake - S.now, false);
       hero.asleep = false;
       hero.arousal = Math.max(0, hero.arousal - 10);
-      report(ctx, [{ key: "sleep.woke", params: { days: hero.daysDry } }]);
+      report(ctx, [...nightWith(ctx, bedmate), { key: "sleep.woke", params: { days: hero.daysDry } }]);
     },
   });
 
   api.actions.register({
     id: "castle/relieve",
     labelKey: "act.relieve",
-    enumerate: (state) => (free(state) && state.where[HERO] === "bedchamber" && !ruleHolder(cs(state), "cage") && (cs(state).effects.seal ?? 0) <= cs(state).now ? [{ type: "castle/relieve" }] : []),
-    apply(ctx) {
+    describe: (a) => ({ key: `act.relieve.${a.payload!.how}` }),
+    // sheet rows 74-76: by hand, with a toy, with both; in the cage only the toy is left
+    enumerate(state) {
+      const S = cs(state);
+      if (!free(state) || state.where[HERO] !== "bedchamber" || (S.effects.seal ?? 0) > S.now) return [];
+      return (ruleHolder(S, "cage") ? ["toy"] : ["hand", "toy", "both"]).map((how) => ({ type: "castle/relieve", payload: { how } }));
+    },
+    apply(ctx, action) {
+      const how = action.payload!.how as string;
+      if (how !== "hand" && ++cs(ctx.state).hero.stretchWork >= 4 + cs(ctx.state).hero.stretch && cs(ctx.state).hero.stretch < 6) (cs(ctx.state).hero.stretchWork = 0), (cs(ctx.state).hero.stretch += 1);
       advance(ctx, 15);
       // interrupted by someone at the door: nothing happened yet (R-5 "caught at it" comes with the scene mode)
       const S = cs(ctx.state);
@@ -180,7 +208,7 @@ export function registerHero(api: ModApi): void {
         S.her[witness].desire = clamp(S.her[witness].desire + 20, 0, 100);
         return report(ctx, [{ key: "caught.watch", params: { name: `name.${witness}` } }, ...orgasm(ctx, "self")]);
       }
-      const lines = orgasm(ctx, "self");
+      const lines = [{ key: `solo.${how}` }, ...orgasm(ctx, how === "toy" ? "handsfree" : "self")];
       const holder = ruleHolder(S, "no_touch");
       if (holder) {
         // he broke a rule: she either finds out (and takes her due) or it stays his secret

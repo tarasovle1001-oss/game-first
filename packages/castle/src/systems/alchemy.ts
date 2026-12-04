@@ -11,7 +11,11 @@ import { report } from "./heroines";
 export const POTIONS: { id: string; level: number; hours: number }[] = [
   { id: "calm", level: 1, hours: 0 }, { id: "ardor", level: 1, hours: 12 }, { id: "keen", level: 1, hours: 24 }, { id: "numb", level: 2, hours: 24 }, { id: "deep", level: 2, hours: 24 },
   { id: "pliant", level: 2, hours: 24 }, { id: "tighten", level: 2, hours: 0 }, { id: "stamina", level: 2, hours: 24 }, { id: "longing", level: 3, hours: 0 }, { id: "fever", level: 3, hours: 48 },
+  // H-16: body changes - limited scenes of their own, not an axis of the whole game
+  { id: "size_up", level: 3, hours: 0 }, { id: "size_down", level: 2, hours: 0 }, { id: "bloom", level: 2, hours: 48 }, { id: "futa", level: 3, hours: 12 },
 ];
+/** Potions that are given to a heroine, not drunk by him. */
+export const FOR_HER = ["longing", "bloom", "futa"];
 export const SPELLS: { id: string; level: number; mana: number }[] = [{ id: "cool", level: 1, mana: 2 }, { id: "focus", level: 1, mana: 2 }, { id: "veil", level: 2, mana: 3 }, { id: "unlock", level: 3, mana: 5 }];
 export const fx = (S: CastleState, id: string) => (S.effects[id] ?? 0) > S.now;
 /** M-4: what he may brew and cast grows with Veda's garden, the laboratory, the library and his title. */
@@ -33,6 +37,8 @@ export function drink(ctx: Ctx, id: string, by: "self" | HeroineId): void {
   if (id === "keen") delete S.effects.numb;
   if (id === "tighten") hero.stretch = Math.max(0, hero.stretch - 2);
   if (id === "fever") hero.daysDry += 3;
+  if (id === "size_up") hero.size = Math.min(2, hero.size + 1);
+  if (id === "size_down") hero.size = Math.max(0, hero.size - 1);
   void by;
 }
 
@@ -64,14 +70,16 @@ export function registerAlchemy(api: ModApi): void {
       if (!free(state)) return [];
       const have = POTIONS.filter((p) => (S.stash[p.id] ?? 0) > 0);
       // "longing" is for her: he can offer it to whoever is in the room with him
-      return have.flatMap((p) => (p.id === "longing" ? HEROINES.filter((h) => state.where[h] === state.where[HERO] && S.her[h].doing !== "sleep").map((her) => A("castle/drink", { id: p.id, her })) : [A("castle/drink", { id: p.id })]));
+      return have.flatMap((p) => (FOR_HER.includes(p.id) ? HEROINES.filter((h) => state.where[h] === state.where[HERO] && S.her[h].doing !== "sleep").map((her) => A("castle/drink", { id: p.id, her })) : [A("castle/drink", { id: p.id })]));
     },
     apply(ctx, a) {
       const S = cs(ctx.state), id = a.payload!.id as string, her = a.payload!.her as HeroineId | undefined;
       S.stash[id]! -= 1;
-      if (her) S.her[her].desire = clamp(S.her[her].desire + 50, 0, 100);
-      else drink(ctx, id, "self");
-      report(ctx, [{ key: her ? "potion.given" : `potion.${id}.drunk`, params: { name: `name.${her ?? ""}` } }]);
+      if (her) {
+        S.her[her].desire = clamp(S.her[her].desire + (id === "longing" ? 50 : 20), 0, 100);
+        if (id !== "longing") S.effects[`${id}_${her}`] = S.now + POTIONS.find((p) => p.id === id)!.hours * 60;
+      } else drink(ctx, id, "self");
+      report(ctx, [{ key: her ? `potion.${id}.given` : `potion.${id}.drunk`, params: { name: `name.${her ?? ""}` } }]);
     },
   });
   api.actions.register({

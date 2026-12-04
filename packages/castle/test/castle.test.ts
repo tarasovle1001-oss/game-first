@@ -77,9 +77,11 @@ describe("castle step 1", () => {
     for (const r of ROOMS) keys.add(`room.${r.id}`);
     for (const a of ACTS) keys.add(`act.${a.id}`), keys.add(`sc.${a.id}.1`), a.lines !== 1 && keys.add(`sc.${a.id}.2`);
     for (const f of [...Object.values(FINISH), "fin_hand", "fin_face", "fin_chest", "collect_jar"]) keys.add(`fin.${f}`);
-    for (const p of POTIONS) keys.add(`potion.${p.id}`), p.id !== "longing" && keys.add(`potion.${p.id}.drunk`);
+    for (const p of POTIONS) keys.add(`potion.${p.id}`), keys.add(`potion.${p.id}.${["longing", "bloom", "futa"].includes(p.id) ? "given" : "drunk"}`);
+    for (const k of ["post_orgasm", "cleanup", "snowball", "lick_clean", "finishing_herself"]) keys.add(`fin.${k}`);
+    for (const k of ["night_nurse", "wake_mouth", "sleep_milk", "night_check", "fd_tease", "cold_back", "sleeping"]) keys.add(`night.${k}`);
     for (const sp of SPELLS) keys.add(`spell.${sp.id}`), keys.add(`spell.${sp.id}.cast`);
-    for (const k of ["solo", "spill", "spar", "spank", "dress", "bath", "wager", "waiting"]) keys.add(`side.${k}`);
+    for (const k of ["solo", "spill", "spar", "spank", "dress", "bath", "wager", "waiting", "exam", "echo", "toy_test"]) keys.add(`side.${k}`);
     for (const h of HEROINES) keys.add(`gift.${h}`), keys.add(`pester.${h}`);
     for (const k of ["approach", "scene", "offer", "edge", "council"]) keys.add(`hint.${k}`), keys.add(`first.${k}`);
     for (const k of ["clean", "living", "heel"]) keys.add(`intro.sign.${k}`);

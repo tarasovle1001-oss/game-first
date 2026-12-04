@@ -10,24 +10,19 @@ import { orgasm } from "./hero";
 import { report } from "./heroines";
 import { startScene } from "./scene";
 
-/** X-2, X-3: which pair does what, by the room they meet in. The first that fits is taken. */
-const PAIRS: { id: string; who: [HeroineId, HeroineId] | null; room?: string }[] = [
-  { id: "spill", who: null, room: "infirmary" }, // a potion of arousal dropped in Veda's laboratory - whoever is there with her
-  { id: "spar", who: null, room: "yard" }, // Ingrid's friendly sparring got heated - whoever trains with her
-  { id: "spank", who: null }, // someone caught Lissa at mischief
-  { id: "dress", who: ["isolde", "lissa"] }, { id: "bath", who: ["ingrid", "veda"] }, { id: "wager", who: ["marta", "ingrid"] }, { id: "waiting", who: null },
-];
 export const sideOf = (S: CastleState, who: HeroineId) => S.side.find((x) => x.who.includes(who));
 const busy = (S: CastleState, h: HeroineId) => S.her[h].doing === "sleep" || S.her[h].intent !== "none" || S.her[h].awayUntil > S.now || !!sideOf(S, h) || S.scene?.who === h || !!S.scene?.others.includes(h);
 
-function pairKind(a: HeroineId, b: HeroineId, room: string): string {
-  const set = [a, b];
-  for (const p of PAIRS) {
-    if (p.id === "spill" && room === "infirmary" && set.includes("veda")) return p.id;
-    if (p.id === "spar" && room === "yard" && set.includes("ingrid")) return p.id;
-    if (p.id === "spank" && set.includes("lissa") && !set.includes("isolde")) return p.id;
-    if (p.who && set.includes(p.who[0]) && set.includes(p.who[1])) return p.id;
-  }
+function pairKind(S: CastleState, a: HeroineId, b: HeroineId, room: string): string {
+  const set = [a, b], odd = Math.floor(S.now / 60) % 2 === 1;
+  const both = (x: HeroineId, y: HeroineId) => set.includes(x) && set.includes(y);
+  if (set.includes("veda") && room === "infirmary") return odd ? "spill" : "exam"; // a dropped potion, or "you need an examination too"
+  if (set.includes("veda") && set.includes("ingrid")) return S.eco.chambers.includes("bath") ? "bath" : "exam";
+  if (set.includes("veda")) return "exam";
+  if (set.includes("ingrid") && room === "yard") return "spar";
+  if (both("isolde", "lissa")) return odd ? "dress" : "echo"; // dressing the lady, or Lissa's "echo" spell gone the wrong way
+  if (both("marta", "ingrid")) return odd ? "wager" : "toy_test"; // the loser of a wager pays, or they try an enchanted toy on themselves
+  if (set.includes("lissa")) return "spank";
   return "waiting";
 }
 
@@ -41,7 +36,7 @@ export function registerSide(api: ModApi): void {
         if (a >= b || busy(S, a) || busy(S, b) || room(a) !== room(b) || room(a) === room(HERO as never)) continue;
         if (S.her[a].desire < 55 || S.her[b].desire < 55 || !ctx.rng.chance(0.1)) continue;
         const until = S.now + ctx.rng.int(25, 45);
-        S.side.push({ kind: pairKind(a, b, room(a)), who: [a, b], room: room(a), until });
+        S.side.push({ kind: pairKind(S, a, b, room(a)), who: [a, b], room: room(a), until });
         for (const h of [a, b]) S.her[h].doing = "together";
         schedule(ctx, until, "side:end", a);
       }

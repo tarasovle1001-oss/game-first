@@ -36,6 +36,7 @@ export interface HeroState {
   stretchWork: number; // progress to the next step
   name: number; // S-8, reputation of the lord, 0..100
   coin: number;
+  size: number; // H-16: 0 small, 1 ordinary, 2 large
   asleep: boolean;
   mana: number; // M-5: his own magic, 0..10
   bound: { by: HeroineId; until: number; visited: boolean } | null; // K-17: left tied up alone

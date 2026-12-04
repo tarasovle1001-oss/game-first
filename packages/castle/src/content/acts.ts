@@ -9,6 +9,10 @@ export interface ActDef {
   cond?: "cage" | "soft" | "passage"; // only when he is locked / soft / they are in a passage
   his?: boolean; // offered to him when he leads (B-10)
   only?: HeroineId; // an act of one heroine alone
+  group?: boolean; // needs a second heroine in the scene (K-23)
+  free?: boolean; // needs no clause: Veda's duty as the healer (H-07)
+  room?: string; // only in this room
+  futa?: boolean; // only while she is under the potion (H-16)
   zone: "penis" | "ass" | "her" | "none"; // S-11: which of his sensitivities it works on
   gain: number; // his arousal per beat
   hers: number; // her pleasure per beat (B-14)
@@ -35,6 +39,25 @@ export const ACTS: ActDef[] = [
   { id: "ignore_handjob", clause: "hands", zone: "penis", gain: 8, hers: 0, femdom: true, lines: 1 }, { id: "lazy_hump", clause: "hands", zone: "penis", gain: 9, hers: 1, femdom: true, lines: 1 },
   { id: "soft_play", clause: "hands", zone: "penis", gain: 5, hers: 3, femdom: true, lines: 1, cond: "soft" }, { id: "kneel_serve", clause: "kneel", zone: "none", gain: 3, hers: 4, femdom: true, lines: 1 },
   { id: "corridor_pin", clause: "kiss", zone: "none", gain: 7, hers: 5, lines: 1, cond: "passage" },
+  // --- Veda's medical acts, rows 61-66 ---
+  { id: "exam", zone: "none", gain: 5, hers: 2, lines: 1, only: "veda", free: true }, { id: "milking_couch", clause: "fingers_in", zone: "ass", gain: 12, hers: 2, lines: 1, only: "veda", femdom: true },
+  { id: "precum_collect", clause: "edging", zone: "penis", gain: 12, hers: 3, lines: 1, only: "veda", femdom: true }, { id: "bedrest", clause: "bind", zone: "ass", gain: 9, hers: 3, lines: 1, only: "veda", femdom: true },
+  { id: "breast_hug", clause: "hands", zone: "penis", gain: 11, hers: 5, lines: 1, only: "veda" }, { id: "herbal_bath", clause: "hands", zone: "penis", gain: 10, hers: 4, lines: 1, only: "veda", room: "bath" },
+  // --- shows and small things, rows 78-93 ---
+  { id: "stroke_for_her", clause: "edging", zone: "penis", gain: 11, hers: 5, lines: 1, femdom: true }, { id: "masturbate_show", clause: "kiss", zone: "none", gain: 7, hers: 13, lines: 1 },
+  { id: "striptease", clause: "kiss", zone: "none", gain: 6, hers: 3, lines: 1 }, { id: "him_touch", clause: "kiss", zone: "her", gain: 3, hers: 5, lines: 1, his: true }, { id: "bath_together", clause: "kiss", zone: "penis", gain: 9, hers: 8, lines: 1, room: "bath" },
+  // --- body changes, rows 133-134 (H-16) ---
+  { id: "futa_her", clause: "oral_her", zone: "her", gain: 6, hers: 15, lines: 1, futa: true }, { id: "futa_top", clause: "pegging", zone: "ass", gain: 15, hers: 12, lines: 1, futa: true, stretch: 3 },
+  // --- two on one, rows 96-122 (K-23): all directed at him ---
+  ...(
+    [
+      ["g_four_hands", "hands", "penis", 15, 3], ["g_bj_rim", "oral_him", "penis", 18, 3], ["g_bj_finger", "oral_him", "penis", 18, 3], ["g_hold_handjob", "hands", "penis", 13, 4], ["g_hold_bj", "oral_him", "penis", 16, 4],
+      ["g_double_bj", "oral_him", "penis", 19, 3], ["g_handjob_whisper", "hands", "penis", 13, 5], ["g_facesit_stroke", "facesit", "penis", 14, 14], ["g_facesit_toy", "toy_in", "ass", 13, 14], ["g_peg_bj", "pegging", "ass", 19, 8],
+      ["g_feet_hold", "feet", "penis", 12, 4], ["g_edge_turns", "edging", "penis", 15, 4], ["g_edge_vs_deny", "edging", "penis", 14, 4], ["g_tied_two", "bind", "ass", 14, 4], ["g_exam_assist", "fingers_in", "ass", 12, 3],
+      ["g_order_obey", "hands", "penis", 12, 5], ["g_serve_stroke", "oral_her", "penis", 12, 14], ["g_three", "fingers_in", "ass", 18, 5], ["g_watch", "hands", "penis", 12, 6], ["g_bath_two", "hands", "penis", 10, 4],
+      ["g_ride_facesit", "vaginal", "penis", 16, 14], ["g_lazy_two", "hands", "penis", 9, 0], ["g_key_dispute", "cage", "none", 8, 3],
+    ] as [string, string, ActDef["zone"], number, number][]
+  ).map(([id, clause, zone, gain, hers]): ActDef => ({ id, clause, zone, gain, hers, lines: 1, group: true, femdom: true, ...(id === "g_exam_assist" ? { only: "veda" as const } : {}), ...(id === "g_bath_two" ? { room: "bath" } : {}), ...(id === "g_ride_facesit" ? { hard: true } : {}), ...(id === "g_key_dispute" ? { cond: "cage" as const } : {}), ...(id === "g_facesit_toy" ? { stretch: 1 } : {}), ...(id === "g_peg_bj" ? { stretch: 3 } : {}) })),
 ];
 /** The sheet's name for the acts that were in the game before the sync. */
 export const SHEET_ID: Record<string, string> = { kiss: "kissing", hands: "handjob", oral_him: "blowjob", oral_her: "cunnilingus", vaginal: "riding", feet: "footjob", worship: "foot_worship", facesit: "facesitting", spank: "spank_him", fingers_in: "prostate", toy_in: "dildo_him", fisting: "fisting_him" };
