@@ -50,6 +50,7 @@ export function registerChambers(api: ModApi): void {
       if (at === "infirmary" && here("veda")) out.push(A({ do: "exam" })); // D-08: an examination when he asks for it
       if (at === "isolde_rooms" && here("isolde")) out.push(A({ do: "dress" })); // help the lady dress or undress
       if (at === "bedchamber" && hour(S) >= 9 && hour(S) < 19) out.push(A({ do: "nap" })); // a nap by day - someone may wake him
+      if (at === "bedchamber" && Object.values(S.stash).some((n) => n > 0) && (S.flags.hiddenUntil ?? 0) <= S.now) out.push(A({ do: "hide" })); // W-3: his hiding place
       if (at === "gallery" || at === "stairs" || at === "hall") out.push(A({ do: "stroll" })); // walk the castle and run into one of them
       if (at === "yard") out.push(A({ do: "watch_drill" })); // watch the guard drill - and their captain
       if (at === "village" && hour(S) >= 12) out.push(A({ do: "tavern" })); // the tavern: rumours of the county
@@ -161,6 +162,11 @@ export function registerChambers(api: ModApi): void {
         lines.push({ key: evening ? "room.dress.undress" : "room.dress.dress" });
         if (h.desire >= 50 || (evening && ctx.rng.chance(0.4))) return startScene(ctx, "isolde", true, firstOk(S, "isolde", ["worship", "oral_her", "kneel_serve"]), [...lines, { key: "room.dress.stay" }]);
         return report(ctx, lines);
+      }
+      if (what === "hide") {
+        advance(ctx, 10);
+        S.flags.hiddenUntil = S.now + 3 * 1440;
+        return report(ctx, [{ key: "room.hide" }]);
       }
       if (what === "nap") {
         advance(ctx, 60);

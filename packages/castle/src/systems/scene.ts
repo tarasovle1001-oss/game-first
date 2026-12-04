@@ -93,6 +93,22 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     if (ev.act && usable(S, sc, actDef(ev.act)) && (actDef(ev.act).free || has(S, who, clauseOf(actDef(ev.act))))) first = ev.act;
     if (first) sc.act = first;
   }
+  // H-18, L-5: the hidden sides of Marta (she breaks first) and Isolde (real jealousy) - once each, as a first time
+  if (who === "marta" && S.flags.marta_break) {
+    delete S.flags.marta_break;
+    S.firsts.marta_breaks = S.now;
+    sc.lead = "him";
+    S.her.marta.mood = clamp(S.her.marta.mood + 15, -100, 100);
+    sc.lines.push({ key: "hidden.marta" });
+  }
+  if (who === "isolde" && S.flags.isolde_jealous) {
+    delete S.flags.isolde_jealous;
+    S.firsts.isolde_jealous = S.now;
+    S.effects.seal = S.now + 1440; // for a day he can finish only with her
+    sc.lines.push({ key: "hidden.isolde" });
+    const w = ["worship", "facesit", "oral_her"].find((id) => has(S, who, clauseOf(actDef(id))) && usable(S, sc, actDef(id)));
+    if (w) (first = w), (sc.act = w);
+  }
   // sheet row 40: she came to punish him for a slip - she starts with what puts him in his place, and he will not finish today
   if (S.flags[`punish_${who}`]) {
     delete S.flags[`punish_${who}`];
@@ -291,6 +307,18 @@ function close(ctx: Ctx): void {
   const S = cs(ctx.state), sc = S.scene!;
   const lines: Line[] = [{ key: "sc.summary", params: { ...name(sc.who), minutes: S.now - sc.started } }];
   for (const o of sc.others) (S.her[o].desire = clamp(S.her[o].desire - 40, 0, 100)), (S.her[o].intent = "none");
+  // H-18: Isolde counts the days he spends in other arms
+  const today = Math.floor(S.now / 1440);
+  if (S.flags.jealousDay !== today) (S.flags.jealousDay = today), (S.flags.othersToday = 0), (S.flags.isoldeToday = 0);
+  if (sc.who === "isolde" || sc.others.includes("isolde")) S.flags.isoldeToday = 1;
+  else S.flags.othersToday = (S.flags.othersToday ?? 0) + 1;
+  if ((S.flags.othersToday ?? 0) >= 3 && !S.flags.isoldeToday && S.firsts.isolde_jealous === undefined && S.her.isolde.intent === "none" && S.her.isolde.doing !== "sleep" && S.her.isolde.mood > -20) {
+    S.flags.isolde_jealous = 1;
+    S.her.isolde.intent = "coming";
+    S.her.isolde.doing = "coming";
+    S.her.isolde.desire = 100;
+    schedule(ctx, S.now + 20, "approach", "isolde");
+  }
   if (sc.end === "left_bound") {
     const until = S.now + ctx.rng.int(60, 150);
     const toy = has(S, sc.who, "toy_in") && !blocked(S, "toy_in"); // sheet row 41: she leaves a toy in him

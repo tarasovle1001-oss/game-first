@@ -229,6 +229,15 @@ export function registerAlchemy(api: ModApi): void {
       S.flags.notice = 1;
       break;
     }
+    // W-3, W-7: his own potions - Marta goes through his things now and then and takes what helps him slip her rules, unless he hid them well
+    const stashN = Object.values(S.stash).reduce((a, b) => a + b, 0);
+    if (hour === 15 && stashN >= 2 && awake("marta") && (S.flags.hiddenUntil ?? 0) <= S.now && ctx.rng.chance(0.12)) {
+      const take = ["cold", "clarity", "tighten", "numb_front", "hair_trigger"].find((id) => (S.stash[id] ?? 0) > 0) ?? Object.keys(S.stash).find((id) => (S.stash[id] ?? 0) > 0)!;
+      S.stash[take] = (S.stash[take] ?? 1) - 1;
+      if (!S.stash[take]) delete S.stash[take];
+      say("stash.found", "marta");
+      S.flags.notice = 1;
+    }
     if (hero.asleep || S.scene || hero.bound) return;
     // --- potions slipped to him (sheet column "Кто применяет"): with the clause "dose" by anyone, without it only Lissa's prank with heat-grass ---
     if (hour === 9) {

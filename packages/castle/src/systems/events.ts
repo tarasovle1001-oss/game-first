@@ -1,7 +1,7 @@
 // The ideas of situations from the sheet "Идеи сцен" brought into play (see content/events.ts). What has been seen is remembered: unseen ideas come first.
 import type { Ctx, ModApi } from "@tc/core";
 import { EVENTS, type EvDef } from "../content/events";
-import { clamp, cs, HERO, HEROINES, hourOf, type HeroineId, type Line } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, type HeroineId, type Line } from "../state";
 import { has, ruleHolder } from "./contract";
 
 /** Picks an idea of this kind that fits the moment, or nothing. Unseen ones weigh four times more. */
@@ -20,6 +20,8 @@ export function pickEvent(ctx: Ctx, kind: EvDef["kind"], who: HeroineId, at: { t
   if (ev.n === 59) S.effects.seal_zone = S.now + 2 * 1440;
   if (ev.n === 58 || ev.n === 79) S.her[who].mood = clamp(S.her[who].mood + 10, -100, 100);
   if (ev.n === 111) S.eco.essence += 1;
+  // V-1 #9: the healer's prescription - "he needs to finish today": the rules wait a day (Marta grumbles, but it is the healer's word)
+  if (ev.n === 77 && (S.contract.term || ruleHolder(S, "cage") || ruleHolder(S, "ask_to_cum"))) (S.contract.breatherUntil = Math.max(S.contract.breatherUntil, S.now + DAY)), (S.her.marta.mood = clamp(S.her.marta.mood - 3, -100, 100)), S.missed.push({ key: "veda.prescription" });
   return ev;
 }
 export const evLine = (ev: EvDef, who: HeroineId, other?: HeroineId): Line => ({ key: `ev.${ev.n}`, params: { name: `name.${who}`, other: `name.${other ?? who}` } });

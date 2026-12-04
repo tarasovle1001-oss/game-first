@@ -77,6 +77,13 @@ export function registerContract(api: ModApi): void {
     S.her[t.by].mood = clamp(S.her[t.by].mood + 10, -100, 100);
     S.contract.rewards += 1;
     S.missed.push({ key: "rule.term.kept", params: { name: `name.${t.by}` } });
+    // H-18, L-5: Marta's hidden side - after he has kept her terms twice, it is she who cannot hold any longer
+    if (t.by === "marta" && (S.flags.martaKept = (S.flags.martaKept ?? 0) + 1) >= 2 && S.firsts.marta_breaks === undefined && S.her.marta.intent === "none") {
+      S.flags.marta_break = 1;
+      S.her.marta.intent = "coming";
+      S.her.marta.doing = "coming";
+      schedule(ctx, S.now + 30, "approach", "marta");
+    }
     const ev = pickEvent(ctx, "reward", t.by);
     if (ev) S.missed.push(evLine(ev, t.by)), ev.cum && S.missed.push(...orgasm(ctx, "her"));
     S.flags.notice = 1;
