@@ -1,6 +1,6 @@
 // S-1, S-2, S-8, S-11, A-2, A-3, A-7: the lord himself - arousal, days without release, his own work, sleep, moving around.
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
-import { advance } from "../clock";
+import { advance, cancel } from "../clock";
 import { ROOMS } from "../content/rooms";
 import { TASKS } from "../content/tasks";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, type Line } from "../state";
@@ -34,6 +34,14 @@ export function orgasm(ctx: Ctx, how: "her" | "self" | "handsfree"): Line[] {
   const days = hero.daysDry;
   hero.arousal = 0;
   hero.daysDry = 0;
+  const S = cs(ctx.state), term = S.contract.term;
+  if (term && term.until > S.now && S.contract.breatherUntil <= S.now) {
+    // the term is broken: no reward, and she is cross
+    S.contract.term = null;
+    cancel(ctx, (type) => type === "term:end");
+    S.her[term.by].mood = clamp(S.her[term.by].mood - 12, -100, 100);
+    S.missed.push({ key: "rule.term.broken", params: { name: `name.${term.by}` } });
+  }
   hero.sens.penis = clamp(hero.sens.penis - 0.3, 0.2, 2); // S-11: the second time in a row gives less
   return [{ key: days >= 3 ? `orgasm.${how}.long` : `orgasm.${how}`, params: { days } }];
 }

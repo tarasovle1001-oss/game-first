@@ -41,6 +41,8 @@ export function registerHeroines(api: ModApi): void {
         continue;
       }
       const someoneComing = HEROINES.some((x) => S.her[x].intent === "coming");
+      // sheet row 54: on Isolde's evening the others keep their hands off him
+      if (who !== "isolde" && hour >= 18 && ruleHolder(S, "isolde_exclusive") && (S.her.isolde.intent === "evening" || Math.floor(S.now / DAY) % 2 === 0)) continue;
       if (h.desire >= def.threshold && !someoneComing && !S.hero.bound && (S.effects.veil ?? 0) <= S.now && !S.side.some((x) => x.who.includes(who)) && !S.hero.asleep && !S.hero.task?.away && ctx.rng.chance(((h.desire - def.threshold + 10) / 100) * S.settings.pester)) {
         h.intent = "coming";
         h.doing = "coming";

@@ -66,6 +66,7 @@ export interface ContractState {
   nights: Record<HeroineId, number>;
   notes: { at: number; key: string; params?: Record<string, string | number> }[]; // K-9: the history lives in the margins
   struck: { id: string; her: HeroineId; at: number }[];
+  term: { by: HeroineId; until: number } | null; // sheet rows 30-31: a term of abstinence she has set; kept to the end, it earns him a scene of his choice
   breatherUntil: number; // K-22: his word pauses the rules for a day
   breatherNext: number;
   rewards: number; // K-22: scenes of his choice earned by keeping a term (spent in the scene mode)
@@ -89,6 +90,7 @@ export interface SceneState {
   round: number; // B-19: second and third go
   soft: number; // B-20: beats until he is hard again; 0 = hard
   bound: boolean;
+  gag: boolean;
   willing: boolean;
   started: number;
   offered: boolean; // one proposal to write something in per scene is enough

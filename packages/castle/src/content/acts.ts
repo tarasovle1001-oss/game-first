@@ -27,13 +27,13 @@ export const ACTS: ActDef[] = [
   { id: "spank", zone: "ass", gain: 5, hers: 5, femdom: true }, { id: "fingers_in", zone: "ass", gain: 11, hers: 3, femdom: true }, { id: "toy_in", zone: "ass", gain: 12, hers: 4, femdom: true, stretch: 1 },
   { id: "pegging", zone: "ass", gain: 14, hers: 8, femdom: true, stretch: 3 }, { id: "fisting", zone: "ass", gain: 15, hers: 6, femdom: true, stretch: 10 },
   // --- synced with the sheet "Акты и сцены" (04.12): the acts of one heroine with him, rows 2-47 ---
-  { id: "deepthroat", clause: "oral_him", zone: "penis", gain: 17, hers: 3, lines: 1 }, { id: "sixty_nine", clause: "oral_him", zone: "penis", gain: 12, hers: 12, lines: 1, his: true },
-  { id: "titfuck", clause: "hands", zone: "penis", gain: 12, hers: 3, lines: 1 }, { id: "thigh_ride", clause: "hands", zone: "penis", gain: 10, hers: 4, lines: 1 }, { id: "grinding", clause: "hands", zone: "penis", gain: 9, hers: 8, lines: 1 },
+  { id: "deepthroat", clause: "oral_him", zone: "penis", gain: 17, hers: 3, lines: 1 }, { id: "sixty_nine", clause: "sixty_nine", zone: "penis", gain: 12, hers: 12, lines: 1, his: true },
+  { id: "titfuck", clause: "titfuck", zone: "penis", gain: 12, hers: 3, lines: 1 }, { id: "thigh_ride", clause: "thighs", zone: "penis", gain: 10, hers: 4, lines: 1 }, { id: "grinding", clause: "thighs", zone: "penis", gain: 9, hers: 8, lines: 1 },
   { id: "mutual_touching", clause: "hands", zone: "penis", gain: 9, hers: 9, lines: 1, his: true }, { id: "breast_play", clause: "kiss", zone: "her", gain: 4, hers: 7, lines: 1, his: true }, { id: "fingering", clause: "hands", zone: "her", gain: 4, hers: 12, lines: 1, his: true },
-  { id: "sex", clause: "vaginal", zone: "penis", gain: 15, hers: 10, hard: true, lines: 1, his: true }, { id: "anal_her", sheet: "anal", clause: "vaginal", zone: "penis", gain: 16, hers: 7, hard: true, lines: 1, his: true },
-  { id: "rimming_her", clause: "oral_her", zone: "her", gain: 5, hers: 12, femdom: true, lines: 1 }, { id: "lap_sit", clause: "kiss", zone: "penis", gain: 8, hers: 4, lines: 1 },
-  { id: "rimming_him", clause: "fingers_in", zone: "ass", gain: 9, hers: 2, femdom: true, lines: 1 }, { id: "prostate_stroke", clause: "fingers_in", zone: "ass", gain: 15, hers: 3, femdom: true, lines: 1 },
-  { id: "dildo_him_stroke", clause: "toy_in", zone: "ass", gain: 16, hers: 4, femdom: true, stretch: 1, lines: 1 }, { id: "stretch_course", clause: "toy_in", zone: "ass", gain: 8, hers: 3, femdom: true, stretch: 0, lines: 1, only: "veda" },
+  { id: "sex", clause: "vaginal", zone: "penis", gain: 15, hers: 10, hard: true, lines: 1, his: true }, { id: "anal_her", sheet: "anal", clause: "anal_her", zone: "penis", gain: 16, hers: 7, hard: true, lines: 1, his: true },
+  { id: "rimming_her", clause: "rim_her", zone: "her", gain: 5, hers: 12, femdom: true, lines: 1 }, { id: "lap_sit", clause: "kiss", zone: "penis", gain: 8, hers: 4, lines: 1 },
+  { id: "rimming_him", clause: "rim_him", zone: "ass", gain: 9, hers: 2, femdom: true, lines: 1 }, { id: "prostate_stroke", clause: "in_and_stroke", zone: "ass", gain: 15, hers: 3, femdom: true, lines: 1 },
+  { id: "dildo_him_stroke", clause: "in_and_stroke", zone: "ass", gain: 16, hers: 4, femdom: true, stretch: 1, lines: 1 }, { id: "stretch_course", clause: "toy_in", zone: "ass", gain: 8, hers: 3, femdom: true, stretch: 0, lines: 1, only: "veda" },
   { id: "tease_denial", clause: "edging", zone: "penis", gain: 10, hers: 5, femdom: true, lines: 1 }, { id: "chastity", clause: "edging", zone: "penis", gain: 8, hers: 4, femdom: true, lines: 1, cond: "cage" },
   { id: "cage_check", clause: "cage", zone: "none", gain: 6, hers: 3, femdom: true, lines: 1, cond: "cage" }, { id: "cage_milk", clause: "fingers_in", zone: "ass", gain: 10, hers: 3, femdom: true, lines: 1, cond: "cage" },
   { id: "ignore_handjob", clause: "hands", zone: "penis", gain: 8, hers: 0, femdom: true, lines: 1 }, { id: "lazy_hump", clause: "hands", zone: "penis", gain: 9, hers: 1, femdom: true, lines: 1 },
@@ -44,14 +44,14 @@ export const ACTS: ActDef[] = [
   { id: "precum_collect", clause: "edging", zone: "penis", gain: 12, hers: 3, lines: 1, only: "veda", femdom: true }, { id: "bedrest", clause: "bind", zone: "ass", gain: 9, hers: 3, lines: 1, only: "veda", femdom: true },
   { id: "breast_hug", clause: "hands", zone: "penis", gain: 11, hers: 5, lines: 1, only: "veda" }, { id: "herbal_bath", clause: "hands", zone: "penis", gain: 10, hers: 4, lines: 1, only: "veda", room: "bath" },
   // --- shows and small things, rows 78-93 ---
-  { id: "stroke_for_her", clause: "edging", zone: "penis", gain: 11, hers: 5, lines: 1, femdom: true }, { id: "masturbate_show", clause: "kiss", zone: "none", gain: 7, hers: 13, lines: 1 },
+  { id: "stroke_for_her", clause: "stroke_order", zone: "penis", gain: 11, hers: 5, lines: 1, femdom: true }, { id: "masturbate_show", clause: "kiss", zone: "none", gain: 7, hers: 13, lines: 1 },
   { id: "striptease", clause: "kiss", zone: "none", gain: 6, hers: 3, lines: 1 }, { id: "him_touch", clause: "kiss", zone: "her", gain: 3, hers: 5, lines: 1, his: true }, { id: "bath_together", clause: "kiss", zone: "penis", gain: 9, hers: 8, lines: 1, room: "bath" },
   // --- body changes, rows 133-134 (H-16) ---
-  { id: "futa_her", clause: "oral_her", zone: "her", gain: 6, hers: 15, lines: 1, futa: true }, { id: "futa_top", clause: "pegging", zone: "ass", gain: 15, hers: 12, lines: 1, futa: true, stretch: 3 },
+  { id: "futa_her", clause: "futa", zone: "her", gain: 6, hers: 15, lines: 1, futa: true }, { id: "futa_top", clause: "futa", zone: "ass", gain: 15, hers: 12, lines: 1, futa: true, stretch: 3 },
   // --- two on one, rows 96-122 (K-23): all directed at him ---
   ...(
     [
-      ["g_four_hands", "hands", "penis", 15, 3], ["g_bj_rim", "oral_him", "penis", 18, 3], ["g_bj_finger", "oral_him", "penis", 18, 3], ["g_hold_handjob", "hands", "penis", 13, 4], ["g_hold_bj", "oral_him", "penis", 16, 4],
+      ["g_four_hands", "hands", "penis", 15, 3], ["g_bj_rim", "rim_him", "penis", 18, 3], ["g_bj_finger", "in_and_stroke", "penis", 18, 3], ["g_hold_handjob", "hands", "penis", 13, 4], ["g_hold_bj", "oral_him", "penis", 16, 4],
       ["g_double_bj", "oral_him", "penis", 19, 3], ["g_handjob_whisper", "hands", "penis", 13, 5], ["g_facesit_stroke", "facesit", "penis", 14, 14], ["g_facesit_toy", "toy_in", "ass", 13, 14], ["g_peg_bj", "pegging", "ass", 19, 8],
       ["g_feet_hold", "feet", "penis", 12, 4], ["g_edge_turns", "edging", "penis", 15, 4], ["g_edge_vs_deny", "edging", "penis", 14, 4], ["g_tied_two", "bind", "ass", 14, 4], ["g_exam_assist", "fingers_in", "ass", 12, 3],
       ["g_order_obey", "hands", "penis", 12, 5], ["g_serve_stroke", "oral_her", "penis", 12, 14], ["g_three", "fingers_in", "ass", 18, 5], ["g_watch", "hands", "penis", 12, 6], ["g_bath_two", "hands", "penis", 10, 4],

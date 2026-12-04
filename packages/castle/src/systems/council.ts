@@ -5,7 +5,7 @@ import type { Ctx, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import { clauseDef } from "../content/clauses";
 import { clamp, cs, DAY, HEROINES, hourOf, type CastleState, type HeroineId, type Line } from "../state";
-import { nextWish, write } from "./contract";
+import { nextWish, ruleHolder, write } from "./contract";
 import { earn } from "./economy";
 import { report } from "./heroines";
 import { first } from "./duties";
@@ -151,6 +151,18 @@ export function registerCouncil(api: ModApi): void {
   // D-12: her night - she comes for him in the evening and does not ask whether he is busy
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state);
+    if (hourOf(S.now) === 20) {
+      // sheet rows 3 and 40: Isolde's evening every other day, Marta's evening check every day - where written in
+      const day = Math.floor(S.now / DAY);
+      for (const [rule, her, every] of [["isolde_evening", "isolde", 2], ["evening_check", "marta", 1]] as const) {
+        const holder = ruleHolder(S, rule);
+        if (!holder || day % every !== 0 || S.her[holder].intent !== "none" || S.scene?.who === holder || tonight(S) === holder) continue;
+        void her;
+        S.her[holder].intent = "evening";
+        S.her[holder].desire = Math.max(S.her[holder].desire, 55);
+        schedule(ctx, S.now + (rule === "evening_check" ? 50 : 20), "approach", holder);
+      }
+    }
     if (hourOf(S.now) !== 21) return;
     const who = tonight(S);
     if (!who || S.her[who].intent !== "none" || S.scene?.who === who) return;

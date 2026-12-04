@@ -14,8 +14,8 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 /** Params that are names of heroines also come in cases: {nameG} of whom, {nameD} to whom, {nameA} whom. */
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
-const SAVE = "castle_save_v10";
-export const BUILD = "castle-10";
+const SAVE = "castle_save_v11";
+export const BUILD = "castle-11";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -419,6 +419,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
           <div className="wear">
             {ruleHolder(S, "cage") && <span>{t("ui.wear.cage", { name: `name.${keyHolder(S)}` })}</span>}
             {ruleHolder(S, "wear_toy") && <span>{t("ui.wear.toy")}</span>}
+            {ruleHolder(S, "collar") && <span>{t("ui.wear.collar", { name: `name.${ruleHolder(S, "collar")}` })}</span>}
             {(S.effects.seal ?? 0) > S.now && <span>{t("ui.wear.seal")}</span>}
             {(S.hero.bound || sc?.bound) && <span>{t("ui.wear.bound")}</span>}
             {S.hero.stretch > 0 && <span>{t("ui.wear.stretch", { cm: STRETCH_CM[S.hero.stretch]! })}</span>}

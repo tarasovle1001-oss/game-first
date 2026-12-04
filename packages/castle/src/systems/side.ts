@@ -134,6 +134,25 @@ export function registerSide(api: ModApi): void {
     },
   });
 
+  // sheet rows 5-6: his own rights - to come to her when she is off duty, or (a clause he has to win) to take her wherever he finds her
+  api.actions.register({
+    id: "castle/visit",
+    labelKey: "act.visit",
+    describe: (a) => ({ key: `act.visit.${a.payload!.how}`, params: { name: `name.${a.payload!.her}` } }),
+    enumerate(state) {
+      const S = cs(state);
+      if (!free(state)) return [];
+      const offDuty = ["rest", "evening", "walk", "toilette", "meal", "letters"];
+      return HEROINES.filter((h) => state.where[h] === state.where[HERO] && !busy(S, h)).flatMap((her) => [...(has(S, her, "take_her") ? [A("castle/visit", { her, how: "take" })] : []), ...(has(S, her, "visit_her") && offDuty.includes(S.her[her].doing) ? [A("castle/visit", { her, how: "come" })] : [])]);
+    },
+    apply(ctx, a) {
+      const S = cs(ctx.state), her = a.payload!.her as HeroineId, h = S.her[her], take = a.payload!.how === "take";
+      if (!take && h.desire < 30 && h.mood <= 0) return report(ctx, [{ key: "visit.declined", params: { name: `name.${her}` } }]);
+      startScene(ctx, her, true, undefined, [{ key: take ? "visit.take" : "visit.come", params: { name: `name.${her}` } }]);
+      if (take) S.scene!.lead = "him";
+    },
+  });
+
   api.invariants.add("side", (s) => {
     const S = cs(s);
     for (const sd of S.side) {

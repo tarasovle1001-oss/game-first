@@ -13,8 +13,8 @@ export const has = (S: CastleState, her: HeroineId, id: string) => !blocked(S, i
 export const ruleHolder = (S: CastleState, id: string): HeroineId | null => (S.contract.breatherUntil > S.now || blocked(S, id) || (id === "cage" && (S.effects.unlocked ?? 0) > S.now) ? null : S.contract.clauses.find((c) => c.id === id && active(S, c))?.her ?? null);
 export const powerOf = (S: CastleState, her: HeroineId) =>
   clamp(Math.round(S.contract.clauses.filter((c) => c.her === her && active(S, c)).reduce((a, c) => a + clauseDef(c.id).w, 0) * 1.6 + ({ asks: 0, free: 6, any: 14 })[S.contract.access[her]] + S.contract.nights[her] * 3 + S.her[her].sway), 0, 100);
-export const strikeCost = (id: string) => clauseDef(id).w * 4;
-export const askCost = (id: string) => clauseDef(id).w * 2;
+export const strikeCost = (id: string) => Math.max(4, clauseDef(id).w * 4);
+export const askCost = (id: string) => (id === "take_her" ? 30 : Math.max(4, clauseDef(id).w * 2));
 
 /** K-4: the next thing she will try to get written in, or null when her list is done. */
 export function nextWish(S: CastleState, her: HeroineId): string | null {
@@ -66,6 +66,18 @@ export function registerContract(api: ModApi): void {
     S.flags.notice = 1;
   });
 
+  // K-22: a term of abstinence kept to the end
+  api.events.on("castle:due:term:end", (ctx) => {
+    const S = cs(ctx.state), t = S.contract.term;
+    if (!t) return;
+    S.contract.term = null;
+    S.her[t.by].favor = clamp(S.her[t.by].favor + 10, -100, 100);
+    S.her[t.by].mood = clamp(S.her[t.by].mood + 10, -100, 100);
+    S.contract.rewards += 1;
+    S.missed.push({ key: "rule.term.kept", params: { name: `name.${t.by}` } });
+    S.flags.notice = 1;
+  });
+
   // K-22 "mercy": in a good mood she lets a rule go by herself
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state);
@@ -88,7 +100,7 @@ export function registerContract(api: ModApi): void {
     enumerate(state) {
       const S = cs(state);
       if (!free(state)) return [];
-      return S.contract.clauses.filter((c) => active(S, c) && S.her[c.her].favor >= strikeCost(c.id)).map((c) => ({ type: "castle/strike", payload: { her: c.her, clause: c.id } }));
+      return S.contract.clauses.filter((c) => active(S, c) && clauseDef(c.id).w > 0 && S.her[c.her].favor >= strikeCost(c.id)).map((c) => ({ type: "castle/strike", payload: { her: c.her, clause: c.id } }));
     },
     apply(ctx, action) {
       const S = cs(ctx.state);
@@ -130,6 +142,7 @@ export function registerContract(api: ModApi): void {
 
   api.invariants.add("contract", (s) => {
     const S = cs(s);
+    if (S.contract.term && !S.agenda.some((a) => a.type === "term:end")) return "a term of abstinence has no end on the agenda";
     for (const c of S.contract.clauses) {
       if (!CLAUSES.some((d) => d.id === c.id)) return `unknown clause ${c.id}`;
       if (c.until && c.until > S.now && !S.agenda.some((a) => a.type === "clause:end" && a.who === c.her && a.data?.clause === c.id)) return `clause ${c.id} of ${c.her} has a term but no end on the agenda`;
