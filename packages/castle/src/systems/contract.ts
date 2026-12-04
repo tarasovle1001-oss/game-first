@@ -21,7 +21,7 @@ export function nextWish(S: CastleState, her: HeroineId): string | null {
   return WISHES[her].find((id) => !blocked(S, id) && !has(S, her, id) && (clauseDef(id).needs ?? []).every((n) => has(S, her, n)) && (clauseDef(id).kind === "act" || !S.contract.clauses.some((c) => c.id === id && active(S, c)))) ?? null;
 }
 
-export function write(ctx: Ctx, her: HeroineId, id: string, how: "edge" | "act" | "punish" | "favor", days = 0): void {
+export function write(ctx: Ctx, her: HeroineId, id: string, how: "edge" | "act" | "punish" | "favor" | "council", days = 0): void {
   const S = cs(ctx.state);
   if (has(S, her, id)) return;
   const until = days ? S.now + days * DAY : 0;

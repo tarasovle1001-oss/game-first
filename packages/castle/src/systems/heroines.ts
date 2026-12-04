@@ -62,7 +62,10 @@ export function registerHeroines(api: ModApi): void {
       S.missed.push({ key: line });
       place(ctx, who);
     };
-    if (S.hero.asleep || S.hero.task?.away) return giveUp(`missed.${who}.absent`);
+    if (S.hero.asleep || S.hero.task?.away) {
+      if (h.intent === "evening") h.mood = clamp(h.mood - 6, -100, 100); // S-5: he skipped her evening
+      return giveUp(`missed.${who}.absent`);
+    }
     if (S.prompt) return void schedule(ctx, S.now + 10, "approach", who);
     ctx.state.where[who] = ctx.state.where[HERO]!;
     h.doing = "withHim";

@@ -1,0 +1,159 @@
+// The council (D-11, D-12, C-1..C-8): once a week the five divide his nights and argue over the contract, complaints and the treasury.
+// Votes weigh as much as power (C-3); he has a vote and one veto paid in favor; camps vote together (C-4);
+// when their power in sum is high he no longer votes and only listens (C-5); when he is not there they decide without him (C-6).
+import type { Ctx, ModApi } from "@tc/core";
+import { schedule } from "../clock";
+import { clauseDef } from "../content/clauses";
+import { clamp, cs, DAY, HEROINES, hourOf, type CastleState, type HeroineId, type Line } from "../state";
+import { nextWish, write } from "./contract";
+import { earn } from "./economy";
+import { report } from "./heroines";
+
+const CAMP: Record<HeroineId, HeroineId | null> = { marta: "isolde", isolde: "marta", ingrid: "lissa", lissa: "ingrid", veda: null };
+const HIS_VOTE = 40, NO_VOTE_ABOVE = 260, VETO_COST = 10;
+export const sumPower = (S: CastleState) => HEROINES.reduce((a, h) => a + S.her[h].power, 0);
+export const tonight = (S: CastleState): HeroineId | null => S.calendar.nights[Math.floor(S.now / DAY) % 7] ?? null;
+
+/** C-8: the nights of the contract laid out over the week; who has more nights gets the earlier days. */
+export function layCalendar(S: CastleState): void {
+  const order = [...HEROINES].sort((a, b) => S.contract.nights[b] - S.contract.nights[a]);
+  const left = Object.fromEntries(order.map((h) => [h, S.contract.nights[h]])) as Record<HeroineId, number>;
+  const nights: (HeroineId | null)[] = [];
+  for (let d = 0; d < 7; d++) {
+    const who = order.find((h) => left[h] > 0 && nights[nights.length - 1] !== h) ?? order.find((h) => left[h] > 0) ?? null;
+    if (who) left[who] -= 1;
+    nights.push(who);
+  }
+  S.calendar.nights = nights;
+}
+
+function agenda(ctx: Ctx): NonNullable<CastleState["council"]> {
+  const S = cs(ctx.state);
+  const items: NonNullable<CastleState["council"]>["items"] = [];
+  const byDesire = [...HEROINES].sort((a, b) => S.her[b].desire - S.her[a].desire);
+  items.push({ kind: "night", her: byDesire[0]! });
+  const pusher = [...HEROINES].sort((a, b) => S.her[b].power - S.her[a].power).find((h) => nextWish(S, h));
+  if (pusher) items.push({ kind: "clause", her: pusher, clause: nextWish(S, pusher)! });
+  const sour = [...HEROINES].sort((a, b) => S.her[a].mood - S.her[b].mood)[0]!;
+  if (S.her[sour].mood < 0 || S.her[sour].remembered >= 3) items.push({ kind: "complaint", her: sour });
+  const poor = [...HEROINES].sort((a, b) => S.eco.hold[a] - S.eco.hold[b])[0]!;
+  if (S.hero.coin >= 60 && S.eco.hold[poor] < 5) items.push({ kind: "coin", her: poor });
+  return { items, at: 0, veto: true, lines: [{ key: "council.open" }], canVote: sumPower(S) <= NO_VOTE_ABOVE };
+}
+
+/** Settles the current question. `his`: 1 for, -1 against, 0 no vote. */
+function decide(ctx: Ctx, his: number, vetoed = false): void {
+  const S = cs(ctx.state), c = S.council!, item = c.items[c.at]!, her = item.her;
+  let yes = S.her[her].power + 5, no = 0;
+  for (const h of HEROINES) {
+    if (h === her) continue;
+    const forIt = CAMP[her] === h || ctx.rng.chance(clamp(0.45 + S.her[h].mood / 200 - (item.kind === "night" ? 0.2 : 0), 0.1, 0.9)); // nobody likes giving away a night
+    if (forIt) yes += S.her[h].power;
+    else no += S.her[h].power;
+  }
+  if (his > 0) yes += HIS_VOTE;
+  if (his < 0) no += HIS_VOTE;
+  const pass = !vetoed && yes > no;
+  const params = { name: `name.${her}`, clause: item.clause ? `clause.${item.clause}` : "", yes, no };
+  c.lines.push({ key: vetoed ? "council.vetoed" : pass ? `council.${item.kind}.pass` : `council.${item.kind}.fail`, params });
+  if (vetoed) (S.her[her].favor = clamp(S.her[her].favor - VETO_COST, -100, 100)), (S.her[her].mood = clamp(S.her[her].mood - 6, -100, 100)), (c.veto = false);
+  else if (pass) {
+    if (item.kind === "night") {
+      const total = HEROINES.reduce((a, h) => a + S.contract.nights[h], 0);
+      if (total >= 7) {
+        const from = [...HEROINES].filter((h) => h !== her).sort((a, b) => S.contract.nights[b] - S.contract.nights[a])[0]!;
+        S.contract.nights[from] -= 1;
+      }
+      S.contract.nights[her] += 1;
+      S.contract.notes.push({ at: S.now, key: "note.council.night", params: { name: `name.${her}` } });
+    } else if (item.kind === "clause") write(ctx, her, item.clause!, "council");
+    else if (item.kind === "complaint") {
+      const wish = nextWish(S, her);
+      if (wish && clauseDef(wish).w <= 6) write(ctx, her, wish, "punish", 3);
+      else S.her[her].favor = clamp(S.her[her].favor - 10, -100, 100);
+      S.her[her].mood = clamp(S.her[her].mood + 10, -100, 100);
+      S.her[her].remembered = 0;
+    } else {
+      earn(S, -60);
+      S.eco.hold[her] += 1;
+      S.her[her].favor = clamp(S.her[her].favor + 3, -100, 100);
+    }
+    if (his < 0) S.her[her].sway = clamp(S.her[her].sway + 1, -15, 15); // she won against his vote
+  } else if (item.kind === "complaint") S.her[her].mood = clamp(S.her[her].mood - 5, -100, 100);
+  c.at += 1;
+  if (c.at < c.items.length) return;
+  // C-8: the outcome is the calendar of the week
+  layCalendar(S);
+  const lines: Line[] = [...c.lines, { key: "council.calendar", params: { week: S.calendar.nights.map((h) => (h ? `name.${h}` : "-")).join(",") } }];
+  S.council = null;
+  S.prompt = null;
+  report(ctx, lines);
+}
+
+export function registerCouncil(api: ModApi): void {
+  api.events.on("game:init", (ctx) => {
+    layCalendar(cs(ctx.state));
+    schedule(ctx, 6 * DAY + 19 * 60, "council");
+  }, 5);
+
+  api.events.on("castle:due:council", (ctx) => {
+    const S = cs(ctx.state);
+    schedule(ctx, S.now + 7 * DAY, "council");
+    const council = (S.council = agenda(ctx));
+    const away = S.hero.asleep || S.hero.task?.away || !!S.scene;
+    if (away || !council.canVote) {
+      // C-5, C-6: without his voice - he is not there, or he sits bound and only listens
+      council.lines = [{ key: away ? "council.without" : "council.bound" }];
+      if (!away) S.hero.arousal += 25;
+      const n = council.items.length;
+      for (let i = 0; i < n; i++) decide(ctx, 0);
+      S.flags.notice = 1;
+      return;
+    }
+    if (S.prompt) return void ((S.council = null), schedule(ctx, S.now + 30, "council:late")); // he is in the middle of an answer: they wait half an hour
+    S.prompt = { kind: "council" };
+  });
+  api.events.on("castle:due:council:late", (ctx) => {
+    const S = cs(ctx.state);
+    const council = (S.council = agenda(ctx));
+    if (S.prompt || S.scene || S.hero.asleep) {
+      council.lines = [{ key: "council.without" }];
+      const n = council.items.length;
+      for (let i = 0; i < n; i++) decide(ctx, 0);
+      S.flags.notice = 1;
+    } else S.prompt = { kind: "council" };
+  });
+
+  api.actions.register({
+    id: "castle/council",
+    labelKey: "act.council",
+    describe: (a) => ({ key: `council.do.${a.payload!.how}` }),
+    enumerate(state) {
+      const S = cs(state);
+      if (S.prompt?.kind !== "council" || !S.council) return [];
+      const her = S.council.items[S.council.at]!.her;
+      return ["yes", "no", ...(S.council.veto && S.her[her].favor >= VETO_COST - 100 ? ["veto"] : []), "auto"].map((how) => ({ type: "castle/council", payload: { how } }));
+    },
+    apply(ctx, action) {
+      const S = cs(ctx.state), how = action.payload!.how as string;
+      if (how === "auto") {
+        // C-7: "let them decide themselves" - the rest of the council in one go
+        const n = S.council!.items.length - S.council!.at;
+        for (let i = 0; i < n; i++) decide(ctx, 0);
+        return;
+      }
+      decide(ctx, how === "yes" ? 1 : how === "no" ? -1 : 0, how === "veto");
+    },
+  });
+
+  // D-12: her night - she comes for him in the evening and does not ask whether he is busy
+  api.events.on("castle:hour", (ctx) => {
+    const S = cs(ctx.state);
+    if (hourOf(S.now) !== 21) return;
+    const who = tonight(S);
+    if (!who || S.her[who].intent !== "none" || S.scene?.who === who) return;
+    S.her[who].intent = "evening";
+    S.her[who].desire = Math.max(S.her[who].desire, 60);
+    schedule(ctx, S.now + 30, "approach", who);
+  });
+}

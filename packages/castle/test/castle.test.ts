@@ -66,6 +66,7 @@ describe("castle step 1", () => {
         const p = cs(state).prompt;
         if (p?.kind === "approach") keys.add(`prompt.approach.${p.who}`);
         if (p?.kind === "offer") keys.add(`offer.${p.why}.${p.who}`);
+        if (p?.kind === "council") keys.add(`council.ask.${cs(state).council!.items[cs(state).council!.at]!.kind}`);
         for (const n of cs(state).contract.notes) keys.add(n.key);
         for (const l of cs(state).scene?.lines ?? []) keys.add(l.key);
         state = engine.dispatch(state, actions[rng.int(0, actions.length - 1)]!);
@@ -101,7 +102,7 @@ describe("castle step 1", () => {
       let state = engine.init(seed, { contract: "living" });
       for (let i = 0; i < 2500; i++) {
         const as = engine.listActions(state);
-        const pick = as.find((a) => a.type === "castle/ok") ?? as.find((a) => a.type === "castle/scene" && a.payload!.do === "done") ?? as.find((a) => a.type === "castle/scene" && a.payload!.do === "go") ?? as.find((a) => a.type === "castle/scene") ?? as.find((a) => a.payload?.how === "sign") ?? as.find((a) => a.payload?.how === "yield") ?? as.find((a) => a.type === "castle/strike") ?? as.find((a) => a.type === "castle/continue") ??
+        const pick = as.find((a) => a.type === "castle/ok") ?? as.find((a) => a.type === "castle/council" && a.payload!.how === "auto") ?? as.find((a) => a.type === "castle/scene" && a.payload!.do === "done") ?? as.find((a) => a.type === "castle/scene" && a.payload!.do === "go") ?? as.find((a) => a.type === "castle/scene") ?? as.find((a) => a.payload?.how === "sign") ?? as.find((a) => a.payload?.how === "yield") ?? as.find((a) => a.type === "castle/strike") ?? as.find((a) => a.type === "castle/continue") ??
           as.find((a) => a.type === "castle/sleep") ?? as.find((a) => a.type === "castle/work" && a.payload!.task === "letters") ?? as.find((a) => a.type === "castle/go" && a.payload!.to === (Math.floor(state.time.minute / 60) >= 21 ? "bedchamber" : "study")) ?? as.find((a) => a.type === "castle/wait")!;
         state = engine.dispatch(state, pick);
         expect(engine.checkInvariants(state)).toEqual([]);
@@ -154,7 +155,7 @@ describe("castle step 1", () => {
     let resets = 0, titles = 0, clauses = 0;
     for (let i = 0; i < 9000 && titles < 1; i++) {
       const as = engine.listActions(state), S = cs(state);
-      const a = as.find((x) => x.type === "castle/ok") ?? as.find((x) => x.type === "castle/scene" && x.payload!.do === "done") ?? as.find((x) => x.type === "castle/scene" && x.payload!.do === "go") ?? as.find((x) => x.type === "castle/scene") ??
+      const a = as.find((x) => x.type === "castle/ok") ?? as.find((x) => x.type === "castle/council" && x.payload!.how === "auto") ?? as.find((x) => x.type === "castle/scene" && x.payload!.do === "done") ?? as.find((x) => x.type === "castle/scene" && x.payload!.do === "go") ?? as.find((x) => x.type === "castle/scene") ??
         as.find((x) => x.payload?.how === "sign") ?? as.find((x) => x.payload?.how === "yield") ?? eco((p) => p.do === "title") ?? (ecoView(S).gain >= 4 && S.eco.title === 0 && S.eco.prestige < 4 ? eco((p) => p.do === "reset") : undefined) ??
         eco((p) => p.do === "build") ?? eco((p) => p.do === "job" && p.d === 1 && p.job === "tax") ?? as.find((x) => x.type === "castle/continue") ?? as.find((x) => x.type === "castle/sleep") ??
         as.find((x) => x.type === "castle/work" && x.payload!.task === "letters") ?? as.find((x) => x.type === "castle/go" && x.payload!.to === (Math.floor(state.time.minute / 60) >= 21 ? "bedchamber" : "study")) ?? as.find((x) => x.type === "castle/wait")!;
@@ -173,6 +174,29 @@ describe("castle step 1", () => {
     expect(titles).toBe(1);
     expect(state.time.day).toBeGreaterThan(10); // a run is weeks, not days (E-14)
     expect(state.time.day).toBeLessThan(60);
+  });
+
+  it("the council meets weekly, moves nights and the contract, and the week gets a calendar (C-1..C-8)", () => {
+    let councils = 0, without = 0, nightsMoved = false;
+    for (const seed of [1, 2, 3]) {
+      let state = engine.init(seed, { contract: "living" });
+      const start = { ...cs(state).contract.nights };
+      const rng = makeRng({ rng: seed * 17 });
+      for (let i = 0; i < 6000 && state.time.day < 30; i++) {
+        const as = engine.listActions(state), S = cs(state);
+        if (S.prompt?.kind === "council" && S.council!.at === 0) councils += 1;
+        state = engine.dispatch(state, as[rng.int(0, as.length - 1)]!);
+        expect(engine.checkInvariants(state)).toEqual([]);
+      }
+      const S = cs(state);
+      without += state.log.filter((l) => l.key === "council.without" || l.key === "council.bound").length;
+      expect(S.calendar.nights.length).toBe(7);
+      expect(HEROINES.reduce((a, h) => a + S.contract.nights[h], 0)).toBeLessThanOrEqual(7);
+      for (const h of HEROINES) expect(S.calendar.nights.filter((x) => x === h).length).toBe(S.contract.nights[h]);
+      if (HEROINES.some((h) => S.contract.nights[h] !== start[h])) nightsMoved = true;
+    }
+    expect(councils + without).toBeGreaterThan(5);
+    expect(nightsMoved).toBe(true);
   });
 
   it("a save loads back into the same state", () => {

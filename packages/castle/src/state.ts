@@ -45,6 +45,7 @@ export type Line = { key: string; params?: Record<string, string | number> };
 export type Prompt =
   | { kind: "approach"; who: HeroineId; during: string | null }
   | { kind: "offer"; who: HeroineId; clause: string; why: "edge" | "act" } // K-5, B-17: she proposes to write something in
+  | { kind: "council" } // C-1: the weekly council asks for his vote on the question at hand
   | { kind: "report"; lines: Line[] };
 
 /** One written clause. `her` holds it: an act is what she may do with him, a rule is what he keeps and she watches over. */
@@ -109,7 +110,17 @@ export interface EcoState {
   runs: number;
 }
 
+export interface CouncilState {
+  items: { kind: "night" | "clause" | "complaint" | "coin"; her: HeroineId; clause?: string }[];
+  at: number;
+  veto: boolean; // one veto per council (C-3)
+  canVote: boolean; // C-5
+  lines: Line[];
+}
+
 export interface CastleState {
+  council: CouncilState | null;
+  calendar: { nights: (HeroineId | null)[] }; // C-8: whose night each day of the week is
   settings: { pester: number; ecoSpeed: number; yuri: number; red: string[] }; // the player's settings; changeable at any moment
   eco: EcoState;
   scene: SceneState | null;

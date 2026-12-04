@@ -1,7 +1,7 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
 import { createEngine, createTranslator, loadGame, saveGame, setSaveBuild, type Action, type GameState } from "@tc/core";
-import { BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -12,8 +12,8 @@ const tr = createTranslator({ ru: [castleRu] }, "ru", "ru");
 /** Russian numerals: "1 минуту", "3 минуты", "25 минут". */
 const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, (_, d: string) => { const n = +d % 100, k = n % 10; return `${d} ${n > 10 && n < 20 ? "минут" : k === 1 ? "минуту" : k >= 2 && k <= 4 ? "минуты" : "минут"}`; });
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === "string" && v in castleRu ? tr(v) : v]))));
-const SAVE = "castle_save_v5";
-export const BUILD = "castle-5";
+const SAVE = "castle_save_v6";
+export const BUILD = "castle-6";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -104,7 +104,7 @@ function Start({ go }: { go: (s: GameState) => void }) {
 
 /** K-0, K-9: the contract as the document they wrote themselves; its history lives in the margins. Power is seen through these pages (S-14). */
 function Contract({ state, actions, act, numbers, close }: { state: GameState; actions: Action[]; act: (a: Action) => void; numbers: boolean; close: () => void }) {
-  const S = cs(state), C = S.contract;
+  const S = cs(state), C = S.contract, C0 = S.calendar.nights;
   const day = (m: number) => Math.floor(m / 1440) + 1;
   const strike = (her: string, id: string) => actions.find((a) => a.type === "castle/strike" && a.payload!.her === her && a.payload!.clause === id);
   const line = (c: (typeof C.clauses)[number], i: number) => {
@@ -126,6 +126,7 @@ function Contract({ state, actions, act, numbers, close }: { state: GameState; a
           <h1>{t("ui.contract.title")}</h1>
           <h2>{t("ui.contract.nights")}</h2>
           <ul>{HEROINES.map((h) => <li key={h}>{C.nights[h] ? t("nights.n", { name: `name.${h}`, n: C.nights[h] }) : t("nights.0", { name: `name.${h}` })}</li>)}</ul>
+          <p className="dim">{t("ui.week")}: {C0.map((h, i) => <span key={i} className={i === Math.floor(S.now / 1440) % 7 ? "today" : ""}>{h ? t(`name.${h}`) : "-"}{i < 6 ? " · " : ""}</span>)}</p>
           <h2>{t("ui.contract.access")}</h2>
           <ul>{HEROINES.map((h) => <li key={h}>{t(`access.${C.access[h]}`, { name: `name.${h}` })}</li>)}</ul>
           <h2>{t("ui.contract.acts")}</h2>
@@ -356,6 +357,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
         <span>{t("ui.name")}: {Math.round(S.hero.name)}</span>
         <span className="bar" title={`${Math.round(S.hero.arousal)}`}>{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal > 40 ? "hot" : ""} /></em> {Math.round(S.hero.arousal)}</span>
         <span>{t("ui.dry")}: {S.hero.daysDry}</span>
+        <span className="dim">{tonight(S) ? t("ui.tonight", { name: `name.${tonight(S)}` }) : t("ui.tonight.none")}</span>
         <span className="grow" />
         <label><input type="checkbox" checked={numbers} onChange={(e) => { setNumbers(e.target.checked); localStorage.setItem("castle_numbers", e.target.checked ? "1" : "0"); }} /> {t("ui.numbers")}</label>
         <button onClick={addNote} title="F2">Заметка{notes.length ? ` (${notes.length})` : ""}</button>
@@ -387,10 +389,14 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             {sc && p?.kind === "offer" && sc.lines.map((l, i) => <p key={`o${i}`} className="dim">{t(l.key, l.params)}</p>)}
             {p?.kind === "approach" && <p className="her">{t(`prompt.approach.${p.who}`)}{p.during ? ` ${t("prompt.during")}` : ""}</p>}
             {p?.kind === "offer" && <p className="her">{t(`offer.${p.why}.${p.who}`, { clause: `clause.${p.clause}` })}</p>}
+            {p?.kind === "council" && S.council && (() => {
+              const item = S.council.items[S.council.at]!;
+              return <>{S.council.lines.map((l, i) => <p key={i} className={i ? "" : "dim"}>{t(l.key, l.params)}</p>)}<p className="her">{t(`council.ask.${item.kind}`, { name: `name.${item.her}`, clause: item.clause ? `clause.${item.clause}` : "" })}</p></>;
+            })()}
             {p?.kind === "report" && p.lines.map((l, i) => <p key={i}>{t(l.key, l.params)}</p>)}
             {!p && !sc && S.hero.task && <p className="dim">{t("ui.task", { minutes: S.hero.task.left })}</p>}
           </div>
-          <div className="acts">{main.map((a, i) => <button key={i} className={["castle/ok", "castle/answer", "castle/offer"].includes(a.type) || (a.type === "castle/scene" && ["go", "done"].includes(a.payload!.do as string)) ? "primary" : ""} onClick={() => act(a)}>{label(a)}</button>)}</div>
+          <div className="acts">{main.map((a, i) => <button key={i} className={["castle/ok", "castle/answer", "castle/offer", "castle/council"].includes(a.type) || (a.type === "castle/scene" && ["go", "done"].includes(a.payload!.do as string)) ? "primary" : ""} onClick={() => act(a)}>{label(a)}</button>)}</div>
         </section>
         <aside>
           <CastleMap state={state} go={goTo} />

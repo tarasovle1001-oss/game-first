@@ -42,3 +42,4 @@ aside{width:580px;flex:none;border-left:1px solid #3d3023;padding:10px;overflow:
 .ledger .cols{display:flex;gap:26px}.ledger .cols>div{flex:1;min-width:0}.ledger p{margin:6px 0}.ledger small{color:#a8997f}.ledger button:disabled{opacity:.35;cursor:default}
 
 .mini.on{background:#6b4a22;border-color:#a37a3c}.ledger .mini{margin:2px 4px 2px 0}
+.today{font-weight:bold;text-decoration:underline}
