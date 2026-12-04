@@ -1,7 +1,7 @@
 // Step 1 of the castle: the clock rules (T-1..T-7), the map, heroines on schedules, and a random bot that must never get stuck.
 import { createEngine, loadGame, makeRng, saveGame, type GameState } from "@tc/core";
 import { describe, expect, it } from "vitest";
-import { castleMod, castleRu, ecoView, CLAUSES, clauseDef, cs, has, HERO, HEROINES, nextWish, powerOf, PRESETS, ROOMS, ruleHolder, steps, TASKS, workQuality } from "../src/index";
+import { castleMod, castleRu, ecoView, POTIONS, SPELLS, CLAUSES, clauseDef, cs, has, HERO, HEROINES, nextWish, powerOf, PRESETS, ROOMS, ruleHolder, steps, TASKS, workQuality } from "../src/index";
 
 const engine = createEngine([castleMod]);
 
@@ -76,6 +76,10 @@ describe("castle step 1", () => {
     for (const t of TASKS) for (const k of [`task.${t.id}`, `task.${t.id}.done`, `task.${t.id}.done.poor`, `task.${t.id}.dropped`]) keys.add(k);
     for (const r of ROOMS) keys.add(`room.${r.id}`);
     for (const z of ["penis", "ass", "her", "none"]) keys.add(`fin.full.${z}`);
+    for (const p of POTIONS) keys.add(`potion.${p.id}`), p.id !== "longing" && keys.add(`potion.${p.id}.drunk`);
+    for (const sp of SPELLS) keys.add(`spell.${sp.id}`), keys.add(`spell.${sp.id}.cast`);
+    for (const k of ["solo", "spill", "spar", "spank", "dress", "bath", "wager", "waiting"]) keys.add(`side.${k}`);
+    for (const h of HEROINES) keys.add(`gift.${h}`);
     for (const c of CLAUSES) keys.add(`clause.${c.id}`), keys.add(`clause.${c.id}.text`);
     expect([...keys].filter((k) => !(k in castleRu))).toEqual([]);
   });
@@ -197,6 +201,29 @@ describe("castle step 1", () => {
     }
     expect(councils + without).toBeGreaterThan(5);
     expect(nightsMoved).toBe(true);
+  });
+
+  it("potions, spells, side scenes and being left tied up all happen and never break the game", () => {
+    const seen = new Set<string>();
+    for (const seed of [1, 2, 3, 4]) {
+      let state = engine.init(seed, { contract: "heel" });
+      for (const c of ["coin", "coin", "prestige", "prestige", "goods", "goods"]) state = engine.dispatch(state, { type: "castle/cheat", payload: { do: c } });
+      const rng = makeRng({ rng: seed * 13 });
+      for (let i = 0; i < 6000 && state.time.day < 40; i++) {
+        const as = engine.listActions(state), S = cs(state);
+        if (S.side.some((x) => x.who.length === 1)) seen.add("solo");
+        if (S.side.some((x) => x.who.length === 2)) seen.add("pair");
+        if (S.hero.bound) seen.add("bound");
+        if (S.prompt?.kind === "walkin") seen.add("walkin");
+        // buy what opens content as soon as it can be bought, otherwise play at random
+        const buy = as.find((a) => a.type === "castle/eco" && ["chamber", "title", "invest"].includes(a.payload!.do as string)) ?? as.find((a) => ["castle/brew", "castle/drink", "castle/cast", "castle/reward"].includes(a.type) && rng.chance(0.5));
+        const a = buy ?? as[rng.int(0, as.length - 1)]!;
+        if (["castle/brew", "castle/drink", "castle/cast", "castle/gift", "castle/reward"].includes(a.type)) seen.add(a.type);
+        state = engine.dispatch(state, a);
+        expect(engine.checkInvariants(state)).toEqual([]);
+      }
+    }
+    for (const k of ["solo", "pair", "bound", "walkin", "castle/brew", "castle/drink", "castle/cast"]) expect([...seen]).toContain(k);
   });
 
   it("a save loads back into the same state", () => {

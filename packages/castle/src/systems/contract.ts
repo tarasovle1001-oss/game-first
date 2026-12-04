@@ -10,7 +10,7 @@ import { blocked } from "./meta";
 const active = (S: CastleState, c: ClauseState) => c.until === 0 || c.until > S.now;
 export const has = (S: CastleState, her: HeroineId, id: string) => !blocked(S, id) && S.contract.clauses.some((c) => c.her === her && c.id === id && active(S, c));
 /** A rule binds him while someone holds it and he has not called a breather. Returns who holds it. */
-export const ruleHolder = (S: CastleState, id: string): HeroineId | null => (S.contract.breatherUntil > S.now || blocked(S, id) ? null : S.contract.clauses.find((c) => c.id === id && active(S, c))?.her ?? null);
+export const ruleHolder = (S: CastleState, id: string): HeroineId | null => (S.contract.breatherUntil > S.now || blocked(S, id) || (id === "cage" && (S.effects.unlocked ?? 0) > S.now) ? null : S.contract.clauses.find((c) => c.id === id && active(S, c))?.her ?? null);
 export const powerOf = (S: CastleState, her: HeroineId) =>
   clamp(Math.round(S.contract.clauses.filter((c) => c.her === her && active(S, c)).reduce((a, c) => a + clauseDef(c.id).w, 0) * 1.6 + ({ asks: 0, free: 6, any: 14 })[S.contract.access[her]] + S.contract.nights[her] * 3 + S.her[her].sway), 0, 100);
 export const strikeCost = (id: string) => clauseDef(id).w * 4;

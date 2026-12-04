@@ -37,6 +37,8 @@ export interface HeroState {
   name: number; // S-8, reputation of the lord, 0..100
   coin: number;
   asleep: boolean;
+  mana: number; // M-5: his own magic, 0..10
+  bound: { by: HeroineId; until: number; visited: boolean } | null; // K-17: left tied up alone
   task: { id: string; left: number; away: boolean } | null; // minutes of work still to do; they do not run while he is interrupted
 }
 
@@ -45,6 +47,7 @@ export type Line = { key: string; params?: Record<string, string | number> };
 export type Prompt =
   | { kind: "approach"; who: HeroineId; during: string | null }
   | { kind: "offer"; who: HeroineId; clause: string; why: "edge" | "act" } // K-5, B-17: she proposes to write something in
+  | { kind: "walkin"; who: HeroineId[] } // he walked in on a scene of theirs
   | { kind: "council" } // C-1: the weekly council asks for his vote on the question at hand
   | { kind: "report"; lines: Line[] };
 
@@ -119,6 +122,11 @@ export interface CouncilState {
 }
 
 export interface CastleState {
+  effects: Record<string, number>; // potions and spells at work: id -> the minute it ends (M-1, M-2)
+  stash: Record<string, number>; // W-7: his own potions
+  gifted: Record<string, number>; // W-5: the day each of them last got a gift
+  side: { kind: string; who: HeroineId[]; room: string; until: number }[]; // B-27: scenes that run without him
+  key: HeroineId | null; // W-4: who has stolen the key of the cage; null = it is with the one who holds the clause
   council: CouncilState | null;
   calendar: { nights: (HeroineId | null)[] }; // C-8: whose night each day of the week is
   settings: { pester: number; ecoSpeed: number; yuri: number; red: string[] }; // the player's settings; changeable at any moment

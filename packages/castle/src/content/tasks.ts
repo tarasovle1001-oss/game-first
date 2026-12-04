@@ -12,5 +12,6 @@ export const TASKS: TaskDef[] = [
   { id: "letters", room: "study", minutes: 60, coin: 6, name: 0.5 },
   { id: "court", room: "hall", minutes: 120, hours: [9, 15], coin: 4, name: 2 },
   { id: "rounds", room: "yard", minutes: 240, hours: [7, 14], coin: 14, name: 1, away: true },
+  { id: "herbs", room: "yard", minutes: 60, hours: [6, 20], coin: 0, name: 0 }, // M-6: he may go for herbs himself
   { id: "rest", room: null, minutes: 30, coin: 0, name: 0 },
 ];

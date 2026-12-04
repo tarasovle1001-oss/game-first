@@ -1,0 +1,160 @@
+// What happens beside the main scene: heroines alone and with each other (B-27, X-2), him left tied up and whoever walks in on that (H-02, H-03, K-17),
+// and the scene of his own choice he earns by keeping a term (K-22).
+import type { Action, Ctx, GameState, ModApi } from "@tc/core";
+import { advance, cancel, schedule } from "../clock";
+import { HEROINE_DEFS } from "../content/heroines";
+import { clamp, cs, HERO, HEROINES, type CastleState, type HeroineId } from "../state";
+import { fx } from "./alchemy";
+import { has } from "./contract";
+import { orgasm } from "./hero";
+import { report } from "./heroines";
+import { startScene } from "./scene";
+
+/** X-2, X-3: which pair does what, by the room they meet in. The first that fits is taken. */
+const PAIRS: { id: string; who: [HeroineId, HeroineId] | null; room?: string }[] = [
+  { id: "spill", who: null, room: "infirmary" }, // a potion of arousal dropped in Veda's laboratory - whoever is there with her
+  { id: "spar", who: null, room: "yard" }, // Ingrid's friendly sparring got heated - whoever trains with her
+  { id: "spank", who: null }, // someone caught Lissa at mischief
+  { id: "dress", who: ["isolde", "lissa"] }, { id: "bath", who: ["ingrid", "veda"] }, { id: "wager", who: ["marta", "ingrid"] }, { id: "waiting", who: null },
+];
+export const sideOf = (S: CastleState, who: HeroineId) => S.side.find((x) => x.who.includes(who));
+const busy = (S: CastleState, h: HeroineId) => S.her[h].doing === "sleep" || S.her[h].intent !== "none" || S.her[h].awayUntil > S.now || !!sideOf(S, h) || S.scene?.who === h || !!S.scene?.others.includes(h);
+
+function pairKind(a: HeroineId, b: HeroineId, room: string): string {
+  const set = [a, b];
+  for (const p of PAIRS) {
+    if (p.id === "spill" && room === "infirmary" && set.includes("veda")) return p.id;
+    if (p.id === "spar" && room === "yard" && set.includes("ingrid")) return p.id;
+    if (p.id === "spank" && set.includes("lissa") && !set.includes("isolde")) return p.id;
+    if (p.who && set.includes(p.who[0]) && set.includes(p.who[1])) return p.id;
+  }
+  return "waiting";
+}
+
+export function registerSide(api: ModApi): void {
+  api.events.on("castle:hour", (ctx) => {
+    const S = cs(ctx.state);
+    const room = (h: HeroineId) => ctx.state.where[h]!;
+    // X-2: two of them in one room, both wanting - sometimes they do not wait for him
+    if (S.settings.yuri && !S.side.some((x) => x.who.length > 1))
+      for (const a of HEROINES) for (const b of HEROINES) {
+        if (a >= b || busy(S, a) || busy(S, b) || room(a) !== room(b) || room(a) === room(HERO as never)) continue;
+        if (S.her[a].desire < 55 || S.her[b].desire < 55 || !ctx.rng.chance(0.1)) continue;
+        const until = S.now + ctx.rng.int(25, 45);
+        S.side.push({ kind: pairKind(a, b, room(a)), who: [a, b], room: room(a), until });
+        for (const h of [a, b]) S.her[h].doing = "together";
+        schedule(ctx, until, "side:end", a);
+      }
+    // B-27, H-19: her own hand - simple, no variations; it is shown like any scene
+    for (const h of HEROINES) {
+      if (busy(S, h) || S.her[h].desire < 85 || room(h) === ctx.state.where[HERO] || !ctx.rng.chance(S.hero.asleep || S.hero.task?.away ? 0.5 : 0.15)) continue;
+      const until = S.now + ctx.rng.int(15, 30);
+      S.side.push({ kind: "solo", who: [h], room: room(h), until });
+      S.her[h].doing = "self";
+      schedule(ctx, until, "side:end", h);
+    }
+    // H-03: he is tied up and alone - someone finds him
+    const b = S.hero.bound;
+    if (b && !b.visited) {
+      const guest = HEROINES.filter((h) => h !== b.by && !busy(S, h)).sort((x, y) => S.her[y].desire - S.her[x].desire)[0];
+      if (guest && ctx.rng.chance(0.6)) {
+        b.visited = true;
+        const ends = HEROINE_DEFS[guest].ends;
+        const helps = ctx.rng.chance(ends.full / (ends.full + ends.tease + ends.ruined + 0.01));
+        ctx.state.where[guest] = ctx.state.where[HERO]!;
+        S.her[guest].desire = clamp(S.her[guest].desire - 40, 0, 100);
+        if (helps) {
+          // she lets him finish and so spoils the task of the one who tied him
+          S.her[b.by].mood = clamp(S.her[b.by].mood - 8, -100, 100);
+          S.missed.push({ key: "bound.guest.helps", params: { name: `name.${guest}`, by: `name.${b.by}` } }, ...orgasm(ctx, "her"));
+        } else (S.hero.arousal += 25), S.missed.push({ key: "bound.guest.teases", params: { name: `name.${guest}` } });
+        S.flags.notice = 1;
+      }
+    }
+  }, -20);
+
+  api.events.on("castle:due:side:end", (ctx, e) => {
+    const S = cs(ctx.state), first = e.payload!.who as HeroineId;
+    const sd = S.side.find((x) => x.who[0] === first);
+    if (!sd) return;
+    S.side = S.side.filter((x) => x !== sd);
+    for (const h of sd.who) (S.her[h].desire = clamp(S.her[h].desire - (sd.who.length > 1 ? 40 : 45), 0, 100)), (S.her[h].mood = clamp(S.her[h].mood + (sd.who.length > 1 ? 5 : 0), -100, 100)), (S.her[h].doing = "rest");
+  });
+
+  api.events.on("castle:due:unbind", (ctx) => {
+    const S = cs(ctx.state), b = S.hero.bound;
+    if (!b) return;
+    S.hero.bound = null;
+    ctx.state.where[b.by] = ctx.state.where[HERO]!;
+    S.her[b.by].mood = clamp(S.her[b.by].mood + 6, -100, 100);
+    S.missed.push({ key: "bound.back", params: { name: `name.${b.by}` } });
+    S.flags.notice = 1;
+  });
+
+  const A = (type: string, payload: Record<string, string | number>): Action => ({ type, payload });
+  const free = (state: GameState) => !cs(state).prompt && !cs(state).scene && !cs(state).hero.task && !cs(state).hero.bound;
+  // tied up, he can only wait (or struggle, which changes nothing)
+  api.actions.register({
+    id: "castle/bound",
+    labelKey: "act.bound",
+    enumerate: (state) => (cs(state).hero.bound && !cs(state).prompt ? [{ type: "castle/bound" }] : []),
+    apply(ctx) {
+      advance(ctx, 20);
+      report(ctx, cs(ctx.state).hero.bound ? [{ key: "bound.wait" }] : []);
+    },
+  });
+  // he walked in on them: join, watch or go away quietly (M-8: under the veil they do not notice him at all)
+  api.actions.register({
+    id: "castle/walkin",
+    labelKey: "act.walkin",
+    describe: (a) => ({ key: `walkin.do.${a.payload!.how}` }),
+    enumerate: (state) => (cs(state).prompt?.kind === "walkin" ? ["join", "watch", "leave"].map((how) => A("castle/walkin", { how })) : []),
+    apply(ctx, a) {
+      const S = cs(ctx.state), p = S.prompt as { kind: "walkin"; who: HeroineId[] }, how = a.payload!.how as string;
+      S.prompt = null;
+      const sd = S.side.find((x) => x.who[0] === p.who[0]);
+      if (how === "leave" || !sd) return;
+      if (how === "watch") {
+        S.hero.arousal += 20;
+        advance(ctx, 10);
+        return report(ctx, [{ key: fx(S, "veil") ? "walkin.watch.veil" : "walkin.watch", params: { name: `name.${p.who[0]}` } }]);
+      }
+      S.side = S.side.filter((x) => x !== sd);
+      cancel(ctx, (type, who) => type === "side:end" && who === sd.who[0]);
+      startScene(ctx, sd.who[0]!, true, undefined, [{ key: "walkin.join", params: { name: `name.${sd.who[0]}` } }]);
+      if (sd.who[1]) (S.scene!.others.push(sd.who[1]), (S.her[sd.who[1]].doing = "withHim"));
+    },
+  });
+  // K-22: the scene of his choice - he leads from the first moment
+  api.actions.register({
+    id: "castle/reward",
+    labelKey: "act.reward",
+    describe: (a) => ({ key: "act.reward", params: { name: `name.${a.payload!.her}` } }),
+    enumerate: (state) => (free(state) && cs(state).contract.rewards > 0 ? HEROINES.filter((h) => state.where[h] === state.where[HERO] && !busy(cs(state), h)).map((her) => A("castle/reward", { her })) : []),
+    apply(ctx, a) {
+      const S = cs(ctx.state), her = a.payload!.her as HeroineId;
+      S.contract.rewards -= 1;
+      startScene(ctx, her, true, has(S, her, "kiss") ? "kiss" : undefined, [{ key: "reward.start", params: { name: `name.${her}` } }]);
+      S.scene!.lead = "him";
+    },
+  });
+
+  api.invariants.add("side", (s) => {
+    const S = cs(s);
+    for (const sd of S.side) {
+      if (!S.agenda.some((a) => a.type === "side:end" && a.who === sd.who[0])) return "a side scene has no end on the agenda";
+      for (const h of sd.who) if (S.scene?.who === h) return `${h} is in two scenes at once`;
+    }
+    if (S.hero.bound && !S.agenda.some((a) => a.type === "unbind")) return "he is tied up and nobody will come back";
+    return null;
+  });
+}
+
+/** Called when he enters a room: did he walk in on something? */
+export function walkedIn(ctx: Ctx): boolean {
+  const S = cs(ctx.state);
+  const sd = S.side.find((x) => x.room === ctx.state.where[HERO]);
+  if (!sd || S.prompt) return false;
+  S.prompt = { kind: "walkin", who: sd.who };
+  return true;
+}

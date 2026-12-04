@@ -43,3 +43,4 @@ aside{width:580px;flex:none;border-left:1px solid #3d3023;padding:10px;overflow:
 
 .mini.on{background:#6b4a22;border-color:#a37a3c}.ledger .mini{margin:2px 4px 2px 0}
 .today{font-weight:bold;text-decoration:underline}
+.card.hot{border-color:#c9503c}.sidetext{color:#f0b9a8;font-size:13px;margin-top:3px}.warn{color:#e2674f;font-weight:bold}header{flex-wrap:wrap;row-gap:4px}

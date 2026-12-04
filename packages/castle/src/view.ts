@@ -7,7 +7,7 @@ export function focusOrder(state: GameState): HeroineId[] {
   const S = cs(state);
   const score = (id: HeroineId) => {
     const h = S.her[id];
-    return (S.prompt?.kind === "approach" && S.prompt.who === id ? 1000 : 0) + (h.intent === "coming" ? 500 : 0) + (state.where[id] === state.where[HERO] ? 200 : 0) + h.desire;
+    return (S.prompt?.kind === "approach" && S.prompt.who === id ? 1000 : 0) + (S.side.some((x) => x.who.includes(id)) ? 800 : 0) + (h.intent === "coming" ? 500 : 0) + (state.where[id] === state.where[HERO] ? 200 : 0) + h.desire;
   };
   return [...HEROINES].sort((a, b) => score(b) - score(a));
 }

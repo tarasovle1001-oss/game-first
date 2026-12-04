@@ -12,6 +12,7 @@ const place = (ctx: Ctx, who: HeroineId) => {
   const S = cs(ctx.state), def = HEROINE_DEFS[who], h = S.her[who];
   if (h.awayUntil > S.now || h.intent === "coming" || h.intent === "waiting") return;
   if (S.scene && (S.scene.who === who || S.scene.others.includes(who))) return; // she is in a scene with him
+  if (S.side.some((x) => x.who.includes(who))) return; // or in one without him
   const slot = slotAt(def, hourOf(S.now));
   let room = slot.room;
   // the maid works in different rooms and more often where the master is
@@ -30,7 +31,7 @@ export function registerHeroines(api: ModApi): void {
       place(ctx, who);
       const asleep = h.doing === "sleep";
       h.desire = clamp(h.desire + def.desireRate * (asleep ? 0.3 : 1) + (ctx.state.where[who] === ctx.state.where[HERO] ? 2 : 0), 0, 100);
-      if (asleep || h.awayUntil > S.now || h.intent !== "none" || (S.scene && (S.scene.who === who || S.scene.others.includes(who)))) continue;
+      if (asleep || h.awayUntil > S.now || h.intent !== "none" || S.side.some((x) => x.who.includes(who)) || (S.scene && (S.scene.who === who || S.scene.others.includes(who)))) continue;
       if (hour >= 8 && hour < 20 && ctx.rng.chance(def.errand)) {
         h.awayUntil = S.now + ctx.rng.int(10, 40);
         h.doing = "errand";
@@ -39,7 +40,7 @@ export function registerHeroines(api: ModApi): void {
         continue;
       }
       const someoneComing = HEROINES.some((x) => S.her[x].intent === "coming");
-      if (h.desire >= def.threshold && !someoneComing && !S.hero.asleep && !S.hero.task?.away && ctx.rng.chance(((h.desire - def.threshold + 10) / 60) * S.settings.pester)) {
+      if (h.desire >= def.threshold && !someoneComing && !S.hero.bound && (S.effects.veil ?? 0) <= S.now && !S.side.some((x) => x.who.includes(who)) && !S.hero.asleep && !S.hero.task?.away && ctx.rng.chance(((h.desire - def.threshold + 10) / 60) * S.settings.pester)) {
         h.intent = "coming";
         h.doing = "coming";
         schedule(ctx, S.now + ctx.rng.int(3, 25), "approach", who);
@@ -62,7 +63,7 @@ export function registerHeroines(api: ModApi): void {
       S.missed.push({ key: line });
       place(ctx, who);
     };
-    if (S.hero.asleep || S.hero.task?.away) {
+    if (S.hero.asleep || S.hero.task?.away || S.hero.bound || (S.effects.veil ?? 0) > S.now) {
       if (h.intent === "evening") h.mood = clamp(h.mood - 6, -100, 100); // S-5: he skipped her evening
       return giveUp(`missed.${who}.absent`);
     }

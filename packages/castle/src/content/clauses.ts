@@ -41,7 +41,7 @@ export const PRESETS: Record<string, Preset> = {
   living,
   heel: {
     all: living.all,
-    clauses: { marta: ["edging", "ask_to_cum", "no_touch", "cage", "bind"], ingrid: ["oral_him", "vaginal", "fingers_in", "toy_in", "no_refuse"], lissa: ["feet", "edging", "names"], isolde: ["worship", "oral_her", "kneel", "names", "facesit"], veda: ["fingers_in", "toy_in", "wear_toy"] },
+    clauses: { marta: ["edging", "ask_to_cum", "no_touch", "cage", "bind", "bind_alone"], ingrid: ["oral_him", "vaginal", "fingers_in", "toy_in", "no_refuse"], lissa: ["feet", "edging", "names"], isolde: ["worship", "oral_her", "kneel", "names", "facesit"], veda: ["fingers_in", "toy_in", "wear_toy"] },
     access: { marta: "free", ingrid: "any", lissa: "free", isolde: "any", veda: "free" },
     nights: { marta: 2, ingrid: 1, lissa: 1, isolde: 2, veda: 1 },
   },

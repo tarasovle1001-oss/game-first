@@ -6,12 +6,13 @@ import { TASKS } from "../content/tasks";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, type Line } from "../state";
 import { has, nextWish, ruleHolder, write } from "./contract";
 import { startScene } from "./scene";
+import { walkedIn } from "./side";
 import { earn } from "./economy";
 import { report, whenFree } from "./heroines";
 
 export const heroBusy = (state: GameState) => !!cs(state).hero.task || cs(state).flags.inScene === 1;
 /** Only a plain turn of the player: nothing is asked, he is not in the middle of a task. */
-const free = (state: GameState) => !cs(state).prompt && !cs(state).hero.task && !cs(state).scene;
+const free = (state: GameState) => !cs(state).prompt && !cs(state).hero.task && !cs(state).scene && !cs(state).hero.bound;
 
 /** Steps between two rooms along the links. */
 export function steps(from: string, to: string): number {
@@ -44,10 +45,11 @@ function work(ctx: Ctx): void {
   task.left -= advance(ctx, task.left);
   if (task.left > 0) return report(ctx, []); // interrupted: the task waits, its minutes do not run
   hero.task = null;
-  const q = workQuality(hero.arousal);
+  const q = workQuality(hero.arousal) * ((S.effects.focus ?? 0) > S.now ? 1.3 : 1); // M-5: his "focus" spell
   const coin = Math.round(def.coin * q);
   earn(S, coin);
   hero.name = clamp(hero.name + def.name * q * (def.id === "letters" && S.eco.chambers.includes("library") ? 2 : 1), 0, 100); // R-3: the library
+  if (def.id === "herbs") S.eco.herbs = Math.min(30, S.eco.herbs + 3);
   whenFree(ctx);
   report(ctx, [{ key: `task.${def.id}.done${q < 0.8 ? ".poor" : ""}`, params: { coin } }]);
 }
@@ -79,7 +81,7 @@ export function registerHero(api: ModApi): void {
     apply(ctx, action) {
       ctx.state.where[HERO] = action.payload!.to as string;
       advance(ctx, action.payload!.minutes as number);
-      report(ctx, []);
+      if (!walkedIn(ctx)) report(ctx, []);
     },
   });
 
@@ -156,7 +158,7 @@ export function registerHero(api: ModApi): void {
   api.actions.register({
     id: "castle/relieve",
     labelKey: "act.relieve",
-    enumerate: (state) => (free(state) && state.where[HERO] === "bedchamber" && !ruleHolder(cs(state), "cage") ? [{ type: "castle/relieve" }] : []),
+    enumerate: (state) => (free(state) && state.where[HERO] === "bedchamber" && !ruleHolder(cs(state), "cage") && (cs(state).effects.seal ?? 0) <= cs(state).now ? [{ type: "castle/relieve" }] : []),
     apply(ctx) {
       advance(ctx, 15);
       // interrupted by someone at the door: nothing happened yet (R-5 "caught at it" comes with the scene mode)
@@ -177,7 +179,7 @@ export function registerHero(api: ModApi): void {
       const holder = ruleHolder(S, "no_touch");
       if (holder) {
         // he broke a rule: she either finds out (and takes her due) or it stays his secret
-        if (witness === holder || ctx.rng.chance(0.5)) {
+        if (witness === holder || holder === "marta" || ctx.rng.chance(0.5)) { // M-3: Marta's enchanted key ring tells her everything
           const wish = nextWish(S, holder);
           S.her[holder].mood = clamp(S.her[holder].mood - 10, -100, 100);
           S.her[holder].sway = clamp(S.her[holder].sway + 2, -15, 15);

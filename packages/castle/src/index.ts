@@ -11,6 +11,8 @@ import { registerHeroines } from "./systems/heroines";
 import { registerScene } from "./systems/scene";
 import { registerMeta } from "./systems/meta";
 import { registerCouncil } from "./systems/council";
+import { registerAlchemy } from "./systems/alchemy";
+import { registerSide } from "./systems/side";
 
 export * from "./state";
 export { HEROINE_DEFS, slotAt } from "./content/heroines";
@@ -24,6 +26,7 @@ export { BUILDINGS, CHAMBERS, HOLDINGS, JOBS, TITLES, UPGRADES, prestigeFor } fr
 export { ecoView } from "./systems/economy";
 export { CHEATS, RED_BLOCKS, SETTINGS, blocked } from "./systems/meta";
 export { sumPower, tonight } from "./systems/council";
+export { fx, keyHolder, POTIONS, potionLevel, SPELLS, spellLevel, toyMax } from "./systems/alchemy";
 export { askCost, has, nextWish, powerOf, ruleHolder, strikeCost } from "./systems/contract";
 export { focusOrder, moodWord, desireWord, favorWord } from "./view";
 export { ru as castleRu } from "./locale/ru";
@@ -32,13 +35,13 @@ const START = 7 * 60; // day 1, 07:00
 
 export const castleMod: Mod = {
   id: CASTLE_ID,
-  version: 6,
+  version: 7,
   initState: () =>
     ({
-      now: START, nextId: 1, agenda: [], prompt: null, scene: null, council: null, calendar: { nights: [] }, missed: [], settings: { pester: 1, ecoSpeed: 1, yuri: 1, red: [] },
+      now: START, nextId: 1, agenda: [], prompt: null, scene: null, effects: {}, stash: {}, gifted: {}, key: null, side: [], council: null, calendar: { nights: [] }, missed: [], settings: { pester: 1, ecoSpeed: 1, yuri: 1, red: [] },
       eco: { grain: ECO_START.grain, goods: 0, herbs: 0, pop: ECO_START.pop, jobs: { ...ECO_START.jobs }, b: {}, queue: null, hold: { marta: 0, ingrid: 0, lissa: 0, isolde: 0, veda: 0 }, chambers: [], title: 0, prestige: 0, earned: 0, ups: {}, runs: 0 },
       contract: { clauses: [], access: {} as never, nights: {} as never, notes: [], struck: [], breatherUntil: 0, breatherNext: 0, rewards: 0 }, flags: { hourMark: START / 60, inScene: 0, notice: 0 }, stats: { due: 0, fired: 0 },
-      hero: { arousal: 20, daysDry: 0, sens: { penis: 1, ass: 1 }, stretch: 0, stretchWork: 0, name: 30, coin: 20, asleep: false, task: null },
+      hero: { arousal: 20, daysDry: 0, sens: { penis: 1, ass: 1 }, stretch: 0, stretchWork: 0, name: 30, coin: 20, asleep: false, mana: 4, bound: null, task: null },
       her: Object.fromEntries(HEROINES.map((id) => [id, { desire: HEROINE_DEFS[id].start.desire, mood: HEROINE_DEFS[id].start.mood, favor: 0, power: 0, sway: 0, grip: 1, doing: "sleep", awayUntil: 0, intent: "none", remembered: 0 } satisfies HeroineState])) as Record<HeroineId, HeroineState>,
     }) satisfies CastleState as any,
   settle(ctx) {
@@ -72,6 +75,8 @@ export const castleMod: Mod = {
     registerEconomy(api);
     registerMeta(api);
     registerCouncil(api);
+    registerAlchemy(api);
+    registerSide(api);
 
     api.invariants.add("clock", (s) => {
       const S = cs(s);

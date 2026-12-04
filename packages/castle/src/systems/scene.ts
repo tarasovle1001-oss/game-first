@@ -7,6 +7,8 @@ import { HEROINE_DEFS } from "../content/heroines";
 import { clamp, cs, HERO, STRETCH_CM, type CastleState, type HeroineId, type Line, type SceneState } from "../state";
 import { has, nextWish, ruleHolder } from "./contract";
 import { blocked } from "./meta";
+import { drink, fx, keyHolder, sens as sensOf, toyMax } from "./alchemy";
+import { schedule } from "../clock";
 import { orgasm } from "./hero";
 import { report, whenFree } from "./heroines";
 
@@ -30,6 +32,16 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   S.her[who].doing = "withHim";
   ctx.state.where[who] = ctx.state.where[HERO]!;
   S.scene = { who, others: [], phase: "acts", act: first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, { key: `sc.enter.${who}` }] };
+  const sc = S.scene;
+  // H-07, M-1: Veda likes to begin with a vial
+  if (who === "veda" && ctx.rng.chance(0.25)) {
+    const id = ctx.rng.chance(0.5) ? "ardor" : "pliant";
+    drink(ctx, id, "veda");
+    sc.lines.push({ key: "potion.veda.dose", params: { potion: `potion.${id}` } });
+  }
+  // M-7: "freeze" - Lissa's and Isolde's spell: the whole scene he cannot move; K-17: or plain rope, where it is written in
+  if ((who === "lissa" || who === "isolde") && ctx.rng.chance(0.15)) (sc.bound = true), sc.lines.push({ key: "spell.freeze", params: name(who) });
+  else if (has(S, who, "bind") && ctx.rng.chance(S.eco.chambers.includes("quiet") ? 0.5 : 0.25)) (sc.bound = true), sc.lines.push({ key: "sc.bind", params: name(who) });
   if (!first) pickAct(ctx, true);
 }
 
@@ -64,12 +76,12 @@ function beat(ctx: Ctx): void {
     sc.lines.push({ key: "sc.talk", params: name(who) });
   } else {
     const a = actDef(sc.act);
-    const sens = a.zone === "penis" ? hero.sens.penis : a.zone === "ass" ? hero.sens.ass : 1;
-    hero.arousal += a.gain * sens * (1 + sc.pace * 0.3) * (sc.others.length ? 1.3 : 1) * (sc.soft > 0 && a.zone === "penis" ? 0.5 : 1);
+    const sens = a.zone === "penis" || a.zone === "ass" ? sensOf(S, a.zone) : 1;
+    hero.arousal += a.gain * sens * (1 + sc.pace * 0.3) * (sc.others.length ? 1.3 : 1) * (sc.soft > 0 && a.zone === "penis" ? 0.5 : 1) * (a.id === "pegging" && who === "ingrid" ? 1.3 : 1); // Ingrid's strap is enchanted (M-3)
     sc.her = clamp(sc.her + a.hers * (sc.lead === "him" ? 1.4 : 1), 0, 100);
     sc.lines.push({ key: `sc.${a.id}.${(sc.beats % 2) + 1}`, params: name(who) }); // two lines per act, taken in turn so that one is never said twice in a row
     if (ruleHolder(S, "cage") && a.zone === "penis") sc.lines.push({ key: "sc.cage" });
-    if (a.stretch !== undefined && ++hero.stretchWork >= 4 + hero.stretch && hero.stretch < STRETCH_CM.length - 1) {
+    if (a.stretch !== undefined && (hero.stretchWork += fx(S, "pliant") ? 3 : 1) >= 4 + hero.stretch && hero.stretch < (a.id === "fisting" ? STRETCH_CM.length - 1 : toyMax(S))) {
       hero.stretchWork = 0;
       hero.stretch += 1;
       sc.lines.push({ key: "sc.stretch", params: { cm: STRETCH_CM[hero.stretch]! } });
@@ -96,13 +108,16 @@ function beat(ctx: Ctx): void {
 function herDecision(ctx: Ctx, begged = false): void {
   const S = cs(ctx.state), sc = S.scene!, who = sc.who, h = S.her[who], def = HEROINE_DEFS[who], hero = S.hero;
   const cage = ruleHolder(S, "cage"), ask = ruleHolder(S, "ask_to_cum");
-  const barred = (cage && cage !== who) || (ask && ask !== who && who !== "ingrid");
+  const sealed = fx(S, "seal") && who !== "isolde"; // M-2: Isolde's seal - only with her
+  const barred = (cage && keyHolder(S) !== who) || (ask && ask !== who && who !== "ingrid") || sealed;
   const wish = nextWish(S, who);
   if (sc.phase === "edge" && wish && !barred && !sc.offered && ctx.rng.chance(0.5)) {
     sc.offered = true;
     S.prompt = { kind: "offer", who, clause: wish, why: "edge" }; // K-5
     return;
   }
+  // K-17: with the right clauses she may simply tie him up and leave him so
+  if (sc.bound && has(S, who, "bind_alone") && sc.phase === "edge" && ctx.rng.chance(0.4)) return finish(ctx, "left_bound");
   const canWave = has(S, who, "edging") && sc.waves < LENGTH[who].waves && !cage;
   const pick = ctx.rng.weighted([
     { item: "full", weight: barred ? 0 : def.ends.full * (h.mood >= 0 ? 1 : 0.4) * (1 + hero.daysDry * 0.1) * (begged ? 1.6 : 1) },
@@ -120,7 +135,7 @@ function herDecision(ctx: Ctx, begged = false): void {
     sc.lines.push({ key: "sc.wave", params: { ...name(who), n: sc.waves } });
     return;
   }
-  if (barred && pick === "deny") sc.lines.push({ key: cage ? "rule.cage.blocked" : "rule.ask.blocked", params: { ...name(who), holder: `name.${cage ?? ask}` } });
+  if (barred && pick === "deny") sc.lines.push(sealed ? { key: "seal.blocked" } : { key: cage ? "rule.cage.blocked" : "rule.ask.blocked", params: { ...name(who), holder: `name.${cage ? keyHolder(S) : ask}` } });
   if (pick === "full" && ask && ask !== who) (S.her[ask].mood = clamp(S.her[ask].mood - 8, -100, 100)), S.missed.push({ key: "rule.ask.broken", params: { ...name(who), holder: `name.${ask}` } }); // H-04
   finish(ctx, pick);
 }
@@ -136,6 +151,7 @@ export function finish(ctx: Ctx, how: string): void {
   else if (how === "deny") sc.lines.push({ key: `visit.${who}.tease`, params: { minutes } });
   else if (how === "left") sc.lines.push({ key: `visit.${who}.serve`, params: { minutes } });
   else if (how === "stopped") sc.lines.push({ key: "fin.stopped", params: name(who) });
+  else if (how === "left_bound") sc.lines.push({ key: "fin.left_bound", params: name(who) });
   else sc.lines.push({ key: `fin.${how}`, params: name(who) }, ...orgasm(ctx, how === "handsfree" ? "handsfree" : "her"));
   if (came && how !== "full" && ruleHolder(S, "ask_to_cum")) {
     const holder = ruleHolder(S, "ask_to_cum")!;
@@ -145,22 +161,29 @@ export function finish(ctx: Ctx, how: string): void {
   sc.end = how;
   sc.phase = "after";
   sc.lead = "her";
-  if (came) sc.soft = hero.daysDry === 0 ? 3 : 2;
+  if (came) sc.soft = fx(S, "stamina") ? 0 : hero.daysDry === 0 ? 3 : 2;
+  if (who === "isolde" && how !== "stopped" && !fx(S, "seal") && (h.mood < 0 || ctx.rng.chance(0.12))) (S.effects.seal = S.now + 2 * 1440), sc.lines.push({ key: "seal.placed" });
+  else if (who === "isolde" && fx(S, "seal") && h.mood >= 10) (delete S.effects.seal), sc.lines.push({ key: "seal.lifted" });
   h.desire = clamp(h.desire - (sc.herCame ? 80 : 55), 0, 100);
   h.mood = clamp(h.mood + (sc.willing ? 6 : 2) + (sc.herCame ? 8 : 0) + (how === "stopped" ? -8 : 0), -100, 100);
   h.sway = clamp(h.sway + (how === "stopped" ? -1 : sc.willing ? 1 : 2), -15, 15);
   // B-15: how she treats him afterwards; B-19: she may want more
-  sc.more = sc.round < 3 && how !== "stopped" && how !== "left" && h.desire > 30 && ctx.rng.chance(0.4);
-  sc.lines.push({ key: `after.${who}.${sc.more ? "more" : h.mood >= 0 ? "warm" : "cold"}` });
+  sc.more = sc.round < 3 && how !== "stopped" && how !== "left" && how !== "left_bound" && h.desire > 30 && ctx.rng.chance(0.4);
+  if (how !== "left_bound") sc.lines.push({ key: `after.${who}.${sc.more ? "more" : h.mood >= 0 ? "warm" : "cold"}` });
 }
 
 function close(ctx: Ctx): void {
   const S = cs(ctx.state), sc = S.scene!;
   const lines: Line[] = [{ key: "sc.summary", params: { ...name(sc.who), minutes: S.now - sc.started } }];
   for (const o of sc.others) (S.her[o].desire = clamp(S.her[o].desire - 40, 0, 100)), (S.her[o].intent = "none");
+  if (sc.end === "left_bound") {
+    const until = S.now + ctx.rng.int(60, 150);
+    S.hero.bound = { by: sc.who, until, visited: false };
+    schedule(ctx, until, "unbind");
+  }
   S.scene = null;
   S.flags.inScene = 0;
-  whenFree(ctx);
+  if (!S.hero.bound) whenFree(ctx);
   report(ctx, lines);
 }
 
@@ -186,7 +209,7 @@ export function registerScene(api: ModApi): void {
       const S = cs(state), sc = S.scene;
       if (!sc || S.prompt) return [];
       const d = (x: string): Action => ({ type: "castle/scene", payload: { do: x } });
-      if (sc.phase === "after") return [d("done"), ...(sc.round < 3 && sc.end !== "stopped" ? [d("again")] : [])];
+      if (sc.phase === "after") return [d("done"), ...(sc.round < 3 && sc.end !== "stopped" && sc.end !== "left_bound" ? [d("again")] : [])];
       if (sc.lead === "him") return [...HIS_ACTS.filter((id) => has(S, sc.who, id) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 ? [d("cum")] : []), d("give"), d("stop")];
       return [d("go"), d("skip"), ...(sc.pace > -1 ? [d("slower")] : []), ...(sc.pace < 1 ? [d("harder")] : []), ...(has(S, sc.who, "kiss") ? [d("kiss")] : []), d("dirty"), d("sweet"),
         ...(sc.phase === "edge" ? [d("beg"), d("hold")] : []), ...(sc.bound ? [] : [d("take")]), ...(S.her[sc.who].favor >= (S.her[sc.who].mood < -8 ? 15 : 3) ? [d("change")] : []), d("stop")];
