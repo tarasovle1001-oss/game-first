@@ -1,0 +1,24 @@
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 Georgia,"Times New Roman",serif;background:#17130f;color:#e9dfcf}
+.app{display:flex;flex-direction:column;height:100vh}
+header{display:flex;gap:18px;align-items:center;padding:8px 14px;background:#221b14;border-bottom:1px solid #3d3023;font-size:14px}
+header .grow{flex:1}.bar em{display:inline-block;width:120px;height:9px;background:#3a2d20;border-radius:5px;vertical-align:middle;overflow:hidden}
+.bar em i{display:block;height:100%;background:#b98a4a}.bar em i.hot{background:#c9503c}
+button{font:inherit;background:#33281c;color:#e9dfcf;border:1px solid #5a4630;border-radius:5px;padding:6px 12px;cursor:pointer}
+button:hover{background:#44351f}button.primary{background:#6b4a22;border-color:#a37a3c}
+main{flex:1;display:flex;min-height:0}.stage{flex:1;padding:12px 16px;overflow:auto;min-width:0}
+aside{width:580px;flex:none;border-left:1px solid #3d3023;padding:10px;overflow:auto;background:#1b1611}
+.pics{display:flex;gap:10px}.small{display:flex;flex-direction:column;gap:8px;width:230px;flex:none}
+.card{background:#221b14;border:1px solid #3d3023;border-radius:6px;overflow:hidden;cursor:pointer}.card.big{flex:1;cursor:default}
+.card .pic{height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;letter-spacing:.06em;color:#fff8;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.card.big .pic{height:330px;font-size:38px}.card .pic small{font-size:12px;letter-spacing:0;opacity:.6;margin-top:6px}
+.card .meta{padding:6px 10px;font-size:13.5px}.card .meta i{color:#a8997f}.words{color:#d0b98a}.num{color:#8d7f68;font-size:12px}
+.marta{--c1:#3b3a3d;--c2:#6b4a3a}.ingrid{--c1:#3d3524;--c2:#8a7440}.lissa{--c1:#4a2a22;--c2:#a8603c}.isolde{--c1:#2a1016;--c2:#7a1f2c}.veda{--c1:#1f3324;--c2:#4f7a4a}
+.fifth{margin-top:8px;color:#a8997f;font-size:13.5px;cursor:pointer}
+.say{margin:12px 0 8px;min-height:60px}.say p{margin:0 0 8px}.say .her{font-size:17px;color:#f3e6c8}.dim{color:#a8997f}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.map{width:100%;display:block}.room rect{fill:#2a2118;stroke:#5a4630;stroke-width:1.5;cursor:pointer}.room.outside rect{fill:#1f261b}.room.private rect{fill:#2c1d22}.room.state rect{fill:#2b2620}
+.room.here rect{stroke:#d9a84e;stroke-width:2.5}.room:hover rect{fill:#3a2e20}.rname{font-size:10px;fill:#b5a586;pointer-events:none}
+.dot{stroke:#000;stroke-width:1}.dot.lord{fill:#e9dfcf}.dot.marta{fill:#8d8791}.dot.ingrid{fill:#d6b85a}.dot.lissa{fill:#e0813f}.dot.isolde{fill:#b0283c}.dot.veda{fill:#5fa055}
+.dotname{font-size:10px;font-weight:bold;fill:#000;pointer-events:none;font-family:sans-serif}
+.go{margin:8px 0;font-size:13px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.go button{padding:3px 8px;font-size:12.5px}
+.log{margin-top:10px;font-size:13.5px}.log p{margin:4px 0;color:#cfc3ad}.log small{color:#8d7f68}

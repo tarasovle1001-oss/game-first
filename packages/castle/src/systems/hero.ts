@@ -1,0 +1,159 @@
+// S-1, S-2, S-8, S-11, A-2, A-3, A-7: the lord himself - arousal, days without release, his own work, sleep, moving around.
+import type { Action, Ctx, GameState, ModApi } from "@tc/core";
+import { advance } from "../clock";
+import { ROOMS } from "../content/rooms";
+import { TASKS } from "../content/tasks";
+import { clamp, cs, DAY, HERO, hourOf, minuteOf, type Line } from "../state";
+import { report, whenFree } from "./heroines";
+
+export const heroBusy = (state: GameState) => !!cs(state).hero.task || cs(state).flags.inScene === 1;
+/** Only a plain turn of the player: nothing is asked, he is not in the middle of a task. */
+const free = (state: GameState) => !cs(state).prompt && !cs(state).hero.task;
+
+/** Steps between two rooms along the links. */
+export function steps(from: string, to: string): number {
+  const seen = new Map([[from, 0]]);
+  const queue = [from];
+  while (queue.length) {
+    const at = queue.shift()!;
+    if (at === to) return seen.get(at)!;
+    for (const next of ROOMS.find((r) => r.id === at)!.links) if (!seen.has(next)) (seen.set(next, seen.get(at)! + 1), queue.push(next));
+  }
+  return 99;
+}
+
+/** S-1, S-2: a full orgasm drops arousal to zero and restarts the count of days. */
+export function orgasm(ctx: Ctx, how: "her" | "self" | "handsfree"): Line[] {
+  const hero = cs(ctx.state).hero;
+  const days = hero.daysDry;
+  hero.arousal = 0;
+  hero.daysDry = 0;
+  hero.sens.penis = clamp(hero.sens.penis - 0.3, 0.2, 2); // S-11: the second time in a row gives less
+  return [{ key: days >= 3 ? `orgasm.${how}.long` : `orgasm.${how}`, params: { days } }];
+}
+
+/** How well he works: arousal helps up to a point and then gets in the way (D-02). */
+export const workQuality = (arousal: number) => (arousal <= 40 ? 1 + arousal / 200 : Math.max(0.3, 1.2 - (arousal - 40) / 75));
+
+function work(ctx: Ctx): void {
+  const S = cs(ctx.state), hero = S.hero, task = hero.task!;
+  const def = TASKS.find((t) => t.id === task.id)!;
+  task.left -= advance(ctx, task.left);
+  if (task.left > 0) return report(ctx, []); // interrupted: the task waits, its minutes do not run
+  hero.task = null;
+  const q = workQuality(hero.arousal);
+  const coin = Math.round(def.coin * q);
+  hero.coin += coin;
+  hero.name = clamp(hero.name + def.name * q, 0, 100);
+  whenFree(ctx);
+  report(ctx, [{ key: `task.${def.id}.done${q < 0.8 ? ".poor" : ""}`, params: { coin } }]);
+}
+
+export function registerHero(api: ModApi): void {
+  api.events.on("castle:hour", (ctx) => {
+    const S = cs(ctx.state), hero = S.hero;
+    if (hourOf(S.now) === 6) hero.daysDry += 1;
+    hero.arousal += hero.asleep ? 0.2 : 1 + hero.daysDry * 0.5;
+    hero.sens.penis = clamp(hero.sens.penis + 0.03 + hero.daysDry * 0.005, 0.2, 1 + hero.daysDry * 0.05);
+    if (hero.arousal >= 100 && S.flags.inScene !== 1) {
+      // H-21: came untouched from sheer arousal, anywhere
+      const inPublic = hero.task?.id === "court";
+      if (inPublic) hero.name = clamp(hero.name - 2, 0, 100);
+      S.missed.push(...orgasm(ctx, "handsfree").map((l) => ({ ...l, key: l.key + (inPublic ? ".public" : "") })));
+      S.flags.notice = 1; // T-3: worth noticing, a wait or a task stops here
+    }
+  }, -10);
+
+  api.actions.register({
+    id: "castle/go",
+    labelKey: "act.go",
+    describe: (a) => ({ key: "act.go", params: { to: `room.${a.payload!.to}`, minutes: a.payload!.minutes as number } }),
+    enumerate: (state) => (free(state) ? ROOMS.filter((r) => r.id !== state.where[HERO]).map((r) => ({ type: "castle/go", payload: { to: r.id, minutes: steps(state.where[HERO]!, r.id) * 2 } })) : []),
+    apply(ctx, action) {
+      ctx.state.where[HERO] = action.payload!.to as string;
+      advance(ctx, action.payload!.minutes as number);
+      report(ctx, []);
+    },
+  });
+
+  api.actions.register({
+    id: "castle/wait",
+    labelKey: "act.wait",
+    describe: (a) => ({ key: "act.wait", params: { minutes: a.payload!.minutes as number } }),
+    enumerate: (state) => (free(state) ? [15, 60].map((minutes) => ({ type: "castle/wait", payload: { minutes } })) : []),
+    apply(ctx, action) {
+      advance(ctx, action.payload!.minutes as number);
+      report(ctx, []);
+    },
+  });
+
+  api.actions.register({
+    id: "castle/work",
+    labelKey: "act.work",
+    describe: (a) => ({ key: `task.${a.payload!.task}`, params: { minutes: TASKS.find((t) => t.id === a.payload!.task)!.minutes } }),
+    enumerate(state) {
+      if (!free(state)) return [];
+      const hour = hourOf(cs(state).now);
+      return TASKS.filter((t) => (!t.room || t.room === state.where[HERO]) && (!t.hours || (hour >= t.hours[0] && hour < t.hours[1]))).map((t) => ({ type: "castle/work", payload: { task: t.id } }));
+    },
+    apply(ctx, action) {
+      const def = TASKS.find((t) => t.id === action.payload!.task)!;
+      cs(ctx.state).hero.task = { id: def.id, left: def.minutes, away: !!def.away };
+      work(ctx);
+    },
+  });
+
+  api.actions.register({
+    id: "castle/continue",
+    labelKey: "act.continue",
+    describe: (a) => ({ key: `act.${a.payload!.how}` }),
+    enumerate: (state): Action[] => (!cs(state).prompt && cs(state).hero.task ? [{ type: "castle/continue", payload: { how: "continue" } }, { type: "castle/continue", payload: { how: "drop" } }] : []),
+    apply(ctx, action) {
+      if (action.payload!.how === "continue") return work(ctx);
+      const hero = cs(ctx.state).hero;
+      ctx.log(`task.${hero.task!.id}.dropped`);
+      hero.name = clamp(hero.name - 0.5, 0, 100); // D-03: undone work costs a little
+      hero.task = null;
+      whenFree(ctx);
+    },
+  });
+
+  api.actions.register({
+    id: "castle/ok",
+    labelKey: "act.ok",
+    enumerate: (state) => (cs(state).prompt?.kind === "report" ? [{ type: "castle/ok" }] : []),
+    apply(ctx) {
+      cs(ctx.state).prompt = null;
+    },
+  });
+
+  api.actions.register({
+    id: "castle/sleep",
+    labelKey: "act.sleep",
+    enumerate(state) {
+      const hour = hourOf(cs(state).now);
+      return free(state) && state.where[HERO] === "bedchamber" && (hour >= 20 || hour < 5) ? [{ type: "castle/sleep" }] : [];
+    },
+    apply(ctx) {
+      const S = cs(ctx.state), hero = S.hero;
+      const wake = (minuteOf(S.now) < 7 * 60 ? 0 : DAY) + Math.floor(S.now / DAY) * DAY + 7 * 60;
+      hero.asleep = true;
+      advance(ctx, wake - S.now, false);
+      hero.asleep = false;
+      hero.arousal = Math.max(0, hero.arousal - 10);
+      report(ctx, [{ key: "sleep.woke", params: { days: hero.daysDry } }]);
+    },
+  });
+
+  api.actions.register({
+    id: "castle/relieve",
+    labelKey: "act.relieve",
+    enumerate: (state) => (free(state) && state.where[HERO] === "bedchamber" ? [{ type: "castle/relieve" }] : []),
+    apply(ctx) {
+      advance(ctx, 15);
+      // interrupted by someone at the door: nothing happened yet (R-5 "caught at it" comes with the scene mode)
+      if (cs(ctx.state).prompt) return;
+      report(ctx, orgasm(ctx, "self"));
+    },
+  });
+}

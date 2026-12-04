@@ -18,7 +18,11 @@
     "coverage:missing": "tsx tools/coverage/missing.ts",
     "coverage": "node tools/coverage/server.mjs",
     "events": "tsx tools/events.ts",
-    "lab": "tsx tools/prompt-lab/server.ts"
+    "lab": "tsx tools/prompt-lab/server.ts",
+    "castle": "pnpm --filter @tc/castle-ui dev",
+    "castle:build": "pnpm --filter @tc/castle-ui build",
+    "castle:test": "vitest run packages/castle",
+    "castle:probe": "tsx packages/castle/test/probe.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

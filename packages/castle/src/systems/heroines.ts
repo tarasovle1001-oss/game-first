@@ -1,0 +1,175 @@
+// R-5, S-4, S-5, T-5, B-23: heroines live by a schedule, leave for short errands, want him more with every hour
+// and at hour marks decide whether to come. What happens when she finds him busy is a matter of her character.
+import type { Ctx, ModApi } from "@tc/core";
+import { advance, schedule } from "../clock";
+import { HEROINE_DEFS, slotAt } from "../content/heroines";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, type HeroineId, type Line } from "../state";
+import { heroBusy, orgasm } from "./hero";
+
+const place = (ctx: Ctx, who: HeroineId) => {
+  const S = cs(ctx.state), def = HEROINE_DEFS[who], h = S.her[who];
+  if (h.awayUntil > S.now || h.intent === "coming" || h.intent === "waiting") return;
+  const slot = slotAt(def, hourOf(S.now));
+  let room = slot.room;
+  // the maid works in different rooms and more often where the master is
+  if (who === "lissa" && slot.doing === "cleaning" && ctx.rng.chance(0.35)) room = ctx.state.where[HERO]!;
+  ctx.state.where[who] = room;
+  h.doing = slot.doing;
+};
+
+export function registerHeroines(api: ModApi): void {
+  api.events.on("castle:hour", (ctx) => {
+    const S = cs(ctx.state);
+    const hour = hourOf(S.now);
+    for (const who of HEROINES) {
+      const def = HEROINE_DEFS[who], h = S.her[who];
+      h.mood -= Math.sign(h.mood) * Math.min(Math.abs(h.mood), 1); // S-5: fades in a day or two
+      place(ctx, who);
+      const asleep = h.doing === "sleep";
+      h.desire = clamp(h.desire + def.desireRate * (asleep ? 0.3 : 1) + (ctx.state.where[who] === ctx.state.where[HERO] ? 2 : 0), 0, 100);
+      if (asleep || h.awayUntil > S.now || h.intent !== "none") continue;
+      if (hour >= 8 && hour < 20 && ctx.rng.chance(def.errand)) {
+        h.awayUntil = S.now + ctx.rng.int(10, 40);
+        h.doing = "errand";
+        if (ctx.rng.chance(0.3)) ctx.state.where[who] = "village";
+        schedule(ctx, h.awayUntil, "back", who);
+        continue;
+      }
+      const someoneComing = HEROINES.some((x) => S.her[x].intent === "coming");
+      if (h.desire >= def.threshold && !someoneComing && !S.hero.asleep && !S.hero.task?.away && ctx.rng.chance((h.desire - def.threshold + 10) / 60)) {
+        h.intent = "coming";
+        h.doing = "coming";
+        schedule(ctx, S.now + ctx.rng.int(3, 25), "approach", who);
+      }
+    }
+  });
+
+  api.events.on("castle:due:back", (ctx, e) => {
+    const who = e.payload!.who as HeroineId;
+    cs(ctx.state).her[who].awayUntil = 0;
+    place(ctx, who);
+  });
+
+  api.events.on("castle:due:approach", (ctx, e) => {
+    const S = cs(ctx.state);
+    const who = e.payload!.who as HeroineId, def = HEROINE_DEFS[who], h = S.her[who];
+    const giveUp = (line: string) => {
+      h.intent = "none";
+      h.remembered += 1;
+      S.missed.push({ key: line });
+      place(ctx, who);
+    };
+    if (S.hero.asleep || S.hero.task?.away) return giveUp(`missed.${who}.absent`);
+    if (S.prompt) return void schedule(ctx, S.now + 10, "approach", who);
+    ctx.state.where[who] = ctx.state.where[HERO]!;
+    h.doing = "withHim";
+    if (!heroBusy(ctx.state)) return void (S.prompt = { kind: "approach", who, during: null });
+    // B-23: he is busy - her character decides
+    if (S.flags.inScene === 1) return void schedule(ctx, S.now + 10, "approach", who); // walking into a running scene comes with the scene mode (B-24)
+    if (h.intent === "evening" || def.whenBusy === "enter" || hourOf(S.now) >= 20) return void (S.prompt = { kind: "approach", who, during: S.hero.task?.id ?? null });
+    S.missed.push({ key: `missed.${who}.busy` });
+    if (def.whenBusy === "after") return void (h.intent = "waiting"); // stays near and comes up the moment he is done
+    // Marta checks in the evening, Isolde remembers and sends for him in the evening; then they do not ask whether he is busy
+    if (def.whenBusy === "remember") h.mood = clamp(h.mood - 5, -100, 100);
+    h.remembered += 1;
+    h.intent = "evening";
+    const evening = Math.floor(S.now / DAY) * DAY + 20 * 60 + 30;
+    schedule(ctx, evening, "approach", who);
+    place(ctx, who);
+  });
+
+  const ANSWERS = ["yield", "later", "refuse"] as const;
+  api.actions.register({
+    id: "castle/answer",
+    labelKey: "act.answer",
+    describe: (a) => ({ key: `act.answer.${a.payload!.how}` }),
+    enumerate(state) {
+      const S = cs(state);
+      if (S.prompt?.kind !== "approach") return [];
+      const p = S.prompt;
+      // "later" means "come in the evening": it is not offered in the evening or to someone who already waited for it
+      const canLater = hourOf(S.now) < 20 && S.her[p.who].intent !== "evening";
+      return ANSWERS.filter((how) => how !== "later" || canLater).map((how) => ({ type: "castle/answer", payload: { how } }));
+    },
+    apply(ctx, action) {
+      const S = cs(ctx.state);
+      const p = S.prompt as { kind: "approach"; who: HeroineId; during: string | null };
+      const who = p.who, h = S.her[who], how = action.payload!.how as (typeof ANSWERS)[number];
+      S.prompt = null;
+      const lines: Line[] = [];
+      if (how === "later") {
+        h.intent = "evening";
+        h.mood = clamp(h.mood - 3, -100, 100);
+        schedule(ctx, Math.floor(S.now / DAY) * DAY + 21 * 60, "approach", who);
+        lines.push({ key: `visit.${who}.later` });
+        place(ctx, who);
+      } else if (how === "refuse" && !ctx.rng.chance(clamp((h.power - 40) / 100, 0, 0.6))) {
+        // K-21: his "no" stands unless her power lets her ignore it
+        h.intent = "none";
+        h.mood = clamp(h.mood - 10, -100, 100);
+        h.power = clamp(h.power - 1, 0, 100);
+        h.desire = clamp(h.desire - 15, 0, 100);
+        h.remembered += 1;
+        lines.push({ key: `visit.${who}.refused` });
+        place(ctx, who);
+      } else {
+        if (how === "refuse") lines.push({ key: `visit.${who}.ignored` });
+        lines.push(...encounter(ctx, who, how === "yield"));
+      }
+      report(ctx, lines);
+    },
+  });
+
+  api.events.on("castle:midnight", (ctx) => {
+    // an evening that never came (he slept through it) must not hang forever
+    const S = cs(ctx.state);
+    for (const who of HEROINES) if (S.her[who].intent === "evening" && !S.agenda.some((a) => a.type === "approach" && a.who === who)) S.her[who].intent = "none";
+  });
+}
+
+/** B-23: he has just become free - whoever waited by the door comes up at once. */
+export function whenFree(ctx: Ctx): void {
+  const S = cs(ctx.state);
+  for (const who of HEROINES) {
+    if (S.her[who].intent !== "waiting") continue;
+    S.her[who].intent = "coming";
+    if (S.prompt) schedule(ctx, S.now + 5, "approach", who);
+    else S.prompt = { kind: "approach", who, during: null };
+  }
+}
+
+/** Shows what happened and waits for the player (T-4). Lines missed while he was busy go along (B-23). */
+export function report(ctx: Ctx, lines: Line[]): void {
+  const S = cs(ctx.state);
+  S.flags.notice = 0;
+  // a question is already up: these lines wait for the next report
+  if (S.prompt) return void S.missed.push(...lines);
+  const all = [...lines, ...S.missed];
+  S.missed = [];
+  for (const l of all) ctx.log(l.key, l.params);
+  if (all.length) S.prompt = { kind: "report", lines: all };
+}
+
+/**
+ * STUB until the scene mode (step 3 of the plan): her visit is settled in one go by her usual way of ending things.
+ * The world goes on meanwhile (B-23); the minutes are real.
+ */
+function encounter(ctx: Ctx, who: HeroineId, willing: boolean) {
+  const S = cs(ctx.state), def = HEROINE_DEFS[who], h = S.her[who], hero = S.hero;
+  const end = ctx.rng.weighted((Object.keys(def.ends) as (keyof typeof def.ends)[]).map((item) => ({ item, weight: def.ends[item] })));
+  const minutes = ctx.rng.int(15, 45);
+  S.flags.inScene = 1;
+  advance(ctx, minutes, false);
+  S.flags.inScene = 0;
+  const lines: Line[] = [{ key: `visit.${who}.${end}`, params: { minutes } }];
+  if (end === "tease") hero.arousal += 25 * hero.sens.penis;
+  else if (end === "ruined") hero.arousal = hero.arousal / 2;
+  else if (end === "full") lines.push(...orgasm(ctx, "her"));
+  else hero.arousal += 15;
+  h.desire = clamp(h.desire - 60, 0, 100);
+  h.mood = clamp(h.mood + (willing ? 8 : 3) + (end === "serve" ? 6 : 0), -100, 100);
+  h.power = clamp(h.power + (willing ? 1 : 2), 0, 100);
+  h.intent = "none";
+  place(ctx, who);
+  return lines;
+}
