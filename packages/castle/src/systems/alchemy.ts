@@ -19,6 +19,28 @@ export const POTIONS: { id: string; level: number; hours: number; her?: boolean 
   { id: "dream", level: 2, hours: 12 }, { id: "truth", level: 3, hours: 24, her: true },
 ];
 export const FOR_HER = POTIONS.filter((p) => p.her).map((p) => p.id);
+/** Components (Alexey 05.12: herb gathering + buying in town when lucky; simple but not unbalanced).
+ * Level 1 potions need only common herbs. Level 2 also need one component, level 3 a component and Veda's essence. */
+export const COMPONENTS = ["fireflower", "moonwort", "bloodroot", "silvermoss", "sleepgrass"] as const;
+export type Component = (typeof COMPONENTS)[number];
+export const NEEDS: Record<string, Component> = {
+  heat: "fireflower", hair_trigger: "fireflower", passion: "fireflower",
+  cold: "moonwort", clarity: "moonwort", peace: "moonwort", numb_front: "moonwort", numb_back: "moonwort",
+  size_up: "bloodroot", size_down: "bloodroot", bloom: "bloodroot", futa: "bloodroot", full_cup: "bloodroot",
+  keen_front: "silvermoss", keen_back: "silvermoss", second_wave: "silvermoss", pliant: "silvermoss", tighten: "silvermoss",
+  dream: "sleepgrass", dry_lock: "sleepgrass", truth: "sleepgrass",
+};
+/** What a potion asks for: common herbs, a component (from level 2), essence (level 3). */
+export const recipe = (id: string) => { const p = POTIONS.find((x) => x.id === id)!; return { herbs: p.level * 2, comp: p.level >= 2 ? NEEDS[id] ?? null : null, essence: p.level >= 3 }; };
+const canBrew = (S: CastleState, id: string) => { const r = recipe(id); return S.eco.herbs >= r.herbs && (!r.comp || (S.eco.comp?.[r.comp] ?? 0) >= 1) && (!r.essence || S.eco.essence >= 1); };
+/** Season decides what grows: spring and summer are rich, winter poor. Returns the component found or null. */
+export function findComponent(ctx: Ctx, chance: number): Component | null {
+  const S = cs(ctx.state), day = Math.floor(S.now / DAY), season = Math.floor(day / 21) % 4;
+  if (!ctx.rng.chance(chance * [1, 1.2, 0.8, 0.35][season]!)) return null;
+  const c = ctx.rng.weighted(COMPONENTS.map((item) => ({ item, weight: item === "sleepgrass" ? (season === 2 ? 3 : 1) : item === "fireflower" ? (season === 1 ? 3 : 1.5) : item === "moonwort" ? (season === 3 ? 3 : 1.5) : 1.5 })));
+  S.eco.comp = { ...(S.eco.comp ?? {}), [c]: (S.eco.comp?.[c] ?? 0) + 1 };
+  return c;
+}
 /** His own spells (sheet rows 34-41). `her`: aimed at one heroine. */
 export const SPELLS: { id: string; level: number; mana: number; her?: boolean }[] = [
   { id: "silence", level: 1, mana: 1 }, { id: "quick_hands", level: 1, mana: 2 }, { id: "clear_head", level: 2, mana: 2 }, { id: "misdirect", level: 2, mana: 3 },
@@ -60,13 +82,15 @@ export function registerAlchemy(api: ModApi): void {
   api.actions.register({
     id: "castle/brew",
     labelKey: "act.brew",
-    describe: (a) => ({ key: "act.brew", params: { potion: `potion.${a.payload!.id}`, herbs: a.payload!.herbs as number } }),
+    describe: (a) => { const r = recipe(a.payload!.id as string); return { key: r.comp ? (r.essence ? "act.brew.3" : "act.brew.2") : "act.brew", params: { potion: `potion.${a.payload!.id}`, herbs: r.herbs, comp: `comp.${r.comp ?? "fireflower"}` } }; },
     // M-6: brewing is simple - herbs from the common stock, half an hour at Veda's table; the strongest need her essence (V-3)
-    enumerate: (state) => (free(state) && (state.where[HERO] === "infirmary" || state.where[HERO] === "laboratory") ? POTIONS.filter((p) => p.level <= potionLevel(cs(state)) && cs(state).eco.herbs >= p.level * 2 && (p.level < 3 || cs(state).eco.essence >= 1)).map((p) => A("castle/brew", { id: p.id, herbs: p.level * 2 })) : []),
+    enumerate: (state) => (free(state) && (state.where[HERO] === "infirmary" || state.where[HERO] === "laboratory") ? POTIONS.filter((p) => p.level <= potionLevel(cs(state)) && canBrew(cs(state), p.id)).map((p) => A("castle/brew", { id: p.id, herbs: p.level * 2 })) : []),
     apply(ctx, a) {
       const S = cs(ctx.state), id = a.payload!.id as string;
-      S.eco.herbs -= a.payload!.herbs as number;
-      if (POTIONS.find((p) => p.id === id)!.level >= 3) S.eco.essence -= 1;
+      const r = recipe(id);
+      S.eco.herbs -= r.herbs;
+      if (r.comp) S.eco.comp = { ...(S.eco.comp ?? {}), [r.comp]: (S.eco.comp?.[r.comp] ?? 1) - 1 };
+      if (r.essence) S.eco.essence -= 1;
       const twice = ctx.state.where[HERO] === "laboratory" && ctx.rng.chance(0.35); // R-3: the laboratory - the good glassware sometimes yields a second vial
       S.stash[id] = (S.stash[id] ?? 0) + (twice ? 2 : 1);
       advance(ctx, 30);
@@ -162,19 +186,29 @@ export function registerAlchemy(api: ModApi): void {
   api.actions.register({
     id: "castle/buy",
     labelKey: "act.buy",
-    describe: (a) => ({ key: `act.buy.${a.payload!.what}`, params: { coin: a.payload!.coin as number, potion: `potion.${a.payload!.id ?? "heat"}` } }),
+    describe: (a) => ({ key: `act.buy.${a.payload!.what}`, params: { coin: a.payload!.coin as number, potion: `potion.${a.payload!.id ?? "heat"}`, comp: `comp.${a.payload!.id ?? "fireflower"}` } }),
     enumerate(state) {
       const S = cs(state);
       if (!free(state) || state.where[HERO] !== "village") return [];
       const out: Action[] = [];
       if (S.hero.coin >= 15 && S.eco.herbs < 30) out.push(A("castle/buy", { what: "herbs", coin: 15 }));
       if (toyMax(S) < 11 && S.hero.coin >= toyPrice(S)) out.push(A("castle/buy", { what: "toy", coin: toyPrice(S) }));
+      // a wandering herbalist comes to the market on some days with two rare components
+      const day = Math.floor(S.now / DAY);
+      if (S.flags.herbalistDay === day) for (const c of COMPONENTS) if (S.flags[`herbalist_${c}`] && S.hero.coin >= S.flags[`herbalist_${c}`]!) out.push(A("castle/buy", { what: "comp", id: c, coin: S.flags[`herbalist_${c}`]! }));
       // the market buys what he brews: a vial of the first level for 12 coins, the second 25, the third 45
       for (const [id, n] of Object.entries(S.stash)) if (n > 0) { const lv = POTIONS.find((p) => p.id === id)?.level ?? 1; out.push(A("castle/buy", { what: "sell", id, coin: [0, 12, 25, 45][lv]! })); }
       return out;
     },
     apply(ctx, a) {
       const S = cs(ctx.state), what = a.payload!.what as string;
+      if (what === "comp") {
+        const c = a.payload!.id as Component;
+        earn(S, -(a.payload!.coin as number));
+        S.eco.comp = { ...(S.eco.comp ?? {}), [c]: (S.eco.comp?.[c] ?? 0) + 1 };
+        delete S.flags[`herbalist_${c}`]; // one of each
+        return report(ctx, [{ key: "buy.comp", params: { comp: `comp.${c}`, coin: a.payload!.coin as number } }]);
+      }
       if (what === "sell") {
         const id = a.payload!.id as string;
         S.stash[id] = (S.stash[id] ?? 1) - 1;
@@ -211,7 +245,20 @@ export function registerAlchemy(api: ModApi): void {
     const say = (key: string, who?: HeroineId) => S.missed.push({ key, params: { name: `name.${who ?? "lissa"}` } });
     const awake = (h: HeroineId) => S.her[h].doing !== "sleep";
     if (hour % 2 === 0) hero.mana = Math.min(10, hero.mana + 1);
-    if (hour === 7) S.eco.herbs = Math.min(30, S.eco.herbs + 2); // M-6: Veda goes for herbs every morning
+    if (hour === 7) {
+      S.eco.herbs = Math.min(30, S.eco.herbs + 2); // M-6: Veda goes for herbs every morning
+      if (findComponent(ctx, 0.1 + S.eco.hold.veda * 0.04)) S.flags.vedaFound = (S.flags.vedaFound ?? 0) + 1; // now and then she brings something rare (her garden helps)
+    }
+    if (hour === 8) {
+      // the herbalist comes to the village on lucky days (about one in three), two components at 20-35 coins
+      const day = Math.floor(S.now / DAY);
+      for (const c of COMPONENTS) delete S.flags[`herbalist_${c}`];
+      if (ctx.rng.chance(0.35)) {
+        S.flags.herbalistDay = day;
+        const two = [...COMPONENTS].map((c) => [c, ctx.rng.float()] as const).sort((x, y) => x[1] - y[1]).slice(0, 2);
+        for (const [c] of two) S.flags[`herbalist_${c}`] = ctx.rng.int(20, 35);
+      }
+    }
     if (hour === 7 && fx(S, "dream")) (hero.arousal += 20), say("potion.dream.morning"), delete S.effects.dream;
     // sheet column "Кто применяет": "пьёт любая" - in the evening a heroine in a good mood may take something herself, for the night ahead
     if (hour === 20) for (const h of HEROINES) {

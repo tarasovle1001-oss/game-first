@@ -19,7 +19,16 @@ export const CASES: Record<string, { a: [number, number, HeroineId | null, numbe
   widow: { a: [3, -15, "veda", 5], b: [-2, 10, "veda", -5] },
   wine: { a: [0, -10, "lissa", 8], b: [0, 0, "lissa", -8] },
   border: { a: [2, -5, "isolde", -4], b: [-1, 15, "isolde", 5] },
+  // 05.12: more suits at court
+  smith: { a: [2, -8, null, 0], b: [-1, 12, "ingrid", 3] }, well: { a: [3, -20, "veda", 6], b: [-1, 0, "veda", -4] },
+  dowry: { a: [2, -10, "lissa", 6], b: [0, 10, "marta", 3] }, shepherd: { a: [1, 0, "ingrid", 4], b: [2, -5, null, 0] }, oath: { a: [3, 0, "isolde", 5], b: [-2, 15, "isolde", -6] },
+  // 05.12: letters from neighbours - after "letters and decrees", now and then a letter that needs his own answer
+  letter_grain: { a: [3, -25, "marta", -4], b: [-2, 0, "marta", 3] }, letter_merchant: { a: [1, 30, "isolde", -3], b: [1, 0, null, 0] },
+  letter_sister: { a: [1, -15, "isolde", 8], b: [0, 0, "isolde", -6] }, letter_recruiter: { a: [-1, 20, "ingrid", -8], b: [2, 0, "ingrid", 6] },
+  letter_suitor: { a: [1, 0, "lissa", 6], b: [0, 10, "lissa", -10] }, letter_abbey: { a: [3, -20, "veda", 4], b: [-1, 0, null, 0] },
+  letter_tourney: { a: [2, -15, "ingrid", 6], b: [0, 0, "ingrid", -3] }, letter_healer: { a: [1, -10, "veda", 6], b: [0, 0, "veda", -5] },
 };
+const LETTERS = Object.keys(CASES).filter((k) => k.startsWith("letter_"));
 
 const HINTS = new Set(["approach", "scene", "offer", "edge", "council", "eco"]);
 /** N-4, N-3: notes a first time; the first time also brings one line of explanation, and that is the whole tutorial. */
@@ -63,7 +72,8 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
   if (def.id === "tourney") for (const h of HEROINES) S.her[h].desire = clamp(S.her[h].desire + 8, 0, 100); // they all watched
   if (her) (S.her[her].grip = Math.min(2, S.her[her].grip + 0.02)), (S.her[her].favor = clamp(S.her[her].favor + 1, -100, 100)), (S.her[her].mood = clamp(S.her[her].mood + 3, -100, 100));
   // A-2: every sitting of the court ends with one suit he has to rule on himself
-  if (def.id === "court" && !S.prompt) S.prompt = { kind: "case", id: ctx.rng.pick(Object.keys(CASES)) };
+  if (def.id === "court" && !S.prompt) S.prompt = { kind: "case", id: ctx.rng.pick(Object.keys(CASES).filter((k) => !k.startsWith("letter_"))) };
+  if (def.id === "letters" && !S.prompt && ctx.rng.chance(0.35)) S.prompt = { kind: "case", id: ctx.rng.pick(LETTERS) };
   if (def.public && (pest || hero.arousal > 50)) {
     // D-05: did he keep his face?
     const kept = (S.effects.silence ?? 0) > S.now || !ctx.rng.chance(clamp((hero.arousal - 30) / 100, 0.05, 0.8)); // sheet row 34: his "silence" spell

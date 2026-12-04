@@ -14,6 +14,8 @@ import { evLine, pickEvent } from "./events";
 import { earn } from "./economy";
 import { report, whenFree } from "./heroines";
 import { voice } from "./voice";
+import { closedBy } from "./weather";
+import { findComponent } from "./alchemy";
 
 export const heroBusy = (state: GameState) => !!cs(state).hero.task || cs(state).flags.inScene === 1;
 /** Only a plain turn of the player: nothing is asked, he is not in the middle of a task. */
@@ -107,7 +109,11 @@ function work(ctx: Ctx): void {
   earn(S, coin);
   hero.name = clamp(hero.name + def.name * q * (def.id === "letters" && S.eco.chambers.includes("library") ? 2 : 1), 0, 100); // R-3: the library
   if (def.id === "read") hero.mana = Math.min(10, hero.mana + 2);
-  if (def.id === "herbs") S.eco.herbs = Math.min(30, S.eco.herbs + 3);
+  if (def.id === "herbs") {
+    S.eco.herbs = Math.min(30, S.eco.herbs + 3);
+    const c = findComponent(ctx, 0.5); // half the time he finds something rare among the grass
+    if (c) S.missed.push({ key: "herbs.found", params: { comp: `comp.${c}` } });
+  }
   const extra = taskAftermath(ctx, def);
   whenFree(ctx);
   report(ctx, [{ key: `task.${def.id}.done${q < 0.8 ? ".poor" : ""}`, params: { coin } }, ...extra]);
@@ -168,7 +174,8 @@ export function registerHero(api: ModApi): void {
       const S = cs(state), day = Math.floor(S.now / DAY) + 1;
       // a task with a heroine is offered where she is, while she is at work (A-5)
       const duoOk = (her: string) => state.where[her] === state.where[HERO] && !["sleep", "self", "together", "coming", "errand"].includes(S.her[her as "marta"].doing) && S.her[her as "marta"].intent === "none";
-      return TASKS.filter((t) => (!t.room || t.room === state.where[HERO]) && (!t.hours || (hour >= t.hours[0] && hour < t.hours[1])) && (!t.every || day % t.every === 0) && (!t.duo || duoOk(t.duo))).map((t) => ({ type: "castle/work", payload: { task: t.id } }));
+      const closed = closedBy(S.weather ?? "clear");
+      return TASKS.filter((t) => !closed.includes(t.id) && (!t.room || t.room === state.where[HERO]) && (!t.hours || (hour >= t.hours[0] && hour < t.hours[1])) && (!t.every || day % t.every === 0) && (!t.duo || duoOk(t.duo))).map((t) => ({ type: "castle/work", payload: { task: t.id } }));
     },
     apply(ctx, action) {
       const def = TASKS.find((t) => t.id === action.payload!.task)!;

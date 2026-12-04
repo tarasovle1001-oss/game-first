@@ -68,7 +68,7 @@ export function registerRequests(api: ModApi): void {
     apply(ctx, a) {
       const S = cs(ctx.state), what = a.payload!.what as string;
       advance(ctx, what === "ribbon" ? 10 : 30);
-      if (what === "ribbon") S.hero.coin -= 5;
+      if (what === "ribbon") S.hero.coin = Math.max(0, S.hero.coin - 5);
       did(ctx, what);
       report(ctx, [{ key: `request.did.${what}` }]);
     },

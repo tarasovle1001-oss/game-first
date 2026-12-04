@@ -40,6 +40,7 @@ export function thoughtTopic(S: CastleState): string {
   if (h.daysDry >= 5) return "dry";
   if (h.stretch >= 7) return "stretched";
   if (Object.values(S.her).some((x) => x.favor <= -20)) return "owed";
+  if (S.weather && S.weather !== "clear" && hour >= 8 && hour < 19 && (S.now / 60) % 3 < 1) return `weather_${S.weather}`;
   if (hour >= 19) return "evening";
   if (hour < 10) return "morning";
   return "calm";

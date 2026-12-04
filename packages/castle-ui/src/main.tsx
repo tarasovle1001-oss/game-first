@@ -1,7 +1,7 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
 import { createEngine, createTranslator, loadGame, saveGame, setSaveBuild, type Action, type GameState } from "@tc/core";
-import { neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { seasonOf, weatherOf, neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-33";
+export const BUILD = "castle-34";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -126,8 +126,10 @@ function Bag({ state, actions, act, close }: { state: GameState; actions: Action
         <button className="closeb" onClick={close}>{t("ui.close")}</button>
         <h1>{t("ui.bag")}</h1>
         <p>{t("ui.mana")}: {S.hero.mana}/10 - {t("ui.eco.herbs")}: {Math.floor(S.eco.herbs)} - {t("ui.essence")}: {S.eco.essence} - склянки: {Object.entries(S.stash).filter(([, n]) => n > 0).map(([id, n]) => `${t(`potion.${id}`)} x${n}`).join(", ") || "нет"}</p>
+        <p>{t("ui.comp")}: {Object.entries(S.eco.comp ?? {}).filter(([, n]) => n > 0).map(([c, n]) => `${t(`comp.${c}`)} x${n}`).join(", ") || t("ui.comp.none")}{S.flags.herbalistDay === Math.floor(S.now / 1440) ? ` ${t("ui.herbalist")}` : ""}</p>
+        <p className="dim"><small>Рецепты: зелья первого уровня - только травы; второго - травы и один компонент; третьего - ещё и эссенция Веды. Огнецвет - жар и страсть, лунник - холод и покой, кровяной корень - тело, серебряный мох - чуткость и растяжение, сонная трава - сон и правда.</small></p>
         {row("Выпить или дать", group("castle/drink"), "Склянок нет. Варить можно в лекарской Веды или в лаборатории.")}
-        {row("Сварить", group("castle/brew"), "Варят в лекарской Веды или в лаборатории, из трав. Продать склянки можно на рынке в деревне.")}
+        {row("Сварить", group("castle/brew"), "Варят в лекарской Веды или в лаборатории. Не хватает трав или компонента - зелья нет в списке. Продать склянки можно на рынке в деревне.")}
         {row("Заклинания", group("castle/cast"), "Не хватает маны.")}
         {row("Подарки", group("castle/gift"), "Подарки продают в деревне, 30 монет.")}
         {row("Сцена по твоему выбору", group("castle/reward"), S.contract.rewards ? "Она должна быть рядом и свободна." : "Даётся за выдержанный срок пункта.")}
@@ -481,6 +483,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
         {S.hero.bound && <span className="warn">{t("ui.bound")}</span>}
         {Object.entries(S.effects).filter(([, until]) => until > S.now).map(([id, until]) => <span key={id} className="dim" title={`до д${Math.floor(until / 1440) + 1} ${clock(until % 1440)}`}>{id in castleRu ? t(id) : t(`potion.${id}`) !== `potion.${id}` ? t(`potion.${id}`) : t(`spell.${id}`) !== `spell.${id}` ? t(`spell.${id}`) : id === "seal" ? "печать Изольды" : id === "unlocked" ? "пояс открыт" : id}</span>)}
         {S.request && !S.request.done && S.request.until > S.now && <span className="warn" title={t(`request.ask.${S.request.who}.${S.request.id}`)}>{t("ui.request")} {t(`name.${S.request.who}.G`)}: {t(`ui.request.${S.request.who}.${S.request.id}`)}</span>}
+        <span className="dim">{t(`season.name.${seasonOf(S.now)}`)}, {t(`weather.name.${weatherOf(S)}`)}</span>
         <span className="dim">{tonight(S) ? t("ui.tonight", { name: `name.${tonight(S)}` }) : t("ui.tonight.none")}</span>
         <span className="grow" />
         <label><input type="checkbox" checked={numbers} onChange={(e) => { setNumbers(e.target.checked); localStorage.setItem("castle_numbers", e.target.checked ? "1" : "0"); }} /> {t("ui.numbers")}</label>

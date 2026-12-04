@@ -2,7 +2,7 @@
 import type { Action, GameState, ModApi } from "@tc/core";
 import { advance } from "../clock";
 import { clamp, cs, HERO, HEROINES, STRETCH_CM, type CastleState, type HeroineId, type Line } from "../state";
-import { drink, fx, keyHolder, toyMax } from "./alchemy";
+import { drink, findComponent, fx, keyHolder, toyMax } from "./alchemy";
 import { evLine, pickEvent } from "./events";
 import { ecoView } from "./economy";
 import { roomOpen } from "../content/rooms";
@@ -101,6 +101,7 @@ export function registerChambers(api: ModApi): void {
         ctx.state.where.veda = "laboratory";
         bump(S, "veda", 2, 3);
         S.eco.herbs += 1;
+        if (findComponent(ctx, 0.3)) lines.push({ key: "chamber.trial.gift" });
         // V-1: "the trial of a potion" - she gives him a new brew and writes down what it does
         const id = ctx.rng.pick(["heat", "keen_front", "keen_back", "full_cup", "pliant", "second_wave"].filter((p) => !fx(S, p)));
         if (id) drink(ctx, id), lines.push({ key: "chamber.trial", params: { potion: `potion.${id}` } });
@@ -179,7 +180,7 @@ export function registerChambers(api: ModApi): void {
         const her = a.payload!.her as HeroineId;
         advance(ctx, 30);
         if (interrupted()) return void (S.scene || report(ctx, []));
-        hero.coin -= 5;
+        hero.coin = Math.max(0, hero.coin - 5);
         bump(S, her, 2, 5);
         S.her[her].desire = clamp(S.her[her].desire + 15, 0, 100);
         return report(ctx, [{ key: `room.treat.${her}` }]);
