@@ -6,7 +6,7 @@ export interface ActDef {
   clause?: string; // the clause of the contract it stands on; when absent, the id itself is the clause
   sheet?: string; // its id in the sheet "Акты и сцены" (the key for pictures later)
   lines?: 1 | 2; // how many text lines it has (default 2)
-  cond?: "cage" | "soft" | "passage"; // only when he is locked / soft / they are in a passage
+  cond?: "cage" | "soft" | "passage" | "never"; // only when he is locked / soft / they are in a passage; "never" - a picture key for a moment outside the scene choice
   his?: boolean; // offered to him when he leads (B-10)
   only?: HeroineId; // an act of one heroine alone
   group?: boolean; // needs a second heroine in the scene (K-23)
@@ -39,6 +39,12 @@ export const ACTS: ActDef[] = [
   { id: "ignore_handjob", clause: "hands", zone: "penis", gain: 8, hers: 0, femdom: true }, { id: "lazy_hump", clause: "hands", zone: "penis", gain: 9, hers: 1, femdom: true },
   { id: "soft_play", clause: "hands", zone: "penis", gain: 5, hers: 3, femdom: true, cond: "soft" }, { id: "kneel_serve", clause: "kneel", zone: "none", gain: 3, hers: 4, femdom: true },
   { id: "corridor_pin", clause: "kiss", zone: "none", gain: 7, hers: 5, cond: "passage" },
+  // sheet row 44: he serves her at table with a toy inside him
+  { id: "serve_table", clause: "serve", zone: "ass", gain: 7, hers: 5, femdom: true, stretch: 1 },
+  // sheet rows 41, 47, 92, 116, 120: moments outside the scene choice - text and a picture key, never picked as an act
+  { id: "tied_left", clause: "bind_alone", zone: "ass", gain: 0, hers: 0, cond: "never", lines: 1 }, { id: "unseen_touch", clause: "kiss", zone: "penis", gain: 0, hers: 0, cond: "never", lines: 1 },
+  { id: "flash", clause: "kiss", zone: "none", gain: 0, hers: 0, cond: "never", lines: 1 }, { id: "under_table", clause: "oral_him", zone: "penis", gain: 0, hers: 0, cond: "never", lines: 1 },
+  { id: "g_under_table_two", clause: "two_on_one", zone: "penis", gain: 0, hers: 0, cond: "never", group: true, lines: 1 }, { id: "g_council_under", clause: "two_on_one", zone: "penis", gain: 0, hers: 0, cond: "never", group: true, lines: 1 },
   // --- Veda's medical acts, rows 61-66 ---
   { id: "exam", zone: "none", gain: 5, hers: 2, only: "veda", free: true }, { id: "milking_couch", clause: "fingers_in", zone: "ass", gain: 12, hers: 2, only: "veda", femdom: true },
   { id: "precum_collect", clause: "edging", zone: "penis", gain: 12, hers: 3, only: "veda", femdom: true }, { id: "bedrest", clause: "bind", zone: "ass", gain: 9, hers: 3, only: "veda", femdom: true },
@@ -56,8 +62,9 @@ export const ACTS: ActDef[] = [
       ["g_feet_hold", "feet", "penis", 12, 4], ["g_edge_turns", "edging", "penis", 15, 4], ["g_edge_vs_deny", "edging", "penis", 14, 4], ["g_tied_two", "bind", "ass", 14, 4], ["g_exam_assist", "fingers_in", "ass", 12, 3],
       ["g_order_obey", "hands", "penis", 12, 5], ["g_serve_stroke", "oral_her", "penis", 12, 14], ["g_three", "fingers_in", "ass", 18, 5], ["g_watch", "hands", "penis", 12, 6], ["g_bath_two", "hands", "penis", 10, 4],
       ["g_ride_facesit", "vaginal", "penis", 16, 14], ["g_lazy_two", "hands", "penis", 9, 0], ["g_key_dispute", "cage", "none", 8, 3],
+      ["g_post_two", "post_orgasm", "penis", 12, 4], ["g_all_five", "two_on_one", "penis", 16, 6],
     ] as [string, string, ActDef["zone"], number, number][]
-  ).map(([id, clause, zone, gain, hers]): ActDef => ({ id, clause, zone, gain, hers, lines: 1, group: true, femdom: true, ...(id === "g_exam_assist" ? { only: "veda" as const } : {}), ...(id === "g_bath_two" ? { room: "bath" } : {}), ...(id === "g_ride_facesit" ? { hard: true } : {}), ...(id === "g_key_dispute" ? { cond: "cage" as const } : {}), ...(id === "g_facesit_toy" ? { stretch: 1 } : {}), ...(id === "g_peg_bj" ? { stretch: 3 } : {}) })),
+  ).map(([id, clause, zone, gain, hers]): ActDef => ({ id, clause, zone, gain, hers, lines: 1, group: true, femdom: true, ...(id === "g_exam_assist" ? { only: "veda" as const } : {}), ...(id === "g_bath_two" ? { room: "bath" } : {}), ...(id === "g_ride_facesit" ? { hard: true } : {}), ...(id === "g_key_dispute" ? { cond: "cage" as const } : {}), ...(id === "g_post_two" ? { cond: "soft" as const } : {}), ...(id === "g_facesit_toy" ? { stretch: 1 } : {}), ...(id === "g_peg_bj" ? { stretch: 3 } : {}) })),
 ];
 /** The sheet's name for the acts that were in the game before the sync. */
 export const SHEET_ID: Record<string, string> = { kiss: "kissing", hands: "handjob", oral_him: "blowjob", oral_her: "cunnilingus", vaginal: "riding", feet: "footjob", worship: "foot_worship", facesit: "facesitting", spank: "spank_him", fingers_in: "prostate", toy_in: "dildo_him", fisting: "fisting_him" };
@@ -67,10 +74,10 @@ export const FINISH: Record<string, string> = { oral_him: "fin_mouth", deepthroa
 export const actDef = (id: string) => ACTS.find((a) => a.id === id)!;
 /** H-09: any act is possible with any of them, but what is not hers comes rarely. Weights of her own acts; the rest weigh 0.3. */
 export const TASTE: Record<HeroineId, Record<string, number>> = {
-  marta: { edging: 6, hands: 4, fingers_in: 3, oral_her: 2, kiss: 1, spank: 2, tease_denial: 5, chastity: 6, cage_check: 5, cage_milk: 3, ignore_handjob: 4, lazy_hump: 2, soft_play: 2, prostate_stroke: 2 },
+  marta: { serve_table: 1, edging: 6, hands: 4, fingers_in: 3, oral_her: 2, kiss: 1, spank: 2, tease_denial: 5, chastity: 6, cage_check: 5, cage_milk: 3, ignore_handjob: 4, lazy_hump: 2, soft_play: 2, prostate_stroke: 2 },
   ingrid: { oral_him: 6, vaginal: 4, facesit: 4, pegging: 4, toy_in: 2, spank: 2, kiss: 2, hands: 2, deepthroat: 7, sixty_nine: 3, thigh_ride: 3, corridor_pin: 6, dildo_him_stroke: 2, grinding: 2, titfuck: 1 },
   lissa: { hands: 5, feet: 5, edging: 4, kiss: 3, oral_her: 2, spank: 1, lap_sit: 6, tease_denial: 6, grinding: 4, thigh_ride: 3, lazy_hump: 4, chastity: 3, soft_play: 3, mutual_touching: 2 },
-  isolde: { worship: 6, oral_her: 6, facesit: 4, feet: 3, kiss: 1, hands: 1, kneel_serve: 6, rimming_her: 3, ignore_handjob: 4, lazy_hump: 3, titfuck: 2, tease_denial: 2 },
+  isolde: { serve_table: 4, worship: 6, oral_her: 6, facesit: 4, feet: 3, kiss: 1, hands: 1, kneel_serve: 6, rimming_her: 3, ignore_handjob: 4, lazy_hump: 3, titfuck: 2, tease_denial: 2 },
   veda: { hands: 5, fingers_in: 6, toy_in: 4, kiss: 3, edging: 2, fisting: 2, oral_him: 1, stretch_course: 5, prostate_stroke: 5, cage_milk: 4, rimming_him: 2, titfuck: 3, soft_play: 3, dildo_him_stroke: 3, mutual_touching: 2 },
 };
 /** How long she likes to keep him: [fewest, most] significant moments of an ordinary scene (B-21) and how many waves on the edge she can go (B-12). */

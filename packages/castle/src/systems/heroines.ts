@@ -3,7 +3,7 @@
 import type { Ctx, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import { HEROINE_DEFS, slotAt } from "../content/heroines";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, type HeroineId, type Line } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, type HeroineId, type Line } from "../state";
 import { ruleHolder, write } from "./contract";
 import { heroBusy } from "./hero";
 import { finish, startScene, walkIn } from "./scene";
@@ -42,6 +42,13 @@ export function registerHeroines(api: ModApi): void {
         if (ctx.rng.chance(0.3)) ctx.state.where[who] = "village";
         schedule(ctx, h.awayUntil, "back", who);
         continue;
+      }
+      // sheet row 92: in passing she shows him a little of what is under her dress - just a moment
+      if ((who === "lissa" || who === "ingrid" || who === "isolde") && ctx.state.where[who] === ctx.state.where[HERO] && !S.scene && !S.hero.asleep && h.desire >= 40 && ctx.rng.chance(0.06)) {
+        S.hero.arousal += 6;
+        setMoment(S, [who], "flash", 15);
+        S.missed.push({ key: `flash.${who}` });
+        S.flags.notice = 1;
       }
       const someoneComing = HEROINES.some((x) => S.her[x].intent === "coming");
       // sheet row 54: on Isolde's evening the others keep their hands off him
@@ -109,7 +116,8 @@ export function registerHeroines(api: ModApi): void {
       const p = S.prompt;
       // "later" means "come in the evening": it is not offered in the evening or to someone who already waited for it
       const canLater = hourOf(S.now) < 20 && S.her[p.who].intent !== "evening";
-      return ANSWERS.filter((how) => how !== "later" || canLater).map((how) => ({ type: "castle/answer", payload: { how } }));
+      const punishing = !!S.flags[`punish_${p.who}`]; // sheet row 40: she comes to name his punishment - that is not refused
+      return ANSWERS.filter((how) => (how !== "later" || canLater) && (!punishing || how === "yield")).map((how) => ({ type: "castle/answer", payload: { how } }));
     },
     apply(ctx, action) {
       const S = cs(ctx.state);

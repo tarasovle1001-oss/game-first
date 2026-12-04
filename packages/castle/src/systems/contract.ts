@@ -3,7 +3,7 @@
 import type { Ctx, GameState, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import { clauseDef, CLAUSES, PRESETS, WISHES } from "../content/clauses";
-import { clamp, cs, DAY, HEROINES, hourOf, type CastleState, type ClauseState, type HeroineId } from "../state";
+import { clamp, cs, DAY, HEROINES, hourOf, type CastleState, type ClauseState, type HeroineId, type Line } from "../state";
 import { report } from "./heroines";
 import { blocked } from "./meta";
 import { evLine, pickEvent } from "./events";
@@ -160,4 +160,18 @@ export function settleContract(ctx: Ctx): void {
   const S = cs(ctx.state);
   S.contract.clauses = S.contract.clauses.filter((c) => active(S, c) || S.agenda.some((a) => a.type === "clause:end" && a.who === c.her && a.data?.clause === c.id));
   for (const her of HEROINES) S.her[her].power = powerOf(S, her);
+}
+
+/** Sheet row 40: when he slips (a broken term, touched himself, came without asking), the one who holds "punish" names the punishment - she comes for him within the hour or two. */
+export function slip(ctx: Ctx, lines?: Line[]): void {
+  const S = cs(ctx.state), holder = ruleHolder(S, "punish");
+  if (!holder || S.flags[`punish_${holder}`] || S.flags.punishDay === Math.floor(S.now / DAY)) return; // one punishment a day is enough
+  S.flags.punishDay = Math.floor(S.now / DAY);
+  const h = S.her[holder];
+  S.flags[`punish_${holder}`] = 1;
+  (lines ?? S.missed).push({ key: "punish.called", params: { name: `name.${holder}` } });
+  if (h.intent !== "none") return; // she is already on her way; the punishment waits for her next scene with him
+  h.intent = "coming";
+  h.doing = "coming";
+  schedule(ctx, S.now + ctx.rng.int(30, 100), "approach", holder);
 }

@@ -40,7 +40,7 @@ export interface HeroState {
   size: number; // H-16: 0 small, 1 ordinary, 2 large
   asleep: boolean;
   mana: number; // M-5: his own magic, 0..10
-  bound: { by: HeroineId; until: number; visited: boolean } | null; // K-17: left tied up alone
+  bound: { by: HeroineId; until: number; visited: boolean; toy?: boolean } | null; // K-17: left tied up alone; sheet row 41: with a toy inside
   task: { id: string; left: number; away: boolean } | null; // minutes of work still to do; they do not run while he is interrupted
 }
 
@@ -156,6 +156,7 @@ export interface CastleState {
   prompt: Prompt | null;
   missed: Line[]; // B-23: "while you were busy" lines, shown and cleared with the next report
   flags: Record<string, number>;
+  moment?: { who: HeroineId[]; key: string; until: number } | null; // a picture for a short thing outside a scene (a flash, a hand under the table, left tied): shown until `until`
   stats: { due: number; fired: number }; // T-7: every scheduled item must fire exactly once
 }
 
@@ -167,6 +168,10 @@ export const hourOf = (now: number) => Math.floor(minuteOf(now) / 60);
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** S-3: how much he takes, diameter in cm. The fist of Lissa fits from 6.5, of the others from 7.5. Decided by Claude 04.12, Alexey may change. */
 export const STRETCH_CM = [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7.5, 9] as const;
+/** A short picture outside a scene: `<first of them>_<act>` for `minutes` (sheet rows 41, 45, 47, 92, 116). */
+export function setMoment(S: CastleState, who: HeroineId[], act: string, minutes = 30): void {
+  S.moment = { who, key: `${who[0]}_${act}`, until: S.now + minutes };
+}
 /** X-3: one heroine got the better of another; the winner glows, the loser sulks. Returns a line for the chronicle. */
 export function rival(S: CastleState, a: HeroineId, b: HeroineId, why: string): Line {
   S.rivals[`${a}:${b}`] = (S.rivals[`${a}:${b}`] ?? 0) + 1;

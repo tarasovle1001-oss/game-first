@@ -23,16 +23,18 @@ export const CLAUSES: ClauseDef[] = [
   { id: "visit_her", kind: "act", w: 0 }, { id: "take_her", kind: "act", w: -6 }, // his own rights: the second one takes power from her
   { id: "anal_only", kind: "rule", w: 8, needs: ["fingers_in"] }, { id: "term5", kind: "rule", w: 5 }, { id: "term10", kind: "rule", w: 8, needs: ["term5"] }, { id: "evening_check", kind: "rule", w: 4 },
   { id: "collar", kind: "rule", w: 5 }, { id: "serve", kind: "rule", w: 3 }, { id: "isolde_evening", kind: "rule", w: 3 }, { id: "isolde_exclusive", kind: "rule", w: 3, needs: ["isolde_evening"] },
+  // sheet rows 10, 40: he sleeps in her rooms on her night; she names the punishment for any slip
+  { id: "sleep_hers", kind: "rule", w: 3 }, { id: "punish", kind: "rule", w: 5 },
 ];
 export const clauseDef = (id: string) => CLAUSES.find((c) => c.id === id)!;
 
 /** K-4: what each of them wants to see written, in the order she will push for it. */
 export const WISHES: Record<HeroineId, string[]> = {
-  marta: ["edging", "ask_to_cum", "no_touch", "evening_check", "bind", "long_edge", "term5", "cage", "fingers_in", "post_orgasm", "bind_alone", "names", "collar", "term10", "gag", "anal_only"],
+  marta: ["edging", "ask_to_cum", "no_touch", "punish", "evening_check", "bind", "long_edge", "term5", "cage", "fingers_in", "post_orgasm", "bind_alone", "names", "collar", "term10", "gag", "anal_only"],
   ingrid: ["oral_him", "vaginal", "sixty_nine", "facesit", "thighs", "spank", "fingers_in", "toy_in", "in_and_stroke", "post_orgasm", "pegging", "bind", "no_refuse", "futa"],
   lissa: ["hands", "feet", "thighs", "edging", "stroke_order", "names", "two_on_one", "spank", "cleanup", "post_orgasm", "size", "bind", "gag", "dose"],
-  isolde: ["worship", "oral_her", "kneel", "isolde_evening", "serve", "facesit", "rim_her", "names", "isolde_exclusive", "stroke_order", "ask_to_cum", "collar", "cleanup", "titfuck", "no_refuse"],
-  veda: ["hands", "fingers_in", "dose", "titfuck", "toy_in", "in_and_stroke", "edging", "rim_him", "wear_toy", "long_edge", "size", "fisting", "anal_only"],
+  isolde: ["worship", "oral_her", "kneel", "isolde_evening", "serve", "sleep_hers", "facesit", "rim_her", "names", "isolde_exclusive", "stroke_order", "ask_to_cum", "collar", "cleanup", "titfuck", "no_refuse"],
+  veda: ["hands", "fingers_in", "sleep_hers", "dose", "titfuck", "toy_in", "in_and_stroke", "edging", "rim_him", "wear_toy", "long_edge", "size", "fisting", "anal_only"],
 };
 export type Access = "asks" | "free" | "any"; // "о доступе": comes when he is free / may interrupt his work / his "no" is not heard
 export interface Preset { clauses: Partial<Record<HeroineId, string[]>>; all: string[]; access: Record<HeroineId, Access>; nights: Record<HeroineId, number> }
@@ -49,7 +51,7 @@ export const PRESETS: Record<string, Preset> = {
   living,
   heel: {
     all: living.all,
-    clauses: { marta: ["edging", "long_edge", "ask_to_cum", "no_touch", "cage", "evening_check", "bind", "bind_alone", "post_orgasm"], ingrid: ["fingers_in", "toy_in", "in_and_stroke", "pegging", "no_refuse", "facesit"], lissa: ["feet", "edging", "names", "stroke_order", "cleanup"], isolde: ["worship", "kneel", "isolde_evening", "isolde_exclusive", "names", "facesit", "serve", "collar"], veda: ["fingers_in", "toy_in", "wear_toy", "dose", "in_and_stroke"] },
+    clauses: { marta: ["edging", "long_edge", "ask_to_cum", "no_touch", "cage", "evening_check", "bind", "bind_alone", "post_orgasm", "punish"], ingrid: ["fingers_in", "toy_in", "in_and_stroke", "pegging", "no_refuse", "facesit"], lissa: ["feet", "edging", "names", "stroke_order", "cleanup"], isolde: ["worship", "kneel", "isolde_evening", "isolde_exclusive", "names", "facesit", "serve", "collar", "sleep_hers"], veda: ["fingers_in", "toy_in", "wear_toy", "dose", "in_and_stroke"] },
     access: { marta: "free", ingrid: "any", lissa: "free", isolde: "any", veda: "free" },
     nights: { marta: 2, ingrid: 1, lissa: 1, isolde: 2, veda: 1 },
   },

@@ -97,8 +97,10 @@ export function registerSide(api: ModApi): void {
     labelKey: "act.bound",
     enumerate: (state) => (cs(state).hero.bound && !cs(state).prompt ? [{ type: "castle/bound" }] : []),
     apply(ctx) {
+      const toy = !!cs(ctx.state).hero.bound?.toy;
       advance(ctx, 20);
-      report(ctx, cs(ctx.state).hero.bound ? [{ key: "bound.wait" }] : []);
+      if (toy && cs(ctx.state).hero.bound) cs(ctx.state).hero.arousal = Math.min(97, cs(ctx.state).hero.arousal + 8); // the toy does not stop; it never quite lets him over
+      report(ctx, cs(ctx.state).hero.bound ? [{ key: toy ? "bound.wait.toy" : "bound.wait" }] : []);
     },
   });
   // he walked in on them: join, watch or go away quietly (M-8: under the veil they do not notice him at all)

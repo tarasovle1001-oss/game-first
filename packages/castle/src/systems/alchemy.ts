@@ -3,7 +3,7 @@
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { rival } from "../state";
 import { advance, schedule } from "../clock";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, STRETCH_CM, type CastleState, type HeroineId, type Line } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, STRETCH_CM, type CastleState, type HeroineId, type Line } from "../state";
 import { has, ruleHolder } from "./contract";
 import { earn } from "./economy";
 import { orgasm } from "./hero";
@@ -225,6 +225,7 @@ export function registerAlchemy(api: ModApi): void {
       const kept = fx(S, "silence") || !ctx.rng.chance(clamp((hero.arousal - 30) / 100, 0.05, 0.8));
       hero.name = clamp(hero.name + (kept ? 0.5 : -2), 0, 100);
       say("spell.unseen_hand", "lissa");
+      setMoment(S, ["lissa"], "unseen_touch", 20); // sheet row 47
       say(kept ? "face.kept" : "face.lost");
     } else if (S.side.some((x) => x.kind === "solo" && (x.who[0] === "lissa" || x.who[0] === "isolde")) && ctx.rng.chance(0.5)) {
       (hero.arousal += 20), say("spell.echo", S.side.find((x) => x.kind === "solo")!.who[0]); // row 25: he feels what she feels

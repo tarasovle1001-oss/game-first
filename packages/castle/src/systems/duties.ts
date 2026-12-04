@@ -3,8 +3,10 @@
 import type { Ctx, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import type { TaskDef } from "../content/tasks";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, type HeroineId, type Line } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, type HeroineId, type Line } from "../state";
 import { has } from "./contract";
+import { blocked } from "./meta";
+import { startScene } from "./scene";
 import { evLine, pickEvent } from "./events";
 import { orgasm } from "./hero";
 
@@ -37,13 +39,19 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
     hero.arousal += 12 + ctx.rng.int(0, 12);
     // sheet row 45: under the table while he sits before people
     const under = def.public && (pest === "ingrid" || pest === "lissa") && has(S, pest, "oral_him") && ctx.rng.chance(0.4);
-    if (under) hero.arousal += 15;
+    if (under) hero.arousal += 15, setMoment(S, [pest], "under_table", 20);
+    // sheet row 116: the other bold one joins her under the table
+    const second = under ? (["ingrid", "lissa"] as HeroineId[]).find((h) => h !== pest && S.her[h].doing !== "sleep" && S.her[h].desire >= 45 && has(S, h, "oral_him") && (has(S, pest, "two_on_one") || has(S, h, "two_on_one")) && ctx.rng.chance(0.35)) : undefined;
+    if (second) (hero.arousal += 15), (S.her[second].desire = clamp(S.her[second].desire - 20, 0, 100)), setMoment(S, [pest, second], "g_under_table_two", 20);
+    // sheet row 92: a flash of what is under her dress, just for him
+    const flash = !under && (pest === "lissa" || pest === "ingrid" || pest === "isolde") && ctx.rng.chance(0.25);
+    if (flash) (hero.arousal += 8), setMoment(S, [pest], "flash", 15);
     const ev = pickEvent(ctx, "pester", pest, { task: def.id });
     if (ev) {
       hero.arousal += ev.arousal ?? 0;
       lines.push(evLine(ev, pest));
       if (ev.cum) lines.push(...orgasm(ctx, "handsfree")), def.public && (hero.name = clamp(hero.name - 2, 0, 100));
-    } else lines.push({ key: under ? "pester.under_table" : `pester.${pest}`, params: { name: `name.${pest}` } });
+    } else lines.push({ key: second ? "pester.under_table_two" : under ? "pester.under_table" : flash ? `pester.flash.${pest}` : `pester.${pest}`, params: { name: `name.${pest}`, other: `name.${second ?? pest}` } });
     S.her[pest].desire = clamp(S.her[pest].desire + 5, 0, 100);
   }
   if (def.id === "hunt" || def.id === "tourney") (S.her.ingrid.grip = Math.min(2, S.her.ingrid.grip + 0.03)), (S.her.ingrid.favor = clamp(S.her.ingrid.favor + 2, -100, 100)), (S.her.ingrid.mood = clamp(S.her.ingrid.mood + 5, -100, 100));
@@ -105,6 +113,16 @@ export function registerDuties(api: ModApi): void {
     S.missed.push({ key: "feast.1" }, { key: "ev.92" }, { key: "feast.2" });
     S.seenEv[92] = (S.seenEv[92] ?? 0) + 1;
     S.flags.notice = 1;
+    // sheet row 119: after the feast, if sharing him is written in, they take him all together - eyes covered, he guesses whose hands
+    const present = HEROINES.filter((h) => S.her[h].doing !== "sleep" && S.her[h].awayUntil <= S.now && S.her[h].intent === "none" && !S.side.some((x) => x.who.includes(h)));
+    const lead = [...present].sort((a, b) => S.her[b].power - S.her[a].power).find((h) => has(S, h, "two_on_one"));
+    if (lead && present.length >= 4 && !S.prompt && !blocked(S, "two_on_one")) {
+      startScene(ctx, lead, true, undefined, [{ key: "feast.all_five", params: { name: `name.${lead}` } }]);
+      const sc = S.scene!;
+      for (const h of present) if (h !== lead) (sc.others.push(h), (S.her[h].doing = "withHim"), (ctx.state.where[h] = ctx.state.where[HERO]!));
+      sc.act = "g_all_five";
+      sc.plan = Math.max(sc.plan, 8);
+    }
   });
 
   // D-08, V-1, V-2: every other morning Veda comes to look him over, and her visit always ends in something worth it

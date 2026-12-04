@@ -4,8 +4,8 @@ import type { Action, Ctx, ModApi } from "@tc/core";
 import { advance } from "../clock";
 import { actDef, ACTS, clauseOf, FINISH, LENGTH, TASTE, type ActDef } from "../content/acts";
 import { HEROINE_DEFS } from "../content/heroines";
-import { clamp, cs, HERO, STRETCH_CM, type CastleState, type HeroineId, type Line, type SceneState, rival } from "../state";
-import { has, nextWish, ruleHolder } from "./contract";
+import { clamp, cs, HERO, setMoment, STRETCH_CM, type CastleState, type HeroineId, type Line, type SceneState, rival } from "../state";
+import { has, nextWish, ruleHolder, slip } from "./contract";
 import { clauseDef } from "../content/clauses";
 import { blocked } from "./meta";
 import { drink, dryLocked, fx, keyHolder, sens as sensOf, toyMax } from "./alchemy";
@@ -21,6 +21,8 @@ const name = (who: HeroineId) => ({ name: `name.${who}` });
 /** May this act be done right now, apart from the contract: he is hard enough, stretched enough, not locked away. */
 function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
   if (blocked(S, clauseOf(a))) return false; // the player's red lines
+  if (a.cond === "never") return false;
+  if (a.id === "g_all_five" && sc.others.length < 3) return false; // sheet row 119: only when (nearly) all of them are there
   if (a.only && a.only !== sc.who) return false;
   if (a.group && !sc.others.length) return false;
   if (a.room && sc.room !== a.room) return false;
@@ -89,6 +91,14 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     if (ev.bound) sc.bound = true;
     if (ev.act && usable(S, sc, actDef(ev.act)) && (actDef(ev.act).free || has(S, who, clauseOf(actDef(ev.act))))) first = ev.act;
     if (first) sc.act = first;
+  }
+  // sheet row 40: she came to punish him for a slip - she starts with what puts him in his place, and he will not finish today
+  if (S.flags[`punish_${who}`]) {
+    delete S.flags[`punish_${who}`];
+    S.flags.punishing = 1;
+    const pun = ["spank", "tease_denial", "stroke_for_her", "chastity", "edging", "kneel_serve"].filter((id) => usable(S, sc, actDef(id)) && has(S, who, clauseOf(actDef(id))));
+    if (pun.length) (first = ctx.rng.pick(pun)), (sc.act = first);
+    sc.lines.push({ key: `punish.start.${pun.length ? "act" : "words"}`, params: name(who) });
   }
   if (!first) pickAct(ctx, true);
 }
@@ -167,7 +177,7 @@ function herDecision(ctx: Ctx, begged = false): void {
   const sealed = (fx(S, "seal") && who !== "isolde") || dryLocked(S); // M-2: Isolde's seal - only with her; or the potion of the dry lock
   const term = S.contract.term && S.contract.term.until > S.now && S.contract.breatherUntil <= S.now ? S.contract.term.by : null; // a term of abstinence binds everyone (Ingrid may break it, H-04)
   const analOnly = (!!ruleHolder(S, "anal_only") || fx(S, "seal_zone")) && (sc.act === "talk" || actDef(sc.act).zone !== "ass");
-  const barred = (term && who !== "ingrid") || analOnly || (cage && keyHolder(S) !== who) || (ask && ask !== who && who !== "ingrid") || sealed;
+  const barred = !!S.flags.punishing || (term && who !== "ingrid") || analOnly || (cage && keyHolder(S) !== who) || (ask && ask !== who && who !== "ingrid") || sealed;
   const wish = nextWish(S, who);
   if (sc.phase === "edge" && wish && !barred && !sc.offered && ctx.rng.chance(0.5)) {
     sc.offered = true;
@@ -219,8 +229,10 @@ export function finish(ctx: Ctx, how: string): void {
   else if (how === "stopped") sc.lines.push({ key: "fin.stopped", params: name(who) });
   else if (how === "left_bound") sc.lines.push({ key: "fin.left_bound", params: name(who) });
   else sc.lines.push({ key: `fin.${how}`, params: name(who) }, ...orgasm(ctx, how === "handsfree" ? "handsfree" : "her"));
+  if (S.flags.punishing) (S.flags.punishing = 0), came && sc.lines.push({ key: "punish.spoiled", params: name(who) }); // he came anyway: that is the next slip
   if (came && how !== "full" && ruleHolder(S, "ask_to_cum")) {
     const holder = ruleHolder(S, "ask_to_cum")!;
+    slip(ctx, sc.lines);
     S.her[holder].mood = clamp(S.her[holder].mood - 6, -100, 100);
     sc.lines.push({ key: "fin.unasked", params: { holder: `name.${holder}` } });
     if (holder !== who) sc.lines.push(rival(S, who, holder, "rule"));
@@ -262,7 +274,10 @@ function close(ctx: Ctx): void {
   for (const o of sc.others) (S.her[o].desire = clamp(S.her[o].desire - 40, 0, 100)), (S.her[o].intent = "none");
   if (sc.end === "left_bound") {
     const until = S.now + ctx.rng.int(60, 150);
-    S.hero.bound = { by: sc.who, until, visited: false };
+    const toy = has(S, sc.who, "toy_in") && !blocked(S, "toy_in"); // sheet row 41: she leaves a toy in him
+    S.hero.bound = { by: sc.who, until, visited: false, toy };
+    setMoment(S, [sc.who], "tied_left", until - S.now);
+    if (toy) lines.push({ key: "bound.toy", params: name(sc.who) });
     schedule(ctx, until, "unbind");
   }
   S.scene = null;

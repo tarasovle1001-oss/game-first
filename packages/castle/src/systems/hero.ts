@@ -2,9 +2,10 @@
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { advance, cancel } from "../clock";
 import { ROOMS } from "../content/rooms";
+import { HEROINE_DEFS } from "../content/heroines";
 import { TASKS } from "../content/tasks";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, type Line } from "../state";
-import { has, nextWish, ruleHolder, write } from "./contract";
+import { has, nextWish, ruleHolder, slip, write } from "./contract";
 import { startScene } from "./scene";
 import { walkedIn } from "./side";
 import { taskAftermath } from "./duties";
@@ -42,6 +43,7 @@ export function orgasm(ctx: Ctx, how: "her" | "self" | "handsfree"): Line[] {
     cancel(ctx, (type) => type === "term:end");
     S.her[term.by].mood = clamp(S.her[term.by].mood - 12, -100, 100);
     S.missed.push({ key: "rule.term.broken", params: { name: `name.${term.by}` } });
+    slip(ctx);
   }
   hero.sens.penis = clamp(hero.sens.penis - 0.3, 0.2, 2); // S-11: the second time in a row gives less
   return [{ key: days >= 3 ? `orgasm.${how}.long` : `orgasm.${how}`, params: { days } }];
@@ -190,19 +192,25 @@ export function registerHero(api: ModApi): void {
     labelKey: "act.sleep",
     enumerate(state) {
       const hour = hourOf(cs(state).now);
-      return free(state) && state.where[HERO] === "bedchamber" && (hour >= 20 || hour < 5) ? [{ type: "castle/sleep" }] : [];
+      // sheet row 10: on her night, with "sleep in her rooms" written for her, he sleeps in her rooms instead of his own
+      const S = cs(state), mate = tonight(S), hers = mate && ruleHolder(S, "sleep_hers") === mate ? HEROINE_DEFS[mate].home : null;
+      return free(state) && (state.where[HERO] === "bedchamber" || state.where[HERO] === hers) && (hour >= 20 || hour < 5) ? [{ type: "castle/sleep" }] : [];
     },
     apply(ctx) {
       const S = cs(ctx.state), hero = S.hero;
       const wake = (minuteOf(S.now) < 7 * 60 ? 0 : DAY) + Math.floor(S.now / DAY) * DAY + 7 * 60;
       // D-12: on her night she sleeps in his bed (unless she is busy, away or cross with him)
       const mate = tonight(S);
-      const bedmate = mate && S.her[mate].intent === "none" && S.her[mate].awayUntil <= S.now && !S.side.some((x) => x.who.includes(mate)) && S.her[mate].mood > -30 ? mate : null;
+      const hers = mate && ruleHolder(S, "sleep_hers") === mate ? HEROINE_DEFS[mate].home : null;
+      const extra: Line[] = [];
+      if (hers && ctx.state.where[HERO] !== hers) (S.her[mate!].mood = clamp(S.her[mate!].mood - 6, -100, 100)), extra.push({ key: "night.sleep_hers.missed", params: { name: `name.${mate}` } });
+      else if (hers) (S.her[mate!].mood = clamp(S.her[mate!].mood + 3, -100, 100)), extra.push({ key: `night.sleep_hers.${mate}` });
+      const bedmate = (!hers || ctx.state.where[HERO] === hers) && mate && S.her[mate].intent === "none" && S.her[mate].awayUntil <= S.now && !S.side.some((x) => x.who.includes(mate)) && S.her[mate].mood > -30 ? mate : null;
       hero.asleep = true;
       advance(ctx, wake - S.now, false);
       hero.asleep = false;
       hero.arousal = Math.max(0, hero.arousal - 10);
-      report(ctx, [...nightWith(ctx, bedmate), { key: "sleep.woke", params: { days: hero.daysDry } }]);
+      report(ctx, [...extra, ...nightWith(ctx, bedmate), { key: "sleep.woke", params: { days: hero.daysDry } }]);
     },
   });
 
@@ -244,6 +252,7 @@ export function registerHero(api: ModApi): void {
           S.her[holder].sway = clamp(S.her[holder].sway + 2, -15, 15);
           if (wish) write(ctx, holder, wish, "punish", 3);
           lines.push({ key: wish ? "rule.no_touch.caught" : "rule.no_touch.scolded", params: { name: `name.${holder}`, clause: `clause.${wish ?? "no_touch"}` } });
+          slip(ctx, lines);
         } else lines.push({ key: "rule.no_touch.secret", params: { name: `name.${holder}` } });
       }
       report(ctx, lines);

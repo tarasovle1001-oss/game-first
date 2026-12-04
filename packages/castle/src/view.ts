@@ -7,7 +7,7 @@ export function focusOrder(state: GameState): HeroineId[] {
   const S = cs(state);
   const score = (id: HeroineId) => {
     const h = S.her[id];
-    return (S.prompt?.kind === "approach" && S.prompt.who === id ? 1000 : 0) + (S.side.some((x) => x.who.includes(id)) ? 800 : 0) + (h.intent === "coming" ? 500 : 0) + (state.where[id] === state.where[HERO] ? 200 : 0) + h.desire;
+    return (S.moment && S.moment.until > S.now && S.moment.who.includes(id) ? 900 : 0) + (S.prompt?.kind === "approach" && S.prompt.who === id ? 1000 : 0) + (S.side.some((x) => x.who.includes(id)) ? 800 : 0) + (h.intent === "coming" ? 500 : 0) + (state.where[id] === state.where[HERO] ? 200 : 0) + h.desire;
   };
   return [...HEROINES].sort((a, b) => score(b) - score(a));
 }
@@ -33,6 +33,7 @@ export function outfit(state: GameState, id: HeroineId): "nude" | "home" | "gift
 export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: string) => string): string[] {
   const S = cs(state), sc = S.scene, h = S.her[id];
   if (sc && (sc.who === id || sc.others.includes(id)) && sc.act !== "talk") return [`${sc.who}_${sheetId(sc.act)}`, `${id}_nude`, `${id}_work`];
+  if (S.moment && S.moment.until > S.now && S.moment.who.includes(id)) return [S.moment.key, `${id}_work`];
   const side = S.side.find((x) => x.who.includes(id));
   if (side) return side.who.length > 1 ? [`y_${side.kind}`, `${id}_nude`, `${id}_work`] : [`${id}_her_solo`, `${id}_nude`, `${id}_work`];
   if (h.doing === "sleep" || h.doing === "rest" || h.doing === "evening") return [`${id}_rest`, `${id}_work`];
