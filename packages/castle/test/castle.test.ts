@@ -1,7 +1,7 @@
 // Step 1 of the castle: the clock rules (T-1..T-7), the map, heroines on schedules, and a random bot that must never get stuck.
 import { createEngine, loadGame, makeRng, saveGame, type GameState } from "@tc/core";
 import { describe, expect, it } from "vitest";
-import { castleMod, castleRu, ecoView, POTIONS, SPELLS, CLAUSES, clauseDef, cs, has, HERO, HEROINES, nextWish, powerOf, PRESETS, ROOMS, ruleHolder, steps, TASKS, workQuality } from "../src/index";
+import { ACTS, FINISH, castleMod, castleRu, ecoView, POTIONS, SPELLS, CLAUSES, clauseDef, cs, has, HERO, HEROINES, nextWish, powerOf, PRESETS, ROOMS, ruleHolder, steps, TASKS, workQuality } from "../src/index";
 
 const engine = createEngine([castleMod]);
 
@@ -75,7 +75,8 @@ describe("castle step 1", () => {
     }
     for (const t of TASKS) for (const k of [`task.${t.id}`, `task.${t.id}.done`, `task.${t.id}.done.poor`, `task.${t.id}.dropped`]) keys.add(k);
     for (const r of ROOMS) keys.add(`room.${r.id}`);
-    for (const z of ["penis", "ass", "her", "none"]) keys.add(`fin.full.${z}`);
+    for (const a of ACTS) keys.add(`act.${a.id}`), keys.add(`sc.${a.id}.1`), a.lines !== 1 && keys.add(`sc.${a.id}.2`);
+    for (const f of [...Object.values(FINISH), "fin_hand", "fin_face", "fin_chest", "collect_jar"]) keys.add(`fin.${f}`);
     for (const p of POTIONS) keys.add(`potion.${p.id}`), p.id !== "longing" && keys.add(`potion.${p.id}.drunk`);
     for (const sp of SPELLS) keys.add(`spell.${sp.id}`), keys.add(`spell.${sp.id}.cast`);
     for (const k of ["solo", "spill", "spar", "spank", "dress", "bath", "wager", "waiting"]) keys.add(`side.${k}`);
@@ -151,7 +152,7 @@ describe("castle step 1", () => {
     }
     expect(scenes).toBeGreaterThan(20);
     expect(ends.size).toBeGreaterThan(3);
-    expect(acts.size).toBeGreaterThan(6);
+    expect(acts.size).toBeGreaterThan(20);
     expect(rounds).toBeGreaterThan(1);
   });
 

@@ -74,6 +74,8 @@ export interface ContractState {
 export interface SceneState {
   who: HeroineId; // the one who leads it (or led it before he took over)
   others: HeroineId[]; // B-24: whoever walked in and was let stay
+  room: string;
+  wanted: string | null; // the act she proposed to write in and waits an answer for
   phase: "acts" | "edge" | "after"; // entry is the first beat, the resolution is the step into "after" (B-6)
   act: string;
   lead: "her" | "him"; // B-4: she leads by default

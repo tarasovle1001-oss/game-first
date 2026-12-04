@@ -159,7 +159,8 @@ export function registerHeroines(api: ModApi): void {
       if (!sc) return report(ctx, lines);
       // inside a scene: the answer is part of it - a signed act begins, a signature on the edge is paid at once
       sc.lines = lines;
-      if (sign && p.why === "act") sc.act = p.clause;
+      if (sign && p.why === "act") sc.act = sc.wanted ?? p.clause;
+      sc.wanted = null;
       if (sign && p.why === "edge") finish(ctx, "full");
     },
   });
