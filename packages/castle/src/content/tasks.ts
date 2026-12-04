@@ -12,8 +12,8 @@ export interface TaskDef {
   every?: number; // only on every N-th day
 }
 export const TASKS: TaskDef[] = [
-  { id: "letters", room: "study", minutes: 60, coin: 6, name: 0.5 },
-  { id: "court", room: "hall", minutes: 120, hours: [9, 15], coin: 4, name: 2, public: true },
+  { id: "letters", room: "study", minutes: 60, coin: 5, name: 0.3 },
+  { id: "court", room: "hall", minutes: 120, hours: [9, 15], coin: 4, name: 1, public: true },
   { id: "guests", room: "hall", minutes: 120, hours: [17, 21], coin: 20, name: 3, public: true, every: 5 }, // A-4
   { id: "duo_marta", room: null, minutes: 60, coin: 10, name: 0.5, duo: "marta" }, { id: "duo_ingrid", room: null, minutes: 60, coin: 0, name: 1, duo: "ingrid" },
   { id: "duo_lissa", room: null, minutes: 45, coin: 0, name: 0, duo: "lissa" }, { id: "duo_isolde", room: null, minutes: 90, coin: 8, name: 2, duo: "isolde", public: true }, { id: "duo_veda", room: null, minutes: 45, coin: 0, name: 0, duo: "veda" },

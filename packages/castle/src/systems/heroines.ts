@@ -155,7 +155,7 @@ export function registerHeroines(api: ModApi): void {
       const lines: Line[] = [];
       if (sign) {
         write(ctx, p.who, p.clause, p.why);
-        h.favor = clamp(h.favor + 5, -100, 100);
+        h.favor = clamp(h.favor + 3, -100, 100); // balance 05.12: was 5
         lines.push({ key: "offer.signed", params: { name: `name.${p.who}`, clause: `clause.${p.clause}` } });
       } else {
         h.mood = clamp(h.mood - 2, -100, 100);

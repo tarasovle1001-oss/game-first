@@ -15,7 +15,7 @@ while (s.time.day <= days) {
   const a =
     find(as, "castle/ok") ?? find(as, "castle/case") ?? find(as, "castle/council", (x) => x.payload!.how === "yes") ?? find(as, "castle/scene", (x) => x.payload!.do === "done") ?? find(as, "castle/scene", (x) => x.payload!.do === "go") ?? find(as, "castle/scene") ?? find(as, "castle/offer", (x) => x.payload!.how === "sign") ?? find(as, "castle/answer", (x) => x.payload!.how === "yield") ?? find(as, "castle/continue", (x) => x.payload!.how === "continue") ??
     (hour >= 22 || hour < 5 ? find(as, "castle/sleep") ?? find(as, "castle/go", (x) => x.payload!.to === "bedchamber") : undefined) ??
-    find(as, "castle/work", (x) => x.payload!.task !== "rest") ?? (s.where[HERO] !== "study" && hour < 22 ? find(as, "castle/go", (x) => x.payload!.to === "study") : undefined) ?? find(as, "castle/wait", (x) => x.payload!.minutes === 60)!;
+    find(as, "castle/work", (x) => x.payload!.task !== "rest") ?? (s.where[HERO] !== "study" && hour < 22 ? find(as, "castle/go", (x) => x.payload!.to === "study") : undefined) ?? find(as, "castle/wait", (x) => x.payload!.minutes === 60) ?? as[0]!;
   s = engine.dispatch(s, a);
   for (const l of s.log.slice(logged > s.log.length ? 0 : logged)) {
     const kind = l.key.split(".").filter((x) => !HEROINES.includes(x as never)).slice(0, 3).join(".");

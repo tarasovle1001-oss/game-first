@@ -22,7 +22,8 @@ export const rates = (S: CastleState) => {
   return {
     grain: e.jobs.farm * (1 + lvl(S, "field") * 0.2 + lvl(S, "mill") * 0.15) * k - e.pop * 0.4 - craft * 0.5,
     goods: craft - trade,
-    coin: e.jobs.tax * 1.2 * (0.5 + S.hero.name / 100) * (1 + up(S, "fame") * 0.25) * (1 + hold(S, "ingrid")) + trade * 4 * (1 + hold(S, "isolde")),
+    coin: e.jobs.tax * (0.6 + S.hero.name / 250) // balance 05.12: was 1.2 * (0.5 + name / 100), the bot had ~4000 coin in a month
+       * (1 + up(S, "fame") * 0.25) * (1 + hold(S, "ingrid")) + trade * 4 * (1 + hold(S, "isolde")),
     herbs: S.eco.hold.veda * 0.1 * S.her.veda.grip,
   };
 };

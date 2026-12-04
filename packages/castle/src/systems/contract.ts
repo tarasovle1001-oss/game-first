@@ -62,7 +62,7 @@ export function registerContract(api: ModApi): void {
     const her = e.payload!.who as HeroineId, id = e.payload!.clause as string;
     if (!S.contract.clauses.some((c) => c.her === her && c.id === id)) return; // bought out earlier
     strike(ctx, her, id, "term");
-    S.her[her].favor = clamp(S.her[her].favor + 10, -100, 100);
+    S.her[her].favor = clamp(S.her[her].favor + 6, -100, 100); // balance 05.12: was 10
     S.contract.rewards += 1;
     S.missed.push({ key: "contract.term.kept", params: { name: `name.${her}`, clause: `clause.${id}` } });
     S.flags.notice = 1;

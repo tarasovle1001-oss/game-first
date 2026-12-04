@@ -102,7 +102,7 @@ export function registerHero(api: ModApi): void {
   });
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state), hero = S.hero;
-    if (hourOf(S.now) === 6) hero.daysDry += 1;
+    if (hourOf(S.now) === 6) (hero.daysDry += 1), hero.name > 50 && (hero.name = Math.max(50, hero.name - (hero.name > 75 ? 3 : 1))); // balance 05.12: a lord who does nothing is slowly forgotten
     hero.arousal += ((hero.asleep ? 0.2 : 1 + hero.daysDry * 0.5) + (ruleHolder(S, "wear_toy") ? 1 : 0)) * ((S.effects.heat ?? 0) > S.now ? 2 : 1); // sheet row 2: heat-grass doubles it
     hero.sens.penis = clamp(hero.sens.penis + 0.03 + hero.daysDry * 0.005, 0.2, 1 + hero.daysDry * 0.05);
     if (hero.arousal >= 100 && (S.effects.dry_lock ?? 0) > S.now) hero.arousal = 99;
