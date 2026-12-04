@@ -109,7 +109,10 @@ export function registerEconomy(api: ModApi): void {
         e.hold[her] += 1;
         S.her[her].favor = clamp(S.her[her].favor + 4 + e.hold[her] * 2, -100, 100);
         S.her[her].mood = clamp(S.her[her].mood + 6, -100, 100);
-        return report(ctx, [{ key: `eco.invest.${her}`, params: { level: e.hold[her] } }]);
+        // L-5: her own wish - her part of the household brought to its best - is a goal of its own with a large reward
+        const wish = e.hold[her] >= 5 && !S.firsts[`wish_${her}`];
+        if (wish) (S.firsts[`wish_${her}`] = S.now), (S.her[her].favor = clamp(S.her[her].favor + 25, -100, 100)), (S.her[her].mood = clamp(S.her[her].mood + 30, -100, 100)), (S.contract.rewards += 1);
+        return report(ctx, [{ key: `eco.invest.${her}`, params: { level: e.hold[her] } }, ...(wish ? [{ key: `wish.${her}` }] : [])]);
       }
       if (p.do === "chamber") {
         const c = CHAMBERS.find((x) => x.id === p.id)!;

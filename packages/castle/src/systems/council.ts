@@ -148,6 +148,26 @@ export function registerCouncil(api: ModApi): void {
     },
   });
 
+  // D-12: tonight can be given to another - the one who loses her night is paid in favor
+  api.actions.register({
+    id: "castle/night",
+    labelKey: "act.night",
+    describe: (a) => ({ key: "act.night", params: { name: `name.${a.payload!.her}` } }),
+    enumerate(state) {
+      const S = cs(state), owner = tonight(S);
+      if (S.prompt || S.scene || S.hero.task || S.hero.bound || hourOf(S.now) >= 21 || (owner && S.her[owner].favor < 5)) return [];
+      return HEROINES.filter((h) => h !== owner).map((her) => ({ type: "castle/night", payload: { her } }));
+    },
+    apply(ctx, a) {
+      const S = cs(ctx.state), owner = tonight(S), her = a.payload!.her as HeroineId;
+      if (owner) (S.her[owner].favor -= 5), (S.her[owner].mood = clamp(S.her[owner].mood - 3, -100, 100));
+      S.her[her].mood = clamp(S.her[her].mood + 4, -100, 100);
+      S.calendar.nights[Math.floor(S.now / DAY) % 7] = her;
+      S.calendar.swapped = Math.floor(S.now / DAY);
+      report(ctx, [{ key: owner ? "night.swapped" : "night.given", params: { name: `name.${her}`, other: `name.${owner ?? her}` } }]);
+    },
+  });
+
   // D-12: her night - she comes for him in the evening and does not ask whether he is busy
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state);

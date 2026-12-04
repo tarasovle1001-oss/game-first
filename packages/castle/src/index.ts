@@ -17,6 +17,7 @@ import { registerDuties } from "./systems/duties";
 import { registerEvents } from "./systems/events";
 import { startScene } from "./systems/scene";
 export { EVENTS, FIXED } from "./content/events";
+export { CASES } from "./systems/duties";
 
 export * from "./state";
 export { HEROINE_DEFS, slotAt } from "./content/heroines";
@@ -32,14 +33,14 @@ export { CHEATS, RED_BLOCKS, SETTINGS, blocked } from "./systems/meta";
 export { sumPower, tonight } from "./systems/council";
 export { fx, keyHolder, POTIONS, potionLevel, SPELLS, spellLevel, toyMax } from "./systems/alchemy";
 export { askCost, has, nextWish, powerOf, ruleHolder, strikeCost } from "./systems/contract";
-export { focusOrder, moodWord, desireWord, favorWord } from "./view";
+export { focusOrder, moodWord, desireWord, favorWord, pictureKeys } from "./view";
 export { ru as castleRu } from "./locale/ru";
 
 const START = 7 * 60; // day 1, 07:00
 
 export const castleMod: Mod = {
   id: CASTLE_ID,
-  version: 15,
+  version: 16,
   initState: () =>
     ({
       now: START, nextId: 1, agenda: [], prompt: null, scene: null, seenEv: {}, firsts: {}, lordName: "", effects: {}, stash: {}, gifted: {}, key: null, side: [], council: null, calendar: { nights: [] }, missed: [], settings: { pester: 1, ecoSpeed: 1, yuri: 1, red: [] },

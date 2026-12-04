@@ -13,7 +13,7 @@ while (s.time.day <= days) {
   const p = S.prompt;
   if (p?.kind === "approach") count[`visit ${p.who}`] = (count[`visit ${p.who}`] ?? 0) + 1;
   const a =
-    find(as, "castle/ok") ?? find(as, "castle/council", (x) => x.payload!.how === "yes") ?? find(as, "castle/scene", (x) => x.payload!.do === "done") ?? find(as, "castle/scene", (x) => x.payload!.do === "go") ?? find(as, "castle/scene") ?? find(as, "castle/offer", (x) => x.payload!.how === "sign") ?? find(as, "castle/answer", (x) => x.payload!.how === "yield") ?? find(as, "castle/continue", (x) => x.payload!.how === "continue") ??
+    find(as, "castle/ok") ?? find(as, "castle/case") ?? find(as, "castle/council", (x) => x.payload!.how === "yes") ?? find(as, "castle/scene", (x) => x.payload!.do === "done") ?? find(as, "castle/scene", (x) => x.payload!.do === "go") ?? find(as, "castle/scene") ?? find(as, "castle/offer", (x) => x.payload!.how === "sign") ?? find(as, "castle/answer", (x) => x.payload!.how === "yield") ?? find(as, "castle/continue", (x) => x.payload!.how === "continue") ??
     (hour >= 22 || hour < 5 ? find(as, "castle/sleep") ?? find(as, "castle/go", (x) => x.payload!.to === "bedchamber") : undefined) ??
     find(as, "castle/work", (x) => x.payload!.task !== "rest") ?? (s.where[HERO] !== "study" && hour < 22 ? find(as, "castle/go", (x) => x.payload!.to === "study") : undefined) ?? find(as, "castle/wait", (x) => x.payload!.minutes === 60)!;
   s = engine.dispatch(s, a);

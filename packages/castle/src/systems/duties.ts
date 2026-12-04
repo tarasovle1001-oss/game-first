@@ -8,6 +8,15 @@ import { has } from "./contract";
 import { evLine, pickEvent } from "./events";
 import { orgasm } from "./hero";
 
+/** A-2: suits of the peasants - short forks; each way moves the lord's name, the treasury and somebody's mood. [name, coin, heroine, her mood] */
+export const CASES: Record<string, { a: [number, number, HeroineId | null, number]; b: [number, number, HeroineId | null, number] }> = {
+  mill: { a: [3, -10, null, 0], b: [-1, 20, "marta", 4] },
+  poacher: { a: [2, 0, "ingrid", -5], b: [-1, 0, "ingrid", 5] },
+  widow: { a: [3, -15, "veda", 5], b: [-2, 10, "veda", -5] },
+  wine: { a: [0, -10, "lissa", 8], b: [0, 0, "lissa", -8] },
+  border: { a: [2, -5, "isolde", -4], b: [-1, 15, "isolde", 5] },
+};
+
 const HINTS = new Set(["approach", "scene", "offer", "edge", "council", "eco"]);
 /** N-4, N-3: notes a first time; the first time also brings one line of explanation, and that is the whole tutorial. */
 export function first(ctx: Ctx, id: string, params?: Record<string, string | number>): void {
@@ -38,6 +47,8 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
     S.her[pest].desire = clamp(S.her[pest].desire + 5, 0, 100);
   }
   if (her) (S.her[her].grip = Math.min(2, S.her[her].grip + 0.02)), (S.her[her].favor = clamp(S.her[her].favor + 1, -100, 100)), (S.her[her].mood = clamp(S.her[her].mood + 3, -100, 100));
+  // A-2: every sitting of the court ends with one suit he has to rule on himself
+  if (def.id === "court" && !S.prompt) S.prompt = { kind: "case", id: ctx.rng.pick(Object.keys(CASES)) };
   if (def.public && (pest || hero.arousal > 50)) {
     // D-05: did he keep his face?
     const kept = (S.effects.silence ?? 0) > S.now || !ctx.rng.chance(clamp((hero.arousal - 30) / 100, 0.05, 0.8)); // sheet row 34: his "silence" spell
@@ -48,6 +59,29 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
 }
 
 export function registerDuties(api: ModApi): void {
+  api.actions.register({
+    id: "castle/case",
+    labelKey: "act.case",
+    describe: (a) => ({ key: `case.${a.payload!.id}.${a.payload!.pick}` }),
+    enumerate(state) {
+      const p = cs(state).prompt;
+      return p?.kind === "case" ? ["a", "b"].map((pick) => ({ type: "castle/case", payload: { id: p.id, pick } })) : [];
+    },
+    apply(ctx, a) {
+      const S = cs(ctx.state), id = a.payload!.id as string, pick = a.payload!.pick as "a" | "b";
+      const [name, coin, her, mood] = CASES[id]![pick];
+      S.prompt = null;
+      S.hero.name = clamp(S.hero.name + name, 0, 100);
+      S.hero.coin = Math.max(0, S.hero.coin + coin);
+      if (coin > 0) S.eco.earned += coin;
+      if (her) S.her[her].mood = clamp(S.her[her].mood + mood, -100, 100);
+      const lines = [{ key: `case.${id}.${pick}.done` }, ...S.missed];
+      S.missed = [];
+      for (const l of lines) ctx.log(l.key, l.params);
+      S.prompt = { kind: "report", lines };
+    },
+  });
+
   api.events.on("game:init", (ctx, e) => {
     const S = cs(ctx.state), setup = (e.payload?.setup ?? {}) as { name?: string; red?: string; contract?: string };
     S.lordName = String(setup.name || "").slice(0, 24);

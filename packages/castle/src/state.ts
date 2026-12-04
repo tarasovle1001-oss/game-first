@@ -49,6 +49,7 @@ export type Prompt =
   | { kind: "approach"; who: HeroineId; during: string | null }
   | { kind: "offer"; who: HeroineId; clause: string; why: "edge" | "act" } // K-5, B-17: she proposes to write something in
   | { kind: "walkin"; who: HeroineId[] } // he walked in on a scene of theirs
+  | { kind: "case"; id: string } // A-2: a suit before the lord's court, two ways to rule
   | { kind: "council" } // C-1: the weekly council asks for his vote on the question at hand
   | { kind: "report"; lines: Line[] };
 
@@ -138,7 +139,7 @@ export interface CastleState {
   side: { kind: string; who: HeroineId[]; room: string; until: number; ev?: number }[]; // B-27: scenes that run without him
   key: HeroineId | null; // W-4: who has stolen the key of the cage; null = it is with the one who holds the clause
   council: CouncilState | null;
-  calendar: { nights: (HeroineId | null)[] }; // C-8: whose night each day of the week is
+  calendar: { nights: (HeroineId | null)[]; swapped?: number }; // C-8: whose night each day of the week is
   settings: { pester: number; ecoSpeed: number; yuri: number; red: string[] }; // the player's settings; changeable at any moment
   eco: EcoState;
   scene: SceneState | null;

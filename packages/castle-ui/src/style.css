@@ -46,3 +46,4 @@ aside{width:580px;flex:none;border-left:1px solid #3d3023;padding:10px;overflow:
 .card.hot{border-color:#c9503c}.sidetext{color:#f0b9a8;font-size:13px;margin-top:3px}.warn{color:#e2674f;font-weight:bold}header{flex-wrap:wrap;row-gap:4px}
 .wear{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;min-height:4px}.wear span{font-size:12.5px;padding:2px 8px;border:1px solid #6b4a22;border-radius:10px;color:#e0c48c;background:#2a2118}
 .ledger.narrow{width:640px}.redlines{display:flex;flex-direction:column;gap:3px;text-align:left;font-size:14px;margin:0 auto}.startscreen input[type=text],.startscreen input:not([type]){font:inherit;background:#221b14;color:#e9dfcf;border:1px solid #5a4630;border-radius:5px;padding:5px 8px}
+.card .pic{position:relative;overflow:hidden}.packpic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}.card.big .pic{height:520px}.card.big .packpic{object-fit:contain;background:#0d0a08}

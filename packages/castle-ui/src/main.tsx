@@ -1,7 +1,7 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
 import { createEngine, createTranslator, loadGame, saveGame, setSaveBuild, type Action, type GameState } from "@tc/core";
-import { BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, STRETCH_CM, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, pictureKeys, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -14,8 +14,8 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 /** Params that are names of heroines also come in cases: {nameG} of whom, {nameD} to whom, {nameA} whom. */
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
-const SAVE = "castle_save_v15";
-export const BUILD = "castle-15";
+const SAVE = "castle_save_v16";
+export const BUILD = "castle-16";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -149,7 +149,7 @@ function Contract({ state, actions, act, numbers, close }: { state: GameState; a
     );
   };
   const acts = C.clauses.filter((c) => clauseDef(c.id).kind === "act"), rules = C.clauses.filter((c) => clauseDef(c.id).kind === "rule");
-  const asks = actions.filter((a) => a.type === "castle/ask"), breather = actions.find((a) => a.type === "castle/breather");
+  const asks = actions.filter((a) => a.type === "castle/ask" || a.type === "castle/night"), breather = actions.find((a) => a.type === "castle/breather");
   return (
     <div className="overlay" onClick={close}>
       <div className="parchment" onClick={(e) => e.stopPropagation()}>
@@ -213,12 +213,21 @@ function CastleMap({ state, go }: { state: GameState; go: (room: string) => void
   );
 }
 
+/** A picture from the pack folder next to the game, if there is one for any of the keys; otherwise nothing (the coloured card shows through). */
+function Pic({ keys }: { keys: string[] }) {
+  const [at, setAt] = useState(0);
+  const sig = keys.join("|");
+  useEffect(() => setAt(0), [sig]);
+  if (at >= keys.length) return null;
+  return <img className="packpic" key={`${sig}:${at}`} src={`pack/${keys[at]}.png`} onError={() => setAt(at + 1)} alt="" />;
+}
+
 function Card({ state, id, big, numbers, onClick }: { state: GameState; id: HeroineId; big?: boolean; numbers: boolean; onClick?: () => void }) {
   const h = cs(state).her[id];
   const side = cs(state).side.find((x) => x.who.includes(id)); // B-27: her own scene, shown like any other
   return (
     <div className={`card ${id}${big ? " big" : ""}${side ? " hot" : ""}`} onClick={onClick}>
-      <div className="pic"><span>{t(`name.${id}`)}</span>{big && <small>{t("ui.pic")}</small>}</div>
+      <div className="pic"><span>{t(`name.${id}`)}</span>{big && <small>{t("ui.pic")}</small>}<Pic keys={pictureKeys(state, id, (a) => SHEET_ID[a] ?? a)} /></div>
       <div className="meta">
         <b>{t(`name.${id}`)}</b> <i>{t(`role.${id}`)}</i>
         <div>{t(`room.${state.where[id]}`)} - {t(`doing.${h.doing}`)}</div>
@@ -384,7 +393,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const herWord = (v: number) => (v < 30 ? "cool" : v < 60 ? "warm" : v < 85 ? "hot" : "peak");
   const rest = order.filter((id) => id !== first);
   const goTo = (room: string) => { const a = actions.find((x) => x.type === "castle/go" && x.payload!.to === room); if (a) act(a); };
-  const main = actions.filter((a) => !["castle/go", "castle/strike", "castle/ask", "castle/breather", "castle/eco", "castle/brew", "castle/drink", "castle/cast", "castle/gift", "castle/reward"].includes(a.type));
+  const main = actions.filter((a) => !["castle/go", "castle/strike", "castle/ask", "castle/breather", "castle/eco", "castle/brew", "castle/drink", "castle/cast", "castle/gift", "castle/reward", "castle/night"].includes(a.type));
   const moves = actions.filter((a) => a.type === "castle/go");
   const p = S.prompt;
   return (
@@ -447,6 +456,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
               const sd = S.side.find((x) => x.who[0] === p.who[0]);
               return <><p className="dim">{t("walkin.ask")}</p>{sd && <p className="her">{t(sd.ev ? `ev.${sd.ev}` : `side.${sd.kind}`, { name: `name.${sd.who[0]}`, other: `name.${sd.who[1] ?? ""}` })}</p>}</>;
             })()}
+            {p?.kind === "case" && <p className="her">{t(`case.${p.id}.ask`)}</p>}
             {p?.kind === "council" && S.council && (() => {
               const item = S.council.items[S.council.at]!;
               return <>{S.council.lines.map((l, i) => <p key={i} className={i ? "" : "dim"}>{t(l.key, l.params)}</p>)}<p className="her">{t(`council.ask.${item.kind}`, { name: `name.${item.her}`, clause: item.clause ? `clause.${item.clause}` : "" })}</p></>;
@@ -454,7 +464,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             {p?.kind === "report" && p.lines.map((l, i) => <p key={i}>{t(l.key, l.params)}</p>)}
             {!p && !sc && S.hero.task && <p className="dim">{t("ui.task", { minutes: S.hero.task.left })}</p>}
           </div>
-          <div className="acts">{main.map((a, i) => <button key={i} className={["castle/ok", "castle/answer", "castle/offer", "castle/council", "castle/walkin", "castle/bound"].includes(a.type) || (a.type === "castle/scene" && ["go", "done"].includes(a.payload!.do as string)) ? "primary" : ""} onClick={() => act(a)}>{label(a)}</button>)}</div>
+          <div className="acts">{main.map((a, i) => <button key={i} className={["castle/ok", "castle/answer", "castle/offer", "castle/council", "castle/walkin", "castle/bound", "castle/case"].includes(a.type) || (a.type === "castle/scene" && ["go", "done"].includes(a.payload!.do as string)) ? "primary" : ""} onClick={() => act(a)}>{label(a)}</button>)}</div>
         </section>
         <aside>
           <CastleMap state={state} go={goTo} />
