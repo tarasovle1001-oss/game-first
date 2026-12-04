@@ -158,6 +158,7 @@ export interface CastleState {
   prompt: Prompt | null;
   missed: Line[]; // B-23: "while you were busy" lines, shown and cleared with the next report
   flags: Record<string, number>;
+  request?: { who: HeroineId; id: string; day: number; until: number; done: boolean; dry?: number } | null; // a small request of the day from one of them
   lastCouncil?: { lines: Line[]; day: number; told: boolean } | null; // C-6: what the council decided without him - Lissa tells it for favor
   moment?: { who: HeroineId[]; key: string; until: number } | null; // a picture for a short thing outside a scene (a flash, a hand under the table, left tied): shown until `until`
   stats: { due: number; fired: number }; // T-7: every scheduled item must fire exactly once

@@ -37,6 +37,7 @@ export function orgasm(ctx: Ctx, how: "her" | "self" | "handsfree"): Line[] {
   const days = hero.daysDry;
   hero.arousal = 0;
   hero.daysDry = 0;
+  cs(ctx.state).flags.lastCum = cs(ctx.state).now;
   const S = cs(ctx.state), term = S.contract.term;
   if (term && term.until > S.now && S.contract.breatherUntil <= S.now) {
     // the term is broken: no reward, and she is cross

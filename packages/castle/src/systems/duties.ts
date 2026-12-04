@@ -7,6 +7,7 @@ import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, type HeroineId, type
 import { has } from "./contract";
 import { blocked } from "./meta";
 import { voice } from "./voice";
+import { did } from "./requests";
 import { startScene } from "./scene";
 import { evLine, pickEvent } from "./events";
 import { orgasm } from "./hero";
@@ -32,6 +33,7 @@ export function first(ctx: Ctx, id: string, params?: Record<string, string | num
 
 /** A-5, D-05: what her company and other people's eyes do to a finished task. Returns extra lines. */
 export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
+  did(ctx, def.id);
   const S = cs(ctx.state), hero = S.hero, lines: Line[] = [];
   const her = def.duo as HeroineId | undefined;
   const along = def.id === "hunt" && S.her.ingrid.doing !== "sleep" ? ("ingrid" as HeroineId) : def.id === "rounds" && S.her.isolde.mood >= 0 && ctx.rng.chance(0.3) ? ("isolde" as HeroineId) : undefined;

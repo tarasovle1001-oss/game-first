@@ -11,6 +11,7 @@ import { blocked } from "./meta";
 import { report } from "./heroines";
 import { startScene } from "./scene";
 import { sideOf, walkedIn } from "./side";
+import { did } from "./requests";
 import { actDef, clauseOf } from "../content/acts";
 
 const A = (payload: Record<string, string | number>): Action => ({ type: "castle/chamber", payload });
@@ -62,6 +63,7 @@ export function registerChambers(api: ModApi): void {
     },
     apply(ctx, a) {
       const S = cs(ctx.state), hero = S.hero, what = a.payload!.do as string, lines: Line[] = [];
+      did(ctx, what === "treat" ? `treat_${a.payload!.her}` : what === "spar" ? "spar_any" : what === "tea" ? "tea_any" : what);
       const interrupted = () => !!S.scene || !!S.prompt || !!S.hero.bound; // the world went on while he was at it (B-23): someone came for him
       if (what === "calm") {
         advance(ctx, 30);

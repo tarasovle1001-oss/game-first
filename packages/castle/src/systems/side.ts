@@ -10,6 +10,7 @@ import { orgasm } from "./hero";
 import { report } from "./heroines";
 import { groupOpener, startScene, startWager } from "./scene";
 import { pickEvent } from "./events";
+import { did } from "./requests";
 
 export const sideOf = (S: CastleState, who: HeroineId) => S.side.find((x) => x.who.includes(who));
 const busy = (S: CastleState, h: HeroineId) => S.her[h].doing === "sleep" || S.her[h].intent !== "none" || S.her[h].awayUntil > S.now || !!sideOf(S, h) || S.scene?.who === h || !!S.scene?.others.includes(h);
@@ -154,6 +155,7 @@ export function registerSide(api: ModApi): void {
     apply(ctx, a) {
       const S = cs(ctx.state), her = a.payload!.her as HeroineId, h = S.her[her], take = a.payload!.how === "take";
       if (!take && h.desire < 30 && h.mood <= 0) return report(ctx, [{ key: "visit.declined", params: { name: `name.${her}` } }]);
+      did(ctx, `visit_${her}`);
       startScene(ctx, her, true, undefined, [{ key: take ? "visit.take" : "visit.come", params: { name: `name.${her}` } }]);
       if (take) S.scene!.lead = "him";
     },
