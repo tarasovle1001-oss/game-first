@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-26";
+export const BUILD = "castle-27";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -126,8 +126,8 @@ function Bag({ state, actions, act, close }: { state: GameState; actions: Action
         <button className="closeb" onClick={close}>{t("ui.close")}</button>
         <h1>{t("ui.bag")}</h1>
         <p>{t("ui.mana")}: {S.hero.mana}/10 - {t("ui.eco.herbs")}: {Math.floor(S.eco.herbs)} - {t("ui.essence")}: {S.eco.essence} - склянки: {Object.entries(S.stash).filter(([, n]) => n > 0).map(([id, n]) => `${t(`potion.${id}`)} x${n}`).join(", ") || "нет"}</p>
-        {row("Выпить или дать", group("castle/drink"), "Склянок нет. Варить можно в лекарской Веды.")}
-        {row("Сварить", group("castle/brew"), "Варят в лекарской Веды, из трав.")}
+        {row("Выпить или дать", group("castle/drink"), "Склянок нет. Варить можно в лекарской Веды или в лаборатории.")}
+        {row("Сварить", group("castle/brew"), "Варят в лекарской Веды или в лаборатории, из трав. Продать склянки можно на рынке в деревне.")}
         {row("Заклинания", group("castle/cast"), "Не хватает маны.")}
         {row("Подарки", group("castle/gift"), "Подарки продают в деревне, 30 монет.")}
         {row("Сцена по твоему выбору", group("castle/reward"), S.contract.rewards ? "Она должна быть рядом и свободна." : "Даётся за выдержанный срок пункта.")}

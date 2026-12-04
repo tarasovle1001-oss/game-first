@@ -1,7 +1,7 @@
 // Settings and cheats (N-8, section "Настройки"). Both are ordinary actions, so a playtest record replays them like any other move.
 import type { ModApi } from "@tc/core";
 import { schedule } from "../clock";
-import { clamp, cs, HEROINES, type CastleState, type HeroineId } from "../state";
+import { clamp, cs, HEROINES, type CastleState, type HeroineId, HERO } from "../state";
 
 /** Red lines: blocks of kinks the player switches off. A blocked clause is never offered, never picked in a scene, and sleeps if already written. */
 export const RED_BLOCKS: Record<string, string[]> = {
@@ -50,7 +50,9 @@ export function registerMeta(api: ModApi): void {
         // "let her come now": her desire to the top and an approach in five minutes
         const who = a.payload!.who as HeroineId, h = S.her[who];
         h.desire = 100;
-        if (h.intent === "none" && !S.scene) (h.intent = "coming"), schedule(ctx, S.now + 5, "approach", who);
+        // she is at his door at once when he is free (the cheat says "now"); otherwise she comes as soon as she can
+        if (!S.scene && !S.prompt && !S.hero.task && !S.hero.bound && !S.hero.asleep) (h.intent = "coming"), (ctx.state.where[who] = ctx.state.where[HERO]!), (h.doing = "withHim"), (S.prompt = { kind: "approach", who, during: null });
+        else if (h.intent === "none" && !S.scene) (h.intent = "coming"), schedule(ctx, S.now + 5, "approach", who);
       }
     },
   });
