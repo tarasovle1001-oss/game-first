@@ -22,6 +22,7 @@ const name = (who: HeroineId) => ({ name: `name.${who}` });
 function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
   if (blocked(S, clauseOf(a))) return false; // the player's red lines
   if (a.cond === "never") return false;
+  if (a.cond === "council" && !S.flags.councilScene) return false; // only while the council sits over him
   if (a.id === "g_all_five" && sc.others.length < 3) return false; // sheet row 119: only when (nearly) all of them are there
   if (a.only && a.only !== sc.who) return false;
   if (a.group && !sc.others.length) return false;
@@ -229,6 +230,7 @@ export function finish(ctx: Ctx, how: string): void {
   else if (how === "stopped") sc.lines.push({ key: "fin.stopped", params: name(who) });
   else if (how === "left_bound") sc.lines.push({ key: "fin.left_bound", params: name(who) });
   else sc.lines.push({ key: `fin.${how}`, params: name(who) }, ...orgasm(ctx, how === "handsfree" ? "handsfree" : "her"));
+  S.flags.councilScene = 0;
   if (S.flags.punishing) (S.flags.punishing = 0), came && sc.lines.push({ key: "punish.spoiled", params: name(who) }); // he came anyway: that is the next slip
   if (came && how !== "full" && ruleHolder(S, "ask_to_cum")) {
     const holder = ruleHolder(S, "ask_to_cum")!;

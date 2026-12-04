@@ -129,6 +129,7 @@ export interface CouncilState {
   sway: boolean; // C-4: one promise per council
   canVote: boolean; // C-5
   lines: Line[];
+  quiet?: "away" | "under"; // decided without his voice: he is away (Lissa tells it later) or under the table (he hears it)
 }
 
 export interface CastleState {
@@ -156,6 +157,7 @@ export interface CastleState {
   prompt: Prompt | null;
   missed: Line[]; // B-23: "while you were busy" lines, shown and cleared with the next report
   flags: Record<string, number>;
+  lastCouncil?: { lines: Line[]; day: number; told: boolean } | null; // C-6: what the council decided without him - Lissa tells it for favor
   moment?: { who: HeroineId[]; key: string; until: number } | null; // a picture for a short thing outside a scene (a flash, a hand under the table, left tied): shown until `until`
   stats: { due: number; fired: number }; // T-7: every scheduled item must fire exactly once
 }

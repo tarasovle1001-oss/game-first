@@ -4,11 +4,13 @@
 import type { Ctx, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import { clauseDef } from "../content/clauses";
-import { clamp, cs, DAY, HEROINES, hourOf, rivalLead, type CastleState, type HeroineId, type Line } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, rivalLead, type CastleState, type HeroineId, type Line } from "../state";
 import { nextWish, ruleHolder, write } from "./contract";
 import { earn } from "./economy";
 import { report } from "./heroines";
 import { first } from "./duties";
+import { blocked } from "./meta";
+import { startScene } from "./scene";
 
 const CAMP: Record<HeroineId, HeroineId | null> = { marta: "isolde", isolde: "marta", ingrid: "lissa", lissa: "ingrid", veda: null };
 const HIS_VOTE = 40, NO_VOTE_ABOVE = 260, VETO_COST = 10;
@@ -88,7 +90,14 @@ function decide(ctx: Ctx, his: number, vetoed = false, bought: HeroineId | null 
   layCalendar(S);
   const lines: Line[] = [...c.lines, { key: "council.calendar", params: { week: S.calendar.nights.map((h) => (h ? `name.${h}` : "-")).join(",") } }];
   S.council = null;
-  S.prompt = null;
+  if (S.prompt?.kind === "council") S.prompt = null;
+  if (c.quiet === "away") {
+    // C-6: he was not there - in the morning only the new lines of the contract; the whole story is Lissa's to tell
+    S.lastCouncil = { lines: c.lines.slice(1), day: Math.floor(S.now / DAY), told: false };
+    const changed = c.lines.filter((l) => l.key === "council.clause.pass" || l.key === "council.night.pass" || l.key === "council.complaint.pass").length;
+    return report(ctx, [{ key: "council.without" }, { key: changed ? "council.without.notes" : "council.without.none", params: { n: changed } }, { key: "council.lissa.hint" }]);
+  }
+  if (c.quiet === "under") return void (S.lastCouncil = { lines, day: Math.floor(S.now / DAY), told: true }); // he heard it all from under the table: the lines go into the scene
   report(ctx, lines);
 }
 
@@ -103,17 +112,10 @@ export function registerCouncil(api: ModApi): void {
     if (S.promised) (S.her[S.promised].mood = clamp(S.her[S.promised].mood - 15, -100, 100)), (S.her[S.promised].favor = clamp(S.her[S.promised].favor - 10, -100, 100)), S.missed.push({ key: "promise.broken", params: { name: `name.${S.promised}` } }), (S.promised = null); // C-4: a week passed and the promise was not kept
     schedule(ctx, S.now + 7 * DAY, "council");
     const council = (S.council = agenda(ctx));
-    const away = S.hero.asleep || S.hero.task?.away || !!S.scene;
-    if (away || !council.canVote) {
-      // C-5, C-6: without his voice - he is not there, or he sits bound and only listens
-      council.lines = [{ key: away ? "council.without" : "council.bound" }];
-      if (away) council.lines.push({ key: "council.lissa" }); // C-6: Lissa tells him how it went, with her own colouring
-      if (!away) (S.hero.arousal += 25), council.lines.push({ key: "ev.86" }), (S.seenEv[86] = (S.seenEv[86] ?? 0) + 1);
-      const n = council.items.length;
-      for (let i = 0; i < n; i++) decide(ctx, 0);
-      S.flags.notice = 1;
-      return;
-    }
+    const away = S.hero.asleep || S.hero.task?.away || !!S.scene || !!S.hero.bound;
+    if (away) return void quietCouncil(ctx, "away");
+    if (!council.canVote && !S.prompt) return void councilUnder(ctx); // C-5: their power is so high he sits under the table, and the council becomes a scene
+    if (!council.canVote) return void quietCouncil(ctx, "away");
     if (S.prompt) return void ((S.council = null), schedule(ctx, S.now + 30, "council:late")); // he is in the middle of an answer: they wait half an hour
     first(ctx, "council");
     S.prompt = { kind: "council" };
@@ -121,12 +123,9 @@ export function registerCouncil(api: ModApi): void {
   api.events.on("castle:due:council:late", (ctx) => {
     const S = cs(ctx.state);
     const council = (S.council = agenda(ctx));
-    if (S.prompt || S.scene || S.hero.asleep) {
-      council.lines = [{ key: "council.without" }, { key: "council.lissa" }];
-      const n = council.items.length;
-      for (let i = 0; i < n; i++) decide(ctx, 0);
-      S.flags.notice = 1;
-    } else S.prompt = { kind: "council" };
+    if (S.prompt || S.scene || S.hero.asleep || S.hero.bound) quietCouncil(ctx, "away");
+    else if (!council.canVote) councilUnder(ctx);
+    else S.prompt = { kind: "council" };
   });
 
   api.actions.register({
@@ -158,6 +157,31 @@ export function registerCouncil(api: ModApi): void {
         return decide(ctx, want, false, to);
       }
       decide(ctx, how === "yes" ? 1 : how === "no" ? -1 : 0, how === "veto");
+    },
+  });
+
+  // C-6: Lissa tells the council he missed - for a bit of her favor, and with her own colouring
+  api.actions.register({
+    id: "castle/retell",
+    labelKey: "act.retell",
+    enumerate(state) {
+      const S = cs(state), L = S.lastCouncil, h = S.her.lissa;
+      if (!L || L.told || S.prompt || S.scene || S.hero.task || S.hero.bound || Math.floor(S.now / DAY) - L.day > 3) return [];
+      return state.where.lissa === state.where[HERO] && h.doing !== "sleep" && h.intent === "none" ? [{ type: "castle/retell" }] : [];
+    },
+    apply(ctx) {
+      const S = cs(ctx.state), L = S.lastCouncil!;
+      L.told = true;
+      S.her.lissa.favor = clamp(S.her.lissa.favor - 3, -100, 100);
+      S.her.lissa.desire = clamp(S.her.lissa.desire + 5, 0, 100);
+      const lines: Line[] = [{ key: S.her.lissa.favor < 0 ? "council.lissa.owed" : "council.lissa.intro" }];
+      for (const l of L.lines) {
+        lines.push(l);
+        const kind = l.key.split(".")[1], how = l.key.split(".")[2];
+        if (["night", "clause", "complaint", "coin"].includes(kind ?? "") && ctx.rng.chance(0.7)) lines.push({ key: `council.lissa.${kind}.${how === "pass" ? "pass" : "fail"}`, params: l.params ?? {} });
+      }
+      lines.push({ key: "council.lissa.outro" });
+      report(ctx, lines);
     },
   });
 
@@ -203,4 +227,31 @@ export function registerCouncil(api: ModApi): void {
     S.her[who].desire = Math.max(S.her[who].desire, 60);
     schedule(ctx, S.now + 30, "approach", who);
   });
+}
+
+/** C-6: the council sits without his voice; nothing is shown now except what the morning brings. */
+function quietCouncil(ctx: Ctx, how: "away" | "under"): void {
+  const S = cs(ctx.state), c = S.council!;
+  c.quiet = how;
+  c.lines = [{ key: "council.open" }];
+  const n = c.items.length;
+  for (let i = 0; i < n; i++) decide(ctx, 0);
+  S.flags.notice = 1;
+}
+
+/** C-5, sheet rows 86 and 120: the council over him - he kneels under the table at the feet of the strongest while they decide his week. */
+function councilUnder(ctx: Ctx): void {
+  const S = cs(ctx.state);
+  quietCouncil(ctx, "under");
+  const heard = (S.lastCouncil?.lines ?? []).filter((l) => l.key !== "council.open");
+  const lead = [...HEROINES].filter((h) => S.her[h].doing !== "sleep" && S.her[h].awayUntil <= S.now && !S.side.some((x) => x.who.includes(h))).sort((a, b) => S.her[b].power - S.her[a].power)[0];
+  S.seenEv[86] = (S.seenEv[86] ?? 0) + 1;
+  S.hero.arousal += 25;
+  if (!lead || blocked(S, "two_on_one") && blocked(S, "kneel")) return report(ctx, [{ key: "council.bound" }, { key: "ev.86" }, ...heard]);
+  ctx.state.where[HERO] = "hall";
+  S.flags.councilScene = 1;
+  startScene(ctx, lead, true, undefined, [{ key: "council.under", params: { name: `name.${lead}` } }, ...heard.slice(0, 6)]);
+  const sc = S.scene!, mate = CAMP[lead];
+  if (mate && S.her[mate].doing !== "sleep" && S.her[mate].awayUntil <= S.now && !S.side.some((x) => x.who.includes(mate))) sc.others.push(mate), (S.her[mate].doing = "withHim"), (ctx.state.where[mate] = "hall");
+  sc.act = sc.others.length ? "g_council_under" : "kneel_serve";
 }

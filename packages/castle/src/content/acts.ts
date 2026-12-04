@@ -6,7 +6,7 @@ export interface ActDef {
   clause?: string; // the clause of the contract it stands on; when absent, the id itself is the clause
   sheet?: string; // its id in the sheet "Акты и сцены" (the key for pictures later)
   lines?: 1 | 2; // how many text lines it has (default 2)
-  cond?: "cage" | "soft" | "passage" | "never"; // only when he is locked / soft / they are in a passage; "never" - a picture key for a moment outside the scene choice
+  cond?: "cage" | "soft" | "passage" | "never" | "council"; // only when he is locked / soft / they are in a passage; "never" - a picture key for a moment outside the scene choice
   his?: boolean; // offered to him when he leads (B-10)
   only?: HeroineId; // an act of one heroine alone
   group?: boolean; // needs a second heroine in the scene (K-23)
@@ -44,7 +44,7 @@ export const ACTS: ActDef[] = [
   // sheet rows 41, 47, 92, 116, 120: moments outside the scene choice - text and a picture key, never picked as an act
   { id: "tied_left", clause: "bind_alone", zone: "ass", gain: 0, hers: 0, cond: "never", lines: 1 }, { id: "unseen_touch", clause: "kiss", zone: "penis", gain: 0, hers: 0, cond: "never", lines: 1 },
   { id: "flash", clause: "kiss", zone: "none", gain: 0, hers: 0, cond: "never", lines: 1 }, { id: "under_table", clause: "oral_him", zone: "penis", gain: 0, hers: 0, cond: "never", lines: 1 },
-  { id: "g_under_table_two", clause: "two_on_one", zone: "penis", gain: 0, hers: 0, cond: "never", group: true, lines: 1 }, { id: "g_council_under", clause: "two_on_one", zone: "penis", gain: 0, hers: 0, cond: "never", group: true, lines: 1 },
+  { id: "g_under_table_two", clause: "two_on_one", zone: "penis", gain: 0, hers: 0, cond: "never", group: true, lines: 1 }, { id: "g_council_under", clause: "two_on_one", zone: "penis", gain: 9, hers: 3, cond: "council", group: true, femdom: true, lines: 1 },
   // --- Veda's medical acts, rows 61-66 ---
   { id: "exam", zone: "none", gain: 5, hers: 2, only: "veda", free: true }, { id: "milking_couch", clause: "fingers_in", zone: "ass", gain: 12, hers: 2, only: "veda", femdom: true },
   { id: "precum_collect", clause: "edging", zone: "penis", gain: 12, hers: 3, only: "veda", femdom: true }, { id: "bedrest", clause: "bind", zone: "ass", gain: 9, hers: 3, only: "veda", femdom: true },
