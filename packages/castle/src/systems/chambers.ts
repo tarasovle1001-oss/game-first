@@ -188,9 +188,9 @@ export function registerChambers(api: ModApi): void {
         advance(ctx, 10);
         const n = S.flags.fish ?? 0;
         S.flags.fish = 0;
-        hero.coin += n * 4;
-        S.eco.earned += n * 4;
-        return report(ctx, [{ key: "room.sellfish", params: { n, coin: n * 4 } }]);
+        hero.coin += n * 3; // balance 05.12 (life bot): 4 made fishing the best income of all
+        S.eco.earned += n * 3;
+        return report(ctx, [{ key: "room.sellfish", params: { n, coin: n * 3 } }]);
       }
       if (what === "garden") {
         advance(ctx, 45);

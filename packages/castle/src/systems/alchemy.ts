@@ -201,8 +201,10 @@ export function registerAlchemy(api: ModApi): void {
       const day = Math.floor(S.now / DAY);
       if (fairToday(S)) for (const c of COMPONENTS) if (S.hero.coin >= 18 && (S.flags[`fair_${c}`] ?? -1) !== day) out.push(A("castle/buy", { what: "fair", id: c, coin: 18 }));
       if (S.flags.herbalistDay === day) for (const c of COMPONENTS) if (S.flags[`herbalist_${c}`] && S.hero.coin >= S.flags[`herbalist_${c}`]!) out.push(A("castle/buy", { what: "comp", id: c, coin: S.flags[`herbalist_${c}`]! }));
-      // the market buys what he brews: a vial of the first level for 12 coins, the second 25, the third 45
-      for (const [id, n] of Object.entries(S.stash)) if (n > 0) { const lv = POTIONS.find((p) => p.id === id)?.level ?? 1; out.push(A("castle/buy", { what: "sell", id, coin: [0, 12, 25, 45][lv]! })); }
+      // the market buys what he brews
+      // balance 05.12 (life bot): the apothecary takes at most three vials a day, at 6 / 15 / 30 - otherwise herbs -> vials -> coin was an endless loop
+      const sold = S.flags.soldDay === day ? S.flags.soldN ?? 0 : 0;
+      if (sold < 3) for (const [id, n] of Object.entries(S.stash)) if (n > 0) { const lv = POTIONS.find((p) => p.id === id)?.level ?? 1; out.push(A("castle/buy", { what: "sell", id, coin: [0, 6, 15, 30][lv]! })); }
       return out;
     },
     apply(ctx, a) {
@@ -226,10 +228,13 @@ export function registerAlchemy(api: ModApi): void {
         S.stash[id] = (S.stash[id] ?? 1) - 1;
         if (!S.stash[id]) delete S.stash[id];
         earn(S, a.payload!.coin as number);
+        const today = Math.floor(S.now / DAY);
+        S.flags.soldN = (S.flags.soldDay === today ? S.flags.soldN ?? 0 : 0) + 1;
+        S.flags.soldDay = today;
         return report(ctx, [{ key: "buy.sell", params: { potion: `potion.${id}`, coin: a.payload!.coin as number } }]);
       }
       earn(S, -(a.payload!.coin as number));
-      if (what === "herbs") S.eco.herbs = Math.min(30, S.eco.herbs + 8);
+      if (what === "herbs") S.eco.herbs = Math.min(30, S.eco.herbs + 5); // balance 05.12: was 8
       else S.flags.toys = (S.flags.toys ?? 0) + 1;
       report(ctx, [{ key: `buy.${what}`, params: { cm: STRETCH_CM[toyMax(S)]! } }]);
     },
