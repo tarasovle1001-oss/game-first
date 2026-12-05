@@ -51,3 +51,4 @@ aside{width:580px;flex:none;border-left:1px solid #3d3023;padding:10px;overflow:
 .door{fill:#d9a84e;pointer-events:none}.path{stroke:#6d5a3c;stroke-width:3;stroke-dasharray:2 4;pointer-events:none}.secret{fill:#b48ae6;font-size:9px;pointer-events:none}
 .mind{font-style:italic;color:#c9b48c;margin-top:4px;font-size:13px}
 .cat{font-size:11px;pointer-events:none}
+header .sub{flex-basis:100%;display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#b5a586}header button{padding:3px 9px;font-size:13px}

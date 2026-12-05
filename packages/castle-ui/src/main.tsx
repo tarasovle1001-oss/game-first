@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-39";
+export const BUILD = "castle-40";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -481,11 +481,6 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
         <span className="bar" title={`${Math.round(S.hero.arousal)}`}>{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal > 40 ? "hot" : ""} /></em> {Math.round(S.hero.arousal)}</span>
         <span>{t("ui.dry")}: {S.hero.daysDry}</span>
         <span>{t("ui.mana")}: {S.hero.mana}</span>
-        {S.hero.bound && <span className="warn">{t("ui.bound")}</span>}
-        {Object.entries(S.effects).filter(([, until]) => until > S.now).map(([id, until]) => <span key={id} className="dim" title={`до д${Math.floor(until / 1440) + 1} ${clock(until % 1440)}`}>{id in castleRu ? t(id) : t(`potion.${id}`) !== `potion.${id}` ? t(`potion.${id}`) : t(`spell.${id}`) !== `spell.${id}` ? t(`spell.${id}`) : id === "seal" ? "печать Изольды" : id === "unlocked" ? "пояс открыт" : id}</span>)}
-        {S.request && !S.request.done && S.request.until > S.now && <span className="warn" title={t(`request.ask.${S.request.who}.${S.request.id}`)}>{t("ui.request")} {t(`name.${S.request.who}.G`)}: {t(`ui.request.${S.request.who}.${S.request.id}`)}</span>}
-        <span className="dim">{t(`season.name.${seasonOf(S.now)}`)}, {t(`weather.name.${weatherOf(S)}`)}</span>
-        <span className="dim">{tonight(S) ? t("ui.tonight", { name: `name.${tonight(S)}` }) : t("ui.tonight.none")}</span>
         <span className="grow" />
         <label><input type="checkbox" checked={numbers} onChange={(e) => { setNumbers(e.target.checked); localStorage.setItem("castle_numbers", e.target.checked ? "1" : "0"); }} /> {t("ui.numbers")}</label>
         <button onClick={addNote} title="F2">Заметка{notes.length ? ` (${notes.length})` : ""}</button>
@@ -494,6 +489,13 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
         <button onClick={() => setShowEco(true)}>{t("ui.eco")}</button>
         <button onClick={() => setShowContract(true)}>{t("ui.contract")}</button>
         <button onClick={() => { if (confirm("Начать заново?")) { localStorage.removeItem(SAVE); setState(null); } }}>{t("ui.new")}</button>
+        <div className="sub">
+        {S.hero.bound && <span className="warn">{t("ui.bound")}</span>}
+        {Object.entries(S.effects).filter(([, until]) => until > S.now).map(([id, until]) => <span key={id} className="dim" title={`до д${Math.floor(until / 1440) + 1} ${clock(until % 1440)}`}>{id in castleRu ? t(id) : t(`potion.${id}`) !== `potion.${id}` ? t(`potion.${id}`) : t(`spell.${id}`) !== `spell.${id}` ? t(`spell.${id}`) : id === "seal" ? "печать Изольды" : id === "unlocked" ? "пояс открыт" : id}</span>)}
+        {S.request && !S.request.done && S.request.until > S.now && <span className="warn" title={t(`request.ask.${S.request.who}.${S.request.id}`)}>{t("ui.request")} {t(`name.${S.request.who}.G`)}: {t(`ui.request.${S.request.who}.${S.request.id}`)}</span>}
+        <span className="dim">{t(`season.name.${seasonOf(S.now)}`)}, {t(`weather.name.${weatherOf(S)}`)}</span>
+        <span className="dim">{tonight(S) ? t("ui.tonight", { name: `name.${tonight(S)}` }) : t("ui.tonight.none")}</span>
+        </div>
       </header>
       <main>
         <section className="stage">

@@ -59,6 +59,8 @@ export function registerChambers(api: ModApi): void {
       if (at === "gallery" || at === "stairs" || at === "hall") out.push(A({ do: "stroll" })); // walk the castle and run into one of them
       if (at === "yard") out.push(A({ do: "watch_drill" })); // watch the guard drill - and their captain
       if (at === "village" && hour(S) >= 12) out.push(A({ do: "tavern" })); // the tavern: rumours of the county
+      if (at === "hall" && hour(S) >= 18 && hour(S) < 23) for (const h of HEROINES) if (awake(S, h)) out.push(A({ do: "fireside", her: h })); // evenings by the fire: their stories
+      if (at === "library" && built(S, "library")) out.push(A({ do: "practice" })); // practise his spells
       if (at === "study") out.push(A({ do: "accounts" })); // look over the books: what the household brings
       if (at === "village" && hour(S) >= 6 && hour(S) < 19 && S.weather !== "snow") out.push(A({ do: "fish" })); // the river below the village
       if (at === "village" && (S.flags.fish ?? 0) > 0) out.push(A({ do: "sellfish", n: S.flags.fish! }));
@@ -215,6 +217,25 @@ export function registerChambers(api: ModApi): void {
         bump(S, her, 3, 6);
         S.her[her].desire = clamp(S.her[her].desire + 10, 0, 100);
         return report(ctx, [{ key: `room.fair.${her}` }]);
+      }
+      if (what === "fireside") {
+        const her = a.payload!.her as HeroineId;
+        advance(ctx, 45);
+        if (interrupted()) return void (S.scene || report(ctx, []));
+        ctx.state.where[her] = "hall";
+        const n = S.flags[`talk_${her}`] ?? 0;
+        S.flags[`talk_${her}`] = n + 1;
+        bump(S, her, n < 3 ? 3 : 1, 4);
+        hero.arousal = Math.max(0, hero.arousal - 5);
+        const winter = Math.floor(Math.floor(S.now / 1440) / 21) % 4 === 3;
+        if (winter) S.her[her].desire = clamp(S.her[her].desire + 8, 0, 100); // winter evenings by the fire end close together
+        return report(ctx, [{ key: n < 3 ? `talk.${her}.${n + 1}` : `talk.${her}.more.${ctx.rng.int(1, 2)}` }, ...(winter ? [{ key: "talk.winter" }] : [])]);
+      }
+      if (what === "practice") {
+        advance(ctx, 60);
+        if (interrupted()) return void (S.scene || report(ctx, []));
+        hero.mana = Math.min(10, hero.mana + 3);
+        return report(ctx, [{ key: `room.practice.${ctx.rng.int(1, 3)}` }]);
       }
       if (what === "tea") {
         advance(ctx, 30);
