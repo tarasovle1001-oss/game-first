@@ -18,6 +18,7 @@ import { closedBy } from "./weather";
 import { findComponent } from "./alchemy";
 import { yesterday } from "./life";
 
+const hhmm = (now: number) => `${String(Math.floor((now % DAY) / 60)).padStart(2, "0")}:${String(now % 60).padStart(2, "0")}`;
 export const heroBusy = (state: GameState) => !!cs(state).hero.task || cs(state).flags.inScene === 1;
 /** Only a plain turn of the player: nothing is asked, he is not in the middle of a task. */
 const free = (state: GameState) => !cs(state).prompt && !cs(state).hero.task && !cs(state).scene && !cs(state).hero.bound;
@@ -102,7 +103,7 @@ function work(ctx: Ctx): void {
   const S = cs(ctx.state), hero = S.hero, task = hero.task!;
   const def = TASKS.find((t) => t.id === task.id)!;
   task.left -= advance(ctx, task.left);
-  if (task.left > 0) return report(ctx, []); // interrupted: the task waits, its minutes do not run
+  if (task.left > 0) return report(ctx, S.prompt ? [] : [{ key: "task.paused", params: { minutes: task.left } }]); // interrupted: the task waits, its minutes do not run
   hero.task = null;
   // sheet rows 4 and 35: the potion of clarity and the "clear head" spell - arousal does not get in the way of work
   const q = workQuality((S.effects.clarity ?? 0) > S.now || (S.effects.clear_head ?? 0) > S.now ? Math.min(hero.arousal, 40) : hero.arousal);
@@ -116,8 +117,9 @@ function work(ctx: Ctx): void {
     if (c) S.missed.push({ key: "herbs.found", params: { comp: `comp.${c}` } });
   }
   const extra = taskAftermath(ctx, def);
+  // 06.12 (Alexey: "two things seemed to go on at once"): first he sees that the work is done, only then whoever waited by the door comes up
+  report(ctx, [...(task.started !== undefined ? [{ key: "task.span", params: { minutes: S.now - task.started, from: hhmm(task.started), to: hhmm(S.now) } }] : []), { key: `task.${def.id}.done${q < 0.8 ? ".poor" : ""}`, params: { coin } }, ...extra]);
   whenFree(ctx);
-  report(ctx, [{ key: `task.${def.id}.done${q < 0.8 ? ".poor" : ""}`, params: { coin } }, ...extra]);
 }
 
 export function registerHero(api: ModApi): void {
@@ -158,7 +160,7 @@ export function registerHero(api: ModApi): void {
     id: "castle/wait",
     labelKey: "act.wait",
     describe: (a) => ({ key: "act.wait", params: { minutes: a.payload!.minutes as number } }),
-    enumerate: (state) => (free(state) ? [15, 60].map((minutes) => ({ type: "castle/wait", payload: { minutes } })) : []),
+    enumerate: (state) => (free(state) ? [5, 15, 60].map((minutes) => ({ type: "castle/wait", payload: { minutes } })) : []),
     apply(ctx, action) {
       advance(ctx, action.payload!.minutes as number);
       report(ctx, []);
@@ -182,7 +184,7 @@ export function registerHero(api: ModApi): void {
       const def = TASKS.find((t) => t.id === action.payload!.task)!;
       const quick = (cs(ctx.state).effects.quick_hands ?? 0) > cs(ctx.state).now; // sheet row 37: one task twice as fast
       if (quick) delete cs(ctx.state).effects.quick_hands;
-      cs(ctx.state).hero.task = { id: def.id, left: Math.round(def.minutes / (quick ? 2 : 1)), away: !!def.away, room: ctx.state.where[HERO] };
+      cs(ctx.state).hero.task = { id: def.id, left: Math.round(def.minutes / (quick ? 2 : 1)), away: !!def.away, room: ctx.state.where[HERO], started: cs(ctx.state).now };
       work(ctx);
     },
   });
@@ -212,6 +214,7 @@ export function registerHero(api: ModApi): void {
     apply(ctx) {
       const S = cs(ctx.state);
       S.prompt = null;
+      if (!heroBusy(ctx.state) && !S.hero.bound && !S.hero.asleep) whenFree(ctx); // whoever waited for him to finish comes up now, after he has read what happened
     },
   });
 
@@ -279,7 +282,11 @@ export function registerHero(api: ModApi): void {
       if (how !== "hand" && p.beats === 1 && ++S.hero.stretchWork >= 4 + S.hero.stretch && S.hero.stretch < 6) (S.hero.stretchWork = 0), (S.hero.stretch += 1);
       S.prompt = null;
       advance(ctx, d === "slow" ? 5 : d === "hold" ? 4 : 3);
-      if (S.prompt) return; // someone came to the door
+      if (S.prompt) {
+        // 06.12 (Alexey: "she ran in while I was at it and nothing answered that"): the one at the door has seen everything
+        if ((S.prompt as { kind: string }).kind === "approach") (S.prompt as { caught?: boolean }).caught = true, (S.hero.arousal = Math.max(0, S.hero.arousal + 5));
+        return;
+      }
       const gain = (d === "slow" ? 9 : d === "hold" ? -6 : 18) * (how === "both" ? 1.3 : 1) * (S.hero.sens.penis ?? 1);
       S.hero.arousal = Math.max(0, S.hero.arousal + gain);
       lines.push({ key: `solo.${d}.${ctx.rng.int(1, 3)}` });

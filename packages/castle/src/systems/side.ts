@@ -6,7 +6,9 @@ import { HEROINE_DEFS } from "../content/heroines";
 import { PUBLIC_ROOMS } from "../content/rooms";
 import { clamp, cs, HERO, HEROINES, type CastleState, type HeroineId } from "../state";
 import { fx } from "./alchemy";
-import { has } from "./contract";
+import { has, nextWish } from "./contract";
+import { voice } from "./voice";
+import type { Line } from "../state";
 import { orgasm } from "./hero";
 import { report } from "./heroines";
 import { groupOpener, startScene, startWager } from "./scene";
@@ -150,15 +152,44 @@ export function registerSide(api: ModApi): void {
     enumerate(state) {
       const S = cs(state);
       if (!free(state)) return [];
-      const offDuty = ["rest", "evening", "walk", "toilette", "meal", "letters"];
-      return HEROINES.filter((h) => state.where[h] === state.where[HERO] && !busy(S, h)).flatMap((her) => [...(has(S, her, "take_her") ? [A("castle/visit", { her, how: "take" })] : []), ...(has(S, her, "visit_her") && offDuty.includes(S.her[her].doing) ? [A("castle/visit", { her, how: "come" })] : [])]);
+      // 06.12 (Alexey: "why can't I just come up to her in the middle of the day?"): he may come on to her wherever she is; at work she agrees only when she wants him herself
+      return HEROINES.filter((h) => state.where[h] === state.where[HERO] && !busy(S, h)).flatMap((her) => [...(has(S, her, "take_her") ? [A("castle/visit", { her, how: "take" })] : []), ...(has(S, her, "visit_her") ? [A("castle/visit", { her, how: "come" })] : [])]);
     },
     apply(ctx, a) {
       const S = cs(ctx.state), her = a.payload!.her as HeroineId, h = S.her[her], take = a.payload!.how === "take";
+      const offDuty = ["rest", "evening", "walk", "toilette", "meal", "letters"].includes(h.doing);
       if (!take && h.desire < 30 && h.mood <= 0) return report(ctx, [{ key: "visit.declined", params: { name: `name.${her}` } }]);
+      if (!take && !offDuty && h.desire < 50 && !(h.favor >= 10 && h.mood >= 0)) {
+        // busy and not that keen: she puts him off, but the thought stays with her
+        h.desire = clamp(h.desire + 8, 0, 100);
+        advance(ctx, 2);
+        return report(ctx, [{ key: `visit.busy.${her}` }]);
+      }
       did(ctx, `visit_${her}`);
       startScene(ctx, her, true, undefined, [{ key: take ? "visit.take" : "visit.come", params: { name: `name.${her}` } }]);
       if (take) S.scene!.lead = "him";
+    },
+  });
+
+  // 06.12 (Alexey: "they feel empty - why can't I just talk to her?"): a few words with whoever is in the room. She answers by her mood, lets slip what she wants
+  // written next or reminds him of today's request; her mood warms a little (once in three hours).
+  api.actions.register({
+    id: "castle/talk",
+    labelKey: "act.talk",
+    describe: (a) => ({ key: "act.talk", params: { name: `name.${a.payload!.her}` } }),
+    enumerate: (state) => (free(state) ? HEROINES.filter((h) => state.where[h] === state.where[HERO] && !busy(cs(state), h)).map((her) => A("castle/talk", { her })) : []),
+    apply(ctx, a) {
+      const S = cs(ctx.state), her = a.payload!.her as HeroineId, h = S.her[her];
+      advance(ctx, 10);
+      const lines: Line[] = [];
+      const v = voice(ctx, her, h.mood < -8 ? "talk_cross" : h.desire >= 60 ? "talk_hot" : "talk");
+      if (v) lines.push(v);
+      const fresh = (S.flags[`talk_${her}`] ?? -999) + 180 <= S.now; // the warmth and the hint come once in three hours; the words - every time
+      if (fresh) (S.flags[`talk_${her}`] = S.now), (h.mood = clamp(h.mood + 2, -100, 100)), (h.desire = clamp(h.desire + 3, 0, 100));
+      const wish = fresh ? nextWish(S, her) : null;
+      if (fresh && S.request && S.request.who === her && !S.request.done && S.request.until > S.now) lines.push({ key: "talk.request", params: { name: `name.${her}` } }, { key: `request.ask.${her}.${S.request.id}` });
+      else if (wish && h.mood >= 0) lines.push({ key: "talk.wish", params: { name: `name.${her}`, clause: `clause.${wish}` } });
+      report(ctx, lines);
     },
   });
 

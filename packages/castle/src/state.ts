@@ -41,13 +41,13 @@ export interface HeroState {
   asleep: boolean;
   mana: number; // M-5: his own magic, 0..10
   bound: { by: HeroineId; until: number; visited: boolean; toy?: boolean } | null; // K-17: left tied up alone; sheet row 41: with a toy inside
-  task: { id: string; left: number; away: boolean; room?: string } | null; // minutes of work still to do; they do not run while he is interrupted
+  task: { id: string; left: number; away: boolean; room?: string; started?: number } | null; // minutes of work still to do; they do not run while he is interrupted
 }
 
 export type Line = { key: string; params?: Record<string, string | number>; at?: number }; // at: when it happened, for lines that wait for the next report (05.12)
 /** T-4: what the player must answer before time moves on. Never depends on the clock. */
 export type Prompt =
-  | { kind: "approach"; who: HeroineId; during: string | null; line?: string }
+  | { kind: "approach"; who: HeroineId; during: string | null; line?: string; waited?: boolean; caught?: boolean } // waited: she stood by the door till he was done; caught: she walked in on him by himself (06.12)
   | { kind: "offer"; who: HeroineId; clause: string; why: "edge" | "act"; line?: string } // K-5, B-17: she proposes to write something in
   | { kind: "walkin"; who: HeroineId[] } // he walked in on a scene of theirs
   | { kind: "case"; id: string } // A-2: a suit before the lord's court, two ways to rule

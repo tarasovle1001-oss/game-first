@@ -47,7 +47,7 @@ const living: Preset = {
 };
 /** N-1: the contract he starts with. */
 export const PRESETS: Record<string, Preset> = {
-  clean: { all: ["kiss", "visit_her"], clauses: {}, access: { marta: "asks", ingrid: "asks", lissa: "asks", isolde: "asks", veda: "asks" }, nights: { marta: 0, ingrid: 0, lissa: 0, isolde: 2, veda: 0 } },
+  clean: { all: ["kiss", "hands", "visit_her"], clauses: {}, access: { marta: "asks", ingrid: "asks", lissa: "asks", isolde: "asks", veda: "asks" }, nights: { marta: 0, ingrid: 0, lissa: 0, isolde: 2, veda: 0 } },
   living,
   heel: {
     all: living.all,

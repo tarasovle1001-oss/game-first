@@ -40,6 +40,7 @@ export function registerRequests(api: ModApi): void {
       if (!who) return;
       const id = ctx.rng.pick(Object.keys(REQUESTS[who]));
       S.request = { who, id, day, until: day * DAY + 21 * 60, done: false };
+      if (ctx.state.where[who] !== ctx.state.where[HERO] || S.scene) S.missed.push({ key: "request.via", params: { name: `name.${who}` } }); // 06.12: she is not here to say it herself
       S.missed.push({ key: `request.ask.${who}.${id}` });
       S.flags.notice = 1;
     }

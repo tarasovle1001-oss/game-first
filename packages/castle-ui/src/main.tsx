@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-43";
+export const BUILD = "castle-44";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -499,6 +499,10 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const [pick, setPick] = useState<HeroineId | null>(null);
   const [numbers, setNumbers] = useState(() => localStorage.getItem("castle_numbers") === "1");
   const [debug, setDebug] = useState(() => localStorage.getItem("castle_debug") === "1");
+  // 06.12 (Alexey: "the text is still very small, found no setting"): the size of everything, two buttons in the header, remembered
+  const [zoom, setZoom] = useState(() => Number(localStorage.getItem("castle_zoom")) || 1.2);
+  useEffect(() => { (document.documentElement.style as CSSStyleDeclaration & { zoom: string }).zoom = String(zoom); localStorage.setItem("castle_zoom", String(zoom)); }, [zoom]);
+  const [todoOpen, setTodoOpen] = useState(() => localStorage.getItem("castle_todo") !== "0"); // open until he closes it himself; never opens on its own again
   const [diff, setDiff] = useState<string[]>([]);
   const S = cs(state);
   const actions = useMemo(() => engine.listActions(state), [state]);
@@ -522,7 +526,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const addNote = () => {
     const text = window.prompt("Заметка к этому моменту:");
     if (!text) return;
-    const last = state.log.slice(-3).map((l) => t(l.key, l.params)).join(" / ");
+    const last = "\n" + state.log.slice(-12).map((l) => `    д${l.day} ${clock(l.minute)} ${t(l.key, l.params)}`).join("\n"); // 06.12: twelve lines with their time, not three
     const next = [...notes, `[${BUILD}] ${moment(state, journal.current?.actions.length ?? 0)}\n  ${herLine(state)}\n  перед этим: ${last}\n  ${text}`];
     setNotes(next);
     keep(NOTES, next);
@@ -545,6 +549,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
     <div className="app">
       <header>
         <button className="menub" onClick={() => setShowMenu(true)}>☰ Меню</button>
+        <span className="zoom" title="Размер текста">{t("ui.text")} <button onClick={() => setZoom((z) => Math.max(0.8, Math.round((z - 0.1) * 10) / 10))}>А-</button> <button onClick={() => setZoom((z) => Math.min(2, Math.round((z + 0.1) * 10) / 10))}>А+</button> <small>{Math.round(zoom * 100)}%</small></span>
         <b>{t("ui.day", { day: state.time.day })}, {clock(state.time.minute)}</b>
         {S.lordName && <span>{S.lordName}</span>}
         <span>{t("ui.coin")}: {S.hero.coin}</span>
@@ -580,7 +585,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             {S.hero.stretch > 0 && <span>{t("ui.wear.stretch", { cm: STRETCH_CM[S.hero.stretch]! })}</span>}
             {S.hero.size !== 1 && <span>{t(`ui.wear.size${S.hero.size}`)}</span>}
             {S.hero.arousal >= 70 && <span>{t("ui.wear.leak")}</span>}
-            {S.hero.arousal >= 50 && S.hero.arousal < 70 && !ruleHolder(S, "cage") && <span>{t("ui.wear.bulge")}</span>}
+            {!sc && S.hero.arousal >= 50 && S.hero.arousal < 70 && !ruleHolder(S, "cage") && <span>{t("ui.wear.bulge")}</span>}
           </div>
           {sc && (
             <div className="scenebar">
@@ -597,6 +602,8 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
           <div className="say">
             {sc && !p && sc.lines.map((l, i) => <p key={`s${i}`}>{t(l.key, l.params)}</p>)}
             {sc && p?.kind === "offer" && sc.lines.map((l, i) => <p key={`o${i}`} className="dim">{t(l.key, l.params)}</p>)}
+            {p?.kind === "approach" && p.caught && <p>{t("prompt.caught", { name: `name.${p.who}` })}</p>}
+            {p?.kind === "approach" && p.waited && !p.caught && <p className="dim">{t("prompt.waited", { name: `name.${p.who}` })}</p>}
             {p?.kind === "approach" && <p className="her">{t(p.line ?? `prompt.approach.${p.who}`)}{p.during ? ` ${t("prompt.during")}` : ""}</p>}
             {p?.kind === "offer" && <p className="her">{t(p.line ?? `offer.${p.why}.${p.who}`, { clause: `clause.${p.clause}`, name: `name.${p.who}` })}</p>}
             {p?.kind === "walkin" && (() => {
@@ -615,7 +622,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
           </div>
           {debug && diff.length > 0 && <div className="debug">{diff.map((d, i) => <span key={i}>{d}</span>)}</div>}
           <div className="acts">{main.map((a, i) => <button key={i} className={["castle/ok", "castle/answer", "castle/offer", "castle/council", "castle/walkin", "castle/bound", "castle/case", "castle/game"].includes(a.type) || (a.type === "castle/solo" && a.payload!.do === "cum") || (a.type === "castle/scene" && ["go", "done"].includes(a.payload!.do as string)) ? "primary" : ""} onClick={() => act(a)}>{label(a)}</button>)}</div>
-          {!p && !sc && <details className="todo" open={state.time.day <= 2}><summary>{t("ui.todo")}</summary>
+          {!p && !sc && <details className="todo" open={todoOpen} onToggle={(e) => { const o = (e.target as HTMLDetailsElement).open; if (o !== todoOpen) (setTodoOpen(o), localStorage.setItem("castle_todo", o ? "1" : "0")); }}><summary>{t("ui.todo")}</summary>
             {S.request && !S.request.done && S.request.until > S.now && <p className="warn">{t("ui.todo.request", { name: `name.${S.request.who}` })} {t(`ui.request.${S.request.who}.${S.request.id}`)}</p>}
             {[1, 2, 3, 4, 5, 6].map((n) => <p key={n}>{t(`ui.todo.${n}`)}</p>)}
           </details>}

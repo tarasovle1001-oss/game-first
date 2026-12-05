@@ -4,7 +4,7 @@ import type { Ctx, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import { HEROINE_DEFS, slotAt } from "../content/heroines";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, dayOf, minuteOf, type HeroineId, type Line } from "../state";
-import { ruleHolder, write } from "./contract";
+import { has, ruleHolder, write } from "./contract";
 import { heroBusy } from "./hero";
 import { finish, startScene, walkIn } from "./scene";
 import { first } from "./duties";
@@ -62,6 +62,11 @@ export function registerHeroines(api: ModApi): void {
     }
   });
 
+  api.events.on("castle:hour", (ctx) => {
+    const S = cs(ctx.state);
+    if (!heroBusy(ctx.state) && !S.prompt && !S.hero.asleep && !S.hero.bound) whenFree(ctx); // nobody waits by the door forever
+  }, 5);
+
   api.events.on("castle:due:back", (ctx, e) => {
     const who = e.payload!.who as HeroineId;
     cs(ctx.state).her[who].awayUntil = 0;
@@ -95,8 +100,9 @@ export function registerHeroines(api: ModApi): void {
     // "о доступе": with plain access she never breaks into his work and waits for him to finish
     const mayInterrupt = !S.scene && S.contract.access[who] !== "asks"; // nobody asks him questions in the middle of a scene
     if (mayInterrupt && (h.intent === "evening" || def.whenBusy === "enter" || hourOf(S.now) >= 20)) return void (S.prompt = { kind: "approach", who, during: S.hero.task?.id ?? null, line: voice(ctx, who, "come")?.key });
+    // stays near and comes up the moment he is done (06.12: and the line says so - not "left, slamming the door")
+    if (def.whenBusy === "after" || def.whenBusy === "enter" || h.intent === "evening" || hourOf(S.now) >= 20) return void ((h.intent = "waiting"), S.missed.push({ key: "missed.wait", params: { name: `name.${who}` } }));
     S.missed.push(voice(ctx, who, "missed_busy") ?? { key: `missed.${who}.busy` });
-    if (def.whenBusy === "after" || def.whenBusy === "enter" || h.intent === "evening" || hourOf(S.now) >= 20) return void (h.intent = "waiting"); // stays near and comes up the moment he is done
     // Marta checks in the evening, Isolde remembers and sends for him in the evening; then they do not ask whether he is busy
     if (def.whenBusy === "remember") h.mood = clamp(h.mood - 5, -100, 100);
     h.remembered += 1;
@@ -122,10 +128,11 @@ export function registerHeroines(api: ModApi): void {
     },
     apply(ctx, action) {
       const S = cs(ctx.state);
-      const p = S.prompt as { kind: "approach"; who: HeroineId; during: string | null };
+      const p = S.prompt as { kind: "approach"; who: HeroineId; during: string | null; caught?: boolean };
       const who = p.who, h = S.her[who], how = action.payload!.how as (typeof ANSWERS)[number];
       S.prompt = null;
       const lines: Line[] = [];
+      if (p.caught && how !== "yield") lines.push({ key: "caught.left", params: { name: `name.${who}` } });
       if (how === "later") {
         h.intent = "evening";
         h.mood = clamp(h.mood - 3, -100, 100);
@@ -144,6 +151,7 @@ export function registerHeroines(api: ModApi): void {
       } else {
         if (how === "refuse") lines.push({ key: `visit.${who}.ignored` });
         if (how === "yield") h.favor = clamp(h.favor + 1, -100, 100); // S-6: a request he granted
+        if (p.caught && how === "yield") return startScene(ctx, who, true, has(S, who, "hands") ? "hands" : undefined, [{ key: "caught.join", params: { name: `name.${who}` } }]);
         return startScene(ctx, who, how === "yield", undefined, lines);
       }
       report(ctx, lines);
@@ -193,9 +201,11 @@ export function whenFree(ctx: Ctx): void {
   const S = cs(ctx.state);
   for (const who of HEROINES) {
     if (S.her[who].intent !== "waiting") continue;
+    if (S.prompt) continue; // something is on screen: she goes on waiting and comes up when he has read it (castle/ok) or at the next hour mark
     S.her[who].intent = "coming";
-    if (S.prompt) schedule(ctx, S.now + 5, "approach", who);
-    else S.prompt = { kind: "approach", who, during: null, line: voice(ctx, who, "come")?.key };
+    ctx.state.where[who] = ctx.state.where[HERO]!;
+    S.her[who].doing = "withHim";
+    S.prompt = { kind: "approach", who, during: null, line: voice(ctx, who, "come")?.key, waited: true };
   }
 }
 
@@ -204,7 +214,7 @@ export function report(ctx: Ctx, lines: Line[]): void {
   const S = cs(ctx.state);
   S.flags.notice = 0;
   // a question is already up: these lines wait for the next report
-  if (S.prompt) return void S.missed.push(...lines);
+  if (S.prompt) return void S.missed.push(...lines.map((l) => ({ ...l, at: l.at ?? S.now })));
   // 05.12 (Alexey: "everything in one minute; somewhere 'kept face', somewhere 'everyone saw'"): what waited goes first, in the order it happened, with its own time;
   // one verdict on his face per report - the worse one
   const waited = [...S.missed].sort((a, b) => (a.at ?? S.now) - (b.at ?? S.now)).filter((l) => (l.at ?? S.now) < S.now);

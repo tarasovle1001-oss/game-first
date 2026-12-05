@@ -98,11 +98,12 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     sc.lines.push({ key: up ? "sc.size.up" : "sc.size.down", params: name(who) });
   }
   // an idea from the sheet as the way her visit begins
-  const ev = !first && ctx.rng.chance(0.6) ? pickEvent(ctx, "opener", who) : null;
-  if (ev) {
+  const ev = !first && !(who === "isolde" && S.flags.isolde_jealous) && ctx.rng.chance(0.6) ? pickEvent(ctx, "opener", who) : null;
+  // 06.12 (Alexey: "how did she stroke him if it was not in the contract?"): an opener that shows an act is told only when that act is allowed to her
+  if (ev && (!ev.act || (usable(S, sc, actDef(ev.act)) && (actDef(ev.act).free || has(S, who, clauseOf(actDef(ev.act))))))) {
     sc.lines.push(evLine(ev, who));
     if (ev.bound) sc.bound = true;
-    if (ev.act && usable(S, sc, actDef(ev.act)) && (actDef(ev.act).free || has(S, who, clauseOf(actDef(ev.act))))) first = ev.act;
+    if (ev.act) first = ev.act;
     if (first) sc.act = first;
   }
   // H-18, L-5: the hidden sides of Marta (she breaks first) and Isolde (real jealousy) - once each, as a first time
@@ -117,7 +118,7 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     delete S.flags.isolde_jealous;
     S.firsts.isolde_jealous = S.now;
     S.effects.seal = S.now + 1440; // for a day he can finish only with her
-    sc.lines.push({ key: "hidden.isolde" });
+    sc.lines.unshift({ key: "hidden.isolde" }); // 06.12: it is why she came - told first, not after the scene has begun
     const w = ["worship", "facesit", "oral_her"].find((id) => has(S, who, clauseOf(actDef(id))) && usable(S, sc, actDef(id)));
     if (w) (first = w), (sc.act = w);
   }
@@ -180,7 +181,8 @@ function beat(ctx: Ctx): void {
     }
     // her own lines in the acts she loves (05.12): sc.<act>.<her>.<n>, taken more often than the common ones
     const own = [1, 2, 3, 4].map((n) => `sc.${a.id}.${who}.${n}`).filter((k) => k in castleRu);
-    const key = own.length && ctx.rng.chance(0.7) ? own[(sc.beats + ctx.rng.int(0, own.length - 1)) % own.length]! : `sc.${a.id}.${a.lines === 1 ? 1 : (sc.beats % 2) + 1}`;
+    const mine = sc.lead === "him" ? [1, 2].map((n) => `sc.${a.id}.him.${n}`).filter((k) => k in castleRu) : [];
+    const key = mine.length ? mine[sc.beats % mine.length]! : own.length && ctx.rng.chance(0.7) ? own[(sc.beats + ctx.rng.int(0, own.length - 1)) % own.length]! : `sc.${a.id}.${a.lines === 1 ? 1 : (sc.beats % 2) + 1}`;
     sc.lines.push({ key, params: { ...name(who), other: `name.${sc.others[0] ?? who}` } });
     if (a.id === "precum_collect" && hero.arousal >= 70 && ctx.rng.chance(0.5)) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" }); // V-3 // two lines per act, taken in turn so that one is never said twice in a row
     if (ruleHolder(S, "cage") && a.zone === "penis") sc.lines.push({ key: "sc.cage" });
@@ -362,8 +364,8 @@ function close(ctx: Ctx): void {
   }
   S.scene = null;
   S.flags.inScene = 0;
-  if (!S.hero.bound) whenFree(ctx);
   report(ctx, lines);
+  if (!S.hero.bound) whenFree(ctx); // after the summary is read (06.12)
 }
 
 /** With a second heroine in the scene: an idea for the two of them, if there is one, sets what they do first. */
