@@ -1,5 +1,6 @@
 // The rest of the lord's days: work together with a heroine (A-5), guests (A-4), saving face before people (D-05), feasts of the calendar (A-6),
 // Veda's morning examination (D-08, V-1..V-3), the opening of the game (N-1..N-3) and the chronicle of first times (N-4).
+import { settleBet } from "./life";
 import type { Ctx, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import type { TaskDef } from "../content/tasks";
@@ -75,6 +76,7 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
   }
   if (def.id === "hunt" || def.id === "tourney") { const v = voice(ctx, "ingrid", def.id); if (v) lines.push(v); }
   if (def.id === "hunt" || def.id === "tourney") (S.her.ingrid.grip = Math.min(2, S.her.ingrid.grip + 0.03)), (S.her.ingrid.favor = clamp(S.her.ingrid.favor + 2, -100, 100)), (S.her.ingrid.mood = clamp(S.her.ingrid.mood + 5, -100, 100));
+  if (def.id === "tourney") { const b = settleBet(ctx); if (b) lines.push(b); }
   if (def.id === "tourney") for (const h of HEROINES) S.her[h].desire = clamp(S.her[h].desire + 8, 0, 100); // they all watched
   if (her) (S.her[her].grip = Math.min(2, S.her[her].grip + 0.02)), (S.her[her].favor = clamp(S.her[her].favor + 1, -100, 100)), (S.her[her].mood = clamp(S.her[her].mood + 3, -100, 100));
   // A-2: every sitting of the court ends with one suit he has to rule on himself

@@ -2,7 +2,7 @@
 import type { Action, Ctx, ModApi } from "@tc/core";
 import { advance } from "../clock";
 import { ROOMS, roomOpen } from "../content/rooms";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, type HeroineId } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, rivalLead, type HeroineId } from "../state";
 import { report } from "./heroines";
 
 /** Titles: counter -> [threshold, title id]. A title is a first time in the chronicle and a line in the next report. */
@@ -61,6 +61,64 @@ export function registerLife(api: ModApi): void {
       report(ctx, [{ key: `cat.${ctx.rng.int(1, 5)}` }, ...(here ? [{ key: `cat.with.${here}` }] : [])]);
     },
   });
+  // 13д (05.12): a note under the door some mornings - from one of them, about him or about another
+  api.events.on("castle:hour", (ctx) => {
+    const S = cs(ctx.state);
+    if (hourOf(S.now) !== 7 || !ctx.rng.chance(0.2)) return;
+    const who = ctx.rng.pick([...HEROINES].filter((h) => S.her[h].awayUntil <= S.now));
+    if (!who) return;
+    const rival = HEROINES.filter((o) => o !== who && (rivalLead(S, o, who) > 0 || S.her[o].favor > S.her[who].favor + 15));
+    const h = S.her[who];
+    const kind = h.mood < -8 ? "cross" : rival.length && ctx.rng.chance(0.5) ? "rival" : "him";
+    const n = kind === "him" ? ctx.rng.int(1, 3) : kind === "rival" ? ctx.rng.int(1, 2) : 1;
+    S.missed.push({ key: `note.${who}.${kind}.${n}`, params: { other: `name.${rival.length ? ctx.rng.pick(rival) : who}` } });
+    S.flags.notice = 1;
+  }, 3);
+
+  // 13д: a bet on Ingrid with the tourney steward - settled at the next tourney
+  api.actions.register({
+    id: "castle/bet",
+    labelKey: "act.bet",
+    describe: (a) => ({ key: "bet.do", params: { coin: a.payload!.coin as number } }),
+    enumerate: (state) => { const S = cs(state), hr = hourOf(S.now); return !S.prompt && !S.scene && !S.hero.task && !S.hero.bound && state.where[HERO] === "yard" && !S.flags.bet && hr >= 8 && hr < 17 ? [10, 30].filter((c) => S.hero.coin >= c).map((coin) => ({ type: "castle/bet", payload: { coin } }) as Action) : []; },
+    apply(ctx, a) {
+      const S = cs(ctx.state), coin = a.payload!.coin as number;
+      S.hero.coin = Math.max(0, S.hero.coin - coin);
+      S.flags.bet = coin;
+      advance(ctx, 5);
+      report(ctx, [{ key: "bet.placed", params: { coin } }]);
+    },
+  });
+
+  // 13д: breakfast together in the bedchamber after her night (7-9)
+  api.actions.register({
+    id: "castle/breakfast",
+    labelKey: "act.breakfast",
+    describe: (a) => ({ key: "breakfast.do", params: { name: `name.${a.payload!.who}` } }),
+    enumerate: (state) => {
+      const S = cs(state), hr = hourOf(S.now), who = HEROINES[(S.flags.breakfast ?? 0) - 1];
+      return who && S.flags.breakfastDay === Math.floor(S.now / DAY) && !S.prompt && !S.scene && !S.hero.task && !S.hero.bound && state.where[HERO] === "bedchamber" && hr >= 7 && hr < 9 ? [{ type: "castle/breakfast", payload: { who } } as Action] : [];
+    },
+    apply(ctx, a) {
+      const S = cs(ctx.state), who = a.payload!.who as HeroineId, h = S.her[who];
+      S.flags.breakfast = 0;
+      advance(ctx, 30);
+      h.mood = clamp(h.mood + 6, -100, 100);
+      h.favor = clamp(h.favor + 2, -100, 100);
+      S.hero.arousal = Math.max(0, S.hero.arousal - 5);
+      report(ctx, [{ key: `breakfast.${who}.${ctx.rng.int(1, 3)}` }]);
+    },
+  });
+}
+
+/** 13д: settle the bet at the tourney. Ingrid wins more often when she is in good spirits and fond of him. */
+export function settleBet(ctx: Ctx): { key: string; params: Record<string, number> } | null {
+  const S = cs(ctx.state), coin = S.flags.bet;
+  if (!coin) return null;
+  S.flags.bet = 0;
+  const i = S.her.ingrid, win = ctx.rng.chance(clamp(0.45 + i.mood / 400 + i.favor / 400, 0.3, 0.75));
+  if (win) (S.hero.coin += coin * 2), (S.eco.earned += coin);
+  return { key: win ? "bet.won" : "bet.lost", params: { coin: win ? coin * 2 : coin } };
 }
 
 /** Yesterday in one line, for the morning report. */

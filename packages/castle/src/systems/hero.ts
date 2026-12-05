@@ -235,6 +235,7 @@ export function registerHero(api: ModApi): void {
       advance(ctx, wake - S.now, false);
       hero.asleep = false;
       hero.arousal = Math.max(0, hero.arousal - 10);
+      if (bedmate) (S.flags.breakfast = HEROINES.indexOf(bedmate) + 1), (S.flags.breakfastDay = Math.floor(S.now / DAY));
       const y = yesterday(ctx);
       report(ctx, [...extra, ...nightWith(ctx, bedmate), { key: "sleep.woke", params: { days: hero.daysDry } }, ...(y ? [y] : [])]);
     },

@@ -22,7 +22,7 @@ for (let seed = 1; seed <= seeds; seed++) {
       f("castle/scene", (x) => x.payload!.do === "done") ?? f("castle/scene", (x) => x.payload!.do === "skip") ?? f("castle/scene", (x) => x.payload!.do === "go") ?? f("castle/bound") ?? f("castle/retell");
     if (!a && (hour >= 22 || hour < 6)) a = f("castle/sleep") ?? go("bedchamber");
     if (!a) {
-      a = f("castle/request") ?? f("castle/buy", (x) => x.payload!.what === "sell") ?? f("castle/chamber", (x) => x.payload!.do === "sellfish") ?? f("castle/buy", (x) => x.payload!.what === "fair" || x.payload!.what === "comp") ?? f("castle/brew") ??
+      a = f("castle/breakfast") ?? (rng.chance(0.1) ? f("castle/bet") : undefined) ?? f("castle/request") ?? f("castle/buy", (x) => x.payload!.what === "sell") ?? f("castle/chamber", (x) => x.payload!.do === "sellfish") ?? f("castle/buy", (x) => x.payload!.what === "fair" || x.payload!.what === "comp") ?? f("castle/brew") ??
         f("castle/work", (x) => x.payload!.task === "court" || x.payload!.task === "guests" || x.payload!.task === "morning") ?? f("castle/eco", (x) => ["build", "chamber", "invest"].includes(x.payload!.do as string) && rng.chance(0.3));
       if (!a) {
         if (at === goal) {
@@ -38,6 +38,8 @@ for (let seed = 1; seed <= seeds; seed++) {
     if (a.type === "castle/buy" && (a.payload!.what === "comp" || a.payload!.what === "fair")) inc("bought comps");
     if (a.type === "castle/chamber" && a.payload!.do === "sellfish") inc("coin from fish", 3 * (a.payload!.n as number));
     if (a.type === "castle/game") inc("games");
+    if (a.type === "castle/breakfast" || a.type === "castle/bet") inc(a.type);
+    for (const l of JSON.stringify(S.prompt ?? "").match(/(note|bet)\.[a-z]+(\.[a-z]+)*/g) ?? []) if (!c[`seen ${l}`]) inc(`seen ${l}`);
     s = engine.dispatch(s, a);
     const T = cs(s);
     for (const l of T.prompt?.kind === "report" ? T.prompt.lines : []) {
