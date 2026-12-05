@@ -1,7 +1,7 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
 import { createEngine, createTranslator, loadGame, saveGame, setSaveBuild, type Action, type GameState } from "@tc/core";
-import { POTIONS, potionLevel, recipe, seasonOf, weatherOf, neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { busyHere, toyMax, POTIONS, potionLevel, recipe, seasonOf, weatherOf, neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-45";
+export const BUILD = "castle-46";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -163,7 +163,7 @@ function Apothecary({ state, actions, act, close }: { state: GameState; actions:
                 return (
                   <p key={x.id} className={L > lvl ? "dim" : ""}>
                     <b>{t(`potion.${x.id}`)}</b>{x.her ? <small> ({t("ui.apo.forher")})</small> : null} {a && <button className="mini" onClick={() => act(a)}>{t("ui.apo.brew")}</button>}
-                    <br /><small>{t(`potion.${x.id}.drunk`)}</small>
+                    <br /><small>{t(`potion.${x.id}.drunk`, { name: "ui.she" })}</small>
                     <br /><small className="dim">{t("ui.apo.needs", { herbs: r.herbs })}{r.comp ? `, ${t(`comp.${r.comp}`)}` : ""}{r.essence ? `, ${t("ui.essence").toLowerCase()}` : ""}{S.stash[x.id] ? ` - ${t("ui.apo.have", { n: S.stash[x.id]! })}` : ""}</small>
                   </p>
                 );
@@ -325,6 +325,95 @@ function Pic({ keys, tick = 0, cum = false, hot = false }: { keys: string[]; tic
 }
 
 /** 05.12 (Alexey: "like Wayward's debug - what it moved"): every number that changed with the last action, hero and heroines. */
+// ---- 06.12 (Alexey: "as in those games, I want to see in debug what changed for her this tick and from which actions"): the engine tracer
+// snapshots the numbers before every action / event / labelled handler and books the change to it (nested calls are subtracted, so each change counts once).
+const TRACKED = ["desire", "mood", "favor", "power", "grip"] as const;
+const STAT_RU: Record<string, string> = { desire: "жел", mood: "настр", favor: "благ", power: "власть", grip: "хватка", arousal: "возб", stretch: "растяж" };
+const SRC_RU: Record<string, string> = {
+  action: "твой ход", "castle:hour": "час", "castle:hour|drift": "час: её день", "castle:hour|patience": "ждала у двери", "castle:hour|life": "мелочи дня", "castle:hour|castle": "замок",
+  "castle:hour|notes": "записка", "castle:hour|roam": "встреча", "castle:hour|body": "твоё тело", "castle:hour|guests": "гости", "castle:hour|veda_check": "осмотр Веды",
+  "castle:hour|night": "вечерний визит", "castle:hour|weather": "погода", "castle:hour|requests": "просьба", "castle:hour|effects": "зелья и чары", "castle:hour|mercy": "милость",
+  "castle:hour|side": "между собой", "castle:hour|eco": "хозяйство", "castle:due:approach": "пришла к тебе", "castle:due:back": "вернулась", "castle:due:clause:end": "пункт кончился",
+  "castle:due:council": "совет", "castle:due:council:late": "совет", "castle:due:feast": "пир", "castle:due:side:end": "её дела", "castle:due:term:end": "срок контракта",
+  "castle:due:unbind": "развязали", "castle:due:built": "постройка", "castle:eco:tick": "хозяйство", "castle:midnight": "полночь",
+};
+type Causes = Record<string, Record<string, Record<string, number>>>; // who -> stat -> source -> delta
+const snapNums = (st: GameState): Record<string, number> => {
+  const S = cs(st), out: Record<string, number> = { "hero.arousal": S.hero.arousal, "hero.stretch": S.hero.stretch };
+  for (const h of HEROINES) for (const k of TRACKED) out[`${h}.${k}`] = S.her[h][k];
+  return out;
+};
+let causes: Causes = {};
+const frames: { src: string; snap: Record<string, number>; child: Record<string, number> }[] = [];
+engine.setTracer({
+  before(ctx, src) { frames.push({ src, snap: snapNums(ctx.state), child: {} }); },
+  after(ctx, src) {
+    const f = frames.pop();
+    if (!f || f.src !== src) return;
+    const now = snapNums(ctx.state), parent = frames[frames.length - 1];
+    for (const key in now) {
+      const total = now[key]! - f.snap[key]!, own = total - (f.child[key] ?? 0);
+      if (parent) parent.child[key] = (parent.child[key] ?? 0) + total;
+      if (Math.abs(own) < 0.05) continue;
+      const [who, stat] = key.split(".") as [string, string];
+      ((causes[who] ??= {})[stat] ??= {})[src] = (causes[who][stat][src] ?? 0) + own;
+    }
+  },
+});
+const r1 = (v: number) => { const x = Math.round(v * 10) / 10; return `${x > 0 ? "+" : ""}${x}`; };
+function causeLines(c: Causes, actLabel: string): string[] {
+  const out: string[] = [];
+  for (const who of ["hero", ...HEROINES]) {
+    const stats = c[who];
+    if (!stats) continue;
+    const parts: string[] = [];
+    for (const [stat, srcs] of Object.entries(stats)) {
+      const sum = Object.values(srcs).reduce((a, b) => a + b, 0);
+      const list = Object.entries(srcs).filter(([, v]) => Math.abs(v) >= 0.1).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+        .map(([s, v]) => `${s === "action" ? actLabel : SRC_RU[s] ?? s} ${r1(v)}`);
+      if (list.length) parts.push(`${STAT_RU[stat] ?? stat} ${r1(sum)} (${list.join(", ")})`);
+    }
+    if (parts.length) out.push(`${who === "hero" ? "Ты" : t(`name.${who}`)}: ${parts.join("; ")}`);
+  }
+  return out;
+}
+
+/** 06.12: the name of a lasting effect - own fx.* names first; potions and spells by their names; "<id>_<her>" for what was given to her. Never a log line. */
+function fxName(id: string): string {
+  const m = /^([a-z_]+?)_(marta|ingrid|lissa|isolde|veda)$/.exec(id);
+  if (m) return `fx.${m[1]}` in castleRu ? t(`fx.${m[1]}`, { name: `name.${m[2]}` }) : `${t(`potion.${m[1]}`)} (${t(`name.${m[2]}`)})`;
+  if (`fx.${id}` in castleRu) return t(`fx.${id}`);
+  if (`potion.${id}` in castleRu) return t(`potion.${id}`);
+  if (`spell.${id}` in castleRu && !t(`spell.${id}`).includes("{")) return t(`spell.${id}`);
+  return id;
+}
+
+/** 06.12 (Alexey: "the block where it says he is hard, how much he takes and so on could be better"): everything about him in one place, folded by the player. */
+function HimPanel({ S, sc }: { S: ReturnType<typeof cs>; sc: boolean }) {
+  const [open, setOpen] = useState(() => localStorage.getItem("castle_him") !== "0");
+  const h = S.hero, hard = hardness(S), cap = toyMax(S), need = 4 + h.stretch;
+  const fxs = Object.entries(S.effects).filter(([, until]) => until > S.now).sort((a, b) => a[1] - b[1]);
+  const left = (until: number) => { const m = until - S.now; return m >= 60 ? t("ui.him.left", { h: Math.round(m / 60) }) : t("ui.him.left.m", { m }); };
+  const on = [
+    ruleHolder(S, "cage") && t("ui.wear.cage", { name: `name.${keyHolder(S)}` }), ruleHolder(S, "wear_toy") && t("ui.wear.toy"),
+    ruleHolder(S, "collar") && t("ui.wear.collar", { name: `name.${ruleHolder(S, "collar")}` }), (S.hero.bound || (sc && S.scene?.bound)) && t("ui.wear.bound"),
+  ].filter(Boolean) as string[];
+  const tags = [h.arousal >= 70 && t("ui.wear.leak"), !sc && h.arousal >= 50 && h.arousal < 70 && hard !== "caged" && t("ui.wear.bulge")].filter(Boolean) as string[];
+  return (
+    <details className="him" open={open} onToggle={(e) => { const o = (e.target as HTMLDetailsElement).open; if (o !== open) (setOpen(o), localStorage.setItem("castle_him", o ? "1" : "0")); }}>
+      <summary>{t("ui.him")}: {t(`ui.hard.${hard}`).replace(/[()]/g, "")}{h.size !== 1 ? `, ${t(`ui.wear.size${h.size}`)}` : ""}, {t("ui.him.dry", { days: h.daysDry })}{h.stretch > 0 ? `, ${t("ui.wear.stretch", { cm: STRETCH_CM[h.stretch]! })}` : ""}{tags.length ? ` - ${tags.join(", ")}` : ""}</summary>
+      <div className="himrows">
+        <p><b>{t("ui.him.body")}:</b> {t(`ui.hard.${hard}`).replace(/[()]/g, "")}, {t("ui.arousal").toLowerCase()} {Math.round(h.arousal)}{h.size !== 1 ? `, ${t(`ui.wear.size${h.size}`)}` : ""}; {t("ui.him.dry", { days: h.daysDry })}; {t("ui.him.sens", { front: Math.round(h.sens.penis * 10) / 10, back: Math.round(h.sens.ass * 10) / 10 })}</p>
+        <p title={t("ui.him.how")}><b>{t("ui.him.take")}:</b> {h.stretch > 0 ? `${STRETCH_CM[h.stretch]} см` : t("ui.him.take.none")}
+          {h.stretch < STRETCH_CM.length - 1 && <> - {h.stretch >= cap ? t("ui.him.cap", { cm: STRETCH_CM[cap]! }) : <>{t("ui.him.next", { cm: STRETCH_CM[h.stretch + 1]!, done: Math.floor(h.stretchWork * 2) / 2, need })} <span className="prog"><i style={{ width: `${Math.min(100, (h.stretchWork / need) * 100)}%` }} /></span></>}</>}
+          {(h.stretch < 2 || h.stretch >= cap) && <><br /><small>{t("ui.him.how")}</small></>}</p>
+        <p><b>{t("ui.him.on")}:</b> {on.length ? on.join(", ") : t("ui.him.nothing")}</p>
+        <p><b>{t("ui.him.fx")}:</b> {fxs.length ? fxs.map(([id, until]) => `${fxName(id)} (${left(until)})`).join(", ") : t("ui.him.nothing")}</p>
+      </div>
+    </details>
+  );
+}
+
 function diffOf(a: GameState, b: GameState): string[] {
   const A = cs(a), B = cs(b), out: string[] = [];
   const d = (label: string, x: number, y: number) => { const v = Math.round((y - x) * 10) / 10; if (Math.abs(v) >= 0.1) out.push(`${label} ${v > 0 ? "+" : ""}${v}`); };
@@ -503,9 +592,22 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const [debug, setDebug] = useState(() => localStorage.getItem("castle_debug") === "1");
   // 06.12 (Alexey: "the text is still very small, found no setting"): the size of everything, two buttons in the header, remembered
   const [zoom, setZoom] = useState(() => Number(localStorage.getItem("castle_zoom")) || 1.2);
-  useEffect(() => { (document.documentElement.style as CSSStyleDeclaration & { zoom: string }).zoom = String(zoom); localStorage.setItem("castle_zoom", String(zoom)); }, [zoom]);
+  useEffect(() => { const st = document.documentElement.style as CSSStyleDeclaration & { zoom: string }; st.zoom = String(zoom); st.setProperty("--z", String(zoom)); localStorage.setItem("castle_zoom", String(zoom)); }, [zoom]);
+  // 06.12 (Alexey: "as now + drag the width"): the border between the text and the pictures is dragged with the mouse, the share of the pictures is remembered
+  const [split, setSplit] = useState(() => Number(localStorage.getItem("castle_split")) || 44);
+  const drag = (e: { preventDefault(): void; currentTarget: HTMLElement }) => {
+    e.preventDefault();
+    const box = e.currentTarget.parentElement!; // the clicks and the box are in the same (zoomed) units
+    const move = (ev: MouseEvent) => { const r = box.getBoundingClientRect(); setSplit(Math.min(70, Math.max(20, Math.round(((r.right - ev.clientX) / r.width) * 1000) / 10))); };
+    const up = () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); document.body.classList.remove("dragging"); };
+    document.body.classList.add("dragging");
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+  };
+  useEffect(() => { localStorage.setItem("castle_split", String(split)); }, [split]);
   const [todoOpen, setTodoOpen] = useState(() => localStorage.getItem("castle_todo") !== "0"); // open until he closes it himself; never opens on its own again
   const [diff, setDiff] = useState<string[]>([]);
+  const [why, setWhy] = useState<string[]>([]);
   const S = cs(state);
   const actions = useMemo(() => engine.listActions(state), [state]);
   useEffect(() => {
@@ -513,8 +615,11 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   }, [state]);
   const act = (a: Action) => {
     if (a.type !== "castle/eco") setPick(null);
+    causes = {};
+    frames.length = 0;
     const next = engine.dispatch(state, a);
     setDiff(diffOf(state, next));
+    setWhy(causeLines(causes, `"${label(a)}"`));
     past.current = [...past.current.slice(-99), state];
     if (journal.current) (journal.current.actions.push(a), keep(JOURNAL, journal.current));
     setState(next);
@@ -570,7 +675,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
         <button onClick={() => setShowContract(true)}>{t("ui.contract")}</button>
         <div className="sub">
         {S.hero.bound && <span className="warn">{t("ui.bound")}</span>}
-        {Object.entries(S.effects).filter(([, until]) => until > S.now).map(([id, until]) => <span key={id} className="dim" title={`до д${Math.floor(until / 1440) + 1} ${clock(until % 1440)}`}>{id in castleRu ? t(id) : t(`potion.${id}`) !== `potion.${id}` ? t(`potion.${id}`) : t(`spell.${id}`) !== `spell.${id}` ? t(`spell.${id}`) : id === "seal" ? "печать Изольды" : id === "unlocked" ? "пояс открыт" : id}</span>)}
+        {Object.entries(S.effects).filter(([, until]) => until > S.now).map(([id, until]) => <span key={id} className="dim" title={`до д${Math.floor(until / 1440) + 1} ${clock(until % 1440)}`}>{fxName(id)}</span>)}
         {S.request && !S.request.done && S.request.until > S.now && <span className="warn" title={t(`request.ask.${S.request.who}.${S.request.id}`)}>{t("ui.request")} {t(`name.${S.request.who}.G`)}: {t(`ui.request.${S.request.who}.${S.request.id}`)}</span>}
         <span className="dim">{t(`season.name.${seasonOf(S.now)}`)}, {t(`weather.name.${weatherOf(S)}`)}</span>
         <span className="dim">{tonight(S) ? t("ui.tonight", { name: `name.${tonight(S)}` }) : t("ui.tonight.none")}</span>
@@ -578,17 +683,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
       </header>
       <main>
         <section className="stage">
-          <div className="wear">
-            {ruleHolder(S, "cage") && <span>{t("ui.wear.cage", { name: `name.${keyHolder(S)}` })}</span>}
-            {ruleHolder(S, "wear_toy") && <span>{t("ui.wear.toy")}</span>}
-            {ruleHolder(S, "collar") && <span>{t("ui.wear.collar", { name: `name.${ruleHolder(S, "collar")}` })}</span>}
-            {(S.effects.seal ?? 0) > S.now && <span>{t("ui.wear.seal")}</span>}
-            {(S.hero.bound || sc?.bound) && <span>{t("ui.wear.bound")}</span>}
-            {S.hero.stretch > 0 && <span>{t("ui.wear.stretch", { cm: STRETCH_CM[S.hero.stretch]! })}</span>}
-            {S.hero.size !== 1 && <span>{t(`ui.wear.size${S.hero.size}`)}</span>}
-            {S.hero.arousal >= 70 && <span>{t("ui.wear.leak")}</span>}
-            {!sc && S.hero.arousal >= 50 && S.hero.arousal < 70 && !ruleHolder(S, "cage") && <span>{t("ui.wear.bulge")}</span>}
-          </div>
+          <HimPanel S={S} sc={!!sc} />
           {sc && (
             <div className="scenebar">
               <b>{sc.act === "talk" ? "..." : t(`act.${sc.act}`)}</b>
@@ -621,8 +716,20 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             {p?.kind === "report" && p.lines.map((l, i) => <p key={i}>{l.at !== undefined && l.at < S.now ? <small className="when">{clock(l.at % 1440)} </small> : null}{t(l.key, l.params)}</p>)}
             {p?.kind === "solo" && <>{p.lines.map((l, i) => <p key={i}>{t(l.key, l.params)}</p>)}<div className="scenebar"><b>{t(`act.relieve.${p.how}`)}</b><span className="bar wide">{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal >= 85 ? "hot" : ""} /><u /></em> <small>{t(`ui.hard.${hardness(S)}`)}</small></span></div></>}
             {!p && !sc && S.hero.task && <p className="dim">{t("ui.task", { minutes: S.hero.task.left })}</p>}
+            {!p && !sc && (() => {
+              // 06.12 (Alexey: "they do not exist outside sex"): who is here and what she is doing - a line that changes every hour, not a report
+              const here = HEROINES.filter((h) => busyHere(S, state.where, h));
+              if (!here.length) return null;
+              const hour = Math.floor(S.now / 60);
+              return <div className="here">{here.map((h, i) => {
+                const keys = [1, 2, 3, 4].map((n) => `life.${h}.${S.her[h].doing}.${n}`).filter((k) => k in castleRu);
+                const key = keys.length ? keys[(hour + i) % keys.length]! : `life.${h}.any.1`;
+                return <p key={h}>{t(key)}{S.her[h].mood < -8 ? ` ${t("life.cross")}` : ""}</p>;
+              })}</div>;
+            })()}
           </div>
-          {debug && diff.length > 0 && <div className="debug">{diff.map((d, i) => <span key={i}>{d}</span>)}</div>}
+          {debug && diff.length > 0 && <div className="debug">{diff.map((d, i) => <span key={i}>{d}</span>)}
+            {why.length > 0 && <div className="why"><b>{t("ui.why")}</b>{why.map((w, i) => <p key={i}>{w}</p>)}</div>}</div>}
           <div className="acts">{main.map((a, i) => <button key={i} className={["castle/ok", "castle/answer", "castle/offer", "castle/council", "castle/walkin", "castle/bound", "castle/case", "castle/game"].includes(a.type) || (a.type === "castle/solo" && a.payload!.do === "cum") || (a.type === "castle/scene" && ["go", "done"].includes(a.payload!.do as string)) ? "primary" : ""} onClick={() => act(a)}>{label(a)}</button>)}</div>
           {!p && !sc && <details className="todo" open={todoOpen} onToggle={(e) => { const o = (e.target as HTMLDetailsElement).open; if (o !== todoOpen) (setTodoOpen(o), localStorage.setItem("castle_todo", o ? "1" : "0")); }}><summary>{t("ui.todo")}</summary>
             {S.request && !S.request.done && S.request.until > S.now && <p className="warn">{t("ui.todo.request", { name: `name.${S.request.who}` })} {t(`ui.request.${S.request.who}.${S.request.id}`)}</p>}
@@ -633,7 +740,8 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             <div className="log"><b>{t("ui.log")}</b>{[...state.log].reverse().slice(0, 40).map((l, i) => <p key={i}><small>д{l.day} {clock(l.minute)}</small> {t(l.key, l.params)}</p>)}</div>
           </div>
         </section>
-        <aside className="gallery">
+        <div className="splitter" onMouseDown={drag} onDoubleClick={() => setSplit(44)} title="Потяни, чтобы поменять ширину. Двойной щелчок - как было" />
+        <aside className="gallery" style={{ flexBasis: `${split}%` }}>
           <Card state={state} id={first} big numbers={numbers} />
           <div className="small">{rest.slice(0, 4).map((id) => <Card key={id} state={state} id={id} numbers={numbers} onClick={() => setPick(id)} />)}</div>
         </aside>

@@ -64,7 +64,7 @@ export function registerEconomy(api: ModApi): void {
       e.pop += 1;
       e.jobs.farm += 1; // a newcomer starts in the field until the lord says otherwise
     }
-  });
+  }, 0, "eco");
 
   api.events.on("castle:due:built", (ctx, e) => {
     const S = cs(ctx.state), id = e.payload!.building as string;

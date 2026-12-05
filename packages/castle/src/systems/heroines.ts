@@ -54,18 +54,28 @@ export function registerHeroines(api: ModApi): void {
       const someoneComing = HEROINES.some((x) => S.her[x].intent === "coming");
       // sheet row 54: on Isolde's evening the others keep their hands off him
       if (who !== "isolde" && hour >= 18 && ruleHolder(S, "isolde_exclusive") && (S.her.isolde.intent === "evening" || Math.floor(S.now / DAY) % 2 === 0)) continue;
-      if (h.desire >= def.threshold && !someoneComing && !S.hero.bound && (S.effects.veil ?? 0) <= S.now && !S.side.some((x) => x.who.includes(who)) && !S.hero.asleep && !S.hero.task?.away && ctx.rng.chance(((h.desire - def.threshold + 10) / 100) * S.settings.pester)) {
+      // 06.12 (Alexey: "too often, they barge in while it goes on with another"): nobody sets out to him while he is in a scene, nor in the calm hours after one,
+      // nor while another already waits at his door; and the hourly chance is lower (x0.6)
+      const calm = !!S.scene || (S.flags.calmUntil ?? 0) > S.now || HEROINES.some((x) => S.her[x].intent === "waiting");
+      if (h.desire >= def.threshold && !calm && !someoneComing && !S.hero.bound && (S.effects.veil ?? 0) <= S.now && !S.side.some((x) => x.who.includes(who)) && !S.hero.asleep && !S.hero.task?.away && ctx.rng.chance(((h.desire - def.threshold + 10) / 100) * 0.6 * S.settings.pester)) {
         h.intent = "coming";
         h.doing = "coming";
         schedule(ctx, S.now + ctx.rng.int(3, 25), "approach", who);
       }
     }
-  });
+  }, 0, "drift");
 
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state);
+    // 06.12: patience - after an hour and a half at the door she leaves (and remembers it)
+    for (const who of HEROINES) if (S.her[who].intent === "waiting" && S.now - (S.flags[`waitFrom_${who}`] ?? S.now) >= 90) {
+      S.her[who].intent = "none";
+      S.her[who].remembered += 1;
+      S.missed.push(voice(ctx, who, "missed_busy") ?? { key: `missed.${who}.busy` });
+      place(ctx, who);
+    }
     if (!heroBusy(ctx.state) && !S.prompt && !S.hero.asleep && !S.hero.bound) whenFree(ctx); // nobody waits by the door forever
-  }, 5);
+  }, 5, "patience");
 
   api.events.on("castle:due:back", (ctx, e) => {
     const who = e.payload!.who as HeroineId;
@@ -93,15 +103,19 @@ export function registerHeroines(api: ModApi): void {
     if (!heroBusy(ctx.state)) return void (S.prompt = { kind: "approach", who, during: null, line: voice(ctx, who, "come")?.key });
     // B-23: he is busy - her character decides
     if (S.scene) {
-      // B-24: the bold ones walk right into a running scene; the one who leads it may send her away
-      if (def.whenBusy === "enter" && S.contract.access[who] !== "asks" && walkIn(ctx, who)) return void (h.intent = "none");
-      if (def.whenBusy === "enter") return giveUp(`missed.${who}.busy`);
+      // B-24: the bold ones walk right into a running scene; the one who leads it may send her away.
+      // 06.12: only where sharing him is written in, or her access is "any" - otherwise she never learns of it, turns back and comes another time (no line)
+      if (def.whenBusy === "enter" && (has(S, S.scene.who, "two_on_one") || S.contract.access[who] === "any") && walkIn(ctx, who)) return void (h.intent = "none");
+      h.intent = "none";
+      return place(ctx, who);
     }
     // "о доступе": with plain access she never breaks into his work and waits for him to finish
     const mayInterrupt = !S.scene && S.contract.access[who] !== "asks"; // nobody asks him questions in the middle of a scene
     if (mayInterrupt && (h.intent === "evening" || def.whenBusy === "enter" || hourOf(S.now) >= 20)) return void (S.prompt = { kind: "approach", who, during: S.hero.task?.id ?? null, line: voice(ctx, who, "come")?.key });
-    // stays near and comes up the moment he is done (06.12: and the line says so - not "left, slamming the door")
-    if (def.whenBusy === "after" || def.whenBusy === "enter" || h.intent === "evening" || hourOf(S.now) >= 20) return void ((h.intent = "waiting"), S.missed.push({ key: "missed.wait", params: { name: `name.${who}` } }));
+    // stays near and comes up the moment he is done (06.12: and the line says so - not "left, slamming the door"); only one waits at a time
+    const another = HEROINES.some((x) => x !== who && S.her[x].intent === "waiting");
+    if (!another && (def.whenBusy === "after" || def.whenBusy === "enter" || h.intent === "evening" || hourOf(S.now) >= 20)) return void ((h.intent = "waiting"), (S.flags[`waitFrom_${who}`] = S.now), S.missed.push({ key: "missed.wait", params: { name: `name.${who}` } }));
+    if (another && (h.intent === "evening" || hourOf(S.now) >= 20 || (def.whenBusy !== "remember" && def.whenBusy !== "evening"))) return giveUp(`missed.${who}.busy`);
     S.missed.push(voice(ctx, who, "missed_busy") ?? { key: `missed.${who}.busy` });
     // Marta checks in the evening, Isolde remembers and sends for him in the evening; then they do not ask whether he is busy
     if (def.whenBusy === "remember") h.mood = clamp(h.mood - 5, -100, 100);

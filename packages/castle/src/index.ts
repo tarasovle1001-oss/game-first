@@ -27,7 +27,7 @@ export { CASES } from "./systems/duties";
 export * from "./state";
 export { HEROINE_DEFS, slotAt } from "./content/heroines";
 export { seasonOf, weatherOf } from "./systems/weather";
-export { birthdayToday } from "./systems/life";
+export { birthdayToday, busyHere } from "./systems/life";
 export { MOVED, ROOMS, roomOpen, neighbours, SECRET, stepToward } from "./content/rooms";
 export { TASKS } from "./content/tasks";
 export { advance, schedule } from "./clock";

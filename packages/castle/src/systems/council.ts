@@ -228,7 +228,7 @@ export function registerCouncil(api: ModApi): void {
     S.her[who].intent = "evening";
     S.her[who].desire = Math.max(S.her[who].desire, 60);
     schedule(ctx, S.now + 30, "approach", who);
-  });
+  }, 0, "night");
 }
 
 /** C-6: the council sits without his voice; nothing is shown now except what the morning brings. */

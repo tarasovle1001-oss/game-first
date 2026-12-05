@@ -356,5 +356,5 @@ export function registerAlchemy(api: ModApi): void {
       S.key = null;
     }
     if (!holder) S.key = null;
-  });
+  }, 0, "effects");
 }

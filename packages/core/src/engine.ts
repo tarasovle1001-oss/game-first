@@ -56,7 +56,7 @@ export function createEngine(modList: Mod[]): Engine {
   const moveGuards: ((state: GameState, actor: string, from: string, to: string) => boolean)[] = [];
   const factors = new Map<string, FactorDef[]>();
   const scenes: SceneDef[] = [];
-  const handlers = new Map<string, { handler: EventHandler; priority: number; seq: number }[]>();
+  const handlers = new Map<string, { handler: EventHandler; priority: number; seq: number; label?: string }[]>();
   const invariants: { id: string; check: Invariant }[] = [];
   const lineResolvers: ((state: GameState, key: string) => string)[] = [];
   let tracer: Tracer | null = null;
@@ -89,9 +89,9 @@ export function createEngine(modList: Mod[]): Engine {
       },
     },
     events: {
-      on(type, handler, priority = 0) {
+      on(type, handler, priority = 0, label) {
         const list = handlers.get(type) ?? [];
-        list.push({ handler, priority, seq: seq++ });
+        list.push({ handler, priority, seq: seq++, ...(label ? { label } : {}) });
         list.sort((a, b) => b.priority - a.priority || a.seq - b.seq);
         handlers.set(type, list);
       },
@@ -259,7 +259,12 @@ export function createEngine(modList: Mod[]): Engine {
           const list = handlers.get(event.type);
           if (!list || list.length === 0) continue;
           tracer?.before(ctx, event.type);
-          for (const h of list) h.handler(ctx, event);
+          // 06.12: a labelled handler is traced on its own too (castle debug: which system changed what)
+          for (const h of list) {
+            if (h.label) tracer?.before(ctx, `${event.type}|${h.label}`);
+            h.handler(ctx, event);
+            if (h.label) tracer?.after(ctx, `${event.type}|${h.label}`);
+          }
           tracer?.after(ctx, event.type);
         }
       };

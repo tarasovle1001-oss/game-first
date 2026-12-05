@@ -68,5 +68,5 @@ function fireDue(ctx: Ctx): void {
     ctx.emit(`castle:due:${due.type}`, { id: due.id, ...(due.who ? { who: due.who } : {}), ...(due.data ?? {}) });
     ctx.flush();
   }
-  throw new Error("clock: too many items due at one minute");
+  throw new Error("clock: too many items due at one minute: " + JSON.stringify(S.agenda.filter((a) => a.at <= S.now).slice(0, 5)));
 }

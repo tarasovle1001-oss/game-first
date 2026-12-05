@@ -47,8 +47,8 @@ export function thoughtTopic(S: CastleState): string {
 }
 
 /** One of his thoughts for his state, or null if there is no line for it. */
-export function thought(ctx: Ctx): Line | null {
-  const S = cs(ctx.state), topic = thoughtTopic(S);
+export function thought(ctx: Ctx, forced?: string): Line | null {
+  const S = cs(ctx.state), topic = forced ?? thoughtTopic(S);
   const keys: string[] = [];
   for (let n = 1; n <= 8 && has(`think.${topic}.${n}`); n++) keys.push(`think.${topic}.${n}`);
   if (!keys.length) return null;

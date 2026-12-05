@@ -27,5 +27,5 @@ export function registerWeather(api: ModApi): void {
     // heat: everyone is hotter; rain: they stay in and want company more
     if (S.weather === "heat" && hour >= 11 && hour < 17) for (const h of HEROINES) S.her[h].desire = clamp(S.her[h].desire + 1, 0, 100);
     if (S.weather === "rain" && hour % 3 === 0) for (const h of HEROINES) S.her[h].desire = clamp(S.her[h].desire + 1, 0, 100);
-  }, 4);
+  }, 4, "weather");
 }

@@ -74,7 +74,7 @@ export function registerSide(api: ModApi): void {
         S.flags.notice = 1;
       }
     }
-  }, -20);
+  }, -20, "side");
 
   api.events.on("castle:due:side:end", (ctx, e) => {
     const S = cs(ctx.state), first = e.payload!.who as HeroineId;
@@ -187,7 +187,9 @@ export function registerSide(api: ModApi): void {
       const fresh = (S.flags[`talk_${her}`] ?? -999) + 180 <= S.now; // the warmth and the hint come once in three hours; the words - every time
       if (fresh) (S.flags[`talk_${her}`] = S.now), (h.mood = clamp(h.mood + 2, -100, 100)), (h.desire = clamp(h.desire + 3, 0, 100));
       const wish = fresh ? nextWish(S, her) : null;
-      if (fresh && S.request && S.request.who === her && !S.request.done && S.request.until > S.now) lines.push({ key: "talk.request", params: { name: `name.${her}` } }, { key: `request.ask.${her}.${S.request.id}` });
+      const last = S.flags[`last_${her}`];
+      if (fresh && last !== undefined && S.now - last < 1440 && S.now - last >= 120 && ctx.rng.chance(0.6)) lines.push({ key: `talk.after.${her}.${ctx.rng.int(1, 2)}` });
+      else if (fresh && S.request && S.request.who === her && !S.request.done && S.request.until > S.now) lines.push({ key: "talk.request", params: { name: `name.${her}` } }, { key: `request.ask.${her}.${S.request.id}` });
       else if (wish && h.mood >= 0) lines.push({ key: "talk.wish", params: { name: `name.${her}`, clause: `clause.${wish}` } });
       report(ctx, lines);
     },

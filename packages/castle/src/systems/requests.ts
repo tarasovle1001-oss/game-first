@@ -52,7 +52,7 @@ export function registerRequests(api: ModApi): void {
       r.done = true;
       S.flags.notice = 1;
     }
-  }, 3);
+  }, 3, "requests");
 
   // the small actions that exist only for a request: Marta's cellar, Ingrid's recruit, Lissa's ribbon
   const A = (what: string): Action => ({ type: "castle/request", payload: { what } });

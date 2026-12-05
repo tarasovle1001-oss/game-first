@@ -102,7 +102,7 @@ export function registerContract(api: ModApi): void {
         S.flags.notice = 1;
       }
     }
-  });
+  }, 0, "mercy");
 
   const free = (state: GameState) => !cs(state).prompt && !cs(state).hero.task && !cs(state).scene;
   api.actions.register({

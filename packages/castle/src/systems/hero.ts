@@ -4,7 +4,7 @@ import { advance, cancel } from "../clock";
 import { neighbours, ROOMS } from "../content/rooms";
 import { HEROINE_DEFS } from "../content/heroines";
 import { TASKS } from "../content/tasks";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, type Line } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, STRETCH_CM, type Line } from "../state";
 import { has, nextWish, ruleHolder, slip, write } from "./contract";
 import { startScene } from "./scene";
 import { walkedIn } from "./side";
@@ -15,7 +15,7 @@ import { earn } from "./economy";
 import { report, whenFree } from "./heroines";
 import { voice } from "./voice";
 import { closedBy } from "./weather";
-import { findComponent } from "./alchemy";
+import { findComponent, fx, toyMax } from "./alchemy";
 import { yesterday } from "./life";
 
 const hhmm = (now: number) => `${String(Math.floor((now % DAY) / 60)).padStart(2, "0")}:${String(now % 60).padStart(2, "0")}`;
@@ -142,7 +142,7 @@ export function registerHero(api: ModApi): void {
       S.missed.push(...orgasm(ctx, "handsfree").map((l) => ({ ...l, key: l.key + (inPublic ? ".public" : "") })));
       S.flags.notice = 1; // T-3: worth noticing, a wait or a task stops here
     }
-  }, -10);
+  }, -10, "body");
 
   api.actions.register({
     id: "castle/go",
@@ -279,7 +279,13 @@ export function registerHero(api: ModApi): void {
       if (d === "stop") return void ((S.prompt = null), report(ctx, [{ key: "solo.stopped" }]));
       if (d === "cum") return soloFinish(ctx, how);
       p.beats += 1;
-      if (how !== "hand" && p.beats === 1 && ++S.hero.stretchWork >= 4 + S.hero.stretch && S.hero.stretch < 6) (S.hero.stretchWork = 0), (S.hero.stretch += 1);
+      // 06.12 (Alexey: "never understood how to stretch myself"; answer: "alone, up to the end"): every beat with the toy counts, half of what her hands give,
+      // the pliant potion doubles it; up to the size of the largest toy the castle has (bought at the market, made in the workshop)
+      if (how !== "hand" && d !== "hold") {
+        const cap = toyMax(S);
+        if (S.hero.stretch >= cap) { if (S.flags.toySmall !== cap) (S.flags.toySmall = cap), lines.push({ key: "solo.toy_small", params: { cm: STRETCH_CM[cap]! } }); }
+        else if ((S.hero.stretchWork += fx(S, "pliant") ? 1 : 0.5) >= 4 + S.hero.stretch) (S.hero.stretchWork = 0), (S.hero.stretch += 1), lines.push({ key: "solo.stretch", params: { cm: STRETCH_CM[S.hero.stretch]! } });
+      }
       S.prompt = null;
       advance(ctx, d === "slow" ? 5 : d === "hold" ? 4 : 3);
       if (S.prompt) {

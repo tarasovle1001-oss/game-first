@@ -133,7 +133,7 @@ export interface ModApi {
   locations: { register(def: LocationDef): void; guard(check: (state: GameState, actor: string, from: string, to: string) => boolean): void };
   formulas: { addFactor<I = any>(formula: string, def: FactorDef<I>): void };
   scenes: { register(def: SceneDef): void };
-  events: { on(type: string, handler: EventHandler, priority?: number): void };
+  events: { on(type: string, handler: EventHandler, priority?: number, label?: string): void };
   invariants: { add(id: string, check: Invariant): void };
   /** Swap a log line key for a variant of it at the moment it is written (e.g. by the state of the game). Applied in order. */
   lines: { resolve(fn: (state: GameState, key: string) => string): void };

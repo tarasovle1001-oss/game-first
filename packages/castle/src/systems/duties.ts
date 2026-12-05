@@ -164,7 +164,7 @@ export function registerDuties(api: ModApi): void {
     if (S.prompt || S.scene || S.hero.task?.away || S.hero.asleep || S.hero.bound) return;
     S.flags.nextGuest = day + ctx.rng.int(4, 6);
     S.prompt = { kind: "case", id: ctx.rng.pick(GUESTS) };
-  }, 6);
+  }, 6, "guests");
 
   // D-08, V-1, V-2: every other morning Veda comes to look him over, and her visit always ends in something worth it
   api.events.on("castle:hour", (ctx) => {
@@ -175,5 +175,5 @@ export function registerDuties(api: ModApi): void {
     h.desire = Math.max(h.desire, 60);
     S.flags.checkup = 1;
     schedule(ctx, S.now + 10, "approach", "veda");
-  }, 5);
+  }, 5, "veda_check");
 }

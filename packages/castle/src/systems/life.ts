@@ -22,7 +22,35 @@ const OPEN_ROOMS = (ch: string[]) => ROOMS.filter((r) => roomOpen(ch, r.id) && r
 /** Decorations of the castle (05.12): bought once from the study, each a small lasting good - the castle grows on the eye. */
 export const DECOR: Record<string, number> = { tapestry: 60, portraits: 80, stained: 100, fountain: 120 };
 
+/** 06.12 (Alexey: "they do not exist outside sex"): what a heroine is busy with right now, if she is in the room with him and not with him already. */
+export const busyHere = (S: ReturnType<typeof cs>, where: Record<string, string>, h: HeroineId) =>
+  where[h] === where[HERO] && !["sleep", "withHim", "coming", "errand", "self", "together"].includes(S.her[h].doing) && S.her[h].intent === "none" && S.her[h].awayUntil <= S.now;
+
 export function registerLife(api: ModApi): void {
+  // 06.12: small things of the day - she shows him something, asks, brags, brings him wine; or two of them in one room bicker. Rare: once in three hours at most,
+  // four a day, only when one of them is in his room and he is not in a scene. They do not stop his work; they wait for the next report with their own time.
+  api.events.on("castle:hour", (ctx) => {
+    const S = cs(ctx.state), day = Math.floor(S.now / DAY), hr = hourOf(S.now);
+    if (S.scene || S.hero.asleep || S.hero.bound || hr < 8 || hr >= 22 || (S.flags.lifeNext ?? 0) > S.now) return;
+    if (S.flags.lifeDay !== day) (S.flags.lifeDay = day), (S.flags.lifeCount = 0);
+    if ((S.flags.lifeCount ?? 0) >= 4) return;
+    const here = HEROINES.filter((h) => busyHere(S, ctx.state.where, h) && S.her[h].mood > -20);
+    if (!here.length || !ctx.rng.chance(0.45)) return;
+    S.flags.lifeNext = S.now + 180;
+    S.flags.lifeCount = (S.flags.lifeCount ?? 0) + 1;
+    if (here.length >= 2 && ctx.rng.chance(0.4)) {
+      const [a, b] = ctx.rng.chance(0.5) ? [here[0]!, here[1]!] : [here[1]!, here[0]!];
+      S.missed.push({ key: `life.pair.${ctx.rng.int(1, 6)}`, params: { name: `name.${a}`, other: `name.${b}` } });
+    } else {
+      const h = ctx.rng.pick(here);
+      S.her[h].mood = clamp(S.her[h].mood + 2, -100, 100);
+      const n = ((S.flags[`life_${h}`] ?? ctx.rng.int(0, 4)) % 5) + 1; // in turn, so that the same thing is not said twice in a row
+      S.flags[`life_${h}`] = n;
+      S.missed.push({ key: `life.ev.${h}.${n}` });
+    }
+    if (!S.hero.task && !S.prompt) S.flags.notice = 1;
+  }, 4, "life");
+
   api.actions.register({
     id: "castle/decor",
     labelKey: "act.decor",
@@ -47,7 +75,7 @@ export function registerLife(api: ModApi): void {
     if (hour === 7 && S.flags.decor_fountain) for (const h of HEROINES) S.her[h].mood = clamp(S.her[h].mood + 2, -100, 100);
     if (hour === 8 && bday) S.missed.push({ key: `bday.${bday}` }), (S.flags.notice = 1);
     if (hour === 21 && bday && (S.gifted[bday] ?? -1) !== Math.floor(S.now / DAY)) (S.her[bday].mood = clamp(S.her[bday].mood - 8, -100, 100)), S.missed.push({ key: `bday.forgot.${bday}` });
-  }, 2);
+  }, 2, "castle");
 
   api.actions.register({
     id: "castle/cat",
@@ -73,7 +101,7 @@ export function registerLife(api: ModApi): void {
     const n = kind === "him" ? ctx.rng.int(1, 3) : kind === "rival" ? ctx.rng.int(1, 2) : 1;
     S.missed.push({ key: `note.${who}.${kind}.${n}`, params: { other: `name.${rival.length ? ctx.rng.pick(rival) : who}` } });
     S.flags.notice = 1;
-  }, 3);
+  }, 3, "notes");
 
   // 13д: a bet on Ingrid with the tourney steward - settled at the next tourney
   api.actions.register({

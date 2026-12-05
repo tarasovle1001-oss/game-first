@@ -43,5 +43,5 @@ export function registerEvents(api: ModApi, startScene: (ctx: Ctx, who: HeroineI
       S.flags.notice = 1;
       return;
     }
-  }, -30);
+  }, -30, "roam");
 }
