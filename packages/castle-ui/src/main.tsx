@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-41";
+export const BUILD = "castle-42";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -148,7 +148,7 @@ function Contract({ state, actions, act, numbers, close }: { state: GameState; a
     return (
       <li key={`${c.her}-${c.id}-${i}`} className={c.mode}>
         {t(`clause.${c.id}.text`, { name: `name.${c.her}` })}{c.until ? <small> ({t("ui.until", { day: day(c.until) })})</small> : null}
-        {a && <button className="mini" onClick={() => act(a)} title={label(a)}>вычеркнуть ({a.payload && clauseDef(c.id).w * 4})</button>}
+        {a && <button className="mini" onClick={() => act(a)} title={label(a)}>{t("ui.contract.strike", { n: Math.max(4, clauseDef(c.id).w * 4) })}</button>}
       </li>
     );
   };
@@ -160,6 +160,7 @@ function Contract({ state, actions, act, numbers, close }: { state: GameState; a
         <button className="closeb" onClick={close}>{t("ui.close")}</button>
         <div className="doc">
           <h1>{t("ui.contract.title")}</h1>
+          <details className="howto"><summary>{t("ui.contract.how")}</summary>{[1, 2, 3, 4, 5, 6].map((n) => <p key={n}>{t(`ui.contract.how.${n}`)}</p>)}</details>
           <h2>{t("ui.contract.nights")}</h2>
           <ul>{HEROINES.map((h) => <li key={h}>{C.nights[h] ? t("nights.n", { name: `name.${h}`, n: C.nights[h] }) : t("nights.0", { name: `name.${h}` })}</li>)}</ul>
           <p className="dim">{t("ui.week")}: {C0.map((h, i) => <span key={i} className={i === Math.floor(S.now / 1440) % 7 ? "today" : ""}>{h ? t(`name.${h}`) : "-"}{i < 6 ? " · " : ""}</span>)}</p>
@@ -245,13 +246,13 @@ function CastleMap({ state, go }: { state: GameState; go: (room: string) => void
   );
 }
 
-/** Which frames of a key the pack has: `<key>.png`, `<key>~2..6.png`, `<key>~cum.png`, `<key>~cum2.png`. Probed once per key in the background. */
-const FRAMES = new Map<string, { main: string[]; cum: string[] } | null>();
+/** Which frames of a key the pack has: `<key>.png`, `<key>~2..6.png`, `<key>~cum.png`, `<key>~cum2.png` (after he came), `<key>~hot.png`, `<key>~hot2.png` (he is close, 80+). Probed once per key in the background. */
+const FRAMES = new Map<string, { main: string[]; cum: string[]; hot: string[] } | null>();
 const probing = new Set<string>();
 function probeKey(key: string, done: () => void): void {
   if (FRAMES.has(key) || probing.has(key)) return;
   probing.add(key);
-  const names = [key, ...[2, 3, 4, 5, 6].map((n) => `${key}~${n}`), `${key}~cum`, `${key}~cum2`];
+  const names = [key, ...[2, 3, 4, 5, 6].map((n) => `${key}~${n}`), `${key}~cum`, `${key}~cum2`, `${key}~hot`, `${key}~hot2`];
   const ok: Record<string, boolean> = {};
   let left = names.length;
   for (const n of names) {
@@ -261,26 +262,34 @@ function probeKey(key: string, done: () => void): void {
     img.src = `pack/${n}.png`;
   }
   function fin() {
-    const main = names.slice(0, 6).filter((n) => ok[n]), cum = names.slice(6).filter((n) => ok[n]);
-    FRAMES.set(key, main.length || cum.length ? { main, cum } : null);
+    const main = names.slice(0, 6).filter((n) => ok[n]), cum = names.slice(6, 8).filter((n) => ok[n]), hot = names.slice(8).filter((n) => ok[n]);
+    FRAMES.set(key, main.length || cum.length || hot.length ? { main, cum, hot } : null);
     probing.delete(key);
     done();
   }
 }
 
 /** A picture from the pack folder next to the game, for the first key that has frames; otherwise nothing (the coloured card shows through). B-7: in a long scene the frame changes with `tick`; after he came the finish frames go first. */
-function Pic({ keys, tick = 0, cum = false }: { keys: string[]; tick?: number; cum?: boolean }) {
+function Pic({ keys, tick = 0, cum = false, hot = false }: { keys: string[]; tick?: number; cum?: boolean; hot?: boolean }) {
   const [, bump] = useState(0);
   for (const k of keys) probeKey(k, () => bump((x) => x + 1));
   for (const k of keys) {
     if (!FRAMES.has(k)) return null; // still probing a more specific key
     const f = FRAMES.get(k);
     if (!f) continue;
-    const list = cum && f.cum.length ? f.cum : f.main.length ? f.main : f.cum;
+    const list = cum && f.cum.length ? f.cum : hot && f.hot.length ? f.hot : f.main.length ? f.main : f.hot.length ? f.hot : f.cum;
     const name = list[tick % list.length]!;
     return <img className="packpic" key={name} src={`pack/${name}.png`} alt="" />;
   }
   return null;
+}
+
+/** 05.12 (Alexey: arousal, erection and orgasm felt unrelated): his erection by arousal, soft after he came, locked in the cage. */
+function hardness(S: ReturnType<typeof cs>): string {
+  if (ruleHolder(S, "cage")) return "caged";
+  if (S.scene && S.scene.soft > 0) return "soft";
+  const a = S.hero.arousal;
+  return a >= 85 ? "close" : a >= 50 ? "hard" : a >= 25 ? "half" : "down";
 }
 
 /** What is on her mind right now (Alexey 05.12: thoughts by state): mind.<her>.<desire word>.<n>, or mind.<her>.cross.<n> when she is in a bad mood; the variant changes every hour. */
@@ -478,7 +487,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
         {S.lordName && <span>{S.lordName}</span>}
         <span>{t("ui.coin")}: {S.hero.coin}</span>
         <span>{t("ui.name")}: {Math.round(S.hero.name)}</span>
-        <span className="bar" title={`${Math.round(S.hero.arousal)}`}>{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal > 40 ? "hot" : ""} /></em> {Math.round(S.hero.arousal)}</span>
+        <span className="bar" title={`${Math.round(S.hero.arousal)}`}>{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal > 40 ? "hot" : ""} /></em> {Math.round(S.hero.arousal)} <small>{t(`ui.hard.${hardness(S)}`)}</small></span>
         <span>{t("ui.dry")}: {S.hero.daysDry}</span>
         <span>{t("ui.mana")}: {S.hero.mana}</span>
         <span className="grow" />
@@ -520,7 +529,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
               <b>{sc.act === "talk" ? "..." : t(`act.${sc.act}`)}</b>
               <span>{t(`ui.scene.lead.${sc.lead}`)}</span>
               <span>{t("ui.scene.time", { minutes: S.now - sc.started })}</span>
-              <span className="bar wide">{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal >= 85 ? "hot" : ""} /><u /></em>{sc.phase === "edge" ? ` ${t("ui.scene.edge")}!` : ""}</span>
+              <span className="bar wide">{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal >= 85 ? "hot" : ""} /><u /></em>{sc.phase === "edge" ? ` ${t("ui.scene.edge")}!` : ""} <small>{t(`ui.hard.${hardness(S)}`)}</small></span>
               <span>{t("ui.scene.her")}: {t(`her.${herWord(sc.her)}`)}{numbers ? ` (${Math.round(sc.her)})` : ""}</span>
               {sc.soft > 0 && <span className="dim">{t("ui.scene.soft")}</span>}
               {sc.others.map((o) => <span key={o}>{t("ui.scene.with", { name: `name.${o}` })}</span>)}

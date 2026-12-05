@@ -55,3 +55,14 @@ export function stepToward(chambers: string[], from: string, to: string): string
   while (prev.get(cur) !== from) cur = prev.get(cur)!;
   return cur;
 }
+
+/** 05.12 (Alexey: "in the great hall with five girls around - not there"): rooms where people are about; a scene there moves somewhere quiet, and the heroines do not touch themselves there. */
+export const PUBLIC_ROOMS = new Set(["hall", "yard", "village", "gallery", "stairs", "kitchen", "guardroom", "salon", "study"]);
+/** Where she takes him when the place is too public: her own rooms if they are hers alone, otherwise his bedchamber (or the quiet room once built). */
+export function privateFor(chambers: string[], who: string): string {
+  if (who === "isolde") return "isolde_rooms";
+  if (who === "veda") return "infirmary";
+  if (who === "marta") return "storeroom";
+  if (who === "ingrid" && chambers.includes("armory")) return "armory";
+  return chambers.includes("quiet") && who === "lissa" ? "quiet" : "bedchamber";
+}

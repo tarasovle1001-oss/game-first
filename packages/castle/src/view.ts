@@ -43,9 +43,10 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
 }
 
 /** B-7: which frame of a key to show. `tick` grows while the scene goes on (a new frame every 3 moments, another set on each round); `cum` - the scene resolved with him coming, the finish frames go first. */
-export function pictureMoment(state: GameState, id: HeroineId): { tick: number; cum: boolean } {
-  const sc = cs(state).scene;
-  if (!sc || (sc.who !== id && !sc.others.includes(id))) return { tick: 0, cum: false };
+export function pictureMoment(state: GameState, id: HeroineId): { tick: number; cum: boolean; hot: boolean } {
+  const S = cs(state), sc = S.scene;
+  if (!sc || (sc.who !== id && !sc.others.includes(id))) return { tick: 0, cum: false, hot: false };
   const came = sc.phase === "after" && ["full", "early", "handsfree", "own"].includes(sc.end ?? "");
-  return { tick: Math.floor(sc.beats / 3) + (sc.round - 1) * 2, cum: came };
+  // 05.12 (Alexey: "c3 - precum and strings, cum only on his orgasms"): the peak frames `~hot` while he is close (80+) and has not come yet
+  return { tick: Math.floor(sc.beats / 3) + (sc.round - 1) * 2, cum: came, hot: !came && sc.phase !== "after" && S.hero.arousal >= 80 };
 }

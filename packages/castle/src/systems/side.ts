@@ -3,6 +3,7 @@
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { advance, cancel, schedule } from "../clock";
 import { HEROINE_DEFS } from "../content/heroines";
+import { PUBLIC_ROOMS } from "../content/rooms";
 import { clamp, cs, HERO, HEROINES, type CastleState, type HeroineId } from "../state";
 import { fx } from "./alchemy";
 import { has } from "./contract";
@@ -21,7 +22,7 @@ function pairKind(S: CastleState, a: HeroineId, b: HeroineId, room: string): str
   if (set.includes("veda") && room === "infirmary") return odd ? "spill" : "exam"; // a dropped potion, or "you need an examination too"
   if (set.includes("veda") && set.includes("ingrid")) return S.eco.chambers.includes("bath") ? "bath" : "exam";
   if (set.includes("veda")) return "exam";
-  if (set.includes("ingrid") && room === "yard") return "spar";
+  if (set.includes("ingrid") && (room === "armory" || room === "yard")) return "spar";
   if (both("isolde", "lissa")) return odd ? "dress" : "echo"; // dressing the lady, or Lissa's "echo" spell gone the wrong way
   if (both("marta", "ingrid")) return odd ? "wager" : "toy_test"; // the loser of a wager pays, or they try an enchanted toy on themselves
   if (set.includes("lissa")) return "spank";
@@ -35,8 +36,8 @@ export function registerSide(api: ModApi): void {
     // X-2: two of them in one room, both wanting - sometimes they do not wait for him
     if (S.settings.yuri && !S.side.some((x) => x.who.length > 1))
       for (const a of HEROINES) for (const b of HEROINES) {
-        if (a >= b || busy(S, a) || busy(S, b) || room(a) !== room(b) || room(a) === room(HERO as never)) continue;
-        if (S.her[a].desire < 55 || S.her[b].desire < 55 || !ctx.rng.chance(0.1)) continue;
+        if (a >= b || busy(S, a) || busy(S, b) || room(a) !== room(b) || room(a) === room(HERO as never) || PUBLIC_ROOMS.has(room(a))) continue; // 05.12: not where people are
+        if (S.her[a].desire < 55 || S.her[b].desire < 55 || !ctx.rng.chance(0.25)) continue; // only in quiet rooms now (05.12), so a little likelier there
         const until = S.now + ctx.rng.int(25, 45);
         const kind = pairKind(S, a, b, room(a));
         S.side.push({ kind, who: [a, b], room: room(a), until, v: ctx.rng.int(1, 3) });
@@ -45,7 +46,7 @@ export function registerSide(api: ModApi): void {
       }
     // B-27, H-19: her own hand - simple, no variations; it is shown like any scene
     for (const h of HEROINES) {
-      if (busy(S, h) || S.her[h].desire < 85 || room(h) === ctx.state.where[HERO] || !ctx.rng.chance(S.hero.asleep || S.hero.task?.away ? 0.5 : 0.15)) continue;
+      if (busy(S, h) || S.her[h].desire < 85 || room(h) === ctx.state.where[HERO] || PUBLIC_ROOMS.has(room(h)) || !ctx.rng.chance(S.hero.asleep || S.hero.task?.away ? 0.5 : 0.15)) continue;
       const until = S.now + ctx.rng.int(15, 30);
       const ev = pickEvent(ctx, "solo", h, { room: room(h) });
       S.side.push({ kind: "solo", who: [h], room: room(h), until, ...(ev ? { ev: ev.n } : { v: ctx.rng.int(1, 3) }) });

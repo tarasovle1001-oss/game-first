@@ -52,3 +52,4 @@ aside{width:580px;flex:none;border-left:1px solid #3d3023;padding:10px;overflow:
 .mind{font-style:italic;color:#c9b48c;margin-top:4px;font-size:13px}
 .cat{font-size:11px;pointer-events:none}
 header .sub{flex-basis:100%;display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#b5a586}header button{padding:3px 9px;font-size:13px}
+.howto{background:#d9caa5;border-radius:4px;padding:6px 12px;margin:8px 0;font-size:15px}.howto summary{cursor:pointer;font-weight:bold}.howto p{margin:6px 0}

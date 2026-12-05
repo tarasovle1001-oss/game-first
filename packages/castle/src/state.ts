@@ -77,6 +77,7 @@ export interface ContractState {
 
 /** B-1..B-29: a running scene. Lives in the state like everything else; what is on screen is `lines` until the next step (T-4). */
 export interface SceneState {
+  finishing?: boolean; // 05.12: she decided to finish him, but he is not close yet - she brings him up first
   who: HeroineId; // the one who leads it (or led it before he took over)
   others: HeroineId[]; // B-24: whoever walked in and was let stay
   room: string;

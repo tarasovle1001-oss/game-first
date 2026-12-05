@@ -4,7 +4,8 @@ import type { Action, Ctx, ModApi } from "@tc/core";
 import { advance } from "../clock";
 import { actDef, ACTS, clauseOf, FINISH, LENGTH, TASTE, type ActDef } from "../content/acts";
 import { HEROINE_DEFS } from "../content/heroines";
-import { clamp, cs, HERO, setMoment, STRETCH_CM, type CastleState, type HeroineId, type Line, type SceneState, rival } from "../state";
+import { PUBLIC_ROOMS, privateFor } from "../content/rooms";
+import { clamp, cs, HERO, HEROINES, setMoment, STRETCH_CM, type CastleState, type HeroineId, type Line, type SceneState, rival } from "../state";
 import { has, nextWish, ruleHolder, slip } from "./contract";
 import { clauseDef } from "../content/clauses";
 import { blocked } from "./meta";
@@ -41,6 +42,8 @@ function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
   return true;
 }
 
+/** Acts meant to happen before people - they do not move the scene. */
+const PUBLIC_OK = new Set(["g_council_under", "under_table", "g_under_table_two", "serve_table", "flash"]);
 export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: string, lines: Line[] = []): void {
   const S = cs(ctx.state), len = LENGTH[who];
   if (S.promised === who) (S.promised = null), lines.push({ key: "promise.kept", params: { name: `name.${who}` } }), (S.her[who].favor = clamp(S.her[who].favor + 4, -100, 100)); // C-4
@@ -53,6 +56,12 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   S.flags.inScene = 1;
   S.her[who].intent = "none";
   S.her[who].doing = "withHim";
+  // 05.12: not in front of people - in a public room (or with another of them looking on) she takes him somewhere quiet first. The public acts stay where they are.
+  const here = ctx.state.where[HERO]!, watched = HEROINES.some((h) => h !== who && ctx.state.where[h] === here && S.her[h].doing !== "sleep");
+  if (!S.hero.bound && !PUBLIC_OK.has(first ?? "") && !S.flags.councilScene && (PUBLIC_ROOMS.has(here) || watched)) {
+    const to = privateFor(S.eco.chambers, who);
+    if (to !== here) (ctx.state.where[HERO] = to), lines.push({ key: "sc.moved", params: { name: `name.${who}`, room: `room.${to}` } });
+  }
   ctx.state.where[who] = ctx.state.where[HERO]!;
   S.scene = { who, others: [], room: ctx.state.where[HERO]!, wanted: null, gag: false, forceMore: false, phase: "acts", act: first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, { key: `sc.enter.${who}` }] };
   const sc = S.scene;
@@ -160,7 +169,7 @@ function beat(ctx: Ctx): void {
     const a = actDef(sc.act);
     const sens = a.zone === "penis" || a.zone === "ass" ? sensOf(S, a.zone) : 1;
     const wg = sc.wager, before = hero.arousal;
-    hero.arousal += (wg && wg.lean === wg.turn ? 1.35 : 1) * a.gain * sens * (1 + sc.pace * 0.3) * (sc.others.length ? 1.3 : 1) * (sc.soft > 0 && a.zone === "penis" ? 0.5 : 1) * (a.id === "pegging" && who === "ingrid" ? 1.3 : 1); // Ingrid's strap is enchanted (M-3)
+    hero.arousal += (wg && wg.lean === wg.turn ? 1.35 : 1) * a.gain * sens * (1 + sc.pace * 0.3) * (sc.others.length ? 1.3 : 1) * (sc.soft > 0 && a.zone === "penis" ? 0.5 : 1) * (a.id === "pegging" && who === "ingrid" ? 1.3 : 1) * (sc.finishing ? 2 : 1); // Ingrid's strap is enchanted (M-3)
     sc.her = clamp(sc.her + a.hers * (sc.lead === "him" ? 1.4 : 1), 0, 100);
     if (wg) {
       // X-3: this beat was hers - she scores what she gave him; the turn passes to the other
@@ -228,6 +237,20 @@ function herDecision(ctx: Ctx, begged = false): void {
     { item: "deny", weight: (def.ends.tease * 0.6 + (barred ? 2 : 0) + 0.2) * (1 + 0.5 * (S.settings.tone ?? 0)) },
     { item: "left", weight: sc.herCame > 0 ? def.ends.serve : 0 },
   ]);
+  // 05.12 (Alexey: "arousal 20% and then suddenly an orgasm"): she may decide to finish him, but he comes only from close - she brings him up first
+  if (sc.finishing && !barred && hero.arousal < 70) {
+    sc.plan = sc.beats + 2;
+    if ((sc.act === "talk" || actDef(sc.act).zone !== "penis") && usable(S, sc, actDef("hands"))) sc.act = "hands";
+    return;
+  }
+  if (sc.finishing && !barred) return finish(ctx, "full");
+  if (pick === "full" && hero.arousal < EDGE) {
+    sc.finishing = true;
+    sc.plan = sc.beats + 3;
+    if (sc.phase === "edge") sc.phase = "acts";
+    sc.lines.push({ key: "sc.finishing", params: name(who) });
+    return;
+  }
   if (pick === "wave") {
     sc.waves += 1;
     sc.phase = "acts";
@@ -390,7 +413,7 @@ export function registerScene(api: ModApi): void {
       const S = cs(state), sc = S.scene;
       if (!sc || S.prompt) return [];
       const d = (x: string): Action => ({ type: "castle/scene", payload: { do: x } });
-      if (sc.phase === "after") return [d("done"), ...(sc.round < 3 && sc.end !== "stopped" && sc.end !== "left_bound" ? [d("again")] : [])];
+      if (sc.phase === "after") return [d("done"), ...(sc.round < 3 && ["full", "early", "handsfree", "own"].includes(sc.end ?? "") ? [d("again")] : [])]; // 05.12: no "again" after she left him on the edge or denied him
       if (sc.lead === "him") return [...HIS_ACTS.filter((id) => has(S, sc.who, clauseOf(actDef(id))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 ? [d("cum")] : []), d("give"), d("stop")];
       if (sc.gag) return [d("go"), d("skip"), ...(sc.phase === "edge" ? [d("hold")] : [])]; // gagged: no words at all
       const lean = sc.wager ? [0, 1].filter((i) => sc.wager!.lean !== i).map((i): Action => ({ type: "castle/scene", payload: { do: "lean", her: i === 0 ? sc.wager!.a : sc.wager!.b, i } })) : [];
@@ -404,7 +427,7 @@ export function registerScene(api: ModApi): void {
       /** Her turn: on the edge or past her plan she decides how it ends, otherwise she goes on, changing the act now and then. */
       const hers = () => {
         if (sc.phase === "edge" || sc.beats >= sc.plan) return herDecision(ctx);
-        if (sc.act === "talk" || ctx.rng.chance(0.3) || !usable(S, sc, actDef(sc.act))) pickAct(ctx);
+        if (sc.act === "talk" || (!sc.finishing && ctx.rng.chance(0.3)) || !usable(S, sc, actDef(sc.act))) pickAct(ctx);
         if (!S.prompt) beat(ctx);
       };
       if (sc.phase === "after") {
@@ -412,6 +435,7 @@ export function registerScene(api: ModApi): void {
         // B-19: another round - she offered it herself, or he asks and she weighs it
         if (sc.more || h.desire > 20 || h.mood > 10) {
           sc.round += 1;
+          sc.finishing = false;
           sc.phase = "acts";
           sc.end = null;
           sc.beats = 0;
@@ -428,7 +452,8 @@ export function registerScene(api: ModApi): void {
       if (sc.lead === "him") {
         if (what === "give") return void ((sc.lead = "her"), sc.lines.push({ key: "sc.give", params: name(who) }));
         if (what === "stop") return finish(ctx, "stopped");
-        if (what === "cum") return finish(ctx, "own");
+        if (what === "cum" && hero.arousal >= EDGE) return finish(ctx, "own");
+        if (what === "cum") return void ((hero.arousal += 20), (sc.pace = 1), sc.lines.push({ key: "sc.speed_up" }), advance(ctx, 4, false)); // 05.12: not close yet - he speeds up
         sc.act = action.payload!.act as string;
         beat(ctx);
         // she takes the lead back when her power is high
