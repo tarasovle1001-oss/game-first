@@ -43,7 +43,7 @@ export function first(ctx: Ctx, id: string, params?: Record<string, string | num
   const S = cs(ctx.state);
   if (S.firsts[id] !== undefined) return;
   S.firsts[id] = S.now;
-  if (HINTS.has(id)) S.missed.push({ key: `hint.${id}` });
+  if (HINTS.has(id)) (S.scene ? S.scene.lines.push({ key: `hint.${id}` }) : S.missed.push({ key: `hint.${id}` })); // 05.12: in a scene the hint shows at once, not after it
   void params;
 }
 

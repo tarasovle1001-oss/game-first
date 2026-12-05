@@ -92,11 +92,20 @@ export function registerEconomy(api: ModApi): void {
       if (next && e.prestige >= next.prestige) out.push(A({ do: "title", id: next.id }));
       for (const u of UPGRADES) if (up(S, u.id) < u.max && e.prestige >= u.cost) out.push(A({ do: "upgrade", id: u.id }));
       if (v.gain >= 1) out.push(A({ do: "reset", gain: v.gain }));
+      // 05.12 (Alexey: "how do I sell grain?"): grain above what the people eat in four days, and goods, sell at the market price
+      if (e.grain >= e.pop * 4 + 30) out.push(A({ do: "sell", what: "grain", n: 30, coin: 6 }));
+      if (e.goods >= 10) out.push(A({ do: "sell", what: "goods", n: 10, coin: 8 }));
       return out;
     },
     apply(ctx, action) {
       const S = cs(ctx.state), e = S.eco, p = action.payload as Record<string, string | number>;
       if (p.do === "job") return void (e.jobs[p.job as Job] += p.d as number);
+      if (p.do === "sell") {
+        if (p.what === "grain") e.grain -= p.n as number; else e.goods -= p.n as number;
+        S.hero.coin += p.coin as number;
+        e.earned += p.coin as number;
+        return;
+      }
       if (p.do === "build") {
         const b = BUILDINGS.find((x) => x.id === p.id)!;
         S.hero.coin -= b.cost;

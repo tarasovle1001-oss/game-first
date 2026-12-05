@@ -53,6 +53,7 @@ export function advance(ctx: Ctx, minutes: number, stoppable = true): number {
       ctx.flush();
       fireDue(ctx);
     }
+    for (const l of S.missed) l.at ??= S.now; // 05.12: lines that wait for the report keep the time they happened
   }
   return S.now - start;
 }

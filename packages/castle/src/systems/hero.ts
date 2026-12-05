@@ -182,7 +182,7 @@ export function registerHero(api: ModApi): void {
       const def = TASKS.find((t) => t.id === action.payload!.task)!;
       const quick = (cs(ctx.state).effects.quick_hands ?? 0) > cs(ctx.state).now; // sheet row 37: one task twice as fast
       if (quick) delete cs(ctx.state).effects.quick_hands;
-      cs(ctx.state).hero.task = { id: def.id, left: Math.round(def.minutes / (quick ? 2 : 1)), away: !!def.away };
+      cs(ctx.state).hero.task = { id: def.id, left: Math.round(def.minutes / (quick ? 2 : 1)), away: !!def.away, room: ctx.state.where[HERO] };
       work(ctx);
     },
   });
@@ -193,6 +193,9 @@ export function registerHero(api: ModApi): void {
     describe: (a) => ({ key: `act.${a.payload!.how}` }),
     enumerate: (state): Action[] => (!cs(state).prompt && !cs(state).scene && cs(state).hero.task ? [{ type: "castle/continue", payload: { how: "continue" } }, { type: "castle/continue", payload: { how: "drop" } }] : []),
     apply(ctx, action) {
+      // 05.12 (Alexey: "actions seem to go on through rooms"): a scene may have taken him elsewhere - he walks back to the work first
+      const t0 = cs(ctx.state).hero.task;
+      if (action.payload!.how === "continue" && t0?.room && !t0.away && ctx.state.where[HERO] !== t0.room) (ctx.state.where[HERO] = t0.room), advance(ctx, 3, false);
       if (action.payload!.how === "continue") return work(ctx);
       const hero = cs(ctx.state).hero;
       ctx.log(`task.${hero.task!.id}.dropped`);
@@ -252,37 +255,69 @@ export function registerHero(api: ModApi): void {
       return (ruleHolder(S, "cage") ? ["toy"] : ["hand", "toy", "both"]).map((how) => ({ type: "castle/relieve", payload: { how } }));
     },
     apply(ctx, action) {
-      const how = action.payload!.how as string;
-      if (how !== "hand" && ++cs(ctx.state).hero.stretchWork >= 4 + cs(ctx.state).hero.stretch && cs(ctx.state).hero.stretch < 6) (cs(ctx.state).hero.stretchWork = 0), (cs(ctx.state).hero.stretch += 1);
-      advance(ctx, 15);
-      // interrupted by someone at the door: nothing happened yet (R-5 "caught at it" comes with the scene mode)
-      const S = cs(ctx.state);
-      if (S.prompt) return;
-      // R-5: caught at it. Whoever is in the room (the maid looks in more often) reacts by her own state.
+      // 05.12 (Alexey: "no scene mode for it, one click"): it opens a little scene of its own
+      const how = action.payload!.how as string, S = cs(ctx.state);
+      S.prompt = { kind: "solo", how, beats: 0, lines: [{ key: `solo.start.${how}` }] };
+    },
+  });
+
+  api.actions.register({
+    id: "castle/solo",
+    labelKey: "act.solo",
+    describe: (a) => ({ key: `solo.do.${a.payload!.do}` }),
+    enumerate(state) {
+      const S = cs(state), p = S.prompt;
+      if (p?.kind !== "solo") return [];
+      return ["slow", "fast", ...(S.hero.arousal >= 75 ? ["hold"] : []), ...(S.hero.arousal >= 85 ? ["cum"] : []), "stop"].map((d) => ({ type: "castle/solo", payload: { do: d } }));
+    },
+    apply(ctx, action) {
+      const S = cs(ctx.state), p = S.prompt as Extract<NonNullable<typeof S.prompt>, { kind: "solo" }>, d = action.payload!.do as string, how = p.how;
+      const lines: Line[] = [];
+      if (d === "stop") return void ((S.prompt = null), report(ctx, [{ key: "solo.stopped" }]));
+      if (d === "cum") return soloFinish(ctx, how);
+      p.beats += 1;
+      if (how !== "hand" && p.beats === 1 && ++S.hero.stretchWork >= 4 + S.hero.stretch && S.hero.stretch < 6) (S.hero.stretchWork = 0), (S.hero.stretch += 1);
+      S.prompt = null;
+      advance(ctx, d === "slow" ? 5 : d === "hold" ? 4 : 3);
+      if (S.prompt) return; // someone came to the door
+      const gain = (d === "slow" ? 9 : d === "hold" ? -6 : 18) * (how === "both" ? 1.3 : 1) * (S.hero.sens.penis ?? 1);
+      S.hero.arousal = Math.max(0, S.hero.arousal + gain);
+      lines.push({ key: `solo.${d}.${ctx.rng.int(1, 3)}` });
+      if (S.hero.arousal >= 100) return soloFinish(ctx, how, true);
+      // R-5: caught at it - whoever is in the room (the maid looks in more often)
       const here = HEROINES.filter((id) => ctx.state.where[id] === ctx.state.where[HERO] && S.her[id].doing !== "sleep");
-      const witness = here[0] ?? (S.her.lissa.doing === "cleaning" && ctx.rng.chance(0.15) ? "lissa" : null);
+      const witness = here[0] ?? (S.her.lissa.doing === "cleaning" && ctx.rng.chance(0.06) ? "lissa" : null);
       if (witness && ruleHolder(S, "no_touch") !== witness) {
         if (S.her[witness].desire >= 50) {
           S.hero.arousal = Math.max(S.hero.arousal, 70);
           return startScene(ctx, witness, true, has(S, witness, "hands") ? "hands" : undefined, [{ key: "caught.join", params: { name: `name.${witness}` } }]);
         }
         S.her[witness].desire = clamp(S.her[witness].desire + 20, 0, 100);
-        return report(ctx, [{ key: "caught.watch", params: { name: `name.${witness}` } }, ...orgasm(ctx, "self")]);
+        S.prompt = { kind: "solo", how, beats: p.beats, lines: [...lines, { key: "caught.watch.start", params: { name: `name.${witness}` } }] };
+        return;
       }
-      const lines = [{ key: `solo.${how}` }, ...orgasm(ctx, how === "toy" ? "handsfree" : "self")];
-      const holder = ruleHolder(S, "no_touch");
-      if (holder) {
-        // he broke a rule: she either finds out (and takes her due) or it stays his secret
-        if ((S.effects.misdirect ?? 0) > S.now ? ctx.rng.chance(0.2) : witness === holder || holder === "marta" || ctx.rng.chance(0.5)) { // row 36: "misdirect" hides it, unless she sees through the spell // M-3: Marta's enchanted key ring tells her everything
-          const wish = nextWish(S, holder);
-          S.her[holder].mood = clamp(S.her[holder].mood - 10, -100, 100);
-          S.her[holder].sway = clamp(S.her[holder].sway + 2, -15, 15);
-          if (wish) write(ctx, holder, wish, "punish", 3);
-          lines.push({ key: wish ? "rule.no_touch.caught" : "rule.no_touch.scolded", params: { name: `name.${holder}`, clause: `clause.${wish ?? "no_touch"}` } });
-          slip(ctx, lines);
-        } else lines.push({ key: "rule.no_touch.secret", params: { name: `name.${holder}` } });
-      }
-      report(ctx, lines);
+      S.prompt = { kind: "solo", how, beats: p.beats, lines };
     },
   });
+}
+
+/** The end of "by himself": the orgasm, and the rule he may have broken. */
+function soloFinish(ctx: Ctx, how: string, over = false): void {
+  const S = cs(ctx.state);
+  S.prompt = null;
+  const lines: Line[] = [{ key: over ? "solo.over" : `solo.end.${how}` }, ...orgasm(ctx, how === "toy" ? "handsfree" : "self")];
+  const witness = HEROINES.find((id) => ctx.state.where[id] === ctx.state.where[HERO] && S.her[id].doing !== "sleep");
+  const holder = ruleHolder(S, "no_touch");
+  if (holder) {
+    // he broke a rule: she either finds out (and takes her due) or it stays his secret
+    if ((S.effects.misdirect ?? 0) > S.now ? ctx.rng.chance(0.2) : witness === holder || holder === "marta" || ctx.rng.chance(0.5)) { // row 36: "misdirect" hides it, unless she sees through the spell // M-3: Marta's enchanted key ring tells her everything
+      const wish = nextWish(S, holder);
+      S.her[holder].mood = clamp(S.her[holder].mood - 10, -100, 100);
+      S.her[holder].sway = clamp(S.her[holder].sway + 2, -15, 15);
+      if (wish) write(ctx, holder, wish, "punish", 3);
+      lines.push({ key: wish ? "rule.no_touch.caught" : "rule.no_touch.scolded", params: { name: `name.${holder}`, clause: `clause.${wish ?? "no_touch"}` } });
+      slip(ctx, lines);
+    } else lines.push({ key: "rule.no_touch.secret", params: { name: `name.${holder}` } });
+  }
+  report(ctx, lines);
 }

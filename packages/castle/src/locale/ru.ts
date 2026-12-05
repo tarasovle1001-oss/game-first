@@ -427,7 +427,7 @@ export const ru: Dict = {
   "favor.owed": "ты у неё в долгу", "favor.cool": "к тебе прохладно", "favor.even": "ни долгов, ни обид", "favor.warm": "к тебе тепло", "favor.fond": "к тебе расположена",
   "prompt.during": "Ты занят делом, но её это не останавливает.",
   "ui.day": "День {day}", "ui.coin": "Казна", "ui.arousal": "Возбуждение", "ui.dry": "Дней без оргазма", "ui.name": "Имя лорда", "ui.new": "Новая игра", "ui.actions": "Что делать",
-  "ui.go": "Идти", "ui.log": "Хроника", "ui.task": "Дело идёт: осталось {minutes} мин", "ui.power": "власть", "ui.numbers": "показывать цифры", "ui.pic": "картинка появится с паком",
+  "ui.go": "Идти", "ui.log": "Хроника", "ui.task": "Дело идёт: осталось {minutes} мин", "ui.power": "власть", "ui.numbers": "цифры", "ui.pic": "картинка появится с паком",
   "act.strike": "{name}: вычеркнуть \"{clause}\" (благосклонность {cost})", "act.ask": "{name}: попросить вписать \"{clause}\" (благосклонность {cost})", "act.breather": "\"Передышка\": запреты молчат сутки",
   "act.offer": "Ответить", "act.offer.sign": "Вписать в контракт", "act.offer.decline": "Не вписывать",
   "offer.signed": "{name} вписывает в контракт новую строку: {clause}.", "offer.declined.edge": "{name} пожимает плечами и оставляет тебя как есть.", "offer.declined.act": "{name} обходится тем, что в контракте уже есть.",

@@ -53,3 +53,22 @@ aside{width:580px;flex:none;border-left:1px solid #3d3023;padding:10px;overflow:
 .cat{font-size:11px;pointer-events:none}
 header .sub{flex-basis:100%;display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#b5a586}header button{padding:3px 9px;font-size:13px}
 .howto{background:#d9caa5;border-radius:4px;padding:6px 12px;margin:8px 0;font-size:15px}.howto summary{cursor:pointer;font-weight:bold}.howto p{margin:6px 0}
+/* 05.12 layout (Alexey: logic left, pictures right; bigger text) */
+body{font-size:17px}header{font-size:15.5px}header .sub{font-size:14px}header button{font-size:14.5px;padding:4px 11px}button{font-size:16px}
+.menub{background:#a37a3c !important;color:#1a130c !important;font-weight:bold;border-color:#e0b870 !important;order:-1}
+main{display:flex}.stage{flex:1 1 55%;padding:14px 18px}.say{font-size:18px}.say .her{font-size:19px}.say p{margin:0 0 10px}
+.mapbox{display:flex;gap:14px;margin-top:14px;align-items:flex-start}.mapbox .map{flex:0 0 52%;width:52%}.mapbox .log{flex:1;margin-top:0;max-height:52vh;overflow:auto;font-size:15px}
+.rname{font-size:12px}.dotname{font-size:11px}
+aside.gallery{width:auto;flex:0 0 44%;border-left:1px solid #3d3023;padding:10px;overflow:auto;background:#1b1611;display:flex;flex-direction:column;gap:10px}
+aside.gallery .small{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:auto}
+aside.gallery .card.big .pic{height:58vh}aside.gallery .card .pic{height:190px}aside.gallery .card .meta{font-size:15px}.mind{font-size:15px}
+.scenebar{font-size:15.5px}.scenebar b{font-size:18px}.wear span{font-size:14px}
+aside.gallery .card{flex-shrink:0}aside.gallery .card.big .pic{height:calc(100vh - 470px);min-height:300px}
+aside.gallery .small{grid-template-columns:repeat(4,1fr)}aside.gallery .card .pic{height:210px;font-size:17px}aside.gallery .small .card .meta{font-size:13.5px;padding:5px 7px}
+.mapbox .map{flex:0 0 62%;width:62%}header{flex-wrap:nowrap}header>span,header>b{white-space:nowrap}header{flex-wrap:wrap}
+aside.gallery .card.big .pic{height:calc(100vh - 560px)}header{gap:12px}
+.debug{display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0 10px;padding:6px 10px;background:#141d1a;border:1px dashed #3f6b55;border-radius:5px;font:13.5px/1.3 monospace;color:#9fd8b9}
+.when{color:#8d7f68;font-size:13px}
+.howto.dark{background:#2a2118;color:#e9dfcf}
+.todo{margin:12px 0 0;padding:6px 12px;background:#221b14;border:1px solid #3d3023;border-radius:6px;font-size:15px}.todo summary{cursor:pointer;color:#d0b98a}.todo p{margin:5px 0}
+aside.gallery .card.big .pic{height:calc(100vh - 600px)}header{gap:10px}

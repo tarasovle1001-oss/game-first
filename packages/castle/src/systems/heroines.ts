@@ -3,7 +3,7 @@
 import type { Ctx, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import { HEROINE_DEFS, slotAt } from "../content/heroines";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, type HeroineId, type Line } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, dayOf, minuteOf, type HeroineId, type Line } from "../state";
 import { ruleHolder, write } from "./contract";
 import { heroBusy } from "./hero";
 import { finish, startScene, walkIn } from "./scene";
@@ -205,9 +205,17 @@ export function report(ctx: Ctx, lines: Line[]): void {
   S.flags.notice = 0;
   // a question is already up: these lines wait for the next report
   if (S.prompt) return void S.missed.push(...lines);
-  const all = [...lines, ...S.missed];
+  // 05.12 (Alexey: "everything in one minute; somewhere 'kept face', somewhere 'everyone saw'"): what waited goes first, in the order it happened, with its own time;
+  // one verdict on his face per report - the worse one
+  const waited = [...S.missed].sort((a, b) => (a.at ?? S.now) - (b.at ?? S.now)).filter((l) => (l.at ?? S.now) < S.now);
+  let all = [...waited, ...S.missed.filter((l) => !waited.includes(l)), ...lines];
+  const lost = all.some((l) => l.key === "face.lost");
+  all = all.filter((l, i) => !l.key.startsWith("face.") || (lost ? l.key === "face.lost" : true) && all.findIndex((x) => x.key === l.key) === i);
   S.missed = [];
   if (!S.scene && all.length && !S.settings.short && !S.prompt && ctx.rng.chance(0.25)) { const th = thought(ctx); if (th) all.push(th); }
-  for (const l of all) ctx.log(l.key, l.params);
+  for (const l of all) {
+    if (l.at !== undefined && l.at < S.now) ctx.state.log.push({ turn: ctx.state.turn, day: dayOf(l.at), phase: ctx.state.time.phase, minute: minuteOf(l.at), key: l.key, ...(l.params ? { params: l.params } : {}) });
+    else ctx.log(l.key, l.params);
+  }
   if (all.length) S.prompt = { kind: "report", lines: all };
 }

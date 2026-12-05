@@ -41,10 +41,10 @@ export interface HeroState {
   asleep: boolean;
   mana: number; // M-5: his own magic, 0..10
   bound: { by: HeroineId; until: number; visited: boolean; toy?: boolean } | null; // K-17: left tied up alone; sheet row 41: with a toy inside
-  task: { id: string; left: number; away: boolean } | null; // minutes of work still to do; they do not run while he is interrupted
+  task: { id: string; left: number; away: boolean; room?: string } | null; // minutes of work still to do; they do not run while he is interrupted
 }
 
-export type Line = { key: string; params?: Record<string, string | number> };
+export type Line = { key: string; params?: Record<string, string | number>; at?: number }; // at: when it happened, for lines that wait for the next report (05.12)
 /** T-4: what the player must answer before time moves on. Never depends on the clock. */
 export type Prompt =
   | { kind: "approach"; who: HeroineId; during: string | null; line?: string }
@@ -53,6 +53,7 @@ export type Prompt =
   | { kind: "case"; id: string } // A-2: a suit before the lord's court, two ways to rule
   | { kind: "council" } // C-1: the weekly council asks for his vote on the question at hand
   | { kind: "game"; id: "chess" | "cards" | "dice"; who?: HeroineId } // a game with one of them or in the tavern: how he plays
+  | { kind: "solo"; how: string; beats: number; lines: Line[] } // 05.12: "by himself" as a little scene of its own - pace, edge, finish
   | { kind: "report"; lines: Line[] };
 
 /** One written clause. `her` holds it: an act is what she may do with him, a rule is what he keeps and she watches over. */
