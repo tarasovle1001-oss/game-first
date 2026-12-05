@@ -39,7 +39,8 @@ export function registerGames(api: ModApi): void {
       if (id === "dice") {
         // carefully: often wins a little; boldly: rarely wins a lot
         const win = ctx.rng.chance(how === "careful" ? 0.45 : 0.3), stake = 10, gain = how === "careful" ? 15 : 30;
-        earn(S, win ? gain - stake : -stake);
+        if (win) earn(S, gain - stake);
+        else S.hero.coin = Math.max(0, S.hero.coin - stake); // the half hour at the table may have cost him something already
         S.hero.name = clamp(S.hero.name + (win ? 0.3 : -0.2), 0, 100);
         return report(ctx, [{ key: `game.dice.${how}.${win ? "win" : "lose"}`, params: { coin: win ? gain - stake : stake } }]);
       }

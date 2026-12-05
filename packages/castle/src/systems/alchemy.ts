@@ -18,6 +18,10 @@ export const POTIONS: { id: string; level: number; hours: number; her?: boolean 
   { id: "passion", level: 1, hours: 0, her: true }, { id: "peace", level: 2, hours: 0, her: true }, { id: "futa", level: 3, hours: 12, her: true }, { id: "bloom", level: 3, hours: 24, her: true },
   { id: "dream", level: 2, hours: 12 }, { id: "truth", level: 3, hours: 24, her: true },
 ];
+/** The weekly fair in the village (05.12): every 7th day from day 4, 10:00-18:00 - gifts and dresses cheaper, all five components. */
+export const fairToday = (S: CastleState) => { const d = Math.floor(S.now / DAY), h = Math.floor((S.now % DAY) / 60); return d % 7 === 3 && h >= 10 && h < 18; };
+export const giftPrice = (S: CastleState) => (fairToday(S) ? 15 : 30);
+export const dressPrice = (S: CastleState) => (fairToday(S) ? 40 : 60);
 export const FOR_HER = POTIONS.filter((p) => p.her).map((p) => p.id);
 /** Components (Alexey 05.12: herb gathering + buying in town when lucky; simple but not unbalanced).
  * Level 1 potions need only common herbs. Level 2 also need one component, level 3 a component and Veda's essence. */
@@ -170,11 +174,11 @@ export function registerAlchemy(api: ModApi): void {
   api.actions.register({
     id: "castle/gift",
     labelKey: "act.gift",
-    describe: (a) => ({ key: "act.gift", params: { name: `name.${a.payload!.her}` } }),
-    enumerate: (state) => (free(state) && state.where[HERO] === "village" && cs(state).hero.coin >= 30 ? HEROINES.filter((h) => (cs(state).gifted[h] ?? -1) < Math.floor(cs(state).now / DAY)).map((her) => A("castle/gift", { her })) : []),
+    describe: (a) => ({ key: "act.gift", params: { name: `name.${a.payload!.her}`, coin: a.payload!.coin as number } }),
+    enumerate: (state) => (free(state) && state.where[HERO] === "village" && cs(state).hero.coin >= giftPrice(cs(state)) ? HEROINES.filter((h) => (cs(state).gifted[h] ?? -1) < Math.floor(cs(state).now / DAY)).map((her) => A("castle/gift", { her, coin: giftPrice(cs(state)) })) : []),
     apply(ctx, a) {
       const S = cs(ctx.state), her = a.payload!.her as HeroineId;
-      earn(S, -30);
+      earn(S, -(a.payload!.coin as number ?? 30));
       S.gifted[her] = Math.floor(S.now / DAY);
       S.her[her].favor = clamp(S.her[her].favor + 6, -100, 100);
       S.her[her].mood = clamp(S.her[her].mood + 5, -100, 100);
@@ -195,6 +199,7 @@ export function registerAlchemy(api: ModApi): void {
       if (toyMax(S) < 11 && S.hero.coin >= toyPrice(S)) out.push(A("castle/buy", { what: "toy", coin: toyPrice(S) }));
       // a wandering herbalist comes to the market on some days with two rare components
       const day = Math.floor(S.now / DAY);
+      if (fairToday(S)) for (const c of COMPONENTS) if (S.hero.coin >= 18 && (S.flags[`fair_${c}`] ?? -1) !== day) out.push(A("castle/buy", { what: "fair", id: c, coin: 18 }));
       if (S.flags.herbalistDay === day) for (const c of COMPONENTS) if (S.flags[`herbalist_${c}`] && S.hero.coin >= S.flags[`herbalist_${c}`]!) out.push(A("castle/buy", { what: "comp", id: c, coin: S.flags[`herbalist_${c}`]! }));
       // the market buys what he brews: a vial of the first level for 12 coins, the second 25, the third 45
       for (const [id, n] of Object.entries(S.stash)) if (n > 0) { const lv = POTIONS.find((p) => p.id === id)?.level ?? 1; out.push(A("castle/buy", { what: "sell", id, coin: [0, 12, 25, 45][lv]! })); }
@@ -202,6 +207,13 @@ export function registerAlchemy(api: ModApi): void {
     },
     apply(ctx, a) {
       const S = cs(ctx.state), what = a.payload!.what as string;
+      if (what === "fair") {
+        const c = a.payload!.id as Component;
+        earn(S, -18);
+        S.eco.comp = { ...(S.eco.comp ?? {}), [c]: (S.eco.comp?.[c] ?? 0) + 1 };
+        S.flags[`fair_${c}`] = Math.floor(S.now / DAY);
+        return report(ctx, [{ key: "buy.fair", params: { comp: `comp.${c}` } }]);
+      }
       if (what === "comp") {
         const c = a.payload!.id as Component;
         earn(S, -(a.payload!.coin as number));
@@ -227,11 +239,11 @@ export function registerAlchemy(api: ModApi): void {
   api.actions.register({
     id: "castle/outfit",
     labelKey: "act.outfit",
-    describe: (a) => ({ key: "act.outfit", params: { name: `name.${a.payload!.her}` } }),
-    enumerate: (state) => (free(state) && state.where[HERO] === "village" && cs(state).hero.coin >= 60 ? HEROINES.filter((h) => !cs(state).her[h].gown).map((her) => A("castle/outfit", { her })) : []),
+    describe: (a) => ({ key: "act.outfit", params: { name: `name.${a.payload!.her}`, coin: a.payload!.coin as number } }),
+    enumerate: (state) => (free(state) && state.where[HERO] === "village" && cs(state).hero.coin >= dressPrice(cs(state)) ? HEROINES.filter((h) => !cs(state).her[h].gown).map((her) => A("castle/outfit", { her, coin: dressPrice(cs(state)) })) : []),
     apply(ctx, a) {
       const S = cs(ctx.state), her = a.payload!.her as HeroineId;
-      earn(S, -60);
+      earn(S, -(a.payload!.coin as number ?? 60));
       S.her[her].gown = true;
       S.her[her].favor = clamp(S.her[her].favor + 10, -100, 100);
       S.her[her].mood = clamp(S.her[her].mood + 8, -100, 100);
@@ -249,6 +261,7 @@ export function registerAlchemy(api: ModApi): void {
       S.eco.herbs = Math.min(30, S.eco.herbs + 2); // M-6: Veda goes for herbs every morning
       if (findComponent(ctx, 0.1 + S.eco.hold.veda * 0.04)) S.flags.vedaFound = (S.flags.vedaFound ?? 0) + 1; // now and then she brings something rare (her garden helps)
     }
+    if (hour === 8 && Math.floor(S.now / DAY) % 7 === 3) say("fair.today");
     if (hour === 8) {
       // the herbalist comes to the village on lucky days (about one in three), two components at 20-35 coins
       const day = Math.floor(S.now / DAY);

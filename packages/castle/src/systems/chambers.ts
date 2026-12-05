@@ -2,7 +2,7 @@
 import type { Action, GameState, ModApi } from "@tc/core";
 import { advance } from "../clock";
 import { clamp, cs, HERO, HEROINES, STRETCH_CM, type CastleState, type HeroineId, type Line } from "../state";
-import { drink, findComponent, fx, keyHolder, toyMax } from "./alchemy";
+import { drink, fairToday, findComponent, fx, keyHolder, toyMax } from "./alchemy";
 import { evLine, pickEvent } from "./events";
 import { ecoView } from "./economy";
 import { roomOpen } from "../content/rooms";
@@ -59,6 +59,10 @@ export function registerChambers(api: ModApi): void {
       if (at === "yard") out.push(A({ do: "watch_drill" })); // watch the guard drill - and their captain
       if (at === "village" && hour(S) >= 12) out.push(A({ do: "tavern" })); // the tavern: rumours of the county
       if (at === "study") out.push(A({ do: "accounts" })); // look over the books: what the household brings
+      if (at === "village" && hour(S) >= 6 && hour(S) < 19 && S.weather !== "snow") out.push(A({ do: "fish" })); // the river below the village
+      if (at === "village" && (S.flags.fish ?? 0) > 0) out.push(A({ do: "sellfish", n: S.flags.fish! }));
+      if (at === "yard" && hour(S) >= 6 && hour(S) < 20 && S.weather !== "snow") out.push(A({ do: "garden" })); // Veda's garden by the wall
+      if (at === "village" && fairToday(S)) for (const h of HEROINES) if (awake(S, h) && S.hero.coin >= 8) out.push(A({ do: "fairwith", her: h })); // take one of them to the fair
       return out;
     },
     apply(ctx, a) {
@@ -168,6 +172,46 @@ export function registerChambers(api: ModApi): void {
         lines.push({ key: evening ? "room.dress.undress" : "room.dress.dress" });
         if (h.desire >= 50 || (evening && ctx.rng.chance(0.4))) return startScene(ctx, "isolde", true, firstOk(S, "isolde", ["worship", "oral_her", "kneel_serve"]), [...lines, { key: "room.dress.stay" }]);
         return report(ctx, lines);
+      }
+      if (what === "fish") {
+        advance(ctx, 60);
+        if (interrupted()) return void (S.scene || report(ctx, []));
+        hero.arousal = Math.max(0, hero.arousal - 10);
+        const n = ctx.rng.weighted([{ item: 0, weight: 2 }, { item: 1, weight: 3 }, { item: 2, weight: 2 }, { item: 3, weight: S.weather === "rain" ? 2 : 0.7 }]); // fish bite better in the rain
+        S.flags.fish = (S.flags.fish ?? 0) + n;
+        lines.push({ key: `room.fish.${n}` });
+        const mate = (["ingrid", "lissa"] as HeroineId[]).find((h) => awake(S, h) && S.her[h].desire >= 35 && ctx.rng.chance(0.3));
+        if (mate) bump(S, mate, 2, 4), (S.her[mate].desire = clamp(S.her[mate].desire + 10, 0, 100)), lines.push({ key: `room.fish.with.${mate}` });
+        return report(ctx, lines);
+      }
+      if (what === "sellfish") {
+        advance(ctx, 10);
+        const n = S.flags.fish ?? 0;
+        S.flags.fish = 0;
+        hero.coin += n * 4;
+        S.eco.earned += n * 4;
+        return report(ctx, [{ key: "room.sellfish", params: { n, coin: n * 4 } }]);
+      }
+      if (what === "garden") {
+        advance(ctx, 45);
+        if (interrupted()) return void (S.scene || report(ctx, []));
+        S.eco.herbs = Math.min(30, S.eco.herbs + 2);
+        const c = findComponent(ctx, 0.25);
+        const vedaHere = awake(S, "veda") && (ctx.state.where.veda === "yard" || S.her.veda.doing === "herbs");
+        if (vedaHere) bump(S, "veda", 2, 3);
+        lines.push({ key: vedaHere ? "room.garden.veda" : "room.garden" });
+        if (c) lines.push({ key: "herbs.found", params: { comp: `comp.${c}` } });
+        return report(ctx, lines);
+      }
+      if (what === "fairwith") {
+        const her = a.payload!.her as HeroineId;
+        advance(ctx, 60);
+        if (interrupted()) return void (S.scene || report(ctx, []));
+        hero.coin = Math.max(0, hero.coin - 8);
+        ctx.state.where[her] = "village";
+        bump(S, her, 3, 6);
+        S.her[her].desire = clamp(S.her[her].desire + 10, 0, 100);
+        return report(ctx, [{ key: `room.fair.${her}` }]);
       }
       if (what === "tea") {
         advance(ctx, 30);
