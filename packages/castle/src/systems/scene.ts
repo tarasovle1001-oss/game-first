@@ -14,6 +14,7 @@ import { first as firstTime } from "./duties";
 import { evLine, pickEvent } from "./events";
 import { orgasm } from "./hero";
 import { thought, voice } from "./voice";
+import { stat } from "./life";
 import { ru as castleRu } from "../locale/ru";
 import { report, whenFree } from "./heroines";
 
@@ -314,6 +315,8 @@ function close(ctx: Ctx): void {
   const S = cs(ctx.state), sc = S.scene!;
   const lines: Line[] = [{ key: "sc.summary", params: { ...name(sc.who), minutes: S.now - sc.started } }];
   for (const o of sc.others) (S.her[o].desire = clamp(S.her[o].desire - 40, 0, 100)), (S.her[o].intent = "none");
+  stat(ctx, "scenes");
+  S.flags.dayScenes = (S.flags.dayScenes ?? 0) + 1;
   // H-18: Isolde counts the days he spends in other arms
   const today = Math.floor(S.now / 1440);
   if (S.flags.jealousDay !== today) (S.flags.jealousDay = today), (S.flags.othersToday = 0), (S.flags.isoldeToday = 0);

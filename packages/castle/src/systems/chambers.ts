@@ -12,6 +12,7 @@ import { report } from "./heroines";
 import { startScene } from "./scene";
 import { sideOf, walkedIn } from "./side";
 import { did } from "./requests";
+import { stat } from "./life";
 import { actDef, clauseOf } from "../content/acts";
 
 const A = (payload: Record<string, string | number>): Action => ({ type: "castle/chamber", payload });
@@ -179,6 +180,7 @@ export function registerChambers(api: ModApi): void {
         hero.arousal = Math.max(0, hero.arousal - 10);
         const n = ctx.rng.weighted([{ item: 0, weight: 2 }, { item: 1, weight: 3 }, { item: 2, weight: 2 }, { item: 3, weight: S.weather === "rain" ? 2 : 0.7 }]); // fish bite better in the rain
         S.flags.fish = (S.flags.fish ?? 0) + n;
+        stat(ctx, "fish", n);
         lines.push({ key: `room.fish.${n}` });
         const mate = (["ingrid", "lissa"] as HeroineId[]).find((h) => awake(S, h) && S.her[h].desire >= 35 && ctx.rng.chance(0.3));
         if (mate) bump(S, mate, 2, 4), (S.her[mate].desire = clamp(S.her[mate].desire + 10, 0, 100)), lines.push({ key: `room.fish.with.${mate}` });
@@ -209,6 +211,7 @@ export function registerChambers(api: ModApi): void {
         if (interrupted()) return void (S.scene || report(ctx, []));
         hero.coin = Math.max(0, hero.coin - 8);
         ctx.state.where[her] = "village";
+        stat(ctx, "fairs");
         bump(S, her, 3, 6);
         S.her[her].desire = clamp(S.her[her].desire + 10, 0, 100);
         return report(ctx, [{ key: `room.fair.${her}` }]);
@@ -226,6 +229,7 @@ export function registerChambers(api: ModApi): void {
         if (interrupted()) return void (S.scene || report(ctx, []));
         hero.coin = Math.max(0, hero.coin - 5);
         bump(S, her, 2, 5);
+        stat(ctx, "treats");
         S.her[her].desire = clamp(S.her[her].desire + 15, 0, 100);
         return report(ctx, [{ key: `room.treat.${her}` }]);
       }

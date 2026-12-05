@@ -7,6 +7,7 @@ import { report } from "./heroines";
 import { startScene } from "./scene";
 import { did } from "./requests";
 import { earn } from "./economy";
+import { stat } from "./life";
 
 const free = (S: ReturnType<typeof cs>) => !S.prompt && !S.scene && !S.hero.task && !S.hero.bound;
 const awake = (S: ReturnType<typeof cs>, h: HeroineId) => S.her[h].doing !== "sleep" && S.her[h].intent === "none" && S.her[h].awayUntil <= S.now && !S.side.some((x) => x.who.includes(h)) && S.scene?.who !== h;
@@ -39,6 +40,7 @@ export function registerGames(api: ModApi): void {
       if (id === "dice") {
         // carefully: often wins a little; boldly: rarely wins a lot
         const win = ctx.rng.chance(how === "careful" ? 0.45 : 0.3), stake = 10, gain = how === "careful" ? 15 : 30;
+        stat(ctx, "dice");
         if (win) earn(S, gain - stake);
         else S.hero.coin = Math.max(0, S.hero.coin - stake); // the half hour at the table may have cost him something already
         S.hero.name = clamp(S.hero.name + (win ? 0.3 : -0.2), 0, 100);
@@ -50,6 +52,7 @@ export function registerGames(api: ModApi): void {
       const r = ctx.rng.float();
       const res = how === "yield" ? "lose" : how === "careful" ? (r < 0.3 ? "win" : r < 0.65 ? "draw" : "lose") : r < 0.45 ? "win" : "lose";
       lines.push({ key: `game.${id}.${how}.${res}` });
+      if (res === "win") stat(ctx, id);
       if (res === "win") {
         // she owes him a wish - a scene of his choice, the same reward a kept term gives
         S.contract.rewards += 1;

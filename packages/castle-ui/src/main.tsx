@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-37";
+export const BUILD = "castle-38";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -222,6 +222,7 @@ function CastleMap({ state, go }: { state: GameState; go: (room: string) => void
           <g key={r.id} className={cls} onClick={() => near.has(r.id) && go(r.id)}>
             <rect x={x * CELL} y={y * CELL} width={w * CELL} height={h * CELL} rx={3} />
             {w === 1 ? <text x={x * CELL + 12} y={y * CELL + 6} className="rname" transform={`rotate(90 ${x * CELL + 12} ${y * CELL + 6})`}>{t(`room.${r.id}`)}</text> : <text x={x * CELL + 5} y={y * CELL + 13} className="rname">{t(`room.${r.id}`)}</text>}
+            {ROOMS[S.flags.cat ?? -1]?.id === r.id && <text x={(x + w) * CELL - 6} y={y * CELL + 13} textAnchor="end" className="cat">🐈</text>}
             {who(r.id).map((id, i) => (
               <g key={id} transform={`translate(${x * CELL + 14 + (i % 4) * 22}, ${y * CELL + 30 + Math.floor(i / 4) * 22})`}>
                 <circle r={9} className={`dot ${id}`} />

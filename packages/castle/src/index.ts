@@ -17,6 +17,7 @@ import { registerChambers } from "./systems/chambers";
 import { registerRequests } from "./systems/requests";
 import { registerGames } from "./systems/games";
 import { registerWeather } from "./systems/weather";
+import { registerLife } from "./systems/life";
 import { registerDuties } from "./systems/duties";
 import { registerEvents } from "./systems/events";
 import { startScene } from "./systems/scene";
@@ -26,6 +27,7 @@ export { CASES } from "./systems/duties";
 export * from "./state";
 export { HEROINE_DEFS, slotAt } from "./content/heroines";
 export { seasonOf, weatherOf } from "./systems/weather";
+export { birthdayToday } from "./systems/life";
 export { MOVED, ROOMS, roomOpen, neighbours, SECRET, stepToward } from "./content/rooms";
 export { TASKS } from "./content/tasks";
 export { advance, schedule } from "./clock";
@@ -90,6 +92,7 @@ export const castleMod: Mod = {
     registerRequests(api);
     registerGames(api);
     registerWeather(api);
+    registerLife(api);
     registerDuties(api);
     registerEvents(api, startScene);
 

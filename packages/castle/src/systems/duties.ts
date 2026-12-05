@@ -8,6 +8,7 @@ import { has } from "./contract";
 import { blocked } from "./meta";
 import { voice } from "./voice";
 import { did } from "./requests";
+import { stat } from "./life";
 import { startScene } from "./scene";
 import { evLine, pickEvent } from "./events";
 import { orgasm } from "./hero";
@@ -95,6 +96,7 @@ export function registerDuties(api: ModApi): void {
     apply(ctx, a) {
       const S = cs(ctx.state), id = a.payload!.id as string, pick = a.payload!.pick as "a" | "b";
       const [name, coin, her, mood] = CASES[id]![pick];
+      stat(ctx, "cases");
       S.prompt = null;
       S.hero.name = clamp(S.hero.name + name, 0, 100);
       S.hero.coin = Math.max(0, S.hero.coin + coin);

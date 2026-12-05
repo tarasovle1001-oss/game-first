@@ -16,6 +16,7 @@ import { report, whenFree } from "./heroines";
 import { voice } from "./voice";
 import { closedBy } from "./weather";
 import { findComponent } from "./alchemy";
+import { yesterday } from "./life";
 
 export const heroBusy = (state: GameState) => !!cs(state).hero.task || cs(state).flags.inScene === 1;
 /** Only a plain turn of the player: nothing is asked, he is not in the middle of a task. */
@@ -234,7 +235,8 @@ export function registerHero(api: ModApi): void {
       advance(ctx, wake - S.now, false);
       hero.asleep = false;
       hero.arousal = Math.max(0, hero.arousal - 10);
-      report(ctx, [...extra, ...nightWith(ctx, bedmate), { key: "sleep.woke", params: { days: hero.daysDry } }]);
+      const y = yesterday(ctx);
+      report(ctx, [...extra, ...nightWith(ctx, bedmate), { key: "sleep.woke", params: { days: hero.daysDry } }, ...(y ? [y] : [])]);
     },
   });
 

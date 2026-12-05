@@ -4,6 +4,7 @@ import type { Action, Ctx, ModApi } from "@tc/core";
 import { advance } from "../clock";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, type CastleState, type HeroineId } from "../state";
 import { report } from "./heroines";
+import { stat } from "./life";
 
 /** What each of them may ask: id -> the action key that fulfils it ("hold": not coming before the evening). */
 export const REQUESTS: Record<HeroineId, Record<string, string>> = {
@@ -26,6 +27,7 @@ export function did(ctx: Ctx, key: string): void {
   h.favor = clamp(h.favor + 5, -100, 100);
   h.mood = clamp(h.mood + 8, -100, 100);
   S.missed.push({ key: `request.done.${r.who}.${r.id}` });
+  stat(ctx, "requests");
 }
 
 export const requestOpen = (S: CastleState) => !!S.request && !S.request.done && S.request.until > S.now;

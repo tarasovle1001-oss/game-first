@@ -6,6 +6,7 @@ import { advance, schedule } from "../clock";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, STRETCH_CM, type CastleState, type HeroineId, type Line } from "../state";
 import { has, ruleHolder } from "./contract";
 import { blocked } from "./meta";
+import { birthdayToday, stat } from "./life";
 import { earn } from "./economy";
 import { orgasm } from "./hero";
 import { report } from "./heroines";
@@ -97,6 +98,7 @@ export function registerAlchemy(api: ModApi): void {
       if (r.essence) S.eco.essence -= 1;
       const twice = ctx.state.where[HERO] === "laboratory" && ctx.rng.chance(0.35); // R-3: the laboratory - the good glassware sometimes yields a second vial
       S.stash[id] = (S.stash[id] ?? 0) + (twice ? 2 : 1);
+      stat(ctx, "brews");
       advance(ctx, 30);
       report(ctx, [{ key: twice ? "brew.done.twice" : "brew.done", params: { potion: `potion.${id}` } }]);
     },
@@ -180,7 +182,8 @@ export function registerAlchemy(api: ModApi): void {
       const S = cs(ctx.state), her = a.payload!.her as HeroineId;
       earn(S, -(a.payload!.coin as number ?? 30));
       S.gifted[her] = Math.floor(S.now / DAY);
-      S.her[her].favor = clamp(S.her[her].favor + 6, -100, 100);
+      stat(ctx, "gifts");
+      if (birthdayToday(S.now) === her) (S.her[her].favor = clamp(S.her[her].favor + 6, -100, 100)), (S.her[her].mood = clamp(S.her[her].mood + 10, -100, 100)), S.missed.push({ key: `bday.gift.${her}` }); // on her birthday a gift counts twice
       S.her[her].mood = clamp(S.her[her].mood + 5, -100, 100);
       report(ctx, [{ key: `gift.${her}` }]);
     },
