@@ -16,7 +16,8 @@ export const ruleHolder = (S: CastleState, id: string): HeroineId | null => (S.c
 export const powerOf = (S: CastleState, her: HeroineId) =>
   clamp(Math.round(S.contract.clauses.filter((c) => c.her === her && active(S, c)).reduce((a, c) => a + clauseDef(c.id).w, 0) * 1.6 + ({ asks: 0, free: 6, any: 14 })[S.contract.access[her]] + S.contract.nights[her] * 3 + S.her[her].sway), 0, 100);
 export const strikeCost = (id: string) => Math.max(4, clauseDef(id).w * 4);
-export const askCost = (id: string) => (id === "take_her" ? 30 : Math.max(4, clauseDef(id).w * 2));
+// 06.12 (Alexey): only what is to HIS advantage costs favor (his own rights, like taking her where he finds her); whatever gives her power over him she writes in gladly, at any time, for nothing
+export const askCost = (id: string) => (clauseDef(id).w < 0 ? 30 : 0);
 
 /** K-4: the next thing she will try to get written in, or null when her list is done. */
 export function nextWish(S: CastleState, her: HeroineId): string | null {
@@ -124,11 +125,11 @@ export function registerContract(api: ModApi): void {
   api.actions.register({
     id: "castle/ask",
     labelKey: "act.ask",
-    describe: (a) => ({ key: "act.ask", params: { name: `name.${a.payload!.her}`, clause: `clause.${a.payload!.clause}`, cost: askCost(a.payload!.clause as string) } }),
+    describe: (a) => ({ key: askCost(a.payload!.clause as string) ? "act.ask" : "act.ask.free", params: { name: `name.${a.payload!.her}`, clause: `clause.${a.payload!.clause}`, cost: askCost(a.payload!.clause as string) } }),
     enumerate(state) {
       const S = cs(state);
       if (!free(state)) return [];
-      return HEROINES.flatMap((her) => CLAUSES.filter((c) => c.kind === "act" && !blocked(S, c.id) && !has(S, her, c.id) && (c.needs ?? []).every((n) => has(S, her, n)) && S.her[her].favor >= askCost(c.id)).map((c) => ({ type: "castle/ask", payload: { her, clause: c.id } })));
+      return HEROINES.flatMap((her) => CLAUSES.filter((c) => !blocked(S, c.id) && !has(S, her, c.id) && (c.kind === "act" || !S.contract.clauses.some((x) => x.id === c.id && active(S, x))) && (c.needs ?? []).every((n) => has(S, her, n)) && S.her[her].favor >= askCost(c.id)).map((c) => ({ type: "castle/ask", payload: { her, clause: c.id } })));
     },
     apply(ctx, action) {
       const S = cs(ctx.state);

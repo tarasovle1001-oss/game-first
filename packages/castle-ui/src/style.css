@@ -73,3 +73,4 @@ aside.gallery .card.big .pic{height:calc(100vh - 560px)}header{gap:12px}
 .todo{margin:12px 0 0;padding:6px 12px;background:#221b14;border:1px solid #3d3023;border-radius:6px;font-size:15px}.todo summary{cursor:pointer;color:#d0b98a}.todo p{margin:5px 0}
 aside.gallery .card.big .pic{height:calc(100vh - 600px)}header{gap:10px}
 .zoom{display:inline-flex;gap:4px;align-items:center;font-size:13px;color:#b5a586}.zoom button{padding:2px 8px;font-size:13px}
+.askbox{margin:4px 0}.askbox summary{cursor:pointer;font-style:normal;font-weight:bold}

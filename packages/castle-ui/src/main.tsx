@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-44";
+export const BUILD = "castle-45";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -224,7 +224,9 @@ function Contract({ state, actions, act, numbers, close }: { state: GameState; a
           {[...C.notes].reverse().map((n, i) => <p key={i}><small>д{day(n.at)}</small> {t(n.key, n.params)}</p>)}
           {(asks.length > 0 || breather) && <h2>{t("ui.contract.ways")}</h2>}
           {breather && <button onClick={() => act(breather)}>{label(breather)}</button>}
-          {asks.map((a, i) => <button key={i} className="mini wide" onClick={() => act(a)}>{label(a)}</button>)}
+          {asks.filter((a) => a.type !== "castle/ask").map((a, i) => <button key={i} className="mini wide" onClick={() => act(a)}>{label(a)}</button>)}
+          {asks.some((a) => a.type === "castle/ask") && <p><small>{t("ui.contract.ask")}</small></p>}
+          {HEROINES.map((h) => { const mine = asks.filter((a) => a.type === "castle/ask" && a.payload!.her === h); return mine.length ? <details key={h} className="askbox"><summary>{t(`name.${h}`)} ({mine.length})</summary>{mine.map((a, i) => <button key={i} className="mini wide" onClick={() => act(a)}>{t(`clause.${a.payload!.clause}`)}{(clauseDef(a.payload!.clause as string).w < 0 ? 30 : 0) ? ` - ${t("ui.contract.cost", { cost: (clauseDef(a.payload!.clause as string).w < 0 ? 30 : 0) })}` : ""}</button>)}</details> : null; })}
         </div>
       </div>
     </div>

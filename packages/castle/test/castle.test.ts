@@ -6,12 +6,14 @@ import { stepToward, ACTS, EVENTS, FIXED, FINISH, castleMod, castleRu, ecoView, 
 const engine = createEngine([castleMod]);
 
 /** Plays `moves` random legal moves; checks the invariants and that time never goes back after every one. */
+// 06.12: he may now write most clauses in for nothing, at any time - that is some two hundred buttons in the contract window. A random bot would spend its days there, so it sees only three of them.
+const menu = (state: GameState) => { const all = engine.listActions(state), asks = all.filter((a) => a.type === "castle/ask"); return [...all.filter((a) => a.type !== "castle/ask"), ...asks.slice(0, 3)]; };
 function play(seed: number, moves: number, pick?: (state: GameState, n: number) => number) {
   let state = engine.init(seed);
   const rng = makeRng({ rng: seed * 7919 + 1 });
   const seen = { prompts: 0, visits: 0, keys: new Set<string>() };
   for (let i = 0; i < moves; i++) {
-    const actions = engine.listActions(state);
+    const actions = menu(state);
     const before = cs(state).now;
     if (cs(state).prompt?.kind === "approach") seen.prompts += 1;
     state = engine.dispatch(state, actions[pick ? pick(state, actions.length) : rng.int(0, actions.length - 1)]!);
@@ -196,7 +198,7 @@ describe("castle step 1", () => {
       const start = { ...cs(state).contract.nights };
       const rng = makeRng({ rng: seed * 17 });
       for (let i = 0; i < 6000 && state.time.day < 30; i++) {
-        const as = engine.listActions(state), S = cs(state);
+        const as = menu(state), S = cs(state);
         if (S.prompt?.kind === "council" && S.council!.at === 0) councils += 1;
         // half of the time simply let an hour pass, so that the weeks go by
         const wait = as.find((a) => a.type === "castle/wait" && a.payload!.minutes === 60);
