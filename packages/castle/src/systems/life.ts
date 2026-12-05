@@ -19,11 +19,32 @@ export const BIRTHDAY: Record<HeroineId, number> = { marta: 9, ingrid: 20, lissa
 export const birthdayToday = (now: number): HeroineId | null => (Object.keys(BIRTHDAY) as HeroineId[]).find((h) => Math.floor(now / DAY) % 84 === BIRTHDAY[h]) ?? null;
 const OPEN_ROOMS = (ch: string[]) => ROOMS.filter((r) => roomOpen(ch, r.id) && r.id !== "village").map((r) => r.id);
 
+/** Decorations of the castle (05.12): bought once from the study, each a small lasting good - the castle grows on the eye. */
+export const DECOR: Record<string, number> = { tapestry: 60, portraits: 80, stained: 100, fountain: 120 };
+
 export function registerLife(api: ModApi): void {
+  api.actions.register({
+    id: "castle/decor",
+    labelKey: "act.decor",
+    describe: (a) => ({ key: `decor.do.${a.payload!.id}`, params: { coin: DECOR[a.payload!.id as string]! } }),
+    enumerate: (state) => { const S = cs(state); return !S.prompt && !S.scene && !S.hero.task && !S.hero.bound && state.where[HERO] === "study" ? Object.entries(DECOR).filter(([id, c]) => !S.flags[`decor_${id}`] && S.hero.coin >= c).map(([id]) => ({ type: "castle/decor", payload: { id } }) as Action) : []; },
+    apply(ctx, a) {
+      const S = cs(ctx.state), id = a.payload!.id as string;
+      S.hero.coin = Math.max(0, S.hero.coin - DECOR[id]!);
+      S.flags[`decor_${id}`] = 1;
+      advance(ctx, 10);
+      if (id === "portraits") for (const h of HEROINES) S.her[h].favor = clamp(S.her[h].favor + 5, -100, 100);
+      if (id === "stained") S.hero.name = clamp(S.hero.name + 3, 0, 100);
+      report(ctx, [{ key: `decor.done.${id}` }]);
+    },
+  });
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state), hour = hourOf(S.now), bday = birthdayToday(S.now);
     // the cat goes where it likes; it likes the kitchen and wherever the sun is
     if (ctx.rng.chance(0.5)) S.flags.cat = ctx.rng.chance(0.3) ? ROOMS.findIndex((r) => r.id === "kitchen") : ROOMS.findIndex((r) => r.id === ctx.rng.pick(OPEN_ROOMS(S.eco.chambers)));
+    // decorations at work: the tapestry keeps the lord's name from fading, the fountain cheers everyone a little every day
+    if (hour === 7 && S.flags.decor_tapestry) S.hero.name = clamp(S.hero.name + 0.5, 0, 100);
+    if (hour === 7 && S.flags.decor_fountain) for (const h of HEROINES) S.her[h].mood = clamp(S.her[h].mood + 2, -100, 100);
     if (hour === 8 && bday) S.missed.push({ key: `bday.${bday}` }), (S.flags.notice = 1);
     if (hour === 21 && bday && (S.gifted[bday] ?? -1) !== Math.floor(S.now / DAY)) (S.her[bday].mood = clamp(S.her[bday].mood - 8, -100, 100)), S.missed.push({ key: `bday.forgot.${bday}` });
   }, 2);

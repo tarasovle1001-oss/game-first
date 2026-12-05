@@ -28,8 +28,13 @@ export const CASES: Record<string, { a: [number, number, HeroineId | null, numbe
   letter_sister: { a: [1, -15, "isolde", 8], b: [0, 0, "isolde", -6] }, letter_recruiter: { a: [-1, 20, "ingrid", -8], b: [2, 0, "ingrid", 6] },
   letter_suitor: { a: [1, 0, "lissa", 6], b: [0, 10, "lissa", -10] }, letter_abbey: { a: [3, -20, "veda", 4], b: [-1, 0, null, 0] },
   letter_tourney: { a: [2, -15, "ingrid", 6], b: [0, 0, "ingrid", -3] }, letter_healer: { a: [1, -10, "veda", 6], b: [0, 0, "veda", -5] },
+  // 05.12: guests - every 4-6 days at 15:00 someone comes to the castle
+  guest_merchant: { a: [0, -25, "isolde", 6], b: [0, 0, null, 0] }, guest_bard: { a: [2, -10, "lissa", 10], b: [-1, 0, "lissa", -4] },
+  guest_baron: { a: [4, -30, "marta", -3], b: [-1, 0, "isolde", -4] }, guest_herald: { a: [2, -40, null, 0], b: [-3, 0, "ingrid", 5] },
+  guest_healer: { a: [1, -10, "veda", -6], b: [0, 0, "veda", 6] }, guest_pilgrims: { a: [3, -10, "veda", 3], b: [-1, 0, null, 0] },
 };
 const LETTERS = Object.keys(CASES).filter((k) => k.startsWith("letter_"));
+const GUESTS = Object.keys(CASES).filter((k) => k.startsWith("guest_"));
 
 const HINTS = new Set(["approach", "scene", "offer", "edge", "council", "eco"]);
 /** N-4, N-3: notes a first time; the first time also brings one line of explanation, and that is the whole tutorial. */
@@ -96,6 +101,8 @@ export function registerDuties(api: ModApi): void {
     apply(ctx, a) {
       const S = cs(ctx.state), id = a.payload!.id as string, pick = a.payload!.pick as "a" | "b";
       const [name, coin, her, mood] = CASES[id]![pick];
+      if (id === "guest_merchant" && pick === "a") S.hero.mana = Math.min(10, S.hero.mana + 5); // a book of spells comes with the perfume
+      if (id === "guest_bard" && pick === "a") for (const h of HEROINES) S.her[h].mood = clamp(S.her[h].mood + 4, -100, 100); // an evening of songs warms everyone
       stat(ctx, "cases");
       S.prompt = null;
       S.hero.name = clamp(S.hero.name + name, 0, 100);
@@ -147,6 +154,15 @@ export function registerDuties(api: ModApi): void {
       sc.plan = Math.max(sc.plan, 8);
     }
   });
+
+  // 05.12: guests at the castle every 4-6 days at 15:00, if he is at home and free
+  api.events.on("castle:hour", (ctx) => {
+    const S = cs(ctx.state), day = Math.floor(S.now / DAY);
+    if (hourOf(S.now) !== 15 || day < 2 || day < (S.flags.nextGuest ?? 3)) return;
+    if (S.prompt || S.scene || S.hero.task?.away || S.hero.asleep || S.hero.bound) return;
+    S.flags.nextGuest = day + ctx.rng.int(4, 6);
+    S.prompt = { kind: "case", id: ctx.rng.pick(GUESTS) };
+  }, 6);
 
   // D-08, V-1, V-2: every other morning Veda comes to look him over, and her visit always ends in something worth it
   api.events.on("castle:hour", (ctx) => {
