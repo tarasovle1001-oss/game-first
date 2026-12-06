@@ -65,7 +65,8 @@ export function registerGames(api: ModApi): void {
       h.mood = clamp(h.mood + (how === "yield" ? 8 : 4), -100, 100);
       if (how === "yield") h.favor = clamp(h.favor + 2, -100, 100);
       h.desire = clamp(h.desire + 25, 0, 100);
-      if (h.desire >= 50) return startScene(ctx, who, true, undefined, [...lines, { key: `game.${id}.collects` }]);
+      // 06.12 night: something came up during the game (a visitor at the gate) - she collects later, the scene does not start under a question
+      if (h.desire >= 50 && !S.prompt) return startScene(ctx, who, true, undefined, [...lines, { key: `game.${id}.collects` }]);
       return report(ctx, [...lines, { key: `game.${id}.later` }]);
     },
   });

@@ -14,6 +14,7 @@ import { orgasm } from "./hero";
 import { report } from "./heroines";
 import { groupOpener, startScene, startWager } from "./scene";
 import { pickEvent } from "./events";
+import { ecoView } from "./economy";
 import { did } from "./requests";
 
 export const sideOf = (S: CastleState, who: HeroineId) => S.side.find((x) => x.who.includes(who));
@@ -230,6 +231,14 @@ export function registerSide(api: ModApi): void {
       } else if (topic === "work") {
         const w = vary(ctx, `talk.work.${her}.1`);
         lines.push(ask(Number(w.slice(-1))), { key: w });
+        // 06.12 night: and one thing that is true right now in her part of the house - a hint the player can act on
+        const v = ecoView(S), news =
+          her === "marta" ? (S.hero.coin < 30 ? "coin" : S.eco.grain >= v.caps.grain * 0.9 ? "grain" : "fine") :
+          her === "lissa" ? (v.idle > 0 ? "idle" : S.eco.pop >= v.caps.pop ? "full" : "fine") :
+          her === "veda" ? (S.eco.herbs < 6 ? "herbs" : "fine") :
+          her === "ingrid" ? (S.hero.name < 35 ? "name" : "fine") :
+          (S.eco.chambers.length === 0 && S.hero.coin >= 250 ? "build" : S.hero.name >= 60 ? "name" : "fine");
+        lines.push({ key: `talk.news.${her}.${news}`, params: { idle: v.idle } });
         if ((S.flags[`talkWorkDay_${her}`] ?? -1) !== Math.floor(S.now / 1440)) (S.flags[`talkWorkDay_${her}`] = Math.floor(S.now / 1440)), (h.grip = clamp((h.grip ?? 0) + 1, 0, 100)), (S.hero.name = clamp(S.hero.name + 0.3, 0, 100));
       } else {
         const hot = h.desire >= 55;
