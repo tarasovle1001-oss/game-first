@@ -171,7 +171,9 @@ export function registerSide(api: ModApi): void {
         return report(ctx, [{ key: vary(ctx, `visit.busy.${her}`) }]);
       }
       did(ctx, `visit_${her}`);
-      startScene(ctx, her, true, undefined, [{ key: take ? "visit.take" : `visit.come.${her}.2` in castleRu ? vary(ctx, `visit.come.${her}.1`) : "visit.come", params: { name: `name.${her}` } }]); // 06.12 night: each meets him her own way
+      // 06.12 night: "you came, I will remember it" is said at the door, not after she has gone
+      const thanks = S.missed.filter((l) => l.key.startsWith("request.done.")); S.missed = S.missed.filter((l) => !thanks.includes(l));
+      startScene(ctx, her, true, undefined, [{ key: take ? "visit.take" : `visit.come.${her}.2` in castleRu ? vary(ctx, `visit.come.${her}.1`) : "visit.come", params: { name: `name.${her}` } }, ...thanks]); // 06.12 night: each meets him her own way
       if (take) S.scene!.lead = "him";
     },
   });

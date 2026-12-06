@@ -148,6 +148,7 @@ const actLimit = (id: string) => (SHORT.has(id) ? 2 : 4);
 /** B-22: she picks the next act by her taste; a bad mood pulls towards what puts him in his place (S-5). */
 function pickAct(ctx: Ctx, quiet = false): void {
   const S = cs(ctx.state), sc = S.scene!, who = sc.who, h = S.her[who];
+  sc.herPick = true; // 06.12 night: she chose the next act - the turn gets her word
   // with a second heroine in the room the acts for two come first; an act of her potion-grown body is a rare treat she will not miss
   const tone = 1 + 0.4 * (S.settings.tone ?? 0); // the player's "softer - stricter": femdom acts weigh more or less
   const weight = (a: ActDef) => (a.femdom ? tone : 1) * (a.group ? 3 : a.futa ? 6 : a.only ? TASTE[who][a.id] ?? 3 : TASTE[who][a.id] ?? 0.3) * (h.mood < -8 && a.femdom ? 2.5 : 1) * (a.id === sc.act ? (SHORT.has(a.id) ? 0 : 0.4) : 1) * (SHORT.has(a.id) && sc.seen?.includes(`act:${a.id}`) ? 0.1 : 1);
@@ -196,6 +197,7 @@ function beat(ctx: Ctx): void {
     // The act's own lines when the act begins and while they are fresh; then lines of the flow by the stage of the scene (start / mid / late).
     const changed = sc.lastAct !== a.id;
     if (changed) (sc.lastAct = a.id), (sc.actBeats = 0), (sc.seen ??= []).push(`act:${a.id}`);
+    const herPick = !!sc.herPick; sc.herPick = false;
     sc.actBeats = (sc.actBeats ?? 0) + 1;
     const stage = sc.phase === "edge" || hero.arousal >= 75 ? "late" : S.now - sc.started >= 25 || sc.beats >= 4 ? "mid" : "start";
     const stageUp = !!sc.stage && sc.stage !== stage;
@@ -208,12 +210,14 @@ function beat(ctx: Ctx): void {
     const fresh = pool.filter((k) => !seen.includes(k));
     // 06.12 night: lines that speak of a long time ("half an hour? an hour?") only when it has been long; half the time her own line of the flow
     const LONG = ["sc.flow.mid.5", "sc.flow.mid.10", "sc.flow.late.7", "sc.flow.mid.2"], long_ = S.now - sc.started >= 30;
-    const st = stage === "late" ? "late" : "mid";
-    const herFlow = [1, 2, 3, 4, 5, 6].map((n) => `sc.flowh.${who}.${st}.${n}`).filter((k) => k in castleRu && !seen.includes(k));
-    const commonFlow = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `sc.flow.${st}.${n}`).filter((k) => k in castleRu && !seen.includes(k) && (long_ || !LONG.includes(k)));
+    const st = a.zone === "her" ? (sc.her >= 65 ? "late" : "mid") : stage === "late" ? "late" : "mid"; // when he pleases her - by how close she is
+    const herFlow = a.zone === "her" ? [] : [1, 2, 3, 4, 5, 6].map((n) => `sc.flowh.${who}.${st}.${n}`).filter((k) => k in castleRu && !seen.includes(k));
+    const commonFlow = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => a.zone === "her" ? `sc.flowher.${st}.${n}` : `sc.flow.${st}.${n}`) /* 06.12 night: when it is him on her, the flow speaks of her */.filter((k) => k in castleRu && !seen.includes(k) && (long_ || !LONG.includes(k)));
     const flow = herFlow.length && (ctx.rng.chance(0.5) || !commonFlow.length) ? herFlow : commonFlow;
     const key = changed || (fresh.length && (sc.actBeats ?? 0) <= 2 && stage !== "late") || !flow.length ? (fresh[0] ?? pool[sc.beats % Math.max(1, pool.length)] ?? `sc.${a.id}.1`) : ctx.rng.pick(flow);
     seen.push(key);
+    // 06.12 night: from her face to a letter in one beat read as a cut - when she moves on to another act mid-scene, a word on the turn first
+    if (changed && herPick && sc.lead === "her" && sc.beats > 1 && !sc.finishing && ctx.rng.chance(0.6)) sc.lines.push({ key: `sc.shift.${who}.2` in castleRu && ctx.rng.chance(0.5) ? vary(ctx, `sc.shift.${who}.1`) : vary(ctx, "sc.shift.1"), params: name(who) });
     sc.lines.push({ key, params: { ...name(who), other: `name.${sc.others[0] ?? who}` } });
     if (a.id === "precum_collect" && hero.arousal >= 70 && ctx.rng.chance(0.5)) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" }); // V-3 // two lines per act, taken in turn so that one is never said twice in a row
     if (ruleHolder(S, "cage") && a.zone === "penis" && changed) sc.lines.push({ key: vary(ctx, "sc.cage") }); // 06.12 night: once per act, not every beat
@@ -552,6 +556,12 @@ export function registerScene(api: ModApi): void {
         if (what === "give") return void ((sc.lead = "her"), sc.lines.push({ key: "sc.give", params: name(who) }));
         if (what === "stop") return finish(ctx, "stopped");
         if (what === "cum" && hero.arousal >= EDGE) return finish(ctx, "own");
+        // 06.12 night: he wants to finish while his mouth is on her - he moves up into her if the contract has it, or takes himself in hand
+        if (what === "cum" && (sc.act === "talk" || actDef(sc.act).zone !== "penis") && !sc.herUp) {
+          sc.herUp = true;
+          if (has(S, who, "vaginal") && usable(S, sc, actDef("vaginal"))) (sc.act = "vaginal"), sc.lines.push({ key: "sc.him.up", params: name(who) });
+          else sc.lines.push({ key: "sc.him.self", params: name(who) });
+        }
         if (what === "cum") return void ((hero.arousal += 20), (sc.pace = 1), sc.lines.push({ key: "sc.speed_up" }), advance(ctx, 4, false)); // 05.12: not close yet - he speeds up
         sc.act = action.payload!.act as string;
         beat(ctx);
