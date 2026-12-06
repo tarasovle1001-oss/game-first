@@ -309,10 +309,13 @@ export function registerHero(api: ModApi): void {
       if (witness && ruleHolder(S, "no_touch") !== witness) {
         if (S.her[witness].desire >= 50) {
           S.hero.arousal = Math.max(S.hero.arousal, 70);
-          return startScene(ctx, witness, true, has(S, witness, "hands") ? "hands" : undefined, [{ key: "caught.join", params: { name: `name.${witness}` } }]);
+          return startScene(ctx, witness, true, has(S, witness, "hands") ? "hands" : undefined, [{ key: vary(ctx, "caught.join"), params: { name: `name.${witness}` } }]);
         }
         S.her[witness].desire = clamp(S.her[witness].desire + 20, 0, 100);
-        S.prompt = { kind: "solo", how, beats: p.beats, lines: [...lines, { key: "caught.watch.start", params: { name: `name.${witness}` } }] };
+        // 06.12 night: she is seen at the door once; after that she just goes on watching (no line every beat)
+        const seen = p.lines.some((l) => l.key.startsWith("caught.watch")) || S.flags.soloWatched === p.beats - 1;
+        S.flags.soloWatched = p.beats;
+        S.prompt = { kind: "solo", how, beats: p.beats, lines: seen ? lines : [...lines, { key: "caught.watch.start", params: { name: `name.${witness}` } }] };
         return;
       }
       S.prompt = { kind: "solo", how, beats: p.beats, lines };

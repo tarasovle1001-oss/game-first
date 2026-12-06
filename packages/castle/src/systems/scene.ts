@@ -204,7 +204,7 @@ function beat(ctx: Ctx): void {
     // 06.12 night: lines that speak of a long time ("half an hour? an hour?") only when it has been long; half the time her own line of the flow
     const LONG = ["sc.flow.mid.5", "sc.flow.mid.10", "sc.flow.late.7", "sc.flow.mid.2"], long_ = S.now - sc.started >= 30;
     const st = stage === "late" ? "late" : "mid";
-    const herFlow = [1, 2, 3, 4].map((n) => `sc.flowh.${who}.${st}.${n}`).filter((k) => k in castleRu && !seen.includes(k));
+    const herFlow = [1, 2, 3, 4, 5, 6].map((n) => `sc.flowh.${who}.${st}.${n}`).filter((k) => k in castleRu && !seen.includes(k));
     const commonFlow = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `sc.flow.${st}.${n}`).filter((k) => k in castleRu && !seen.includes(k) && (long_ || !LONG.includes(k)));
     const flow = herFlow.length && (ctx.rng.chance(0.5) || !commonFlow.length) ? herFlow : commonFlow;
     const key = changed || (fresh.length && (sc.actBeats ?? 0) <= 2 && stage !== "late") || !flow.length ? (fresh[0] ?? pool[sc.beats % Math.max(1, pool.length)] ?? `sc.${a.id}.1`) : ctx.rng.pick(flow);
