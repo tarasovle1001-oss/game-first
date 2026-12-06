@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-52";
+export const BUILD = "castle-53";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -406,7 +406,7 @@ function HimPanel({ S, sc }: { S: ReturnType<typeof cs>; sc: boolean }) {
         <p><b>{t("ui.him.body")}:</b> {t(`ui.hard.${hard}`).replace(/[()]/g, "")}, {t("ui.arousal").toLowerCase()} {Math.round(h.arousal)}{h.size !== 1 ? `, ${t(`ui.wear.size${h.size}`)}` : ""}; {t("ui.him.dry", { days: h.daysDry })}; {t("ui.him.sens", { front: Math.round(h.sens.penis * 10) / 10, back: Math.round(h.sens.ass * 10) / 10 })}</p>
         <p title={t("ui.him.how")}><b>{t("ui.him.take")}:</b> {h.stretch > 0 ? `${STRETCH_CM[h.stretch]} см` : t("ui.him.take.none")}
           {h.stretch < STRETCH_CM.length - 1 && <> - {h.stretch >= cap ? t("ui.him.cap", { cm: STRETCH_CM[cap]! }) : <>{t("ui.him.next", { cm: STRETCH_CM[h.stretch + 1]!, done: Math.floor(h.stretchWork * 2) / 2, need })} <span className="prog"><i style={{ width: `${Math.min(100, (h.stretchWork / need) * 100)}%` }} /></span></>}</>}
-          {(h.stretch < 2 || h.stretch >= cap) && <><br /><small>{t("ui.him.how")}</small></>}</p>
+          {" "}<details className="how"><summary>{t("ui.him.how.q")}</summary><small>{t("ui.him.how")}</small></details></p>
         <p><b>{t("ui.him.on")}:</b> {on.length ? on.join(", ") : t("ui.him.nothing")}</p>
         <p><b>{t("ui.him.fx")}:</b> {fxs.length ? fxs.map(([id, until]) => `${fxName(id)} (${left(until)})`).join(", ") : t("ui.him.nothing")}</p>
       </div>
