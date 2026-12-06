@@ -555,11 +555,17 @@ export function registerScene(api: ModApi): void {
       if (sc.lead === "him") {
         if (what === "give") return void ((sc.lead = "her"), sc.lines.push({ key: "sc.give", params: name(who) }));
         if (what === "stop") return finish(ctx, "stopped");
-        if (what === "cum" && hero.arousal >= EDGE) return finish(ctx, "own");
+        if (what === "cum" && hero.arousal >= EDGE) {
+          // 06.12 night: taking the lead does not tear up the contract - whoever holds the broken rule hears of it
+          const ao = ruleHolder(S, "anal_only"), ask = ruleHolder(S, "ask_to_cum"), term = S.contract.term && S.contract.term.until > S.now && S.contract.breatherUntil <= S.now ? S.contract.term.by : null;
+          const broke = ao && (sc.act === "talk" || actDef(sc.act).zone !== "ass") ? ao : term && term !== who ? term : ask && ask !== who ? ask : null;
+          if (broke) (S.her[broke].mood = clamp(S.her[broke].mood - 8, -100, 100)), S.missed.push({ key: "rule.own.broken", params: { holder: `name.${broke}` } });
+          return finish(ctx, "own");
+        }
         // 06.12 night: he wants to finish while his mouth is on her - he moves up into her if the contract has it, or takes himself in hand
         if (what === "cum" && (sc.act === "talk" || actDef(sc.act).zone !== "penis") && !sc.herUp) {
           sc.herUp = true;
-          if (has(S, who, "vaginal") && usable(S, sc, actDef("vaginal"))) (sc.act = "vaginal"), sc.lines.push({ key: "sc.him.up", params: name(who) });
+          if (has(S, who, "vaginal") && usable(S, sc, actDef("vaginal")) && !ruleHolder(S, "anal_only") && !fx(S, "seal_zone")) (sc.act = "vaginal"), sc.lines.push({ key: "sc.him.up", params: name(who) });
           else sc.lines.push({ key: "sc.him.self", params: name(who) });
         }
         if (what === "cum") return void ((hero.arousal += 20), (sc.pace = 1), sc.lines.push({ key: "sc.speed_up" }), advance(ctx, 4, false)); // 05.12: not close yet - he speeds up
