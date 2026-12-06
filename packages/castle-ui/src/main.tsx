@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-68";
+export const BUILD = "castle-69";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -640,7 +640,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
     keep(NOTES, next);
   };
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "F2") { e.preventDefault(); addNote(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "F2") { e.preventDefault(); addNote(); } if (e.key === "Escape") { setShowContract(false); setShowEco(false); setShowMenu(false); setShowBag(false); setShowApo(false); setPick(null); } }; // 06.12 night: Esc closes any window
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });

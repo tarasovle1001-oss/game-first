@@ -16,7 +16,7 @@ import { startScene } from "./scene";
 const CAMP: Record<HeroineId, HeroineId | null> = { marta: "isolde", isolde: "marta", ingrid: "lissa", lissa: "ingrid", veda: null };
 const HIS_VOTE = 40, NO_VOTE_ABOVE = 260, VETO_COST = 10;
 export const sumPower = (S: CastleState) => HEROINES.reduce((a, h) => a + S.her[h].power, 0);
-export const tonight = (S: CastleState): HeroineId | null => S.calendar.nights[Math.floor(S.now / DAY) % 7] ?? null;
+export const tonight = (S: CastleState): HeroineId | null => S.calendar.nights[Math.floor((S.now - 6 * 60) / DAY) % 7] ?? null; // 06.12 night: past midnight it is still last evening's night
 
 /** C-8: the nights of the contract laid out over the week; who has more nights gets the earlier days. */
 export function layCalendar(S: CastleState): void {
@@ -201,7 +201,7 @@ export function registerCouncil(api: ModApi): void {
       const S = cs(ctx.state), owner = tonight(S), her = a.payload!.her as HeroineId;
       if (owner) (S.her[owner].favor -= 5), (S.her[owner].mood = clamp(S.her[owner].mood - 3, -100, 100));
       S.her[her].mood = clamp(S.her[her].mood + 4, -100, 100);
-      S.calendar.nights[Math.floor(S.now / DAY) % 7] = her;
+      S.calendar.nights[Math.floor((S.now - 6 * 60) / DAY) % 7] = her;
       S.calendar.swapped = Math.floor(S.now / DAY);
       report(ctx, [{ key: owner ? "night.swapped" : "night.given", params: { name: `name.${her}`, other: `name.${owner ?? her}` } }]);
     },
