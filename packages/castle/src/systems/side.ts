@@ -202,6 +202,8 @@ export function registerSide(api: ModApi): void {
         if (fresh && last !== undefined && S.now - last < 1440 && S.now - last >= 120 && ctx.rng.chance(0.6)) lines.push({ key: `talk.after.${her}.${ctx.rng.int(1, 2)}` });
         else if (fresh && S.request && S.request.who === her && !S.request.done && S.request.until > S.now) lines.push({ key: "talk.request", params: { name: `name.${her}` } }, { key: `request.ask.${her}.${S.request.id}` });
         else if (wish && h.mood >= 0) lines.push({ key: "talk.wish", params: { name: `name.${her}`, clause: `clause.${wish}` } });
+        // 06.12 night: what he did in front of people today - the castle talks, and so does she
+        if (S.now - (S.flags.shameAt ?? -1e9) < 720 && S.flags[`shameSaid_${her}`] !== S.flags.shameAt) (S.flags[`shameSaid_${her}`] = S.flags.shameAt!), lines.push({ key: `talk.shame.${her}` });
         for (const l of lines) ctx.log(l.key, l.params);
         S.prompt = { kind: "talk", who: her, lines, done: [] };
         return;

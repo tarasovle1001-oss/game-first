@@ -265,6 +265,7 @@ export function report(ctx: Ctx, lines: Line[]): void {
   const waited = [...S.missed].sort((a, b) => (a.at ?? S.now) - (b.at ?? S.now)).filter((l) => (l.at ?? S.now) < S.now);
   let all = [...waited, ...S.missed.filter((l) => !waited.includes(l)), ...lines];
   const lost = all.some((l) => l.key === "face.lost");
+  if (lost || all.some((l) => l.key.startsWith("orgasm.handsfree") && l.key.includes("public"))) S.flags.shameAt = S.now; // 06.12 night: the castle will talk about it
   all = all.filter((l, i) => !l.key.startsWith("face.") || (lost ? l.key === "face.lost" : true) && all.findIndex((x) => x.key === l.key) === i);
   S.missed = [];
   if (!S.scene && all.length && !S.settings.short && !S.prompt && ctx.rng.chance(0.25)) { const th = thought(ctx); if (th) all.push(th); }
