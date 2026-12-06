@@ -255,7 +255,7 @@ function beat(ctx: Ctx): void {
   if (early && hero.arousal >= EDGE && (sc.holds ?? 0) < (who === "marta" ? 3 : 2)) {
     sc.holds = (sc.holds ?? 0) + 1;
     hero.arousal = ctx.rng.int(58, 70);
-    sc.lines.push({ key: `sc.cool.${who}.${ctx.rng.int(1, 3)}` });
+    sc.lines.push(actDef(sc.act).zone === "her" ? { key: vary(ctx, "sc.coolher.1"), params: name(who) } : { key: `sc.cool.${who}.${ctx.rng.int(1, 3)}` }); // 06.12 night: her hands are not on him while he pleases her
     return;
   }
   // 06.12 night (Claude played: an hour of kisses and then "you come, she never touched you"): from kisses alone he does not come, unless he has waited for days

@@ -175,6 +175,9 @@ export function registerHeroines(api: ModApi): void {
         if (how === "yield") h.favor = clamp(h.favor + 1, -100, 100); // S-6: a request he granted
         if (p.caught && how === "yield") S.flags.stayHere = 1; // she joins him where she caught him
         if (p.caught && how === "yield") return startScene(ctx, who, true, has(S, who, "hands") ? "hands" : undefined, [{ key: "caught.join", params: { name: `name.${who}` } }]);
+        // 06.12 night: she has just locked his door behind her - she does not then lead him off elsewhere
+        const pl = (p as { line?: string }).line;
+        if (pl && /запира|засов|закрывает за собой дверь|закрывает дверь/i.test(castleRu[pl] ?? "")) S.flags.stayHere = 1;
         return startScene(ctx, who, how === "yield", undefined, lines);
       }
       report(ctx, lines);
