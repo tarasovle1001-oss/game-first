@@ -100,7 +100,7 @@ export function registerHeroines(api: ModApi): void {
     ctx.state.where[who] = ctx.state.where[HERO]!;
     h.doing = "withHim";
     first(ctx, "approach");
-    if (!heroBusy(ctx.state)) return void (S.prompt = { kind: "approach", who, during: null, line: voice(ctx, who, "come")?.key });
+    if (!heroBusy(ctx.state)) return void (S.prompt = { kind: "approach", who, during: null, line: comeLine(ctx, who) });
     // B-23: he is busy - her character decides
     if (S.scene) {
       // B-24: the bold ones walk right into a running scene; the one who leads it may send her away.
@@ -111,7 +111,7 @@ export function registerHeroines(api: ModApi): void {
     }
     // "о доступе": with plain access she never breaks into his work and waits for him to finish
     const mayInterrupt = !S.scene && S.contract.access[who] !== "asks"; // nobody asks him questions in the middle of a scene
-    if (mayInterrupt && (h.intent === "evening" || def.whenBusy === "enter" || hourOf(S.now) >= 20)) return void (S.prompt = { kind: "approach", who, during: S.hero.task?.id ?? null, line: voice(ctx, who, "come")?.key });
+    if (mayInterrupt && (h.intent === "evening" || def.whenBusy === "enter" || hourOf(S.now) >= 20)) return void (S.prompt = { kind: "approach", who, during: S.hero.task?.id ?? null, line: comeLine(ctx, who) });
     // stays near and comes up the moment he is done (06.12: and the line says so - not "left, slamming the door"); only one waits at a time
     const another = HEROINES.some((x) => x !== who && S.her[x].intent === "waiting");
     if (!another && (def.whenBusy === "after" || def.whenBusy === "enter" || h.intent === "evening" || hourOf(S.now) >= 20)) return void ((h.intent = "waiting"), (S.flags[`waitFrom_${who}`] = S.now), S.missed.push({ key: "missed.wait", params: { name: `name.${who}` } }));
@@ -219,11 +219,17 @@ export function whenFree(ctx: Ctx): void {
     S.her[who].intent = "coming";
     ctx.state.where[who] = ctx.state.where[HERO]!;
     S.her[who].doing = "withHim";
-    S.prompt = { kind: "approach", who, during: null, line: voice(ctx, who, "come")?.key, waited: true };
+    S.prompt = { kind: "approach", who, during: null, line: comeLine(ctx, who), waited: true };
   }
 }
 
 /** Shows what happened and waits for the player (T-4). Lines missed while he was busy go along (B-23). */
+/** Her words at the door. 06.12 night: Isolde, coming jealous, does not open with a tender line and then turn pale in the scene - she comes in pale. */
+function comeLine(ctx: Ctx, who: HeroineId): string | undefined {
+  if (who === "isolde" && cs(ctx.state).flags.isolde_jealous) return "hidden.isolde";
+  return voice(ctx, who, "come")?.key;
+}
+
 export function report(ctx: Ctx, lines: Line[]): void {
   const S = cs(ctx.state);
   S.flags.notice = 0;

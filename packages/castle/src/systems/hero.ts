@@ -118,7 +118,9 @@ function work(ctx: Ctx): void {
   }
   const extra = taskAftermath(ctx, def);
   // 06.12 (Alexey: "two things seemed to go on at once"): first he sees that the work is done, only then whoever waited by the door comes up
-  report(ctx, [...(task.started !== undefined ? [{ key: "task.span", params: { minutes: S.now - task.started, from: hhmm(task.started), to: hhmm(S.now) } }] : []), { key: `task.${def.id}.done${q < 0.8 ? ".poor" : ""}`, params: { coin } }, ...extra]);
+  report(ctx, [...(task.started !== undefined ? [task.total !== undefined && S.now - task.started > task.total + 5
+    ? { key: "task.span.split", params: { minutes: task.total, from: hhmm(task.started), to: hhmm(S.now) } } // 06.12 night: "57 minutes of rest" that held a whole scene inside
+    : { key: "task.span", params: { minutes: S.now - task.started, from: hhmm(task.started), to: hhmm(S.now) } }] : []), { key: `task.${def.id}.done${q < 0.8 ? ".poor" : ""}`, params: { coin } }, ...extra]);
   whenFree(ctx);
 }
 
@@ -134,13 +136,13 @@ export function registerHero(api: ModApi): void {
     if (hourOf(S.now) === 6) (hero.daysDry += 1), hero.name > 50 && (hero.name = Math.max(50, hero.name - (hero.name > 75 ? 3 : 1))); // balance 05.12: a lord who does nothing is slowly forgotten
     hero.arousal += ((hero.asleep ? 0.2 : 1 + hero.daysDry * 0.5) + (ruleHolder(S, "wear_toy") ? 1 : 0)) * ((S.effects.heat ?? 0) > S.now ? 2 : 1); // sheet row 2: heat-grass doubles it
     hero.sens.penis = clamp(hero.sens.penis + 0.03 + hero.daysDry * 0.005, 0.2, 1 + hero.daysDry * 0.05);
-    if (hero.arousal >= 100 && (S.effects.dry_lock ?? 0) > S.now) hero.arousal = 99;
-    if (hero.arousal >= 100 && S.flags.inScene !== 1) {
+    if (hero.arousal >= 100 && ((S.effects.dry_lock ?? 0) > S.now || (S.effects.seal ?? 0) > S.now)) hero.arousal = 99; // 06.12 night: the seal held in scenes but not in the corridor
+    if (hero.arousal >= 100 && S.flags.inScene !== 1 && S.flags.inSolo !== 1) {
       // H-21: came untouched from sheer arousal, anywhere
       const inPublic = hero.task?.id === "court";
       if (inPublic) hero.name = clamp(hero.name - 2, 0, 100);
       S.missed.push(...orgasm(ctx, "handsfree").map((l) => ({ ...l, key: l.key + (inPublic ? ".public" : "") })));
-      S.flags.notice = 1; // T-3: worth noticing, a wait or a task stops here
+      S.flags.notice = 2; // T-3: worth noticing, a wait or a task stops here
     }
   }, -10, "body");
 
@@ -184,7 +186,7 @@ export function registerHero(api: ModApi): void {
       const def = TASKS.find((t) => t.id === action.payload!.task)!;
       const quick = (cs(ctx.state).effects.quick_hands ?? 0) > cs(ctx.state).now; // sheet row 37: one task twice as fast
       if (quick) delete cs(ctx.state).effects.quick_hands;
-      cs(ctx.state).hero.task = { id: def.id, left: Math.round(def.minutes / (quick ? 2 : 1)), away: !!def.away, room: ctx.state.where[HERO], started: cs(ctx.state).now };
+      cs(ctx.state).hero.task = { id: def.id, left: Math.round(def.minutes / (quick ? 2 : 1)), away: !!def.away, room: ctx.state.where[HERO], started: cs(ctx.state).now, total: Math.round(def.minutes / (quick ? 2 : 1)) };
       work(ctx);
     },
   });
@@ -255,6 +257,8 @@ export function registerHero(api: ModApi): void {
     enumerate(state) {
       const S = cs(state);
       if (!free(state) || state.where[HERO] !== "bedchamber" || (S.effects.seal ?? 0) > S.now) return [];
+      // 06.12 night: "you lock the door" while Lissa dusts the same room - not with someone in it
+      if (HEROINES.some((h) => state.where[h] === "bedchamber" && S.her[h].doing !== "sleep" && S.her[h].doing !== "withHim")) return [];
       return (ruleHolder(S, "cage") ? ["toy"] : ["hand", "toy", "both"]).map((how) => ({ type: "castle/relieve", payload: { how } }));
     },
     apply(ctx, action) {
@@ -287,7 +291,9 @@ export function registerHero(api: ModApi): void {
         else if ((S.hero.stretchWork += fx(S, "pliant") ? 1 : 0.5) >= 4 + S.hero.stretch) (S.hero.stretchWork = 0), (S.hero.stretch += 1), lines.push({ key: "solo.stretch", params: { cm: STRETCH_CM[S.hero.stretch]! } });
       }
       S.prompt = null;
+      S.flags.inSolo = 1; // 06.12 night: the hour's "came untouched" must not fire in the middle of his own scene
       advance(ctx, d === "slow" ? 5 : d === "hold" ? 4 : 3);
+      S.flags.inSolo = 0;
       if (S.prompt) {
         // 06.12 (Alexey: "she ran in while I was at it and nothing answered that"): the one at the door has seen everything
         if ((S.prompt as { kind: string }).kind === "approach") (S.prompt as { caught?: boolean }).caught = true, (S.hero.arousal = Math.max(0, S.hero.arousal + 5));
@@ -318,7 +324,8 @@ export function registerHero(api: ModApi): void {
 function soloFinish(ctx: Ctx, how: string, over = false): void {
   const S = cs(ctx.state);
   S.prompt = null;
-  const lines: Line[] = [{ key: over ? "solo.over" : `solo.end.${how}` }, ...orgasm(ctx, how === "toy" ? "handsfree" : "self")];
+  // 06.12 night: solo.end already says how he came - the general "you came untouched" line after it was the same thing twice
+  const lines: Line[] = [{ key: over ? "solo.over" : `solo.end.${how}` }, ...orgasm(ctx, how === "toy" ? "handsfree" : "self").filter((l) => !/^orgasm\.(handsfree|self)(\.long)?$/.test(l.key))];
   const witness = HEROINES.find((id) => ctx.state.where[id] === ctx.state.where[HERO] && S.her[id].doing !== "sleep");
   const holder = ruleHolder(S, "no_touch");
   if (holder) {

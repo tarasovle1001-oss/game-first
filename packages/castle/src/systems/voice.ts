@@ -3,7 +3,7 @@
 // His thoughts: think.<topic>.<n>, the topic picked by what weighs on him most right now.
 import type { Ctx } from "@tc/core";
 import { ru as castleRu } from "../locale/ru";
-import { cs, hourOf, type CastleState, type HeroineId, type Line } from "../state";
+import { cs, HEROINES, hourOf, type CastleState, type HeroineId, type Line } from "../state";
 import { ruleHolder } from "./contract";
 
 const has = (k: string) => k in castleRu;
@@ -40,19 +40,35 @@ export function thoughtTopic(S: CastleState): string {
   if (h.daysDry >= 5) return "dry";
   if (h.stretch >= 7) return "stretched";
   if (Object.values(S.her).some((x) => x.favor <= -20)) return "owed";
+  // 06.12 night (Claude played: "morning, nobody wanted you yet" after two scenes; "a quiet minute" right after one): what just happened comes first
+  if (lastWith(S) && S.now - lastWith(S)!.at < 120) return "after";
   if (S.weather && S.weather !== "clear" && hour >= 8 && hour < 19 && (S.now / 60) % 3 < 1) return `weather_${S.weather}`;
   if (hour >= 19) return "evening";
-  if (hour < 10) return "morning";
+  const today6 = Math.floor(S.now / 1440) * 1440 + 360;
+  if (hour < 10 && !(lastWith(S) && lastWith(S)!.at >= today6)) return "morning";
+  if (lastWith(S) && S.now - lastWith(S)!.at < 240) return "after";
   return "calm";
 }
 
-/** One of his thoughts for his state, or null if there is no line for it. */
+/** Who he was with last and when (S.flags.last_<her>, set when a scene closes). */
+export function lastWith(S: CastleState): { who: HeroineId; at: number } | null {
+  let best: { who: HeroineId; at: number } | null = null;
+  for (const h of HEROINES) { const at = S.flags[`last_${h}`]; if (at !== undefined && (!best || at > best.at)) best = { who: h, at }; }
+  return best;
+}
+
+/** One of his thoughts for his state, or null if there is no line for it. 06.12 night: not more often than once in two hours (a scene's edge aside),
+ *  and never the same line twice in a row. */
 export function thought(ctx: Ctx, forced?: string): Line | null {
   const S = cs(ctx.state), topic = forced ?? thoughtTopic(S);
+  if (!forced && S.now - (S.flags.thoughtAt ?? -1e9) < 120) return null;
   const keys: string[] = [];
   for (let n = 1; n <= 8 && has(`think.${topic}.${n}`); n++) keys.push(`think.${topic}.${n}`);
   if (!keys.length) return null;
-  const key = ctx.rng.pick(keys);
-  const holder = ruleHolder(S, "cage") ?? S.contract.term?.by ?? "marta";
+  const lastN = S.flags[`th_${topic}`] ?? 0, fresh = keys.filter((_, i) => i + 1 !== lastN);
+  const key = ctx.rng.pick(fresh.length ? fresh : keys);
+  S.flags[`th_${topic}`] = keys.indexOf(key) + 1;
+  if (!forced) S.flags.thoughtAt = S.now;
+  const holder = topic === "after" ? lastWith(S)!.who : ruleHolder(S, "cage") ?? S.contract.term?.by ?? "marta";
   return { key, params: { days: S.hero.daysDry, name: `name.${holder}` } };
 }

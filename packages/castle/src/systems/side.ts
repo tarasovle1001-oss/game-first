@@ -159,6 +159,8 @@ export function registerSide(api: ModApi): void {
       const S = cs(ctx.state), her = a.payload!.her as HeroineId, h = S.her[her], take = a.payload!.how === "take";
       const offDuty = ["rest", "evening", "walk", "toilette", "meal", "letters"].includes(h.doing);
       if (!take && h.desire < 30 && h.mood <= 0) return report(ctx, [{ key: "visit.declined", params: { name: `name.${her}` } }]);
+      // 06.12 night (Claude played: four scenes with Isolde in four hours - he came on to her the minute she had dressed): right after her, she laughs him off
+      if (!take && S.now - (S.flags[`last_${her}`] ?? -1e9) < 90) return advance(ctx, 2), report(ctx, [{ key: `visit.again.${her}` }]);
       if (!take && !offDuty && h.desire < 50 && !(h.favor >= 10 && h.mood >= 0)) {
         // busy and not that keen: she puts him off, but the thought stays with her
         h.desire = clamp(h.desire + 8, 0, 100);

@@ -55,7 +55,7 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
   const along = def.id === "hunt" && S.her.ingrid.doing !== "sleep" ? ("ingrid" as HeroineId) : def.id === "rounds" && S.her.isolde.mood >= 0 && ctx.rng.chance(0.3) ? ("isolde" as HeroineId) : undefined;
   const pest = her ?? along ?? (def.public ? HEROINES.find((h) => ctx.state.where[h] === ctx.state.where[HERO] && S.her[h].doing !== "sleep" && S.her[h].desire >= 50 && ctx.rng.chance(0.35)) : undefined);
   if (pest) {
-    hero.arousal += 12 + ctx.rng.int(0, 12);
+    hero.arousal += 6 + ctx.rng.int(0, 8); // 06.12 night: was 12-24 plus the event - every task with her ended with him at the edge before anything began
     // sheet row 45: under the table while he sits before people
     const under = def.public && (pest === "ingrid" || pest === "lissa") && has(S, pest, "oral_him") && ctx.rng.chance(0.4);
     if (under) hero.arousal += 15, setMoment(S, [pest], "under_table", 20);
@@ -67,7 +67,7 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
     if (flash) (hero.arousal += 8), setMoment(S, [pest], "flash", 15);
     const ev = pickEvent(ctx, "pester", pest, { task: def.id });
     if (ev) {
-      hero.arousal += ev.arousal ?? 0;
+      hero.arousal += Math.round((ev.arousal ?? 0) * 0.6);
       lines.push(evLine(ev, pest));
       if (ev.cum) lines.push(...orgasm(ctx, "handsfree")), def.public && (hero.name = clamp(hero.name - 2, 0, 100));
     } else if (her && !under && ctx.rng.chance(0.75) && voice(ctx, her, "duo")) lines.push(voice(ctx, her, "duo")!);

@@ -1,6 +1,7 @@
 // R-3, P-2: what each built chamber lets him do. The bath and the library live elsewhere (side.ts, the "read" task); here are the salon, the quiet room, the laboratory and the armory.
 import type { Action, GameState, ModApi } from "@tc/core";
 import { advance } from "../clock";
+import { ru as castleRu } from "../locale/ru";
 import { clamp, cs, HERO, HEROINES, STRETCH_CM, type CastleState, type HeroineId, type Line } from "../state";
 import { drink, fairToday, findComponent, fx, keyHolder, toyMax } from "./alchemy";
 import { evLine, pickEvent } from "./events";
@@ -23,6 +24,9 @@ const hour = (S: CastleState) => Math.floor((S.now % 1440) / 60);
 const bump = (S: CastleState, h: HeroineId, favor: number, mood: number) => ((S.her[h].favor = clamp(S.her[h].favor + favor, -100, 100)), (S.her[h].mood = clamp(S.her[h].mood + mood, -100, 100)));
 /** The first of these acts that is written in for her and can be done now; undefined lets her choose herself. */
 const firstOk = (S: CastleState, who: HeroineId, ids: string[]) => ids.find((id) => !blocked(S, clauseOf(actDef(id))) && (actDef(id).free || has(S, who, clauseOf(actDef(id)))));
+
+/** 06.12 night (Claude played: four scenes with Isolde in four hours): a room's chance of a scene with her waits two hours after the last one */
+const cool = (S: ReturnType<typeof cs>, h: string) => S.now - (S.flags[`last_${h}`] ?? -1e9) >= 120;
 
 export function registerChambers(api: ModApi): void {
   api.actions.register({
@@ -89,7 +93,7 @@ export function registerChambers(api: ModApi): void {
         hero.arousal += 8;
         lines.push({ key: "chamber.salon" });
         // the guests leave; she does not let him go
-        if (h.desire >= 45 || ctx.rng.chance(0.3)) return startScene(ctx, "isolde", true, firstOk(S, "isolde", ["serve_table", "kneel_serve", "worship", "oral_her"]), [...lines, { key: "chamber.salon.after" }]);
+        if (cool(S, "isolde") && (h.desire >= 45 || ctx.rng.chance(0.3))) return startScene(ctx, "isolde", true, firstOk(S, "isolde", ["serve_table", "kneel_serve", "worship", "oral_her"]), [...lines, { key: "chamber.salon.after" }]);
         return report(ctx, lines);
       }
       if (what === "offer") {
@@ -112,7 +116,7 @@ export function registerChambers(api: ModApi): void {
         // V-1: "the trial of a potion" - she gives him a new brew and writes down what it does
         const id = ctx.rng.pick(["heat", "keen_front", "keen_back", "full_cup", "pliant", "second_wave"].filter((p) => !fx(S, p)));
         if (id) drink(ctx, id), lines.push({ key: "chamber.trial", params: { potion: `potion.${id}` } });
-        if (S.her.veda.desire >= 40 || ctx.rng.chance(0.35)) return startScene(ctx, "veda", true, firstOk(S, "veda", ["precum_collect", "milking_couch", "prostate_stroke", "hands"]), [...lines, { key: "chamber.trial.after" }]);
+        if (cool(S, "veda") && (S.her.veda.desire >= 40 || ctx.rng.chance(0.35))) return startScene(ctx, "veda", true, firstOk(S, "veda", ["precum_collect", "milking_couch", "prostate_stroke", "hands"]), [...lines, { key: "chamber.trial.after" }]);
         lines.push({ key: "chamber.trial.notes" });
         return report(ctx, lines);
       }
@@ -158,7 +162,7 @@ export function registerChambers(api: ModApi): void {
         hero.name = clamp(hero.name + 0.3, 0, 100);
         if (!awake(S, "ingrid") || ctx.state.where.ingrid !== "guardroom") return report(ctx, [{ key: "room.posts" }]);
         bump(S, "ingrid", 1, 2);
-        if (S.her.ingrid.desire >= 50 && ctx.rng.chance(0.5)) return startScene(ctx, "ingrid", true, firstOk(S, "ingrid", ["oral_him", "thigh_ride", "kiss"]), [{ key: "room.posts.ingrid" }]);
+        if (cool(S, "ingrid") && (S.her.ingrid.desire >= 50 && ctx.rng.chance(0.5))) return startScene(ctx, "ingrid", true, firstOk(S, "ingrid", ["oral_him", "thigh_ride", "kiss"]), [{ key: "room.posts.ingrid" }]);
         return report(ctx, [{ key: "room.posts.with" }]);
       }
       if (what === "exam") {
@@ -173,7 +177,7 @@ export function registerChambers(api: ModApi): void {
         bump(S, "isolde", has(S, "isolde", "serve") ? 3 : 1, 4);
         hero.arousal += 10;
         lines.push({ key: evening ? "room.dress.undress" : "room.dress.dress" });
-        if (h.desire >= 50 || (evening && ctx.rng.chance(0.4))) return startScene(ctx, "isolde", true, firstOk(S, "isolde", ["worship", "oral_her", "kneel_serve"]), [...lines, { key: "room.dress.stay" }]);
+        if (cool(S, "isolde") && (h.desire >= 50 || (evening && ctx.rng.chance(0.4)))) return startScene(ctx, "isolde", true, firstOk(S, "isolde", ["worship", "oral_her", "kneel_serve"]), [...lines, { key: "room.dress.stay" }]);
         return report(ctx, lines);
       }
       if (what === "fish") {
@@ -281,7 +285,10 @@ export function registerChambers(api: ModApi): void {
       if (what === "stroll") {
         advance(ctx, 20);
         if (interrupted()) return void (S.scene || report(ctx, []));
-        const who = HEROINES.filter((h) => (awake(S, h) || (!!sideOf(S, h) && S.her[h].doing !== "sleep")) && roomOpen(S.eco.chambers, ctx.state.where[h]!) && ctx.state.where[h] !== "village").sort((x, y) => S.her[y].desire - S.her[x].desire)[0];
+        const cands = HEROINES.filter((h) => (awake(S, h) || (!!sideOf(S, h) && S.her[h].doing !== "sleep")) && roomOpen(S.eco.chambers, ctx.state.where[h]!) && ctx.state.where[h] !== "village").sort((x, y) => S.her[y].desire - S.her[x].desire).slice(0, 3);
+        const who = cands.length ? ctx.rng.weighted(cands.map((h, i) => ({ item: h, weight: (3 - i) * (S.flags.strollLast === HEROINES.indexOf(h) ? 0.3 : 1) }))) : undefined;
+        // 06.12 night (Claude played: every walk ended on Ingrid shouldering past): the one who wants him most is likelier, not certain; not the same one twice running
+        if (who) S.flags.strollLast = HEROINES.indexOf(who);
         if (!who) return report(ctx, [{ key: "room.stroll.empty" }]);
         ctx.state.where[HERO] = ctx.state.where[who]!;
         if (walkedIn(ctx)) return; // she is busy with someone else there - he walked in on it
@@ -292,7 +299,8 @@ export function registerChambers(api: ModApi): void {
           if (ev.scene) return startScene(ctx, who, true, ev.act && has(S, who, ev.act) ? ev.act : undefined, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, evLine(ev, who)]);
           return report(ctx, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, evLine(ev, who)]);
         }
-        return report(ctx, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, { key: `room.stroll.${who}` }]);
+        const doing = [1, 2, 3, 4].map((n) => `life.${who}.${S.her[who].doing}.${n}`).filter((k) => k in castleRu);
+        return report(ctx, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, ...(doing.length ? [{ key: ctx.rng.pick(doing) }] : []), { key: ctx.rng.pick([`room.stroll.${who}`, `room.stroll.${who}.2`, `room.stroll.${who}.3`]) }]);
       }
       if (what === "watch_drill") {
         advance(ctx, 30);
@@ -334,7 +342,7 @@ export function registerChambers(api: ModApi): void {
         }
         lines.push({ key: "chamber.spar.lost" });
         hero.arousal += 10;
-        if (S.her.ingrid.desire >= 30 || ctx.rng.chance(0.5)) return startScene(ctx, "ingrid", true, firstOk(S, "ingrid", ["facesit", "thigh_ride", "grinding", "oral_him"]), lines);
+        if (cool(S, "ingrid") && (S.her.ingrid.desire >= 30 || ctx.rng.chance(0.5))) return startScene(ctx, "ingrid", true, firstOk(S, "ingrid", ["facesit", "thigh_ride", "grinding", "oral_him"]), lines);
         return report(ctx, lines);
       }
     },

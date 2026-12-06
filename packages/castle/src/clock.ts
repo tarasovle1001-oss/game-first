@@ -41,7 +41,9 @@ export function advance(ctx: Ctx, minutes: number, stoppable = true): number {
   const target = S.now + Math.max(0, Math.round(minutes));
   let guard = 0;
   while (S.now < target) {
-    if (stoppable && (S.prompt || S.flags.notice === 1)) break;
+    // 06.12 night (Alexey played: a request "passed on" cut a four-hour ride): small news stops a wait, but not a task - it waits for the task's report
+    // with its own time; notice 2 (he came untouched, and the like) stops a task too
+    if (stoppable && (S.prompt || S.flags.notice === 2 || (S.flags.notice === 1 && !S.hero.task))) break;
     if (++guard > 100000) throw new Error("clock: advance does not end");
     const nextHour = (Math.floor(S.now / 60) + 1) * 60;
     const nextItem = S.agenda.reduce((m, a) => Math.min(m, a.at), Infinity);
