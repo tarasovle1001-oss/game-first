@@ -236,7 +236,7 @@ function beat(ctx: Ctx): void {
   if (sc.her >= 100) {
     sc.herCame += 1;
     sc.her = 30;
-    sc.lines.push({ key: "sc.her_came", params: name(who) });
+    sc.lines.push({ key: `sc.her_came.${who}.1` in castleRu ? vary(ctx, `sc.her_came.${who}.1`) : "sc.her_came", params: name(who) }); // 06.12 night: each in her own way
     sc.note = true;
   }
   // 06.12 night (Claude played: scenes ended in two clicks - he came in near the edge and was over at once): while she leads and it is early,
@@ -412,7 +412,7 @@ export function finish(ctx: Ctx, how: string): void {
 
 function close(ctx: Ctx): void {
   const S = cs(ctx.state), sc = S.scene!;
-  const lines: Line[] = [{ key: "sc.summary", params: { ...name(sc.who), minutes: S.now - sc.started } }];
+  const lines: Line[] = [{ key: vary(ctx, "sc.summary"), params: { ...name(sc.who), minutes: S.now - sc.started } }];
   for (const o of sc.others) (S.her[o].desire = clamp(S.her[o].desire - 40, 0, 100)), (S.her[o].intent = "none");
   stat(ctx, "scenes");
   if (S.flags.vedaAfter) {
