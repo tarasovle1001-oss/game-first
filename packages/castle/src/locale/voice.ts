@@ -1,4 +1,4 @@
-// Texts that change with the state (05.12, Alexey: thoughts and lines, different by states). Generated from /home/claude/texts/*.py - edit there or here.
+// Texts that change with the state (05.12, Alexey: thoughts and lines, different by states). Generated from tools/castle-texts/*.py - edit there or here.
 export const voiceRu: Record<string, string> = {
   "sc.edging.marta.1": "Марта ведёт рукой медленно, по счёту, и останавливается за миг до того, как ты сорвёшься. \"Раз\". Снова. \"Два\".",
   "sc.edging.marta.2": "Марта переворачивает песочные часы и не убирает руку, пока сыплется песок. Ни быстрее, ни медленнее.",
