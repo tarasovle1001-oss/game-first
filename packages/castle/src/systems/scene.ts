@@ -362,7 +362,7 @@ export function finish(ctx: Ctx, how: string): void {
   else if (how === "left") sc.lines.push({ key: `visit.${who}.serve`, params: { minutes } });
   else if (how === "stopped") sc.lines.push({ key: vary(ctx, "fin.stopped"), params: name(who) });
   else if (how === "left_bound") sc.lines.push({ key: "fin.left_bound", params: name(who) });
-  else sc.lines.push({ key: `fin.${how}`, params: name(who) }, ...orgasm(ctx, how === "handsfree" ? "handsfree" : "her").filter((l) => how === "own" || l.key.endsWith(".long")));
+  else sc.lines.push({ key: how === "own" && ruleHolder(S, "cage") ? "fin.own.cage" : how === "own" && sc.act !== "talk" && actDef(sc.act).zone === "ass" ? "fin.own.ass" : `fin.${how}`, params: name(who) }, ...orgasm(ctx, how === "handsfree" ? "handsfree" : "her").filter((l) => how === "own" || l.key.endsWith(".long")));
   S.flags.councilScene = 0;
   if (S.flags.punishing) (S.flags.punishing = 0), came && sc.lines.push({ key: "punish.spoiled", params: name(who) }); // he came anyway: that is the next slip
   if (came && how !== "full" && ruleHolder(S, "ask_to_cum")) {
@@ -370,7 +370,7 @@ export function finish(ctx: Ctx, how: string): void {
     slip(ctx, sc.lines);
     S.her[holder].mood = clamp(S.her[holder].mood - 6, -100, 100);
     sc.lines.push({ key: "fin.unasked", params: { holder: `name.${holder}` } });
-    if (holder !== who) sc.lines.push(rival(S, who, holder, "rule"));
+    if (holder !== who && how !== "own") sc.lines.push(rival(S, who, holder, "rule")); // 06.12 night: when he finished himself it is not her doing
   }
   if (who === "veda" && (how === "deny" || sc.waves > 0 || (how === "full" && sc.act === "fingers_in"))) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" });
   // X-3: two of them on him - whoever brings him over wins the wager
@@ -506,7 +506,7 @@ export function registerScene(api: ModApi): void {
       if (!sc || S.prompt) return [];
       const d = (x: string): Action => ({ type: "castle/scene", payload: { do: x } });
       if (sc.phase === "after") return [d("done"), ...(["full", "early", "handsfree", "own"].includes(sc.end ?? "") && !sc.cuddled ? [d("cuddle")] : []), ...(sc.round < 3 && ["full", "early", "handsfree", "own"].includes(sc.end ?? "") ? [d("again")] : [])]; // 05.12: no "again" after she left him on the edge or denied him
-      if (sc.lead === "him") return [...HIS_ACTS.filter((id) => has(S, sc.who, clauseOf(actDef(id))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 ? [d("cum")] : []), d("give"), d("stop")];
+      if (sc.lead === "him") return [...HIS_ACTS.filter((id) => has(S, sc.who, clauseOf(actDef(id))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 && (!ruleHolder(S, "cage") || (sc.act !== "talk" && actDef(sc.act).zone === "ass")) ? [d("cum")] : []), d("give"), d("stop")];
       if (sc.gag) return [d("go"), d("skip"), ...(sc.phase === "edge" ? [d("hold")] : [])]; // gagged: no words at all
       const lean = sc.wager ? [0, 1].filter((i) => sc.wager!.lean !== i).map((i): Action => ({ type: "castle/scene", payload: { do: "lean", her: i === 0 ? sc.wager!.a : sc.wager!.b, i } })) : [];
       return [d("go"), d("skip"), ...lean, ...(sc.pace > -1 ? [d("slower")] : []), ...(sc.pace < 1 ? [d("harder")] : []), ...(has(S, sc.who, "kiss") ? [d("kiss")] : []), d("dirty"), d("sweet"),
@@ -563,7 +563,8 @@ export function registerScene(api: ModApi): void {
           return finish(ctx, "own");
         }
         // 06.12 night: he wants to finish while his mouth is on her - he moves up into her if the contract has it, or takes himself in hand
-        if (what === "cum" && (sc.act === "talk" || actDef(sc.act).zone !== "penis") && !sc.herUp) {
+        if (what === "cum" && ruleHolder(S, "cage") && (sc.act === "talk" || actDef(sc.act).zone !== "ass")) return void sc.lines.push({ key: "sc.him.caged" }); // 06.12 night: in the belt he cannot finish by his own hand
+        if (what === "cum" && (sc.act === "talk" || actDef(sc.act).zone === "her" || actDef(sc.act).zone === "none") && !sc.herUp && !ruleHolder(S, "cage")) {
           sc.herUp = true;
           if (has(S, who, "vaginal") && usable(S, sc, actDef("vaginal")) && !ruleHolder(S, "anal_only") && !fx(S, "seal_zone")) (sc.act = "vaginal"), sc.lines.push({ key: "sc.him.up", params: name(who) });
           else sc.lines.push({ key: "sc.him.self", params: name(who) });
