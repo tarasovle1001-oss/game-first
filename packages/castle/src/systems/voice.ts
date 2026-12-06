@@ -18,6 +18,9 @@ export function voice(ctx: Ctx, who: HeroineId, topic: string, params: Record<st
     for (let n = 1; n <= 8 && has(`${base}.${n}`); n++) keys.push(`${base}.${n}`);
     if (!keys.length) continue;
     const last = S.flags[`v_${who}_${topic}`] ?? 0;
+    // 06.12 night: a single line for this state, said just now - let the caller's plain line speak instead of the same words twice
+    if (keys.length === 1 && last === 1 && S.now - (S.flags[`vt_${who}_${topic}`] ?? -1e9) < 60) continue;
+    S.flags[`vt_${who}_${topic}`] = S.now;
     let i = ctx.rng.int(0, keys.length - 1);
     if (keys.length > 1 && i + 1 === last) i = (i + 1) % keys.length;
     S.flags[`v_${who}_${topic}`] = i + 1;

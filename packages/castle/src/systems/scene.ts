@@ -23,7 +23,7 @@ const EDGE = 85;
 const name = (who: HeroineId) => ({ name: `name.${who}` });
 
 /** May this act be done right now, apart from the contract: he is hard enough, stretched enough, not locked away. */
-const EDGE_ACTS: Record<string, number> = { edging: 55, g_edge_turns: 55, precum_collect: 45, tease_denial: 35 };
+const EDGE_ACTS: Record<string, number> = { edging: 55, g_edge_turns: 55, precum_collect: 60, tease_denial: 35 };
 function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
   if (blocked(S, clauseOf(a))) return false; // the player's red lines
   if (a.cond === "never") return false;
