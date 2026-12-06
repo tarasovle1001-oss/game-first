@@ -51,6 +51,13 @@ export function registerLife(api: ModApi): void {
     if (!S.hero.task && !S.prompt) S.flags.notice = 1;
   }, 4, "life");
 
+  // 06.12 night: the day passes - noon, dusk, night in the castle, a line now and then (not in a scene, it waits for the report)
+  api.events.on("castle:hour", (ctx) => {
+    const S = cs(ctx.state), hr = hourOf(S.now);
+    if (![12, 18, 21].includes(hr) || S.scene || S.hero.asleep || !ctx.rng.chance(0.5)) return;
+    S.missed.push({ key: `ambient.${hr}.${ctx.rng.int(1, 3)}` });
+  }, 0, "ambient");
+
   // 06.12 night: their own small stories over days - a roof, a recruit, a kitten, a letter from a father, a sick girl. One stage every two days at 10:00,
   // staggered so that they do not all start at once; the last stage warms her up. Told as news of the day (it waits for the report).
   api.events.on("castle:hour", (ctx) => {
