@@ -104,7 +104,8 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     sc.lines.push({ key: up ? "sc.size.up" : "sc.size.down", params: name(who) });
   }
   // an idea from the sheet as the way her visit begins
-  const ev = !first && !(who === "isolde" && S.flags.isolde_jealous) && ctx.rng.chance(0.6) ? pickEvent(ctx, "opener", who) : null;
+  const checked = sc.lines.some((l) => l.key.startsWith("veda.checkup")); // 06.12 night: after her journal, not a second "she opens the journal"
+  const ev = !first && !checked && !(who === "isolde" && S.flags.isolde_jealous) && ctx.rng.chance(0.6) ? pickEvent(ctx, "opener", who) : null;
   // 06.12 (Alexey: "how did she stroke him if it was not in the contract?"): an opener that shows an act is told only when that act is allowed to her
   if (ev && (!ev.act || (usable(S, sc, actDef(ev.act)) && (actDef(ev.act).free || has(S, who, clauseOf(actDef(ev.act))))))) {
     sc.lines.push(evLine(ev, who));
@@ -247,6 +248,8 @@ function beat(ctx: Ctx): void {
     sc.lines.push({ key: `sc.cool.${who}.${ctx.rng.int(1, 3)}` });
     return;
   }
+  // 06.12 night (Claude played: an hour of kisses and then "you come, she never touched you"): from kisses alone he does not come, unless he has waited for days
+  if (sc.act !== "talk" && actDef(sc.act).zone === "none" && hero.daysDry < 4) hero.arousal = Math.min(hero.arousal, 92);
   if (dryLocked(S)) hero.arousal = Math.min(hero.arousal, 97); // sheet row 9: he cannot finish whatever they do
   else if (fx(S, "hair_trigger") && hero.arousal >= 55) return finish(ctx, "early"); // row 10: finishes at the slightest touch
   if (hero.arousal >= 100) return finish(ctx, sc.finishing ? "full" : sc.act !== "talk" && actDef(sc.act).zone === "penis" ? "early" : "handsfree"); // 06.12 night: she was taking him there - that is not "too early"
