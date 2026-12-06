@@ -9,6 +9,7 @@ import { heroBusy } from "./hero";
 import { finish, startScene, walkIn } from "./scene";
 import { first } from "./duties";
 import { thought, voice } from "./voice";
+import { ru as castleRu } from "../locale/ru";
 import { MOVED, roomOpen } from "../content/rooms";
 
 const place = (ctx: Ctx, who: HeroineId) => {
@@ -59,6 +60,7 @@ export function registerHeroines(api: ModApi): void {
       const calm = !!S.scene || (S.flags.calmUntil ?? 0) > S.now || HEROINES.some((x) => S.her[x].intent === "waiting");
       if (h.desire >= def.threshold && !calm && !someoneComing && !S.hero.bound && (S.effects.veil ?? 0) <= S.now && !S.side.some((x) => x.who.includes(who)) && !S.hero.asleep && !S.hero.task?.away && ctx.rng.chance(((h.desire - def.threshold + 10) / 100) * 0.6 * S.settings.pester)) {
         h.intent = "coming";
+        S.flags[`from_${who}`] = DOINGS.indexOf(h.doing); // 06.12 night: what she left to come to him - said at the door
         h.doing = "coming";
         schedule(ctx, S.now + ctx.rng.int(3, 25), "approach", who);
       }
@@ -100,7 +102,7 @@ export function registerHeroines(api: ModApi): void {
     ctx.state.where[who] = ctx.state.where[HERO]!;
     h.doing = "withHim";
     first(ctx, "approach");
-    if (!heroBusy(ctx.state)) return void (S.prompt = { kind: "approach", who, during: null, line: comeLine(ctx, who) });
+    if (!heroBusy(ctx.state)) return void (S.prompt = { kind: "approach", who, during: null, line: comeLine(ctx, who), ...noticeOr(ctx, who) });
     // B-23: he is busy - her character decides
     if (S.scene) {
       // B-24: the bold ones walk right into a running scene; the one who leads it may send her away.
@@ -219,12 +221,29 @@ export function whenFree(ctx: Ctx): void {
     S.her[who].intent = "coming";
     ctx.state.where[who] = ctx.state.where[HERO]!;
     S.her[who].doing = "withHim";
+    delete S.flags[`from_${who}`];
     S.prompt = { kind: "approach", who, during: null, line: comeLine(ctx, who), waited: true };
   }
 }
 
 /** Shows what happened and waits for the player (T-4). Lines missed while he was busy go along (B-23). */
 /** Her words at the door. 06.12 night: Isolde, coming jealous, does not open with a tender line and then turn pale in the scene - she comes in pale. */
+export const DOINGS = ["ledgers", "orders", "household", "rounds", "drill", "watch", "meal", "cleaning", "rest", "toilette", "audience", "walk", "letters", "evening", "herbs", "brewing", "patients"];
+/** What she left to come to him, as a line (once: the mark is cleared). */
+export function fromLine(S: ReturnType<typeof cs>, who: HeroineId): string | undefined {
+  const i = S.flags[`from_${who}`];
+  delete S.flags[`from_${who}`];
+  const key = i !== undefined && i >= 0 ? `come.from.${who}.${DOINGS[i]}` : undefined;
+  return key && key in castleRu ? key : undefined;
+}
+/** 06.12 night: if he comes to her straight from another one, she may notice - that line instead of what she left. */
+function noticeOr(ctx: Ctx, who: HeroineId): { from?: string; fromOther?: HeroineId } {
+  const S = cs(ctx.state);
+  const other = HEROINES.filter((h) => h !== who).map((h) => ({ h, at: S.flags[`last_${h}`] ?? -1e9 })).sort((a, b) => b.at - a.at)[0];
+  const from = fromLine(S, who);
+  if (other && S.now - other.at < 90 && ctx.rng.chance(0.6)) return { from: `notice.${who}.${ctx.rng.int(1, 2)}`, fromOther: other.h };
+  return from ? { from } : {};
+}
 function comeLine(ctx: Ctx, who: HeroineId): string | undefined {
   if (who === "isolde" && cs(ctx.state).flags.isolde_jealous) return "hidden.isolde";
   return voice(ctx, who, "come")?.key;

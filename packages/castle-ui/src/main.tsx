@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-47";
+export const BUILD = "castle-48";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -612,6 +612,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const actions = useMemo(() => engine.listActions(state), [state]);
   useEffect(() => {
     try { localStorage.setItem(SAVE, saveGame(state, engine)); } catch { /* no storage */ }
+    document.querySelector(".stage")?.scrollTo({ top: 0 }); // 06.12 night: after a click the new text is at the top - the stage no longer stays scrolled down past it
   }, [state]);
   const act = (a: Action) => {
     if (a.type !== "castle/eco") setPick(null);
@@ -683,7 +684,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
       </header>
       <main>
         <section className="stage">
-          <HimPanel S={S} sc={!!sc} />
+          {sc ? <div className="him short">{t("ui.him")}: {t(`ui.hard.${hardness(S)}`).replace(/[()]/g, "")}, {t("ui.him.dry", { days: S.hero.daysDry })}{S.hero.stretch > 0 ? `, ${t("ui.wear.stretch", { cm: STRETCH_CM[S.hero.stretch]! })}` : ""}</div> : <HimPanel S={S} sc={false} />}
           {sc && (
             <div className="scenebar">
               <b>{sc.act === "talk" ? "..." : t(`act.${sc.act}`)}</b>
@@ -701,6 +702,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             {sc && p?.kind === "offer" && sc.lines.map((l, i) => <p key={`o${i}`} className="dim">{t(l.key, l.params)}</p>)}
             {p?.kind === "approach" && p.caught && <p>{t("prompt.caught", { name: `name.${p.who}` })}</p>}
             {p?.kind === "approach" && p.waited && !p.caught && <p className="dim">{t("prompt.waited", { name: `name.${p.who}` })}</p>}
+            {p?.kind === "approach" && p.from && <p className="dim">{t(p.from, { name: `name.${p.who}`, other: `name.${p.fromOther ?? p.who}` })}</p>}
             {p?.kind === "approach" && <p className="her">{t(p.line ?? `prompt.approach.${p.who}`)}{p.during ? ` ${t("prompt.during")}` : ""}</p>}
             {p?.kind === "offer" && <p className="her">{t(p.line ?? `offer.${p.why}.${p.who}`, { clause: `clause.${p.clause}`, name: `name.${p.who}` })}</p>}
             {p?.kind === "walkin" && (() => {

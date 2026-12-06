@@ -51,6 +51,35 @@ export function registerLife(api: ModApi): void {
     if (!S.hero.task && !S.prompt) S.flags.notice = 1;
   }, 4, "life");
 
+  // 06.12 night (Alexey: "they do not exist outside sex"): dinner at one table in the hall, 12:30-14:30, once a day - who is there talks,
+  // bickers and teases; everyone at the table a little warmer to him. Not a scene, not a task: half an hour of the household being a household.
+  api.actions.register({
+    id: "castle/dinner",
+    labelKey: "act.dinner",
+    enumerate: (state) => {
+      const S = cs(state), m = S.now % DAY, day = Math.floor(S.now / DAY);
+      return !S.prompt && !S.scene && !S.hero.task && !S.hero.bound && state.where[HERO] === "hall" && m >= 750 && m < 870 && S.flags.dinnerDay !== day ? [{ type: "castle/dinner" }] : [];
+    },
+    apply(ctx) {
+      const S = cs(ctx.state);
+      S.flags.dinnerDay = Math.floor(S.now / DAY);
+      const at = HEROINES.filter((h) => S.her[h].doing !== "sleep" && S.her[h].awayUntil <= S.now && S.her[h].intent === "none" && !["withHim", "self", "together", "errand"].includes(S.her[h].doing));
+      advance(ctx, 30);
+      if (S.prompt) return;
+      const lines: { key: string; params?: Record<string, string> }[] = [{ key: at.length >= 3 ? "dinner.full" : at.length ? "dinner.few" : "dinner.alone" }];
+      const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+      for (let i = 0; i < Math.min(2, Math.floor(at.length / 2)); i++) {
+        const a = ctx.rng.pick(at), b = ctx.rng.pick(at.filter((x) => x !== a));
+        const n = pool.splice(ctx.rng.int(0, pool.length - 1), 1)[0]!;
+        lines.push({ key: `dinner.talk.${n}`, params: { name: `name.${a}`, other: `name.${b}` } });
+      }
+      if (at.length) { const h = ctx.rng.pick(at); lines.push({ key: `dinner.her.${h}.${ctx.rng.int(1, 2)}` }); }
+      for (const h of at) S.her[h].mood = clamp(S.her[h].mood + 2, -100, 100);
+      S.hero.arousal = Math.max(0, S.hero.arousal - 5);
+      report(ctx, lines);
+    },
+  });
+
   api.actions.register({
     id: "castle/decor",
     labelKey: "act.decor",

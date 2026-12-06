@@ -47,7 +47,7 @@ export interface HeroState {
 export type Line = { key: string; params?: Record<string, string | number>; at?: number }; // at: when it happened, for lines that wait for the next report (05.12)
 /** T-4: what the player must answer before time moves on. Never depends on the clock. */
 export type Prompt =
-  | { kind: "approach"; who: HeroineId; during: string | null; line?: string; waited?: boolean; caught?: boolean } // waited: she stood by the door till he was done; caught: she walked in on him by himself (06.12)
+  | { kind: "approach"; who: HeroineId; during: string | null; line?: string; waited?: boolean; caught?: boolean; from?: string; fromOther?: HeroineId } // waited: she stood by the door till he was done; caught: she walked in on him by himself (06.12)
   | { kind: "offer"; who: HeroineId; clause: string; why: "edge" | "act"; line?: string } // K-5, B-17: she proposes to write something in
   | { kind: "walkin"; who: HeroineId[] } // he walked in on a scene of theirs
   | { kind: "case"; id: string } // A-2: a suit before the lord's court, two ways to rule

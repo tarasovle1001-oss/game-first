@@ -14,7 +14,7 @@ import { cancel, schedule } from "../clock";
 import { first as firstTime } from "./duties";
 import { evLine, pickEvent } from "./events";
 import { orgasm } from "./hero";
-import { thought, voice } from "./voice";
+import { thought, vary, voice } from "./voice";
 import { stat } from "./life";
 import { ru as castleRu } from "../locale/ru";
 import { report, whenFree } from "./heroines";
@@ -63,7 +63,7 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   const here = ctx.state.where[HERO]!, watched = HEROINES.some((h) => h !== who && ctx.state.where[h] === here && S.her[h].doing !== "sleep");
   if (!S.hero.bound && !PUBLIC_OK.has(first ?? "") && !S.flags.councilScene && (PUBLIC_ROOMS.has(here) || watched)) {
     const to = privateFor(S.eco.chambers, who);
-    if (to !== here) (ctx.state.where[HERO] = to), lines.push({ key: "sc.moved", params: { name: `name.${who}`, room: `room.${to}` } });
+    if (to !== here) (ctx.state.where[HERO] = to), lines.push({ key: vary(ctx, "sc.moved"), params: { name: `name.${who}`, room: `room.${to}` } });
   }
   ctx.state.where[who] = ctx.state.where[HERO]!;
   S.scene = { who, others: [], room: ctx.state.where[HERO]!, wanted: null, gag: false, forceMore: false, phase: "acts", act: first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, { key: ctx.rng.pick([`sc.enter.${who}`, `sc.enter.${who}.2`, `sc.enter.${who}.3`]) }] };
@@ -389,7 +389,7 @@ export function finish(ctx: Ctx, how: string): void {
   sc.phase = "after";
   sc.lead = "her";
   if (came) sc.soft = fx(S, "second_wave") ? 0 : hero.daysDry === 0 ? 3 : 2;
-  if (who === "isolde" && how !== "stopped" && !fx(S, "seal") && (h.mood < 0 || ctx.rng.chance(0.12))) (S.effects.seal = S.now + 2 * 1440), sc.lines.push({ key: "seal.placed" });
+  if (who === "isolde" && how !== "stopped" && !fx(S, "seal") && ((h.mood < 0 && ctx.rng.chance(0.5)) || ctx.rng.chance(0.06))) (S.effects.seal = S.now + 2 * 1440), sc.lines.push({ key: "seal.placed" });
   else if (who === "isolde" && fx(S, "seal") && h.mood >= 10) (delete S.effects.seal), sc.lines.push({ key: "seal.lifted" });
   else if (who === "isolde" && !fx(S, "seal_zone") && ctx.rng.chance(0.06)) (S.effects.seal_zone = S.now + 2 * 1440), sc.lines.push({ key: "seal.zone" }); // row 29
   else if (who === "isolde" && !fx(S, "word") && h.mood >= 0 && ctx.rng.chance(0.1)) (S.effects.word = S.now + 7 * 1440), sc.lines.push({ key: "spell.word.set" }); // row 27
@@ -557,7 +557,7 @@ export function registerScene(api: ModApi): void {
       if (what === "slower" || what === "harder") {
         const obeys = !ctx.rng.chance(h.power / 150);
         if (obeys) sc.pace = clamp(sc.pace + (what === "harder" ? 1 : -1), -1, 1);
-        sc.lines.push({ key: obeys ? `sc.pace.${what}` : "sc.pace.no", params: name(who) });
+        sc.lines.push({ key: vary(ctx, obeys ? `sc.pace.${what}` : "sc.pace.no"), params: name(who) });
         return hers();
       }
       if (what === "lean" && sc.wager) {
@@ -570,7 +570,7 @@ export function registerScene(api: ModApi): void {
         sc.her = clamp(sc.her + (what === "kiss" ? 6 : 4), 0, 100);
         if (what === "sweet") h.mood = clamp(h.mood + 2, -100, 100);
         hero.arousal += 3;
-        sc.lines.push({ key: `sc.say.${what}`, params: name(who) });
+        sc.lines.push({ key: vary(ctx, `sc.say.${what}`), params: name(who) });
         const reply = what === "kiss" ? null : voice(ctx, who, `reply_${what}`);
         if (reply) sc.lines.push(reply);
         return hers();
@@ -595,7 +595,7 @@ export function registerScene(api: ModApi): void {
           if (S.flags.ingridTaken >= 4 && S.firsts.ingrid_switch === undefined) (S.firsts.ingrid_switch = S.now), (h.mood = clamp(h.mood + 15, -100, 100)), (h.favor = clamp(h.favor + 10, -100, 100)), sc.lines.push({ key: "hidden.ingrid" });
         }
         else h.sway = clamp(h.sway + 1, -15, 15);
-        sc.lines.push({ key: ok ? "sc.take.ok" : "sc.take.no", params: name(who) });
+        sc.lines.push({ key: vary(ctx, ok ? "sc.take.ok" : "sc.take.no"), params: name(who) });
         return ok ? undefined : hers();
       }
       if (what === "change") {

@@ -14,7 +14,7 @@ const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${S
 function screen(s: GameState): string[] {
   const S = cs(s), p = S.prompt, sc = S.scene, out: string[] = [];
   if (sc && !p) for (const l of sc.lines) out.push(t(l.key, l.params as Record<string, unknown>));
-  if (p?.kind === "approach") { if (p.caught) out.push(t("prompt.caught", { name: `name.${p.who}` })); else if (p.waited) out.push("(" + t("prompt.waited", { name: `name.${p.who}` }) + ")"); out.push("«" + t(p.line ?? `prompt.approach.${p.who}`) + (p.during ? " " + t("prompt.during") : "") + "»"); }
+  if (p?.kind === "approach") { if (p.from) out.push(t(p.from, { name: `name.${p.who}`, other: `name.${p.fromOther ?? p.who}` })); if (p.caught) out.push(t("prompt.caught", { name: `name.${p.who}` })); else if (p.waited) out.push("(" + t("prompt.waited", { name: `name.${p.who}` }) + ")"); out.push("«" + t(p.line ?? `prompt.approach.${p.who}`) + (p.during ? " " + t("prompt.during") : "") + "»"); }
   if (p?.kind === "offer") out.push("«" + t(p.line ?? `offer.${p.why}.${p.who}`, { clause: `clause.${p.clause}`, name: `name.${p.who}` }) + "»");
   if (p?.kind === "report") for (const l of p.lines) out.push((l.at !== undefined && l.at < S.now ? `(${clock(l.at % 1440)}) ` : "") + t(l.key, l.params as Record<string, unknown>));
   if (p?.kind === "solo") for (const l of p.lines) out.push(t(l.key, l.params as Record<string, unknown>));
@@ -35,6 +35,7 @@ if (WHY) engine.setTracer({
 let s: GameState = engine.init(seed, { contract, name: "Иван", red: "", start: "fresh" });
 const rng = makeRng({ rng: seed * 13 });
 let guard = 0, last = "";
+console.log("[начало]\n    " + screen(s).join("\n    "));
 while (s.time.day <= days && guard++ < 3000) {
   const as = engine.listActions(s), S = cs(s), p = S.prompt, sc = S.scene, hour = Math.floor(s.time.minute / 60), at = s.where[HERO]!;
   const f = (type: string, pr?: (a: Action) => boolean) => as.find((a) => a.type === type && (!pr || pr(a)));

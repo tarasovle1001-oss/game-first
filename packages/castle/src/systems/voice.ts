@@ -26,6 +26,19 @@ export function voice(ctx: Ctx, who: HeroineId, topic: string, params: Record<st
   return null;
 }
 
+/** 06.12 night: a line that has variants key, key.2 ... key.6 - one of them, not the one said last time. */
+export function vary(ctx: Ctx, key: string): string {
+  // "x.1" means the numbered set x.1 ... x.8; any other key - itself plus key.2 ... key.6
+  const base = key.endsWith(".1") ? key.slice(0, -2) : null;
+  const S = cs(ctx.state), keys = (base ? [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `${base}.${n}`) : [key, ...[2, 3, 4, 5, 6].map((n) => `${key}.${n}`)]).filter((k) => has(k));
+  if (keys.length < 2) return key;
+  const last = S.flags[`vary_${key}`] ?? -1;
+  let i = ctx.rng.int(0, keys.length - 1);
+  if (i === last) i = (i + 1) % keys.length;
+  S.flags[`vary_${key}`] = i;
+  return keys[i]!;
+}
+
 /** What weighs on him most right now - the topic of a thought. */
 export function thoughtTopic(S: CastleState): string {
   const h = S.hero, hour = hourOf(S.now);

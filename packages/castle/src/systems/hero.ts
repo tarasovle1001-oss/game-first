@@ -13,7 +13,7 @@ import { tonight } from "./council";
 import { evLine, pickEvent } from "./events";
 import { earn } from "./economy";
 import { report, whenFree } from "./heroines";
-import { voice } from "./voice";
+import { vary, voice } from "./voice";
 import { closedBy } from "./weather";
 import { findComponent, fx, toyMax } from "./alchemy";
 import { yesterday } from "./life";
@@ -120,7 +120,7 @@ function work(ctx: Ctx): void {
   // 06.12 (Alexey: "two things seemed to go on at once"): first he sees that the work is done, only then whoever waited by the door comes up
   report(ctx, [...(task.started !== undefined ? [task.total !== undefined && S.now - task.started > task.total + 5
     ? { key: "task.span.split", params: { minutes: task.total, from: hhmm(task.started), to: hhmm(S.now) } } // 06.12 night: "57 minutes of rest" that held a whole scene inside
-    : { key: "task.span", params: { minutes: S.now - task.started, from: hhmm(task.started), to: hhmm(S.now) } }] : []), { key: `task.${def.id}.done${q < 0.8 ? ".poor" : ""}`, params: { coin } }, ...extra]);
+    : { key: "task.span", params: { minutes: S.now - task.started, from: hhmm(task.started), to: hhmm(S.now) } }] : []), { key: vary(ctx, `task.${def.id}.done${q < 0.8 ? ".poor" : ""}`), params: { coin } }, ...extra]);
   whenFree(ctx);
 }
 
@@ -301,7 +301,7 @@ export function registerHero(api: ModApi): void {
       }
       const gain = (d === "slow" ? 9 : d === "hold" ? -6 : 18) * (how === "both" ? 1.3 : 1) * (S.hero.sens.penis ?? 1);
       S.hero.arousal = Math.max(0, S.hero.arousal + gain);
-      lines.push({ key: `solo.${d}.${ctx.rng.int(1, 3)}` });
+      lines.push({ key: vary(ctx, `solo.${d}.1`) }); // 06.12 night: more of them, never the same twice running
       if (S.hero.arousal >= 100) return soloFinish(ctx, how, true);
       // R-5: caught at it - whoever is in the room (the maid looks in more often)
       const here = HEROINES.filter((id) => ctx.state.where[id] === ctx.state.where[HERO] && S.her[id].doing !== "sleep");

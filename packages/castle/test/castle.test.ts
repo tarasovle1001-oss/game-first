@@ -197,16 +197,17 @@ describe("castle step 1", () => {
       let state = engine.init(seed, { contract: "living" });
       const start = { ...cs(state).contract.nights };
       const rng = makeRng({ rng: seed * 17 });
-      for (let i = 0; i < 6000 && state.time.day < 30; i++) {
+      for (let i = 0; i < 10000 && state.time.day < 30; i++) { // 06.12 night: scenes are longer now - more clicks a day
         const as = menu(state), S = cs(state);
         if (S.prompt?.kind === "council" && S.council!.at === 0) councils += 1;
         // half of the time simply let an hour pass, so that the weeks go by
         const wait = as.find((a) => a.type === "castle/wait" && a.payload!.minutes === 60);
         state = engine.dispatch(state, wait && rng.chance(0.5) ? wait : as[rng.int(0, as.length - 1)]!);
+        // 06.12 night: counted as they happen - the log keeps only its last lines, and scenes are longer now, so more of a month fits in them
+        without += state.log.filter((l) => l.turn === state.turn && (l.key === "council.without" || l.key === "council.bound" || l.key === "council.under")).length;
         expect(engine.checkInvariants(state)).toEqual([]);
       }
       const S = cs(state);
-      without += state.log.filter((l) => l.key === "council.without" || l.key === "council.bound").length;
       expect(S.calendar.nights.length).toBe(7);
       expect(HEROINES.reduce((a, h) => a + S.contract.nights[h], 0)).toBeLessThanOrEqual(7);
       // the calendar follows the contract unless he has given a night away since the last council (D-12)

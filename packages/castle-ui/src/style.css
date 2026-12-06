@@ -85,3 +85,4 @@ aside.gallery .small{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
 .him{margin:8px 0 6px;border:1px solid #6b4a22;border-radius:6px;background:#211a13;padding:4px 10px}.him summary{cursor:pointer;color:#e0c48c;font-size:14.5px}
 .himrows p{margin:5px 0;font-size:14px}.himrows small{color:#8d7f68}.prog{display:inline-block;width:90px;height:7px;background:#3a2d20;border-radius:4px;vertical-align:middle;overflow:hidden}.prog i{display:block;height:100%;background:#c98a4a}
 aside.gallery .card.big{flex:none}
+.him.short{font-size:14px;color:#e0c48c;padding:4px 10px}
