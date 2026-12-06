@@ -17,6 +17,7 @@ function screen(s: GameState): string[] {
   if (p?.kind === "approach") { if (p.from) out.push(t(p.from, { name: `name.${p.who}`, other: `name.${p.fromOther ?? p.who}` })); if (p.caught) out.push(t("prompt.caught", { name: `name.${p.who}` })); else if (p.waited) out.push("(" + t("prompt.waited", { name: `name.${p.who}` }) + ")"); out.push("«" + t(p.line ?? `prompt.approach.${p.who}`) + (p.during ? " " + t("prompt.during") : "") + "»"); }
   if (p?.kind === "offer") out.push("«" + t(p.line ?? `offer.${p.why}.${p.who}`, { clause: `clause.${p.clause}`, name: `name.${p.who}` }) + "»");
   if (p?.kind === "report") for (const l of p.lines) out.push((l.at !== undefined && l.at < S.now ? `(${clock(l.at % 1440)}) ` : "") + t(l.key, l.params as Record<string, unknown>));
+  if (p?.kind === "talk") for (const l of p.lines) out.push(t(l.key, l.params as Record<string, unknown>));
   if (p?.kind === "solo") for (const l of p.lines) out.push(t(l.key, l.params as Record<string, unknown>));
   if (p?.kind === "case") out.push(t(`case.${p.id}.ask`));
   if (p?.kind === "game") out.push(t(`game.${p.id}.ask`));

@@ -51,6 +51,20 @@ export function registerLife(api: ModApi): void {
     if (!S.hero.task && !S.prompt) S.flags.notice = 1;
   }, 4, "life");
 
+  // 06.12 night: their own small stories over days - a roof, a recruit, a kitten, a letter from a father, a sick girl. One stage every two days at 10:00,
+  // staggered so that they do not all start at once; the last stage warms her up. Told as news of the day (it waits for the report).
+  api.events.on("castle:hour", (ctx) => {
+    const S = cs(ctx.state), day = Math.floor(S.now / DAY);
+    if (hourOf(S.now) !== 10) return;
+    HEROINES.forEach((h, i) => {
+      const stage = S.flags[`arc_${h}`] ?? 0, startDay = 1 + i * 2;
+      if (stage >= 3 || day < startDay || (day - startDay) % 2 !== 0 || S.her[h].awayUntil > S.now) return;
+      S.flags[`arc_${h}`] = stage + 1;
+      S.missed.push({ key: `arc.${h}.${stage + 1}` });
+      if (stage + 1 === 3) (S.her[h].mood = clamp(S.her[h].mood + 6, -100, 100));
+    });
+  }, 1, "arcs");
+
   // 06.12 night (Alexey: "they do not exist outside sex"): dinner at one table in the hall, 12:30-14:30, once a day - who is there talks,
   // bickers and teases; everyone at the table a little warmer to him. Not a scene, not a task: half an hour of the household being a household.
   api.actions.register({

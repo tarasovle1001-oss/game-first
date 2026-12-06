@@ -7,7 +7,7 @@ import { PUBLIC_ROOMS } from "../content/rooms";
 import { clamp, cs, HERO, HEROINES, type CastleState, type HeroineId } from "../state";
 import { fx } from "./alchemy";
 import { has, nextWish } from "./contract";
-import { voice } from "./voice";
+import { vary, voice } from "./voice";
 import type { Line } from "../state";
 import { orgasm } from "./hero";
 import { report } from "./heroines";
@@ -178,22 +178,65 @@ export function registerSide(api: ModApi): void {
   api.actions.register({
     id: "castle/talk",
     labelKey: "act.talk",
-    describe: (a) => ({ key: "act.talk", params: { name: `name.${a.payload!.her}` } }),
-    enumerate: (state) => (free(state) ? HEROINES.filter((h) => state.where[h] === state.where[HERO] && !busy(cs(state), h)).map((her) => A("castle/talk", { her })) : []),
+    describe: (a) => (a.payload!.topic ? { key: `act.talk.topic.${a.payload!.topic}` } : { key: "act.talk", params: { name: `name.${a.payload!.her}` } }),
+    enumerate: (state) => {
+      const S = cs(state), p = S.prompt;
+      // 06.12 night (Alexey: "the dialogues are often crap"): a talk is a conversation - topics, his line, her answer by who she is and how she is
+      if (p?.kind === "talk") return [...["her", "work", "flirt"].filter((t) => !p.done.includes(t)).map((topic) => A("castle/talk", { her: p.who, topic })), A("castle/talk", { her: p.who, topic: "bye" })];
+      return free(state) ? HEROINES.filter((h) => state.where[h] === state.where[HERO] && !busy(S, h)).map((her) => A("castle/talk", { her })) : [];
+    },
     apply(ctx, a) {
-      const S = cs(ctx.state), her = a.payload!.her as HeroineId, h = S.her[her];
-      advance(ctx, 10);
+      const S = cs(ctx.state), her = a.payload!.her as HeroineId, h = S.her[her], topic = a.payload!.topic as string | undefined;
+      if (!topic) {
+        advance(ctx, 5);
+        if (S.prompt) return;
+        const lines: Line[] = [];
+        const v = voice(ctx, her, h.mood < -8 ? "talk_cross" : h.desire >= 60 ? "talk_hot" : "talk");
+        if (v) lines.push(v);
+        const fresh = (S.flags[`talk_${her}`] ?? -999) + 180 <= S.now; // the warmth and the hint come once in three hours; the words - every time
+        if (fresh) (S.flags[`talk_${her}`] = S.now), (h.mood = clamp(h.mood + 2, -100, 100)), (h.desire = clamp(h.desire + 3, 0, 100));
+        const wish = fresh ? nextWish(S, her) : null;
+        const last = S.flags[`last_${her}`];
+        if (fresh && last !== undefined && S.now - last < 1440 && S.now - last >= 120 && ctx.rng.chance(0.6)) lines.push({ key: `talk.after.${her}.${ctx.rng.int(1, 2)}` });
+        else if (fresh && S.request && S.request.who === her && !S.request.done && S.request.until > S.now) lines.push({ key: "talk.request", params: { name: `name.${her}` } }, { key: `request.ask.${her}.${S.request.id}` });
+        else if (wish && h.mood >= 0) lines.push({ key: "talk.wish", params: { name: `name.${her}`, clause: `clause.${wish}` } });
+        for (const l of lines) ctx.log(l.key, l.params);
+        S.prompt = { kind: "talk", who: her, lines, done: [] };
+        return;
+      }
+      const p = S.prompt as Extract<NonNullable<typeof S.prompt>, { kind: "talk" }>;
+      if (topic === "bye") return void (S.prompt = null);
+      advance(ctx, 5, false); // the talk stays up while the minutes pass: whoever comes meanwhile waits for it to end (an approach waits on a prompt)
+      // his question fits her answer: "how are you" - answers 1 and 4, "tell me about you" - 2 and 3; "how is your part" - 1 and 2, "your advice" - 3
+      const ask = (n: number) => ({ key: topic === "her" ? (n === 2 || n === 3 ? "talk.ask.her.3" : `talk.ask.her.${ctx.rng.int(1, 2)}`) : topic === "work" ? (n === 3 ? "talk.ask.work.3" : `talk.ask.work.${ctx.rng.int(1, 2)}`) : vary(ctx, "talk.ask.flirt.1"), params: { name: `name.${her}` } });
       const lines: Line[] = [];
-      const v = voice(ctx, her, h.mood < -8 ? "talk_cross" : h.desire >= 60 ? "talk_hot" : "talk");
-      if (v) lines.push(v);
-      const fresh = (S.flags[`talk_${her}`] ?? -999) + 180 <= S.now; // the warmth and the hint come once in three hours; the words - every time
-      if (fresh) (S.flags[`talk_${her}`] = S.now), (h.mood = clamp(h.mood + 2, -100, 100)), (h.desire = clamp(h.desire + 3, 0, 100));
-      const wish = fresh ? nextWish(S, her) : null;
-      const last = S.flags[`last_${her}`];
-      if (fresh && last !== undefined && S.now - last < 1440 && S.now - last >= 120 && ctx.rng.chance(0.6)) lines.push({ key: `talk.after.${her}.${ctx.rng.int(1, 2)}` });
-      else if (fresh && S.request && S.request.who === her && !S.request.done && S.request.until > S.now) lines.push({ key: "talk.request", params: { name: `name.${her}` } }, { key: `request.ask.${her}.${S.request.id}` });
-      else if (wish && h.mood >= 0) lines.push({ key: "talk.wish", params: { name: `name.${her}`, clause: `clause.${wish}` } });
-      report(ctx, lines);
+      if (h.mood < -8) lines.push(ask(1), { key: `talk.cross.${her}.${ctx.rng.int(1, 2)}` });
+      else if (topic === "her") {
+        const arc = S.flags[`arc_${her}`] ?? 0; // while her own story goes on, that is what is on her mind
+        if ((arc === 1 || arc === 2) && ctx.rng.chance(0.7)) lines.push(ask(1), { key: `talk.arc.${her}.${arc}` });
+        else {
+          const n = ((S.flags[`talkHer_${her}`] ?? ctx.rng.int(0, 3)) % 4) + 1; // her stories in turn, so they do not repeat
+          S.flags[`talkHer_${her}`] = n;
+          lines.push(ask(n), { key: `talk.her.${her}.${n}` });
+        }
+        if ((S.flags[`talkHerDay_${her}`] ?? -1) !== Math.floor(S.now / 1440)) (S.flags[`talkHerDay_${her}`] = Math.floor(S.now / 1440)), (h.mood = clamp(h.mood + 4, -100, 100)), (h.favor = clamp(h.favor + 1, -100, 100));
+      } else if (topic === "work") {
+        const w = vary(ctx, `talk.work.${her}.1`);
+        lines.push(ask(Number(w.slice(-1))), { key: w });
+        if ((S.flags[`talkWorkDay_${her}`] ?? -1) !== Math.floor(S.now / 1440)) (S.flags[`talkWorkDay_${her}`] = Math.floor(S.now / 1440)), (h.grip = clamp((h.grip ?? 0) + 1, 0, 100)), (S.hero.name = clamp(S.hero.name + 0.3, 0, 100));
+      } else {
+        const hot = h.desire >= 55;
+        lines.push(ask(1), { key: `talk.flirt.${her}.${hot ? "hot" : "low"}.${ctx.rng.int(1, 2)}` });
+        h.desire = clamp(h.desire + 10, 0, 100);
+        S.hero.arousal += 5;
+        if (hot && h.desire >= 70 && !S.scene) {
+          lines.push({ key: "talk.flirt.go" });
+          S.prompt = null;
+          return startScene(ctx, her, true, undefined, lines);
+        }
+      }
+      S.prompt = { kind: "talk", who: her, lines, done: [...p.done, topic] };
+      for (const l of lines) ctx.log(l.key, l.params);
     },
   });
 

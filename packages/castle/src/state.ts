@@ -54,6 +54,7 @@ export type Prompt =
   | { kind: "council" } // C-1: the weekly council asks for his vote on the question at hand
   | { kind: "game"; id: "chess" | "cards" | "dice"; who?: HeroineId } // a game with one of them or in the tavern: how he plays
   | { kind: "solo"; how: string; beats: number; lines: Line[] } // 05.12: "by himself" as a little scene of its own - pace, edge, finish
+  | { kind: "talk"; who: HeroineId; lines: Line[]; done: string[] } // 06.12 night: a conversation - he picks what to talk about
   | { kind: "report"; lines: Line[] };
 
 /** One written clause. `her` holds it: an act is what she may do with him, a rule is what he keeps and she watches over. */

@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-48";
+export const BUILD = "castle-49";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -715,6 +715,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
               const item = S.council.items[S.council.at]!;
               return <>{S.council.lines.map((l, i) => <p key={i} className={i ? "" : "dim"}>{t(l.key, l.params)}</p>)}<p className="her">{t(`council.ask.${item.kind}`, { name: `name.${item.her}`, clause: item.clause ? `clause.${item.clause}` : "" })}</p></>;
             })()}
+            {p?.kind === "talk" && p.lines.map((l, i) => <p key={`t${i}`} className={i === 0 && p.done.length ? "dim" : ""}>{t(l.key, l.params)}</p>)}
             {p?.kind === "report" && p.lines.map((l, i) => <p key={i}>{l.at !== undefined && l.at < S.now ? <small className="when">{clock(l.at % 1440)} </small> : null}{t(l.key, l.params)}</p>)}
             {p?.kind === "solo" && <>{p.lines.map((l, i) => <p key={i}>{t(l.key, l.params)}</p>)}<div className="scenebar"><b>{t(`act.relieve.${p.how}`)}</b><span className="bar wide">{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal >= 85 ? "hot" : ""} /><u /></em> <small>{t(`ui.hard.${hardness(S)}`)}</small></span></div></>}
             {!p && !sc && S.hero.task && <p className="dim">{t("ui.task", { minutes: S.hero.task.left })}</p>}

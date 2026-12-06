@@ -99,6 +99,10 @@ export function registerHeroines(api: ModApi): void {
       return giveUp(`missed.${who}.absent`);
     }
     if (S.prompt) return void schedule(ctx, S.now + 10, "approach", who);
+    // 06.12 night (Claude played: "come in the evening" - "fine, in the evening" - and she never came): a promised evening is kept - while he is
+    // with another or someone else waits, she tries again in half an hour, up to 23:00
+    const promised = h.intent === "evening" && hourOf(S.now) < 23;
+    if (promised && (S.scene || HEROINES.some((x) => x !== who && S.her[x].intent === "waiting"))) return void schedule(ctx, S.now + 30, "approach", who);
     ctx.state.where[who] = ctx.state.where[HERO]!;
     h.doing = "withHim";
     first(ctx, "approach");
