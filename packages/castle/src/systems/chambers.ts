@@ -166,6 +166,7 @@ export function registerChambers(api: ModApi): void {
         return report(ctx, [{ key: "room.posts.with" }]);
       }
       if (what === "exam") {
+        if (!cool(S, "veda")) return report(ctx, [{ key: "room.exam.soon" }]); // 06.12 night: not two minutes after she had him on the couch
         S.flags.checkup = 1; // the same examination as her morning one: the journal first, then the thing itself
         bump(S, "veda", 2, 3);
         return startScene(ctx, "veda", true, undefined, [{ key: "room.exam" }]);

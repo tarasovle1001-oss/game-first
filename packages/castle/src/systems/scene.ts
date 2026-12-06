@@ -75,7 +75,7 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     S.flags.vedaExams = (S.flags.vedaExams ?? 0) + 1;
     // L-5: Veda's hidden side - her journal on him is thick enough that she knows his body better than he does
     if (S.flags.vedaExams >= 6 && S.firsts.veda_knows === undefined) (S.firsts.veda_knows = S.now), (S.hero.sens.penis = clamp(S.hero.sens.penis + 0.15, 0.2, 3)), sc.lines.push({ key: "hidden.veda" });
-    sc.lines.push({ key: "veda.checkup", params: { days: S.hero.daysDry, cm: STRETCH_CM[S.hero.stretch]! } });
+    sc.lines.push({ key: vary(ctx, "veda.checkup"), params: { days: S.hero.daysDry, cm: STRETCH_CM[S.hero.stretch]! } });
     if (!first && has(S, who, "fingers_in") && usable(S, sc, actDef("fingers_in"))) first = "fingers_in";
     if (first) sc.act = first;
   }
@@ -343,7 +343,7 @@ export function finish(ctx: Ctx, how: string): void {
   if (sc.end && sc.phase === "after") return;
   const minutes = S.now - sc.started;
   const came = how === "full" || how === "early" || how === "handsfree" || how === "own";
-  const fin = FINISH[sc.act] ?? (who === "veda" && sc.act !== "talk" && actDef(sc.act).zone === "penis" ? "collect_jar" : sc.act !== "talk" && actDef(sc.act).zone === "penis" ? ctx.rng.pick(["fin_hand", "fin_hand", "fin_face", "fin_chest"]) : "fin_hand");
+  const fin = FINISH[sc.act] ?? (who === "veda" && sc.act !== "talk" && actDef(sc.act).zone === "penis" ? "collect_jar" : sc.act !== "talk" && actDef(sc.act).zone === "penis" ? ctx.rng.pick(["fin_hand", "fin_hand", "fin_face", "fin_chest"]) : sc.act !== "talk" && actDef(sc.act).zone === "ass" ? "prostate_cum" : "fin_switch_hand"); // 06.12 night: "you come into her palm" after a kiss or her on your face - she takes you in hand at the last moment
   if (how === "full") sc.lines.push({ key: `fin.${fin}`, params: name(who) }, ...(sc.act === "vaginal" && sc.her >= 60 ? [{ key: "fin.lock", params: name(who) }] : []), ...orgasm(ctx, "her").filter((l) => l.key.endsWith(".long"))); // 06.12: "you come into her hand" already says it
   // 06.12 night: endings that fit whatever act it was (the old ones spoke of hands and feet)
   else if (how === "ruined") (hero.arousal = hero.arousal / 2), sc.lines.push({ key: `end.${who}.ruined.${ctx.rng.int(1, 2)}`, params: { minutes } });
