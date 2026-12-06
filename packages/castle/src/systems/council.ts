@@ -216,6 +216,7 @@ export function registerCouncil(api: ModApi): void {
       for (const [rule, her, every] of [["isolde_evening", "isolde", 2], ["evening_check", "marta", 1]] as const) {
         const holder = ruleHolder(S, rule);
         if (!holder || day % every !== 0 || S.her[holder].intent !== "none" || S.scene?.who === holder || tonight(S) === holder) continue;
+        if (S.now - (S.flags[`last_${holder}`] ?? -1e9) < 90) continue; // 06.12 night: she has just had him - her evening is already spent
         void her;
         S.her[holder].intent = "evening";
         S.her[holder].desire = Math.max(S.her[holder].desire, 55);
@@ -225,6 +226,7 @@ export function registerCouncil(api: ModApi): void {
     if (hourOf(S.now) !== 21) return;
     const who = tonight(S);
     if (!who || S.her[who].intent !== "none" || S.scene?.who === who) return;
+    if (S.now - (S.flags[`last_${who}`] ?? -1e9) < 90) return; // 06.12 night: she was with him within the hour - the night itself is enough
     S.her[who].intent = "evening";
     S.her[who].desire = Math.max(S.her[who].desire, 60);
     schedule(ctx, S.now + 30, "approach", who);

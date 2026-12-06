@@ -349,7 +349,7 @@ export function finish(ctx: Ctx, how: string): void {
   else if (how === "ruined") (hero.arousal = hero.arousal / 2), sc.lines.push({ key: `end.${who}.ruined.${ctx.rng.int(1, 2)}`, params: { minutes } });
   else if (how === "deny") sc.lines.push({ key: `end.${who}.deny.${ctx.rng.int(1, 3)}`, params: { minutes } });
   else if (how === "left") sc.lines.push({ key: `visit.${who}.serve`, params: { minutes } });
-  else if (how === "stopped") sc.lines.push({ key: "fin.stopped", params: name(who) });
+  else if (how === "stopped") sc.lines.push({ key: vary(ctx, "fin.stopped"), params: name(who) });
   else if (how === "left_bound") sc.lines.push({ key: "fin.left_bound", params: name(who) });
   else sc.lines.push({ key: `fin.${how}`, params: name(who) }, ...orgasm(ctx, how === "handsfree" ? "handsfree" : "her").filter((l) => how === "own" || l.key.endsWith(".long")));
   S.flags.councilScene = 0;
@@ -401,7 +401,7 @@ export function finish(ctx: Ctx, how: string): void {
   sc.more = sc.round < 3 && how !== "stopped" && how !== "left" && how !== "left_bound" && (sc.forceMore || (h.desire > 30 && ctx.rng.chance(0.4)));
   sc.forceMore = false;
   // 06.12: after "she was called away and ran off" a line of her lying next to him contradicts it - the endings where she leaves or denies him carry their own last line
-  if (!hadAfter && how !== "left_bound" && (came || how === "stopped")) sc.lines.push(voice(ctx, who, sc.more ? "after_more" : h.mood >= 0 ? "after_warm" : "after_cold") ?? { key: `after.${who}.${sc.more ? "more" : h.mood >= 0 ? "warm" : "cold"}` });
+  if (!hadAfter && how !== "left_bound" && (came || how === "stopped")) sc.lines.push(voice(ctx, who, how === "stopped" ? "after_cold" : sc.more ? "after_more" : h.mood >= 0 ? "after_warm" : "after_cold") ?? { key: `after.${who}.${how === "stopped" ? "cold" : sc.more ? "more" : h.mood >= 0 ? "warm" : "cold"}` });
 }
 
 function close(ctx: Ctx): void {
