@@ -39,6 +39,7 @@ export function registerEvents(api: ModApi, startScene: (ctx: Ctx, who: HeroineI
       if (!ev) continue;
       hero.arousal += ev.arousal ?? 0;
       h.desire = clamp(h.desire + 5, 0, 100);
+      if (ev.scene && ev.rooms) S.flags.stayHere = 1;
       if (ev.scene) startScene(ctx, who, true, ev.act && has(S, who, ev.act) ? ev.act : undefined, [evLine(ev, who)]);
       else S.missed.push(evLine(ev, who));
       S.flags.notice = 1;

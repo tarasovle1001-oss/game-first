@@ -297,6 +297,7 @@ export function registerChambers(api: ModApi): void {
         const ev = pickEvent(ctx, "roam", who);
         if (ev) {
           hero.arousal += ev.arousal ?? 0;
+          if (ev.scene && ev.rooms) S.flags.stayHere = 1;
           if (ev.scene) return startScene(ctx, who, true, ev.act && has(S, who, ev.act) ? ev.act : undefined, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, evLine(ev, who)]);
           return report(ctx, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, evLine(ev, who)]);
         }

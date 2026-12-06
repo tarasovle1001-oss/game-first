@@ -61,7 +61,10 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   S.her[who].doing = "withHim";
   // 05.12: not in front of people - in a public room (or with another of them looking on) she takes him somewhere quiet first. The public acts stay where they are.
   const here = ctx.state.where[HERO]!, watched = HEROINES.some((h) => h !== who && ctx.state.where[h] === here && S.her[h].doing !== "sleep");
-  if (!S.hero.bound && !PUBLIC_OK.has(first ?? "") && !S.flags.councilScene && (PUBLIC_ROOMS.has(here) || watched)) {
+  // 06.12 night: an idea that happens right where they are ("in the passage you catch her by the waist") is not taken elsewhere
+  const stay = !!S.flags.stayHere;
+  delete S.flags.stayHere;
+  if (!stay && !S.hero.bound && !PUBLIC_OK.has(first ?? "") && !S.flags.councilScene && (PUBLIC_ROOMS.has(here) || watched)) {
     const to = privateFor(S.eco.chambers, who);
     if (to !== here) (ctx.state.where[HERO] = to), lines.push({ key: vary(ctx, "sc.moved"), params: { name: `name.${who}`, room: `room.${to}` } });
   }
