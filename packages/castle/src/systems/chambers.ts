@@ -280,6 +280,7 @@ export function registerChambers(api: ModApi): void {
         const waker = HEROINES.filter((h) => awake(S, h) && S.her[h].desire >= 55 && S.contract.access[h] !== "asks").sort((x, y) => S.her[y].desire - S.her[x].desire)[0];
         if (waker && ctx.rng.chance(0.5)) {
           ctx.state.where[waker] = "bedchamber";
+          S.flags.stayHere = 1; // 06.12 night: she is already under his blanket - she does not lead him off to her rooms
           return startScene(ctx, waker, true, firstOk(S, waker, ["oral_him", "hands", "lap_sit"]), [{ key: "room.nap.woken", params: { name: `name.${waker}` } }]);
         }
         return report(ctx, [{ key: "room.nap" }]);

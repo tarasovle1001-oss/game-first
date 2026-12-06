@@ -173,6 +173,7 @@ export function registerHeroines(api: ModApi): void {
       } else {
         if (how === "refuse") lines.push({ key: `visit.${who}.ignored` });
         if (how === "yield") h.favor = clamp(h.favor + 1, -100, 100); // S-6: a request he granted
+        if (p.caught && how === "yield") S.flags.stayHere = 1; // she joins him where she caught him
         if (p.caught && how === "yield") return startScene(ctx, who, true, has(S, who, "hands") ? "hands" : undefined, [{ key: "caught.join", params: { name: `name.${who}` } }]);
         return startScene(ctx, who, how === "yield", undefined, lines);
       }

@@ -310,6 +310,7 @@ export function registerHero(api: ModApi): void {
       if (witness && ruleHolder(S, "no_touch") !== witness) {
         if (S.her[witness].desire >= 50) {
           S.hero.arousal = Math.max(S.hero.arousal, 70);
+          S.flags.stayHere = 1; // 06.12 night: she caught him at it and joins him right there
           return startScene(ctx, witness, true, has(S, witness, "hands") ? "hands" : undefined, [{ key: vary(ctx, "caught.join"), params: { name: `name.${witness}` } }]);
         }
         S.her[witness].desire = clamp(S.her[witness].desire + 20, 0, 100);
