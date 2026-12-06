@@ -102,7 +102,9 @@ export function registerHeroines(api: ModApi): void {
     // 06.12 night (Claude played: "come in the evening" - "fine, in the evening" - and she never came): a promised evening is kept - while he is
     // with another or someone else waits, she tries again in half an hour, up to 23:00
     const promised = h.intent === "evening" && hourOf(S.now) < 23;
-    if (promised && (S.scene || HEROINES.some((x) => x !== who && S.her[x].intent === "waiting"))) return void schedule(ctx, S.now + 30, "approach", who);
+    if (promised && (S.scene || HEROINES.some((x) => x !== who && S.her[x].intent === "waiting"))) return void schedule(ctx, Math.max(S.now + 30, Math.min(S.flags.calmUntil ?? 0, Math.floor(S.now / DAY) * DAY + 22 * 60 + 45)), "approach", who);
+    // and not the minute after he finished with another: she gives him the calm hour too, if the evening allows
+    if (promised && (S.flags.calmUntil ?? 0) > S.now && (S.flags.calmUntil ?? 0) < Math.floor(S.now / DAY) * DAY + 23 * 60) return void schedule(ctx, S.flags.calmUntil!, "approach", who);
     ctx.state.where[who] = ctx.state.where[HERO]!;
     h.doing = "withHim";
     if (!S.scene) first(ctx, "approach"); // 06.12 night: the hint about visits came up in the middle of a scene with another
