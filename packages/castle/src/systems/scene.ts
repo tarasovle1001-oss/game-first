@@ -206,7 +206,8 @@ function beat(ctx: Ctx): void {
     const own = [1, 2, 3, 4].map((n) => `sc.${a.id}.${who}.${n}`).filter((k) => k in castleRu);
     const mine = sc.lead === "him" ? [1, 2].map((n) => `sc.${a.id}.him.${n}`).filter((k) => k in castleRu) : [];
     const common = [1, 2].map((n) => `sc.${a.id}.${n}`).filter((k) => k in castleRu);
-    const pool = mine.length ? mine : [...(ctx.rng.chance(0.7) ? own : []), ...common, ...own];
+    const caged = a.id === "feet" && !!ruleHolder(S, "cage"); // 06.12 night: feet are allowed on the belt - and then they play with the belt
+    const pool = caged ? [1, 2, 3].map((n) => `sc.feet.cage.${n}`) : mine.length ? mine : [...(ctx.rng.chance(0.7) ? own : []), ...common, ...own];
     const fresh = pool.filter((k) => !seen.includes(k));
     // 06.12 night: lines that speak of a long time ("half an hour? an hour?") only when it has been long; half the time her own line of the flow
     const LONG = ["sc.flow.mid.5", "sc.flow.mid.10", "sc.flow.late.7", "sc.flow.mid.2"], long_ = S.now - sc.started >= 30;
