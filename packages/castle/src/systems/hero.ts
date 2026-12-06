@@ -82,7 +82,7 @@ function nightWith(ctx: Ctx, her: "marta" | "ingrid" | "lissa" | "isolde" | "ved
     [her === "isolde" && has(S, her, "oral_her"), () => ((h.desire = 0), (hero.arousal += 15), [{ key: "night.isolde_serve", params: p }])],
     [her === "isolde" && has(S, her, "worship"), () => ((hero.arousal += 8), [{ key: "night.isolde_feet", params: p }])],
     [her === "ingrid", () => ((hero.arousal += 10), [{ key: "night.ingrid_hold", params: p }])],
-    [her === "ingrid" && has(S, her, "vaginal") && !cage, () => [{ key: "night.ingrid_ride", params: p }, ...(ruleHolder(S, "ask_to_cum") && ruleHolder(S, "ask_to_cum") !== "ingrid" ? [] : orgasm(ctx, "her"))]],
+    [her === "ingrid" && has(S, her, "vaginal") && !cage && !ruleHolder(S, "anal_only"), () => [{ key: "night.ingrid_ride", params: p }, ...(ruleHolder(S, "ask_to_cum") && ruleHolder(S, "ask_to_cum") !== "ingrid" ? [] : orgasm(ctx, "her"))]],
     [her === "marta" && has(S, her, "long_edge"), () => ((hero.arousal = Math.max(hero.arousal, 85)), [{ key: "night.marta_edge", params: p }])],
     [her === "lissa" && has(S, her, "feet"), () => ((hero.arousal += 15), [{ key: "night.lissa_feet", params: p }])],
     [her === "veda" && has(S, her, "dose"), () => ((hero.arousal += 15), [{ key: "night.veda_dream", params: p }])],
@@ -92,7 +92,7 @@ function nightWith(ctx: Ctx, her: "marta" | "ingrid" | "lissa" | "isolde" | "ved
   if (cage && her === "marta") return [{ key: "night.night_check", params: p }];
   if (her === "veda" && has(S, her, "fingers_in") && ctx.rng.chance(0.5)) return (S.eco.essence += 1), [{ key: "night.sleep_milk", params: p }];
   if (her === "veda") return (hero.arousal += 10), [{ key: "night.night_nurse", params: p }];
-  if ((her === "ingrid" || her === "lissa") && has(S, her, "oral_him") && !cage && !ruleHolder(S, "ask_to_cum") && ctx.rng.chance(0.5)) return [{ key: "night.wake_mouth", params: p }, ...orgasm(ctx, "her")];
+  if ((her === "ingrid" || her === "lissa") && has(S, her, "oral_him") && !cage && !ruleHolder(S, "ask_to_cum") && !ruleHolder(S, "anal_only") && !(S.contract.term && S.contract.term.until > S.now && her !== "ingrid") && ctx.rng.chance(0.5)) return [{ key: "night.wake_mouth", params: p }, ...orgasm(ctx, "her")];
   if ((her === "lissa" || her === "marta") && ctx.rng.chance(0.5)) return (hero.arousal += 20), [{ key: "night.fd_tease", params: p }];
   return [{ key: "night.sleeping", params: p }];
 }
@@ -333,6 +333,9 @@ function soloFinish(ctx: Ctx, how: string, over = false): void {
   const lines: Line[] = [{ key: over ? "solo.over" : `solo.end.${how}` }, ...orgasm(ctx, how === "toy" ? "handsfree" : "self").filter((l) => !/^orgasm\.(handsfree|self)(\.long)?$/.test(l.key))];
   const witness = HEROINES.find((id) => ctx.state.where[id] === ctx.state.where[HERO] && S.her[id].doing !== "sleep");
   const holder = ruleHolder(S, "no_touch");
+  // 06.12 night: alone does not mean free - a running term or "ask first" is broken too
+  const tb = !holder ? ruleHolder(S, "ask_to_cum") : null; // a broken term speaks in orgasm()
+  if (tb) (S.her[tb].mood = clamp(S.her[tb].mood - 6, -100, 100)), lines.push({ key: "fin.unasked", params: { holder: `name.${tb}` } });
   if (holder) {
     // he broke a rule: she either finds out (and takes her due) or it stays his secret
     if ((S.effects.misdirect ?? 0) > S.now ? ctx.rng.chance(0.2) : witness === holder || holder === "marta" || ctx.rng.chance(0.5)) { // row 36: "misdirect" hides it, unless she sees through the spell // M-3: Marta's enchanted key ring tells her everything

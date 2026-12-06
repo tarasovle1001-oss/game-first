@@ -11,7 +11,7 @@ export function pickEvent(ctx: Ctx, kind: EvDef["kind"], who: HeroineId, at: { t
     e.kind === kind && (e.who === who || e.who === "any") && (e.needs ?? []).every((c) => has(S, who, c)) && (!e.cage || !!ruleHolder(S, "cage")) && (!e.rooms || e.rooms.includes(room)) &&
     (!e.tasks || (!!at.task && e.tasks.includes(at.task))) && (!e.chamber || S.eco.chambers.includes(e.chamber)) && (!e.hours || (hour >= e.hours[0] && hour < e.hours[1])) &&
     (!e.afterHer || (S.now - (S.flags[`last_${e.afterHer}`] ?? -1e9) < 180 && HEROINES.every((h) => (S.flags[`last_${h}`] ?? -1e9) <= (S.flags[`last_${e.afterHer}`] ?? -1e9)))) &&
-    (!e.with || (kind === "group" ? at.other === e.with : ctx.state.where[e.with] === room)) && !(e.cum && (!!ruleHolder(S, "cage") || !!ruleHolder(S, "ask_to_cum")) && kind !== "reward");
+    (!e.with || (kind === "group" ? at.other === e.with : ctx.state.where[e.with] === room)) && !(e.cum && (!!ruleHolder(S, "cage") || !!ruleHolder(S, "ask_to_cum") || !!ruleHolder(S, "anal_only") || (!!S.contract.term && S.contract.term.until > S.now && who !== "ingrid")) && kind !== "reward"); // 06.12 night: no stray orgasm against "only from behind" or a running term
   // 06.12 night: the same idea twice in one afternoon reads as a loop - an idea rests 8 hours, the plain lines speak meanwhile
   const pool = EVENTS.filter(fits).filter((e) => S.now - (S.flags[`ev_at_${e.n}`] ?? -1e9) >= 480);
   if (!pool.length) return null;

@@ -557,8 +557,8 @@ export function registerScene(api: ModApi): void {
         if (what === "stop") return finish(ctx, "stopped");
         if (what === "cum" && hero.arousal >= EDGE) {
           // 06.12 night: taking the lead does not tear up the contract - whoever holds the broken rule hears of it
-          const ao = ruleHolder(S, "anal_only"), ask = ruleHolder(S, "ask_to_cum"), term = S.contract.term && S.contract.term.until > S.now && S.contract.breatherUntil <= S.now ? S.contract.term.by : null;
-          const broke = ao && (sc.act === "talk" || actDef(sc.act).zone !== "ass") ? ao : term && term !== who ? term : ask && ask !== who ? ask : null;
+          const ao = ruleHolder(S, "anal_only");
+          const broke = ao && (sc.act === "talk" || actDef(sc.act).zone !== "ass") ? ao : null; // a term and "ask first" have their own lines in orgasm() and finish()
           if (broke) (S.her[broke].mood = clamp(S.her[broke].mood - 8, -100, 100)), S.missed.push({ key: "rule.own.broken", params: { holder: `name.${broke}` } });
           return finish(ctx, "own");
         }
