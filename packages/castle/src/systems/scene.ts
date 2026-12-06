@@ -211,7 +211,7 @@ function beat(ctx: Ctx): void {
     seen.push(key);
     sc.lines.push({ key, params: { ...name(who), other: `name.${sc.others[0] ?? who}` } });
     if (a.id === "precum_collect" && hero.arousal >= 70 && ctx.rng.chance(0.5)) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" }); // V-3 // two lines per act, taken in turn so that one is never said twice in a row
-    if (ruleHolder(S, "cage") && a.zone === "penis") sc.lines.push({ key: "sc.cage" });
+    if (ruleHolder(S, "cage") && a.zone === "penis" && changed) sc.lines.push({ key: vary(ctx, "sc.cage") }); // 06.12 night: once per act, not every beat
     // her voice: once when he takes the lead, on the turn to the end, now and then when she changes what she does - not on every beat
     if (!S.settings.short) {
       let v: Line | null = null;

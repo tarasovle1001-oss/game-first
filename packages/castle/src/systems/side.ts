@@ -4,7 +4,7 @@ import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { advance, cancel, schedule } from "../clock";
 import { HEROINE_DEFS } from "../content/heroines";
 import { PUBLIC_ROOMS } from "../content/rooms";
-import { clamp, cs, HERO, HEROINES, type CastleState, type HeroineId } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, type CastleState, type HeroineId } from "../state";
 import { fx } from "./alchemy";
 import { has, nextWish } from "./contract";
 import { vary, voice } from "./voice";
@@ -16,7 +16,7 @@ import { pickEvent } from "./events";
 import { did } from "./requests";
 
 export const sideOf = (S: CastleState, who: HeroineId) => S.side.find((x) => x.who.includes(who));
-const busy = (S: CastleState, h: HeroineId) => S.her[h].doing === "sleep" || S.her[h].intent !== "none" || S.her[h].awayUntil > S.now || !!sideOf(S, h) || S.scene?.who === h || !!S.scene?.others.includes(h);
+const busy = (S: CastleState, h: HeroineId) => S.her[h].doing === "sleep" || (S.her[h].intent !== "none" && S.her[h].intent !== "evening") || S.her[h].awayUntil > S.now || !!sideOf(S, h) || S.scene?.who === h || !!S.scene?.others.includes(h);
 
 function pairKind(S: CastleState, a: HeroineId, b: HeroineId, room: string): string {
   const set = [a, b], odd = Math.floor(S.now / 60) % 2 === 1;
@@ -164,8 +164,10 @@ export function registerSide(api: ModApi): void {
       if (!take && !offDuty && h.desire < 50 && !(h.favor >= 10 && h.mood >= 0)) {
         // busy and not that keen: she puts him off, but the thought stays with her
         h.desire = clamp(h.desire + 8, 0, 100);
+        // 06.12 night: "not now - in the evening" is a promise: she comes in the evening (and keeps trying while he is with another)
+        if (hourOf(S.now) < 19 && h.intent === "none") (h.intent = "evening"), schedule(ctx, Math.floor(S.now / DAY) * DAY + 20 * 60 + ctx.rng.int(0, 60), "approach", her);
         advance(ctx, 2);
-        return report(ctx, [{ key: `visit.busy.${her}` }]);
+        return report(ctx, [{ key: vary(ctx, `visit.busy.${her}`) }]);
       }
       did(ctx, `visit_${her}`);
       startScene(ctx, her, true, undefined, [{ key: take ? "visit.take" : "visit.come", params: { name: `name.${her}` } }]);
@@ -208,7 +210,7 @@ export function registerSide(api: ModApi): void {
       if (topic === "bye") return void (S.prompt = null);
       advance(ctx, 5, false); // the talk stays up while the minutes pass: whoever comes meanwhile waits for it to end (an approach waits on a prompt)
       // his question fits her answer: "how are you" - answers 1 and 4, "tell me about you" - 2 and 3; "how is your part" - 1 and 2, "your advice" - 3
-      const ask = (n: number) => ({ key: topic === "her" ? (n === 2 || n === 3 ? "talk.ask.her.3" : `talk.ask.her.${ctx.rng.int(1, 2)}`) : topic === "work" ? (n === 3 ? "talk.ask.work.3" : `talk.ask.work.${ctx.rng.int(1, 2)}`) : vary(ctx, "talk.ask.flirt.1"), params: { name: `name.${her}` } });
+      const ask = (n: number) => ({ key: topic === "her" ? (n !== 1 ? "talk.ask.her.3" : `talk.ask.her.${ctx.rng.int(1, 2)}`) : topic === "work" ? (n === 3 ? "talk.ask.work.3" : `talk.ask.work.${ctx.rng.int(1, 2)}`) : vary(ctx, "talk.ask.flirt.1"), params: { name: `name.${her}` } });
       const lines: Line[] = [];
       if (h.mood < -8) lines.push(ask(1), { key: `talk.cross.${her}.${ctx.rng.int(1, 2)}` });
       else if (topic === "her") {

@@ -105,7 +105,7 @@ export function registerHeroines(api: ModApi): void {
     if (promised && (S.scene || HEROINES.some((x) => x !== who && S.her[x].intent === "waiting"))) return void schedule(ctx, S.now + 30, "approach", who);
     ctx.state.where[who] = ctx.state.where[HERO]!;
     h.doing = "withHim";
-    first(ctx, "approach");
+    if (!S.scene) first(ctx, "approach"); // 06.12 night: the hint about visits came up in the middle of a scene with another
     if (!heroBusy(ctx.state)) return void (S.prompt = { kind: "approach", who, during: null, line: comeLine(ctx, who), ...noticeOr(ctx, who) });
     // B-23: he is busy - her character decides
     if (S.scene) {
