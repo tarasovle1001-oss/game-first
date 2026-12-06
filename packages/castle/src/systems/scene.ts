@@ -213,6 +213,11 @@ function beat(ctx: Ctx): void {
     const st = a.zone === "her" ? (sc.her >= 65 ? "late" : "mid") : stage === "late" ? "late" : "mid"; // when he pleases her - by how close she is
     const herFlow = a.zone === "her" ? [] : [1, 2, 3, 4, 5, 6].map((n) => `sc.flowh.${who}.${st}.${n}`).filter((k) => k in castleRu && !seen.includes(k));
     const commonFlow = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => a.zone === "her" ? `sc.flowher.${st}.${n}` : `sc.flow.${st}.${n}`) /* 06.12 night: when it is him on her, the flow speaks of her */.filter((k) => k in castleRu && !seen.includes(k) && (long_ || !LONG.includes(k)));
+    // 06.12 night: no creaking bed in the storeroom or the yard
+    const bedOk = ["bedchamber", "isolde_rooms", "quiet"].includes(sc.room);
+    const placeOk = (k: string) => bedOk || !/кроват|подушк|одеял|простын/i.test(castleRu[k] ?? "");
+    herFlow.splice(0, herFlow.length, ...herFlow.filter(placeOk));
+    commonFlow.splice(0, commonFlow.length, ...commonFlow.filter(placeOk));
     const flow = herFlow.length && (ctx.rng.chance(0.5) || !commonFlow.length) ? herFlow : commonFlow;
     const key = changed || (fresh.length && (sc.actBeats ?? 0) <= 2 && stage !== "late") || !flow.length ? (fresh[0] ?? pool[sc.beats % Math.max(1, pool.length)] ?? `sc.${a.id}.1`) : ctx.rng.pick(flow);
     seen.push(key);
