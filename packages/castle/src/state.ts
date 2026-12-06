@@ -87,6 +87,7 @@ export interface SceneState {
   deferred?: number;
   holds?: number;
   switchedToFinish?: boolean;
+  cuddled?: boolean;
   ledSaid?: boolean;
   finishing?: boolean; // 05.12: she decided to finish him, but he is not close yet - she brings him up first
   who: HeroineId; // the one who leads it (or led it before he took over)

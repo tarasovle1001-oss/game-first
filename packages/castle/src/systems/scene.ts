@@ -274,7 +274,7 @@ function herDecision(ctx: Ctx, begged = false): void {
   const analOnly = (!!ruleHolder(S, "anal_only") || fx(S, "seal_zone")) && (sc.act === "talk" || actDef(sc.act).zone !== "ass");
   const barred = !!S.flags.punishing || (term && who !== "ingrid") || analOnly || (cage && keyHolder(S) !== who) || (ask && ask !== who && who !== "ingrid") || sealed;
   const wish = nextWish(S, who);
-  if (sc.phase === "edge" && wish && !barred && !sc.offered && ctx.rng.chance(0.5)) {
+  if (sc.phase === "edge" && wish && !barred && !sc.offered && !sc.finishing && ctx.rng.chance(0.5)) { // 06.12 night: not after "let go, you may" - she already decided
     sc.offered = true;
     S.prompt = { kind: "offer", who, clause: wish, why: "edge", line: voice(ctx, who, "offer_edge")?.key }; // K-5
     return;
@@ -494,7 +494,7 @@ export function registerScene(api: ModApi): void {
       const S = cs(state), sc = S.scene;
       if (!sc || S.prompt) return [];
       const d = (x: string): Action => ({ type: "castle/scene", payload: { do: x } });
-      if (sc.phase === "after") return [d("done"), ...(sc.round < 3 && ["full", "early", "handsfree", "own"].includes(sc.end ?? "") ? [d("again")] : [])]; // 05.12: no "again" after she left him on the edge or denied him
+      if (sc.phase === "after") return [d("done"), ...(["full", "early", "handsfree", "own"].includes(sc.end ?? "") && !sc.cuddled ? [d("cuddle")] : []), ...(sc.round < 3 && ["full", "early", "handsfree", "own"].includes(sc.end ?? "") ? [d("again")] : [])]; // 05.12: no "again" after she left him on the edge or denied him
       if (sc.lead === "him") return [...HIS_ACTS.filter((id) => has(S, sc.who, clauseOf(actDef(id))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 ? [d("cum")] : []), d("give"), d("stop")];
       if (sc.gag) return [d("go"), d("skip"), ...(sc.phase === "edge" ? [d("hold")] : [])]; // gagged: no words at all
       const lean = sc.wager ? [0, 1].filter((i) => sc.wager!.lean !== i).map((i): Action => ({ type: "castle/scene", payload: { do: "lean", her: i === 0 ? sc.wager!.a : sc.wager!.b, i } })) : [];
@@ -513,6 +513,15 @@ export function registerScene(api: ModApi): void {
       };
       if (sc.phase === "after") {
         if (what === "done") return close(ctx);
+        // 06.12 night (B-15: how he treats her after stays with her): lying together a while - a quarter of an hour, she softens
+        if (what === "cuddle") {
+          sc.cuddled = true;
+          advance(ctx, 15, false);
+          h.mood = clamp(h.mood + 4, -100, 100);
+          h.favor = clamp(h.favor + 1, -100, 100);
+          sc.lines.push({ key: vary(ctx, `after.cuddle.${who}.1`) });
+          return;
+        }
         // B-19: another round - she offered it herself, or he asks and she weighs it
         if (sc.more || h.desire > 20 || h.mood > 10) {
           sc.round += 1;
@@ -523,6 +532,8 @@ export function registerScene(api: ModApi): void {
           sc.waves = 0;
           sc.plan = ctx.rng.int(3, 5);
           sc.more = false;
+          sc.switchedToFinish = false;
+          sc.deferred = 0;
           sc.lines.push({ key: sc.soft > 0 ? "sc.again.soft" : "sc.again", params: name(who) }); // B-20
           pickAct(ctx, true);
           return beat(ctx);

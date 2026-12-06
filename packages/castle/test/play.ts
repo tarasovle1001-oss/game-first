@@ -49,7 +49,7 @@ while (s.time.day <= days && guard++ < 3000) {
   else if (p) a = rng.pick(as);
   else if (sc) {
     const extra = as.filter((x) => x.type === "castle/scene" && ["kiss", "dirty", "tender", "slower", "faster", "take"].includes(String(x.payload!.do)));
-    a = f("castle/scene", (x) => x.payload!.do === "done") ?? (extra.length && rng.chance(0.2) ? rng.pick(extra) : f("castle/scene", (x) => x.payload!.do === "go")) ?? as[0];
+    a = (rng.chance(0.35) ? f("castle/scene", (x) => x.payload!.do === "cuddle") : undefined) ?? f("castle/scene", (x) => x.payload!.do === "done") ?? (extra.length && rng.chance(0.2) ? rng.pick(extra) : f("castle/scene", (x) => x.payload!.do === "go")) ?? as[0];
   } else if (hour >= 23 || hour < 6) a = f("castle/sleep") ?? go("bedchamber");
   else {
     const own = as.filter((x) => !["castle/go", "castle/ask", "castle/strike", "castle/eco", "castle/wait", "castle/cheat", "castle/sleep", "castle/breather", "castle/brew", "castle/drink", "castle/cast", "castle/gift", "castle/decor"].includes(x.type));
