@@ -1,4 +1,5 @@
 // S-1, S-2, S-8, S-11, A-2, A-3, A-7: the lord himself - arousal, days without release, his own work, sleep, moving around.
+import { ru } from "../locale/ru";
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { advance, cancel } from "../clock";
 import { neighbours, ROOMS } from "../content/rooms";
@@ -199,7 +200,7 @@ export function registerHero(api: ModApi): void {
     apply(ctx, action) {
       // 05.12 (Alexey: "actions seem to go on through rooms"): a scene may have taken him elsewhere - he walks back to the work first
       const t0 = cs(ctx.state).hero.task;
-      if (action.payload!.how === "continue" && t0?.room && !t0.away && ctx.state.where[HERO] !== t0.room) (ctx.state.where[HERO] = t0.room), advance(ctx, 3, false);
+      if (action.payload!.how === "continue" && t0?.room && !t0.away && ctx.state.where[HERO] !== t0.room) (ctx.state.where[HERO] = t0.room), ctx.log("task.back", { room: `room.${t0.room}` }), advance(ctx, 3, false);
       if (action.payload!.how === "continue") return work(ctx);
       const hero = cs(ctx.state).hero;
       ctx.log(`task.${hero.task!.id}.dropped`);
@@ -301,7 +302,7 @@ export function registerHero(api: ModApi): void {
       }
       const gain = (d === "slow" ? 9 : d === "hold" ? -6 : 18) * (how === "both" ? 1.3 : 1) * (S.hero.sens.penis ?? 1);
       S.hero.arousal = Math.max(0, S.hero.arousal + gain);
-      lines.push({ key: vary(ctx, `solo.${d}.1`) }); // 06.12 night: more of them, never the same twice running
+      lines.push({ key: vary(ctx, how === "toy" && `solo.toy.${d}.1` in ru ? `solo.toy.${d}.1` : `solo.${d}.1`) }); // 06.12 night: more of them, never the same twice running; the toy alone has its own (no hand)
       if (S.hero.arousal >= 100) return soloFinish(ctx, how, true);
       // R-5: caught at it - whoever is in the room (the maid looks in more often)
       const here = HEROINES.filter((id) => ctx.state.where[id] === ctx.state.where[HERO] && S.her[id].doing !== "sleep");

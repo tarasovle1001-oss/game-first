@@ -5,6 +5,8 @@ import type { Ctx } from "@tc/core";
 import { ru as castleRu } from "../locale/ru";
 import { cs, HEROINES, hourOf, type CastleState, type HeroineId, type Line } from "../state";
 import { ruleHolder } from "./contract";
+import { ROOMS } from "../content/rooms";
+import { HERO } from "../state";
 
 const has = (k: string) => k in castleRu;
 export const tierOf = (S: CastleState, who: HeroineId) => (S.her[who].mood < -8 ? "cross" : S.her[who].power >= 70 ? "high" : S.her[who].power >= 30 ? "mid" : "low");
@@ -16,13 +18,23 @@ export function voice(ctx: Ctx, who: HeroineId, topic: string, params: Record<st
     const base = t ? `v.${who}.${topic}.${t}` : `v.${who}.${topic}`;
     const keys: string[] = [];
     for (let n = 1; n <= 8 && has(`${base}.${n}`); n++) keys.push(`${base}.${n}`);
+    // 06.12 night: in the yard she does not "sit on the edge of the bed" or "kick the door open" - lines that need a door or a bed only where there is one
+    if (topic === "come" && keys.length > 1) {
+      const cls = ROOMS.find((r) => r.id === ctx.state.where[HERO])?.cls;
+      const bad = cls === "outside" ? /двер|порог|кроват|постел|засов|запира|входит|заходит|вламыва|заглядыва/i : cls === "state" ? /двер|порог|кроват|постел|засов|запира/i : cls === "work" ? /кроват|постел/i : null;
+      const ok = bad ? keys.filter((k) => !bad.test(castleRu[k] ?? "")) : keys;
+      if (ok.length) keys.splice(0, keys.length, ...ok);
+    }
     if (!keys.length) continue;
     const last = S.flags[`v_${who}_${topic}`] ?? 0;
     // 06.12 night: a single line for this state, said just now - let the caller's plain line speak instead of the same words twice
     if (keys.length === 1 && last === 1 && S.now - (S.flags[`vt_${who}_${topic}`] ?? -1e9) < 60) continue;
     S.flags[`vt_${who}_${topic}`] = S.now;
+    const prev = S.flags[`vp_${who}_${topic}`] ?? 0;
     let i = ctx.rng.int(0, keys.length - 1);
-    if (keys.length > 1 && i + 1 === last) i = (i + 1) % keys.length;
+    // 06.12 night: not the last one, and with 3+ lines not the one before it either
+    for (let k = 0; k < keys.length && (i + 1 === last || (keys.length > 2 && i + 1 === prev)); k++) i = (i + 1) % keys.length;
+    S.flags[`vp_${who}_${topic}`] = last;
     S.flags[`v_${who}_${topic}`] = i + 1;
     return { key: keys[i]!, params: { name: `name.${who}`, ...params } };
   }

@@ -49,6 +49,7 @@ function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
 const PUBLIC_OK = new Set(["g_council_under", "under_table", "g_under_table_two", "serve_table", "flash"]);
 export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: string, lines: Line[] = []): void {
   const S = cs(ctx.state), len = LENGTH[who];
+  if (S.hero.arousal > 97) S.hero.arousal = 97; // 06.12: morning dream bumps between hourly checks left him at 121 when a scene began
   if (S.promised === who) (S.promised = null), lines.push({ key: "promise.kept", params: { name: `name.${who}` } }), (S.her[who].favor = clamp(S.her[who].favor + 4, -100, 100)); // C-4
   // whatever she was doing without him ends here
   for (const sd of S.side.filter((x) => x.who.includes(who))) {

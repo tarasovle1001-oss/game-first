@@ -1,4 +1,5 @@
 // R-3, P-2: what each built chamber lets him do. The bath and the library live elsewhere (side.ts, the "read" task); here are the salon, the quiet room, the laboratory and the armory.
+import { vary } from "./voice";
 import type { Action, GameState, ModApi } from "@tc/core";
 import { advance } from "../clock";
 import { ru as castleRu } from "../locale/ru";
@@ -302,7 +303,7 @@ export function registerChambers(api: ModApi): void {
           return report(ctx, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, evLine(ev, who)]);
         }
         const doing = [1, 2, 3, 4].map((n) => `life.${who}.${S.her[who].doing}.${n}`).filter((k) => k in castleRu);
-        return report(ctx, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, ...(doing.length ? [{ key: ctx.rng.pick(doing) }] : []), { key: ctx.rng.pick([`room.stroll.${who}`, `room.stroll.${who}.2`, `room.stroll.${who}.3`]) }]);
+        return report(ctx, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, ...(doing.length ? [{ key: ctx.rng.pick(doing) }] : []), { key: vary(ctx, `room.stroll.${who}`) }]);
       }
       if (what === "watch_drill") {
         advance(ctx, 30);

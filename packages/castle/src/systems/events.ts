@@ -12,10 +12,12 @@ export function pickEvent(ctx: Ctx, kind: EvDef["kind"], who: HeroineId, at: { t
     (!e.tasks || (!!at.task && e.tasks.includes(at.task))) && (!e.chamber || S.eco.chambers.includes(e.chamber)) && (!e.hours || (hour >= e.hours[0] && hour < e.hours[1])) &&
     (!e.afterHer || (S.now - (S.flags[`last_${e.afterHer}`] ?? -1e9) < 180 && HEROINES.every((h) => (S.flags[`last_${h}`] ?? -1e9) <= (S.flags[`last_${e.afterHer}`] ?? -1e9)))) &&
     (!e.with || (kind === "group" ? at.other === e.with : ctx.state.where[e.with] === room)) && !(e.cum && (!!ruleHolder(S, "cage") || !!ruleHolder(S, "ask_to_cum")) && kind !== "reward");
-  const pool = EVENTS.filter(fits);
+  // 06.12 night: the same idea twice in one afternoon reads as a loop - an idea rests 8 hours, the plain lines speak meanwhile
+  const pool = EVENTS.filter(fits).filter((e) => S.now - (S.flags[`ev_at_${e.n}`] ?? -1e9) >= 480);
   if (!pool.length) return null;
   const ev = ctx.rng.weighted(pool.map((item) => ({ item, weight: S.seenEv[item.n] ? 1 : 4 })));
   S.seenEv[ev.n] = (S.seenEv[ev.n] ?? 0) + 1;
+  S.flags[`ev_at_${ev.n}`] = S.now;
   // what a few of the ideas do besides their words
   if (ev.n === 47) S.effects.seal = S.now + 1440; // Isolde's seal by a kiss before the reception
   if (ev.n === 59) S.effects.seal_zone = S.now + 2 * 1440;

@@ -8,6 +8,7 @@ import { clamp, cs, DAY, HERO, HEROINES, hourOf, type CastleState, type HeroineI
 import { fx } from "./alchemy";
 import { has, nextWish } from "./contract";
 import { vary, voice } from "./voice";
+import { ru as castleRu } from "../locale/ru";
 import type { Line } from "../state";
 import { orgasm } from "./hero";
 import { report } from "./heroines";
@@ -170,7 +171,7 @@ export function registerSide(api: ModApi): void {
         return report(ctx, [{ key: vary(ctx, `visit.busy.${her}`) }]);
       }
       did(ctx, `visit_${her}`);
-      startScene(ctx, her, true, undefined, [{ key: take ? "visit.take" : "visit.come", params: { name: `name.${her}` } }]);
+      startScene(ctx, her, true, undefined, [{ key: take ? "visit.take" : `visit.come.${her}.2` in castleRu ? vary(ctx, `visit.come.${her}.1`) : "visit.come", params: { name: `name.${her}` } }]); // 06.12 night: each meets him her own way
       if (take) S.scene!.lead = "him";
     },
   });
