@@ -217,7 +217,7 @@ export function registerSide(api: ModApi): void {
       if (topic === "bye") return void (S.prompt = null);
       advance(ctx, 5, false); // the talk stays up while the minutes pass: whoever comes meanwhile waits for it to end (an approach waits on a prompt)
       // his question fits her answer: "how are you" - answers 1 and 4, "tell me about you" - 2 and 3; "how is your part" - 1 and 2, "your advice" - 3
-      const ask = (n: number) => ({ key: topic === "her" ? (n !== 1 ? "talk.ask.her.3" : `talk.ask.her.${ctx.rng.int(1, 2)}`) : topic === "work" ? (n === 3 ? "talk.ask.work.3" : `talk.ask.work.${ctx.rng.int(1, 2)}`) : vary(ctx, "talk.ask.flirt.1"), params: { name: `name.${her}` } });
+      const ask = (n: number) => ({ key: topic === "her" ? (n === 2 || n === 3 ? vary(ctx, "talk.ask.tell.1") : `talk.ask.her.${ctx.rng.int(1, 2)}`) /* 07.12 night: the comment said "how are you" for 1 and 4, the code asked "tell me" for 2, 3 and 4 - and always in the same words */ : topic === "work" ? (n === 3 ? "talk.ask.work.3" : `talk.ask.work.${ctx.rng.int(1, 2)}`) : vary(ctx, "talk.ask.flirt.1"), params: { name: `name.${her}` } });
       const lines: Line[] = [];
       if (h.mood < -8) lines.push(ask(1), { key: `talk.cross.${her}.${ctx.rng.int(1, 2)}` });
       else if (topic === "her") {
