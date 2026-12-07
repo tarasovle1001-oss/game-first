@@ -5,7 +5,7 @@ import { busyHere, castleMod, castleRu, cs, HERO, HEROINES, stepToward } from ".
 const engine = createEngine([castleMod]);
 const R = castleRu as Record<string, string>;
 const tr = createTranslator({ ru: [castleRu] }, "ru", "ru");
-const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, (_, d: string) => { const n = +d % 100, k = n % 10; return `${d} ${n > 10 && n < 20 ? "минут" : k === 1 ? "минуту" : k >= 2 && k <= 4 ? "минуты" : "минут"}`; });
+const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, (_, d: string) => { const n = +d % 100, k = n % 10; return `${d} ${n > 10 && n < 20 ? "минут" : k === 1 ? "минуту" : k >= 2 && k <= 4 ? "минуты" : "минут"}`; }).replace(/(осле )?(\d+) дней(?![а-яё])/g, (_, after: string | undefined, d: string) => { const n = +d % 100, k = n % 10; return `${after ?? ""}${d} ${after ? (k === 1 && n !== 11 ? "дня" : "дней") : n > 10 && n < 20 ? "дней" : k === 1 ? "день" : k >= 2 && k <= 4 ? "дня" : "дней"}`; }); // 07.12 night: "Уже 2 дня", "после 1 дня"
 const withCases = (params: Record<string, unknown>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in R ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in R ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, unknown>) => plural(tr(key, params && (withCases(params) as Record<string, string>)));
 const days = +(process.argv[2] ?? 3), seed = +(process.argv[3] ?? 1), contract = process.argv[4] ?? "clean";

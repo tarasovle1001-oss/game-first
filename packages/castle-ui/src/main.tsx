@@ -10,12 +10,12 @@ const engine = createEngine([castleMod]);
 const tr = createTranslator({ ru: [castleRu] }, "ru", "ru");
 /** Params that are themselves text keys (room names) are translated on the way. */
 /** Russian numerals: "1 минуту", "3 минуты", "25 минут". */
-const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, (_, d: string) => { const n = +d % 100, k = n % 10; return `${d} ${n > 10 && n < 20 ? "минут" : k === 1 ? "минуту" : k >= 2 && k <= 4 ? "минуты" : "минут"}`; });
+const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, (_, d: string) => { const n = +d % 100, k = n % 10; return `${d} ${n > 10 && n < 20 ? "минут" : k === 1 ? "минуту" : k >= 2 && k <= 4 ? "минуты" : "минут"}`; }).replace(/(осле )?(\d+) дней(?![а-яё])/g, (_, after: string | undefined, d: string) => { const n = +d % 100, k = n % 10; return `${after ?? ""}${d} ${after ? (k === 1 && n !== 11 ? "дня" : "дней") : n > 10 && n < 20 ? "дней" : k === 1 ? "день" : k >= 2 && k <= 4 ? "дня" : "дней"}`; }); // 07.12 night: "Уже 2 дня", "после 1 дня"
 /** Params that are names of heroines also come in cases: {nameG} of whom, {nameD} to whom, {nameA} whom. */
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-83";
+export const BUILD = "castle-84";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,

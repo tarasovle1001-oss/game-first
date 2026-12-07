@@ -380,7 +380,7 @@ function herDecision(ctx: Ctx, begged = false): void {
   if (meantToGive && otherBar) {
     // she meant to let him come, and a rule held by another (or her seal, or a punishment) stands in the way: one line that says why, nothing more
     if (hero.arousal < 60 && (sc.deferred = (sc.deferred ?? 0) + 1) <= 4) return void (sc.plan = sc.beats + 2);
-    sc.lines.push(sealed ? { key: vary(ctx, "seal.blocked") } : S.flags.punishing ? { key: "punish.blocked", params: name(who) } : term && who !== "ingrid" ? { key: "rule.term.blocked", params: { ...name(who), holder: `name.${term}` } } : cage && keyHolder(S) !== who ? { key: "rule.cage.blocked", params: { ...name(who), holder: `name.${keyHolder(S)}` } } : { key: "rule.ask.blocked", params: { ...name(who), holder: `name.${ask}` } });
+    sc.lines.push(sealed ? { key: vary(ctx, "seal.blocked") } : S.flags.punishing ? { key: vary(ctx, "punish.blocked"), params: name(who) } : term && who !== "ingrid" ? { key: vary(ctx, "rule.term.blocked"), params: { ...name(who), holder: `name.${term}` } } : cage && keyHolder(S) !== who ? { key: vary(ctx, "rule.cage.blocked"), params: { ...name(who), holder: `name.${keyHolder(S)}` } } : { key: vary(ctx, "rule.ask.blocked"), params: { ...name(who), holder: `name.${ask}` } });
     return finish(ctx, "barred");
   }
   // 05.12 (Alexey: "arousal 20% and then suddenly an orgasm"): she may decide to finish him, but he comes only from close - she brings him up first
