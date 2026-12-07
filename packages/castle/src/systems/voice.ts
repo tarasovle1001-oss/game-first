@@ -13,6 +13,8 @@ const has = (k: string) => k in castleRu;
 export const tierOf = (S: CastleState, who: HeroineId) => (S.her[who].mood < -8 ? "cross" : S.her[who].power >= 70 ? "high" : S.her[who].power >= 30 ? "mid" : "low");
 
 /** One of her lines on a topic for her state; falls back from her tier to "mid" and to no tier. Never the same line twice in a row. */
+export const BED_ROOMS = new Set(["bedchamber", "isolde_rooms", "quiet", "servants", "infirmary"]);
+export const BEDS = /кроват|постел|подушк|одеял|простын/i;
 export function voice(ctx: Ctx, who: HeroineId, topic: string, params: Record<string, string | number> = {}): Line | null {
   const S = cs(ctx.state), tier = tierOf(S, who);
   for (const t of [tier, "mid", ""]) {
@@ -26,6 +28,8 @@ export function voice(ctx: Ctx, who: HeroineId, topic: string, params: Record<st
       const ok = bad ? keys.filter((k) => !bad.test(castleRu[k] ?? "")) : keys;
       if (ok.length) keys.splice(0, keys.length, ...ok);
     }
+    // 07.12 night (play.ts: in Marta's storeroom she "tucks the blanket around you"): in a scene where there is no bed, no lines about beds and blankets
+    if (S.scene && !BED_ROOMS.has(S.scene.room) && keys.length) { const ok = keys.filter((k) => !BEDS.test(castleRu[k] ?? "")); keys.splice(0, keys.length, ...ok); }
     // 07.12 (#43 #23 #60): in a scene, only lines that agree with what her hands and mouth are doing
     const act = sceneAct(S, who);
     if (act) { const cg = !!ruleHolder(S, "cage"), ok = keys.filter((k) => fitsAct(k, act, cg)); keys.splice(0, keys.length, ...ok); }

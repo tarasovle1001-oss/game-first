@@ -151,7 +151,8 @@ export function registerHero(api: ModApi): void {
       // H-21: came untouched from sheer arousal, anywhere
       const inPublic = hero.task?.id === "court";
       if (inPublic) hero.name = clamp(hero.name - 2, 0, 100);
-      S.missed.push(...orgasm(ctx, "handsfree").map((l) => ({ ...l, key: l.key + (inPublic ? ".public" : "") })));
+      const at = S.missed.length; // 07.12 night: "the term is broken" came before "you came" - the event first, then what follows from it
+      S.missed.splice(at, 0, ...orgasm(ctx, "handsfree").map((l) => ({ ...l, key: l.key + (inPublic ? ".public" : "") })));
       // 07.12 (#74 "came untouched with her in the same room - let her react"): whoever is beside him sees it
       const saw = HEROINES.find((h) => ctx.state.where[h] === ctx.state.where[HERO] && !["sleep", "withHim"].includes(S.her[h].doing) && S.her[h].awayUntil <= S.now);
       if (saw) (S.her[saw].desire = clamp(S.her[saw].desire + 10, 0, 100)), S.missed.push({ key: vary(ctx, `react.handsfree.${saw}.1`), params: { name: `name.${saw}` } });
