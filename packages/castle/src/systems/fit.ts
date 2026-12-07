@@ -20,7 +20,7 @@ const HAND_KEYS = new Set([
 const FACE_AWAY = new Set(["oral_him", "deepthroat", "sixty_nine", "rimming_him", "facesit", "oral_her", "rimming_her", "worship", "feet", "foot_worship", "kneel_serve", "g_double_bj", "g_hold_bj", "g_bj_rim", "g_facesit_stroke", "g_facesit_toy", "g_serve_stroke", "under_table", "titfuck"]);
 const NEAR = /в шею|твою шею|в губы|целует тебя|целует твою|мочк|на ухо|тебе в плечо|в плечо|лбом к|в висок|дышит тебе в лицо|тебе в рот/i;
 const HER_LINE = /^(v\.|sc\.flowh\.|sc\.cool\.|sc\.edge\.|sc\.shift\.)/;
-const PENIS_DIRECT = /у основания|дрочит|головк|сжимает (тебя|член)|обхватывает (тебя|член)|ствол|член[а-я]* в (её )?(ладон|кулак|руке)/i;
+const PENIS_DIRECT = /у основания|берёт тебя в (кулак|руку|рот|ладон)|зажимает тебя (между|ступн)|дрочит|головк|сжимает (тебя|член)|обхватывает (тебя|член)|ствол|член[а-я]* в (её )?(ладон|кулак|руке)/i;
 const STOPS = /останавлива|отрывается|выпускает|отстраняется|поднимает голову|переводит дух/i;
 
 /** May this line be said while she is doing `act`? */
