@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-90";
+export const BUILD = "castle-91";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -205,6 +205,7 @@ function Contract({ state, actions, act, numbers, close }: { state: GameState; a
           <h2>{t("ui.contract.access")}</h2>
           <ul>{HEROINES.map((h) => <li key={h}>{t(`access.${C.access[h]}`, { name: `name.${h}` })}</li>)}</ul>
           <h2>{t("ui.contract.acts")}</h2>
+          <p className="dim">{t("ui.contract.basic")}</p>
           {HEROINES.map((h) => (
             <div key={h} className="her">
               <h3>{t(`name.${h}`)} <small>{t(`favor.${favorWord(S.her[h].favor)}`)}{numbers ? ` - ${t("ui.favor")} ${S.her[h].favor}, ${t("ui.power")} ${S.her[h].power}` : ""}</small></h3>

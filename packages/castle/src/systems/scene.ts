@@ -57,6 +57,10 @@ const PUBLIC_OK = new Set(["g_council_under", "under_table", "g_under_table_two"
 const dryStr = (n: number): string => (n <= 0 ? "ни дня" : `${n} ${n % 10 === 1 && n % 100 !== 11 ? "день" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "дня" : "дней"}`);
 /** 07.12 night: "Veda takes you to Veda's infirmary" -> "to her infirmary" */
 const OWN_ROOM: Record<string, HeroineId> = { infirmary: "veda", laboratory: "veda", storeroom: "marta", isolde_rooms: "isolde", salon: "isolde", guardroom: "ingrid", servants: "lissa" };
+const HEAT_ACTS = ["vaginal", "sex", "oral_him", "hands", "deepthroat", "titfuck", "sixty_nine", "grinding", "thigh_ride"];
+/** 08.12: how readily she "breaks loose" when her desire peaks - by character */
+const HEAT: Record<HeroineId, number> = { ingrid: 0.5, veda: 0.35, lissa: 0.35, marta: 0.15, isolde: 0.1 };
+const TAKEN_OK: Record<HeroineId, number> = { ingrid: 0.9, veda: 0.9, lissa: 0.85, marta: 0.8, isolde: 0.8 };
 export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: string, lines: Line[] = [], mode?: "taken" | "reward", watch?: "sleep"): void {
   const S = cs(ctx.state), len = LENGTH[who];
   if (S.hero.arousal > 97) S.hero.arousal = 97; // 06.12: morning dream bumps between hourly checks left him at 121 when a scene began
@@ -85,6 +89,12 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   S.scene = { who, others: [], room: ctx.state.where[HERO]!, wanted: null, gag: false, forceMore: false, phase: "acts", act: first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, { key: ctx.rng.pick([`sc.enter.${who}`, `sc.enter.${who}.2`, `sc.enter.${who}.3`]) }] };
   const sc = S.scene;
   firstTime(ctx, "scene");
+  // 08.12 (Alexey: "do they ever just jump him and fuck properly when aroused, and let him finish?"): at the peak of her desire she breaks loose - by character
+  if (!watch && !mode && willing && !first && S.her[who].desire >= 88 && !S.flags[`punish_${who}`] && !(who === "isolde" && S.flags.isolde_jealous) && !(who === "ingrid" && S.flags.ingridDebt) && !(who === "marta" && S.flags.marta_break) && ctx.rng.chance(HEAT[who])) {
+    sc.heat = true;
+    sc.lines.push({ key: vary(ctx, `heat.${who}.1`), params: name(who) });
+    return void pickAct(ctx, true); // no journal, no vial, no spell, no ropes: she came for him
+  }
   // 07.12 (A2 "she woke me in the night - one line of the report; I want the scene, even without a choice"): he lies half asleep and watches
   if (watch) {
     sc.watch = watch;
@@ -195,6 +205,7 @@ function pickAct(ctx: Ctx, quiet = false): void {
   const tone = 1 + 0.4 * (S.settings.tone ?? 0); // the player's "softer - stricter": femdom acts weigh more or less
   const weight = (a: ActDef) => (a.femdom ? tone : 1) * (a.group ? 3 : a.futa ? 6 : a.only ? TASTE[who][a.id] ?? 3 : TASTE[who][a.id] ?? 0.3) * (h.mood < -8 && a.femdom ? 2.5 : 1) * (a.id === sc.act ? (SHORT.has(a.id) ? 0 : 0.4) : 1) * (SHORT.has(a.id) && sc.seen?.includes(`act:${a.id}`) ? 0.1 : 1) * (sc.hisAct ? (a.id === sc.hisAct ? 6 : actDef(sc.hisAct).zone === a.zone && a.zone !== "none" ? 2.5 : 1) : 1); // 07.12 (#24): what he started, she goes on with
   const pool = ACTS.filter((a) => usable(S, sc, a));
+  if (sc.heat) { const hp = pool.filter((a) => HEAT_ACTS.includes(a.id)); if (hp.length) pool.splice(0, pool.length, ...hp); } // 08.12: she came to have him - plain acts, no games
   const want = ctx.rng.weighted(pool.map((item) => ({ item, weight: weight(item) })));
   if (!want.free && !has(S, who, clauseOf(want))) {
     // not in the contract: once per scene she proposes to write it in; a "no" does not break the scene (B-17)
@@ -365,6 +376,7 @@ function herDecision(ctx: Ctx, begged = false): void {
     { item: "deny", weight: (def.ends.tease * 0.6 + 0.2) * (1 + 0.5 * (S.settings.tone ?? 0)) },
     { item: "left", weight: sc.herCame > 0 ? def.ends.serve : 0 },
   ]);
+  if (sc.heat && ctx.rng.chance(0.9)) pick = "full"; // 08.12 ("she just jumps him and lets him finish"): her own hunger decides, not her games
   const meantToGive = pick === "full" || pick === "ruined";
   if (meantToGive && analOnly && !otherBar) {
     // "only from behind": she moves behind if that is written for her; if not - she says plainly which line is missing and asks for it
@@ -672,6 +684,8 @@ export function registerScene(api: ModApi): void {
       if (sc.lead === "him") {
         if (what === "give") return void ((sc.lead = "her"), sc.lines.push({ key: "sc.give", params: name(who) }));
         if (what === "stop") return finish(ctx, "stopped");
+        // 08.12 (Alexey: "that she lets him finish - not quite; about 80-90%, by the heroine"): taken by the contract she mostly lets him; now and then she pulls away at the last moment. His earned reward stays certain.
+        if (what === "cum" && hero.arousal >= EDGE && sc.mode === "taken" && !ctx.rng.chance(TAKEN_OK[who])) return void (sc.lines.push({ key: vary(ctx, `taken.pull.${who}.1`), params: name(who) }), finish(ctx, "deny"));
         if (what === "cum" && hero.arousal >= EDGE && sc.mode) return void ((sc.hisFinish = sc.mode === "taken"), finish(ctx, "full")); // 07.12 (A1): his reward ends as he wants it - every time
         if (what === "cum" && hero.arousal >= EDGE) {
           // 06.12 night: taking the lead does not tear up the contract - whoever holds the broken rule hears of it
