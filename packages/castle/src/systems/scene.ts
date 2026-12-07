@@ -16,6 +16,7 @@ import { evLine, pickEvent } from "./events";
 import { orgasm } from "./hero";
 import { BED_ROOMS, BEDS, thought, vary, voice } from "./voice";
 import { addrTier, harshTalk } from "./address";
+import { inHours, SCRIPTS } from "./scripts";
 import { stat, yesterday } from "./life";
 import { ru as castleRu } from "../locale/ru";
 import { report, whenFree } from "./heroines";
@@ -90,6 +91,19 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   S.scene = { who, others: [], room: ctx.state.where[HERO]!, wanted: null, gag: false, forceMore: false, phase: "acts", act: first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, { key: ctx.rng.pick([`sc.enter.${who}`, `sc.enter.${who}.2`, `sc.enter.${who}.3`]) }] };
   const sc = S.scene;
   firstTime(ctx, mode ? "scene_his" : "scene"); // 08.12 night: taken by him - "she leads" would be a wrong hint
+  // 08.12 (Alexey 02:40, "unbreakable scenarios"): now and then she comes for one particular thing - about once in five days, when the hour fits
+  if (!watch && !mode && willing && !first && !S.flags[`punish_${who}`] && !(who === "isolde" && S.flags.isolde_jealous) && !(who === "ingrid" && S.flags.ingridDebt) && !(who === "marta" && S.flags.marta_break)) {
+    const day = Math.floor(S.now / 1440), hr = Math.floor((S.now % 1440) / 60);
+    const ok = SCRIPTS.filter((x) => x.who === who && inHours(hr, x.hours) && day - (S.flags[`script_${x.id}`] ?? -99) >= 5 && x.steps.every((id) => usable(S, sc, actDef(id)) && (actDef(id).free || has(S, who, clauseOf(actDef(id))))));
+    if (ok.length && ctx.rng.chance(0.4)) {
+      const x = ctx.rng.pick(ok);
+      S.flags[`script_${x.id}`] = day;
+      (sc.script = x.id), (sc.step = 0), (sc.act = x.steps[0]!), (sc.plan = Math.max(sc.plan, x.steps.length * 2 + 2));
+      sc.lines = sc.lines.filter((l) => !l.key.startsWith("sc.enter.")); // her opening is the scenario's own
+      sc.lines.push({ key: vary(ctx, `script.${x.id}.start.1`), params: name(who) });
+      return;
+    }
+  }
   // 08.12 (Alexey: "do they ever just jump him and fuck properly when aroused, and let him finish?"): at the peak of her desire she breaks loose - by character
   if (!watch && !mode && willing && !first && S.her[who].desire >= 88 && !S.flags[`punish_${who}`] && !(who === "isolde" && S.flags.isolde_jealous) && !(who === "ingrid" && S.flags.ingridDebt) && !(who === "marta" && S.flags.marta_break) && ctx.rng.chance(HEAT[who])) {
     sc.heat = true;
@@ -362,6 +376,8 @@ function beat(ctx: Ctx): void {
 function herDecision(ctx: Ctx, begged = false): void {
   const S = cs(ctx.state), sc = S.scene!, who = sc.who, h = S.her[who], def = HEROINE_DEFS[who], hero = S.hero;
   const cage = ruleHolder(S, "cage"), ask = ruleHolder(S, "ask_to_cum");
+  // 08.12: a scenario does not end before its last step - on the edge too early she moves on to the last one (a breath first)
+  if (sc.script) { const x = SCRIPTS.find((y) => y.id === sc.script)!; if ((sc.step ?? 0) < x.steps.length - 1) { sc.step = x.steps.length - 1; sc.act = x.steps[sc.step]!; sc.actBeats = 0; sc.phase = "acts"; hero.arousal = Math.min(hero.arousal, 80); sc.plan = Math.max(sc.plan, sc.beats + 2); sc.lines.push({ key: vary(ctx, `script.${x.id}.step${sc.step}.1`), params: name(who) }); return beat(ctx); } }
   const sealed = (fx(S, "seal") && who !== "isolde") || dryLocked(S); // M-2: Isolde's seal - only with her; or the potion of the dry lock
   const term = S.contract.term && S.contract.term.until > S.now && S.contract.breatherUntil <= S.now ? S.contract.term.by : null; // a term of abstinence binds everyone (Ingrid may break it, H-04)
   const analOnly = (!!ruleHolder(S, "anal_only") || fx(S, "seal_zone")) && (sc.act === "talk" || actDef(sc.act).zone !== "ass");
@@ -386,6 +402,10 @@ function herDecision(ctx: Ctx, begged = false): void {
     { item: "left", weight: sc.herCame > 0 ? def.ends.serve : 0 },
   ]);
   if (sc.heat && ctx.rng.chance(0.9)) pick = "full"; // 08.12 ("she just jumps him and lets him finish"): her own hunger decides, not her games
+  if (sc.script) { // 08.12: a scenario ends the way it was meant to
+    const end = SCRIPTS.find((y) => y.id === sc.script)!.end;
+    pick = end === "collect" ? (ctx.rng.chance(0.6) ? "full" : "deny") : end === "maybe" ? (ctx.rng.chance(0.5) ? "full" : "deny") : end === "left" ? (sc.herCame > 0 ? "left" : "deny") : end;
+  }
   const meantToGive = pick === "full" || pick === "ruined";
   if (meantToGive && analOnly && !otherBar) {
     // "only from behind": she moves behind if that is written for her; if not - she says plainly which line is missing and asks for it
@@ -524,6 +544,7 @@ export function finish(ctx: Ctx, how: string): void {
   sc.forceMore = false;
   // 06.12: after "she was called away and ran off" a line of her lying next to him contradicts it - the endings where she leaves or denies him carry their own last line
   if (!hadAfter && how !== "left_bound" && (came || how === "stopped")) sc.lines.push(voice(ctx, who, how === "stopped" ? "after_cold" : sc.more ? "after_more" : h.mood >= 0 ? "after_warm" : "after_cold") ?? { key: `after.${who}.${how === "stopped" ? "cold" : sc.more ? "more" : h.mood >= 0 ? "warm" : "cold"}` });
+  if (sc.script && ["full", "deny", "ruined", "left"].includes(how)) sc.lines.push({ key: vary(ctx, `script.${sc.script}.end.1`), params: name(who) }); // 08.12: the scenario's own last word, after the ending
 }
 
 function close(ctx: Ctx): void {
@@ -641,7 +662,7 @@ export function registerScene(api: ModApi): void {
       if (sc.watch || sc.frozen) return [d("go"), d("phase")]; // 07.12 (A2): half asleep or frozen - he watches: the next moment, or the next phase
       if (sc.gag) return [d("go"), d("skip"), ...(sc.phase === "edge" ? [d("hold")] : [])]; // gagged: no words at all
       const lean = sc.wager ? [0, 1].filter((i) => sc.wager!.lean !== i).map((i): Action => ({ type: "castle/scene", payload: { do: "lean", her: i === 0 ? sc.wager!.a : sc.wager!.b, i } })) : [];
-      return [d("go"), d("skip"), ...lean, ...(sc.pace > -1 ? [d("slower")] : []), ...(sc.pace < 1 ? [d("harder")] : []), ...(has(S, sc.who, "kiss") && !sc.bound ? [d("kiss")] : []), d("dirty"), d("sweet"), /* 07.12 (A2): tied, he still has his words */
+      return [d("go"), d("skip"), ...lean, ...(sc.pace > -1 ? [d("slower")] : []), ...(sc.pace < 1 ? [d("harder")] : []), ...(has(S, sc.who, "kiss") && !sc.bound && !MOUTH_ACTS.has(sc.act) ? [d("kiss")] : []) /* 08.12 night: not while her mouth is on him */, d("dirty"), d("sweet"), /* 07.12 (A2): tied, he still has his words */
         ...(sc.phase === "edge" ? [ruleHolder(S, "ask_to_cum") === sc.who ? { type: "castle/scene", payload: { do: "beg", ask: 1 } } : d("beg"), d("hold")] : []), ...(sc.bound ? [] : [d("take")]), ...(S.her[sc.who].favor >= (S.her[sc.who].mood < -8 ? 15 : 3) ? [d("change")] : []), d("stop")];
     },
     apply(ctx, action) {
@@ -651,6 +672,12 @@ export function registerScene(api: ModApi): void {
       /** Her turn: on the edge or past her plan she decides how it ends, otherwise she goes on, changing the act now and then. */
       const hers = () => {
         if (sc.phase === "edge" || sc.beats >= sc.plan) return herDecision(ctx);
+        // 08.12: a scenario goes step by step, two moments each - she does not wander off to other acts
+        if (sc.script) {
+          const x = SCRIPTS.find((y) => y.id === sc.script)!;
+          if ((sc.actBeats ?? 0) >= 2 && (sc.step ?? 0) < x.steps.length - 1) (sc.step = (sc.step ?? 0) + 1), (sc.act = x.steps[sc.step]!), (sc.actBeats = 0), sc.lines.push({ key: vary(ctx, `script.${x.id}.step${sc.step}.1`), params: name(who) });
+          return void beat(ctx);
+        }
         if (sc.act === "talk" || (!sc.finishing && (ctx.rng.chance(0.2) || (sc.lastAct === sc.act && (sc.actBeats ?? 0) >= actLimit(sc.act)))) || !usable(S, sc, actDef(sc.act))) pickAct(ctx);
         if (!S.prompt) beat(ctx);
       };
@@ -775,6 +802,7 @@ export function registerScene(api: ModApi): void {
         return beat(ctx);
       }
       if (what === "take") {
+        if (sc.script) return sc.lines.push({ key: vary(ctx, `script.${sc.script}.no.1`), params: name(who) }), hers(); // 08.12: not in a scenario
         // B-10: the takeover is a contest with her power, no new scale
         const ok = ctx.rng.chance(clamp(0.7 - h.power / 120 + (h.mood > 0 ? 0.1 : 0), 0.1, 0.9));
         if (ok) (sc.lead = "him"), (sc.hisSince = S.now);
