@@ -3,7 +3,7 @@
 import type { Ctx, GameState, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import { clauseDef, CLAUSES, PRESETS, WISHES } from "../content/clauses";
-import { clamp, cs, DAY, HEROINES, hourOf, type CastleState, type ClauseState, type HeroineId, type Line } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, type CastleState, type ClauseState, type HeroineId, type Line } from "../state";
 import { report } from "./heroines";
 import { blocked } from "./meta";
 import { evLine, pickEvent } from "./events";
@@ -18,6 +18,9 @@ export const powerOf = (S: CastleState, her: HeroineId) =>
 export const strikeCost = (id: string) => Math.max(4, clauseDef(id).w * 4);
 // 06.12 (Alexey): only what is to HIS advantage costs favor (his own rights, like taking her where he finds her); whatever gives her power over him she writes in gladly, at any time, for nothing
 export const askCost = (id: string) => (clauseDef(id).w < 0 ? 30 : 0);
+
+/** 07.12 (A1): "ask first" - the one who holds it may give him leave for the rest of the day; then the others may let him come too. */
+export const permitOK = (S: CastleState) => S.flags.permitDay === Math.floor(S.now / DAY);
 
 /** K-4: the next thing she will try to get written in, or null when her list is done. */
 export function nextWish(S: CastleState, her: HeroineId): string | null {
@@ -139,6 +142,25 @@ export function registerContract(api: ModApi): void {
       report(ctx, [{ key: "contract.asked", params: { name: `name.${her}`, clause: `clause.${id}` } }]);
     },
   });
+  // 07.12 (A1 #80 "how do I even ask for permission?"): with "ask first" written in, he asks the one who holds it - for the rest of the day
+  api.actions.register({
+    id: "castle/permit",
+    labelKey: "act.permit",
+    describe: (a) => ({ key: "act.permit", params: { name: `name.${a.payload!.her}` } }),
+    enumerate(state) {
+      const S = cs(state), h = ruleHolder(S, "ask_to_cum"), day = Math.floor(S.now / DAY);
+      if (!free(state) || S.hero.bound || !h || permitOK(S) || S.flags.permitAsked === day || state.where[h] !== state.where[HERO] || S.her[h].doing === "sleep") return [];
+      return [{ type: "castle/permit", payload: { her: h } }];
+    },
+    apply(ctx, a) {
+      const S = cs(ctx.state), her = a.payload!.her as HeroineId, h = S.her[her], day = Math.floor(S.now / DAY);
+      S.flags.permitAsked = day;
+      const yes = ctx.rng.chance(clamp(0.35 + h.mood / 100 + h.favor / 200 - h.power / 300 + S.hero.daysDry * 0.08, 0.1, 0.9));
+      if (yes) (S.flags.permitDay = day), (h.favor = clamp(h.favor - 2, -100, 100));
+      else h.desire = clamp(h.desire + 5, 0, 100);
+      report(ctx, [{ key: `permit.${yes ? "yes" : "no"}.${her}.${ctx.rng.int(1, 3)}`, params: { name: `name.${her}` } }]);
+    },
+  });
   api.actions.register({
     id: "castle/breather",
     labelKey: "act.breather",
@@ -165,6 +187,28 @@ export function registerContract(api: ModApi): void {
 
 /** 07.12 (#41 "in a good mood Veda struck out 'sleep in her rooms' - a harmless thing"): her mercy lets go of what weighs on him, not of what is simply nice for both. */
 const GENTLE = new Set(["sleep_hers", "names", "serve", "isolde_evening"]);
+
+/** 07.12 (A1 #78 "not visible what runs, how long is left, what happens if I slip"): the rules he lives by right now, each with what it asks and what follows. */
+export function rulesView(S: CastleState): Line[] {
+  const out: Line[] = [], left = (until: number) => { const m = Math.max(0, until - S.now); return m >= 1440 ? `${Math.floor(m / 1440)} дн. ${Math.floor((m % 1440) / 60)} ч` : `${Math.floor(m / 60)} ч ${m % 60} мин`; };
+  if (S.contract.breatherUntil > S.now) return [{ key: "rules.breather", params: { left: left(S.contract.breatherUntil) } }];
+  const t = S.contract.term;
+  if (t && t.until > S.now) out.push({ key: "rules.term", params: { holder: `name.${t.by}`, left: left(t.until) } });
+  const ask = ruleHolder(S, "ask_to_cum");
+  if (ask) out.push({ key: permitOK(S) ? "rules.ask.ok" : "rules.ask", params: { holder: `name.${ask}` } });
+  const ao = ruleHolder(S, "anal_only");
+  if (ao) out.push({ key: "rules.anal_only", params: { holder: `name.${ao}` } });
+  const cage = ruleHolder(S, "cage");
+  if (cage) out.push({ key: "rules.cage", params: { holder: `name.${S.key ?? cage}` } });
+  const nt = ruleHolder(S, "no_touch");
+  if (nt) out.push({ key: "rules.no_touch", params: { holder: `name.${nt}` } });
+  if ((S.effects.seal ?? 0) > S.now) out.push({ key: "rules.seal", params: { left: left(S.effects.seal!) } });
+  if ((S.effects.seal_zone ?? 0) > S.now) out.push({ key: "rules.seal_zone", params: { left: left(S.effects.seal_zone!) } });
+  const pun = ruleHolder(S, "punish");
+  if (pun) out.push({ key: "rules.punish", params: { holder: `name.${pun}` } });
+  if (S.contract.rewards > 0) out.push({ key: "rules.rewards", params: { n: S.contract.rewards } });
+  return out;
+}
 
 /** After every move: power is whatever the contract says now. */
 export function settleContract(ctx: Ctx): void {

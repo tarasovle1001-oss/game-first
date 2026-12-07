@@ -1,7 +1,7 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
 import { createEngine, createTranslator, loadGame, saveGame, setSaveBuild, type Action, type GameState } from "@tc/core";
-import { busyHere, toyMax, POTIONS, potionLevel, recipe, seasonOf, weatherOf, neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { busyHere, rulesView, toyMax, POTIONS, potionLevel, recipe, seasonOf, weatherOf, neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-78";
+export const BUILD = "castle-79";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -414,6 +414,19 @@ function HimPanel({ S, sc }: { S: ReturnType<typeof cs>; sc: boolean }) {
   );
 }
 
+/** 07.12 (A1 #78): the rules he lives by right now - each with what it asks of him and what follows. Hidden when there are none. */
+function RulesPanel({ S }: { S: ReturnType<typeof cs> }) {
+  const rows = rulesView(S);
+  const [open, setOpen] = useState(() => localStorage.getItem("castle_rules") !== "0");
+  if (!rows.length) return null;
+  return (
+    <details className="him rules" open={open} onToggle={(e) => { const o = (e.target as HTMLDetailsElement).open; if (o !== open) (setOpen(o), localStorage.setItem("castle_rules", o ? "1" : "0")); }}>
+      <summary>{t("ui.rules", { n: rows.length })}</summary>
+      <div className="himrows">{rows.map((r, i) => <p key={i}>{t(r.key, r.params as Record<string, string>)}</p>)}</div>
+    </details>
+  );
+}
+
 function diffOf(a: GameState, b: GameState): string[] {
   const A = cs(a), B = cs(b), out: string[] = [];
   const d = (label: string, x: number, y: number) => { const v = Math.round((y - x) * 10) / 10; if (Math.abs(v) >= 0.1) out.push(`${label} ${v > 0 ? "+" : ""}${v}`); };
@@ -685,6 +698,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
       <main>
         <section className="stage">
           {sc ? <div className="him short">{t("ui.him")}: {t(`ui.hard.${hardness(S)}`).replace(/[()]/g, "")}, {t("ui.him.dry", { days: S.hero.daysDry })}{S.hero.stretch > 0 ? `, ${t("ui.wear.stretch", { cm: STRETCH_CM[S.hero.stretch]! })}` : ""}</div> : <HimPanel S={S} sc={false} />}
+          <RulesPanel S={S} />
           {sc && (
             <div className="scenebar">
               <b>{sc.act === "talk" ? "..." : t(`act.${sc.act}`)}</b>

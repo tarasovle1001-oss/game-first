@@ -39,7 +39,7 @@ export { ecoView } from "./systems/economy";
 export { CHEATS, RED_BLOCKS, SETTINGS, blocked } from "./systems/meta";
 export { sumPower, tonight } from "./systems/council";
 export { fx, keyHolder, POTIONS, potionLevel, recipe, SPELLS, spellLevel, toyMax } from "./systems/alchemy";
-export { askCost, has, nextWish, powerOf, ruleHolder, strikeCost } from "./systems/contract";
+export { askCost, has, nextWish, permitOK, powerOf, ruleHolder, rulesView, strikeCost } from "./systems/contract";
 export { focusOrder, moodWord, desireWord, favorWord, outfit, pictureKeys, pictureMoment } from "./view";
 export { ru as castleRu } from "./locale/ru";
 

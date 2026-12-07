@@ -347,9 +347,7 @@ export function registerChambers(api: ModApi): void {
         if (won) {
           lines.push({ key: "chamber.spar.won" });
           if (S.her.ingrid.desire >= 35 || ctx.rng.chance(0.4)) {
-            startScene(ctx, "ingrid", true, firstOk(S, "ingrid", ["sex", "fingering", "oral_her", "kiss"]), [...lines]);
-            S.scene!.lead = "him";
-            return;
+            return startScene(ctx, "ingrid", true, firstOk(S, "ingrid", ["sex", "fingering", "oral_her", "kiss"]), [...lines], "taken"); // 07.12 (A4): the winner takes her - plainly
           }
           return report(ctx, lines);
         }

@@ -69,6 +69,8 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
     if (ev) {
       hero.arousal += Math.round((ev.arousal ?? 0) * 0.6);
       lines.push(evLine(ev, pest));
+      // 07.12 (#76 "she was to sit on my face - and nothing happened"): the loser's debt is a real visit - she comes for it in the evening and begins with it
+      if (ev.n === 18 && S.her.ingrid.intent === "none") (S.flags.ingridDebt = 1), (S.her.ingrid.intent = "evening"), schedule(ctx, Math.max(S.now + 60, Math.floor(S.now / 1440) * 1440 + 20 * 60), "approach", "ingrid");
       if (ev.cum) lines.push(...orgasm(ctx, "handsfree")), def.public && (hero.name = clamp(hero.name - 2, 0, 100));
     } else if (her && !under && ctx.rng.chance(0.75) && voice(ctx, her, "duo")) lines.push(voice(ctx, her, "duo")!);
     else lines.push({ key: second ? "pester.under_table_two" : under ? "pester.under_table" : flash ? `pester.flash.${pest}` : `pester.${pest}`, params: { name: `name.${pest}`, other: `name.${second ?? pest}` } });

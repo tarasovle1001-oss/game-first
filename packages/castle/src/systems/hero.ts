@@ -5,7 +5,7 @@ import { advance, cancel } from "../clock";
 import { neighbours, ROOMS } from "../content/rooms";
 import { HEROINE_DEFS } from "../content/heroines";
 import { TASKS } from "../content/tasks";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, STRETCH_CM, type Line } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, rival, STRETCH_CM, type Line } from "../state";
 import { has, nextWish, ruleHolder, slip, write } from "./contract";
 import { startScene } from "./scene";
 import { walkedIn } from "./side";
@@ -44,7 +44,13 @@ export function orgasm(ctx: Ctx, how: "her" | "self" | "handsfree"): Line[] {
   hero.daysDry = 0;
   cs(ctx.state).flags.lastCum = cs(ctx.state).now;
   const S = cs(ctx.state), term = S.contract.term;
-  if (term && term.until > S.now && S.contract.breatherUntil <= S.now) {
+  const by = S.flags.cumBy ? HEROINES[S.flags.cumBy - 1] : null;
+  S.flags.cumBy = 0;
+  if (term && term.until > S.now && S.contract.breatherUntil <= S.now && by && by !== term.by) {
+    // 07.12 (A1 #78 "and if they come on to me themselves - what is my fault?"): another made him come - the term stands, and the holder takes it up with her
+    S.her[term.by].mood = clamp(S.her[term.by].mood - 4, -100, 100);
+    S.missed.push({ key: "rule.term.her", params: { name: `name.${by}`, holder: `name.${term.by}` } }, rival(S, by, term.by, "rule"));
+  } else if (term && term.until > S.now && S.contract.breatherUntil <= S.now) {
     // the term is broken: no reward, and she is cross
     S.contract.term = null;
     cancel(ctx, (type) => type === "term:end");
@@ -307,7 +313,10 @@ export function registerHero(api: ModApi): void {
       }
       const gain = (d === "slow" ? 9 : d === "hold" ? -6 : 18) * (how === "both" ? 1.3 : 1) * (S.hero.sens.penis ?? 1);
       S.hero.arousal = Math.max(0, S.hero.arousal + gain);
-      lines.push({ key: vary(ctx, how === "toy" && `solo.toy.${d}.1` in ru ? `solo.toy.${d}.1` : `solo.${d}.1`) }); // 06.12 night: more of them, never the same twice running; the toy alone has its own (no hand)
+      const base = how === "toy" && `solo.toy.${d}.1` in ru ? `solo.toy.${d}.1` : `solo.${d}.1`;
+      let sk = vary(ctx, base);
+      for (let i = 0; i < 4 && ruleHolder(S, "cage") && /член/.test(ru[sk] ?? ""); i++) sk = vary(ctx, base); // 07.12: in the belt nothing "jumps by itself"
+      lines.push({ key: sk }); // 06.12 night: more of them, never the same twice running; the toy alone has its own (no hand)
       if (S.hero.arousal >= 100) return soloFinish(ctx, how, true);
       // R-5: caught at it - whoever is in the room (the maid looks in more often)
       const here = HEROINES.filter((id) => ctx.state.where[id] === ctx.state.where[HERO] && S.her[id].doing !== "sleep");
