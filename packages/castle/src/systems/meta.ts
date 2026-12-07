@@ -7,7 +7,7 @@ import { clamp, cs, HEROINES, type CastleState, type HeroineId, HERO } from "../
 /** Red lines: blocks of kinks the player switches off. A blocked clause is never offered, never picked in a scene, and sleeps if already written. */
 export const RED_BLOCKS: Record<string, string[]> = {
   ass: ["fingers_in", "toy_in", "pegging", "fisting", "wear_toy"], pain: ["spank"], bondage: ["bind", "bind_alone"], denial: ["edging", "cage", "ask_to_cum", "no_touch"],
-  humiliation: ["names", "kneel", "no_refuse"], feet: ["feet", "worship"], facesit: ["facesit"],
+  humiliation: ["kneel", "no_refuse"] /* 08.12: "names" stays - with the switch off the names are soft (systems/address.ts) */, feet: ["feet", "worship"], facesit: ["facesit"],
 };
 export const blocked = (S: CastleState, clause: string) => S.settings.red.some((b) => RED_BLOCKS[b]?.includes(clause));
 export const SETTINGS = { pester: [0.5, 1, 2], ecoSpeed: [1, 2, 4], yuri: [0, 1] } as const;

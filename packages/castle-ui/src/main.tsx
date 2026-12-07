@@ -1,7 +1,7 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
 import { createEngine, createTranslator, loadGame, saveGame, setSaveBuild, type Action, type GameState } from "@tc/core";
-import { busyHere, rulesView, toyMax, POTIONS, potionLevel, recipe, seasonOf, weatherOf, neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, cmStr, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { addressOf, applyAddress, lineOwner, busyHere, rulesView, toyMax, POTIONS, potionLevel, recipe, seasonOf, weatherOf, neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, cmStr, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -13,9 +13,11 @@ const tr = createTranslator({ ru: [castleRu] }, "ru", "ru");
 const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, (_, d: string) => { const n = +d % 100, k = n % 10; return `${d} ${n > 10 && n < 20 ? "минут" : k === 1 ? "минуту" : k >= 2 && k <= 4 ? "минуты" : "минут"}`; }).replace(/(осле )?(\d+) дней(?![а-яё])/g, (_, after: string | undefined, d: string) => { const n = +d % 100, k = n % 10; return `${after ?? ""}${d} ${after ? (k === 1 && n !== 11 ? "дня" : "дней") : n > 10 && n < 20 ? "дней" : k === 1 ? "день" : k >= 2 && k <= 4 ? "дня" : "дней"}`; }); // 07.12 night: "Уже 2 дня", "после 1 дня"
 /** Params that are names of heroines also come in cases: {nameG} of whom, {nameD} to whom, {nameA} whom. */
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
-const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
+/** 08.12 (#37): what each heroine calls him now (from the contract and her power); her usual address in her quoted words is replaced at render */
+let ADDR: Partial<Record<HeroineId, string | null>> = {};
+const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-91";
+export const BUILD = "castle-92";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -77,7 +79,7 @@ const label = (a: Action) => {
   return got ? t(got.key, got.params) : t(d.labelKey);
 };
 
-const RED_NAMES: Record<string, string> = { ass: "его зад", pain: "шлепки", bondage: "связывание", denial: "воздержание и пояс", humiliation: "имена, колени, \"без отказа\"", feet: "ноги и поклонение", facesit: "сесть на лицо" };
+const RED_NAMES: Record<string, string> = { ass: "его зад", pain: "шлепки", bondage: "связывание", denial: "воздержание и пояс", humiliation: "унизительные разговоры (жёсткие прозвища и тон), колени, \"без отказа\"", feet: "ноги и поклонение", facesit: "сесть на лицо" };
 const newGame = (setup: Record<string, string>) => {
   const seed = (Date.now() % 100000) + 1;
   keep(JOURNAL, { build: BUILD, base: { seed, setup }, actions: [] } satisfies Journal);
@@ -566,7 +568,7 @@ function Menu({ state, send, notes, addNote, report, undo, canUndo, close, newGa
   const [copied, setCopied] = useState(false);
   const set = (key: string, value: number) => send({ type: "castle/setting", payload: { key, value } });
   const opt = (key: "pester" | "ecoSpeed" | "yuri" | "tone" | "short", values: number[], names: string[]) => values.map((v, i) => <button key={v} className={`mini${S.settings[key] === v ? " on" : ""}`} onClick={() => set(key, v)}>{names[i]}</button>);
-  const RED: Record<string, string> = { ass: "его зад", pain: "шлепки", bondage: "связывание", denial: "воздержание и пояс", humiliation: "имена, колени, \"без отказа\"", feet: "ноги и поклонение", facesit: "сесть на лицо" };
+  const RED: Record<string, string> = { ass: "его зад", pain: "шлепки", bondage: "связывание", denial: "воздержание и пояс", humiliation: "унизительные разговоры (жёсткие прозвища и тон), колени, \"без отказа\"", feet: "ноги и поклонение", facesit: "сесть на лицо" };
   const CH: Record<string, string> = { coin: "+500 монет", favor: "благосклонность +20 всем", mood: "настроение +20 всем", arousal0: "возбуждение 0", arousal80: "возбуждение 80", dry3: "+3 дня без оргазма", prestige: "+3 престижа", goods: "+50 товара", stretch: "растянутость +1", hour: "прошёл час", chambers: "все покои сразу" };
   return (
     <div className="overlay" onClick={close}>
@@ -614,6 +616,7 @@ function App() {
 }
 
 function Game({ state, setState }: { state: GameState; setState: (f: GameState | null | ((s: GameState | null) => GameState | null)) => void }) {
+  ADDR = Object.fromEntries(HEROINES.map((h) => [h, addressOf(cs(state), h)]));
   const [showContract, setShowContract] = useState(false);
   const [showEco, setShowEco] = useState(false);
   const [showMenu, setShowMenu] = useState(false);

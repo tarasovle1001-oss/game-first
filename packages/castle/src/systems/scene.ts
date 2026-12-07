@@ -15,6 +15,7 @@ import { first as firstTime } from "./duties";
 import { evLine, pickEvent } from "./events";
 import { orgasm } from "./hero";
 import { BED_ROOMS, BEDS, thought, vary, voice } from "./voice";
+import { addrTier, harshTalk } from "./address";
 import { stat, yesterday } from "./life";
 import { ru as castleRu } from "../locale/ru";
 import { report, whenFree } from "./heroines";
@@ -283,6 +284,8 @@ function beat(ctx: Ctx): void {
     // 07.12 (#72): in "one commands, the other obeys" the one who commands is the elder of the two (the lady, then the housekeeper...), whoever began it
     const [boss, under] = a.id === "g_order_obey" && sc.others[0] && RANK.indexOf(sc.others[0]) < RANK.indexOf(who) ? [sc.others[0], who] : [who, sc.others[0] ?? who];
     sc.lines.push({ key, params: { name: `name.${boss}`, other: `name.${under}` } });
+    // 08.12 (#37): with the switch on and her power high, now and then a jab in her own manner - not while her mouth is busy
+    if (harshTalk(S) && has(S, who, "names") && addrTier(S, who) >= 2 && !MOUTH_ACTS.has(a.id) && !S.settings.short && ctx.rng.chance(0.07)) sc.lines.push({ key: vary(ctx, `jab.${who}.${addrTier(S, who)}`), params: name(who) });
     // 07.12 (#26): her word on how much he takes now, when she starts on him from behind
     if (changed && INSIDE_ACTS.has(a.id) && !S.settings.short && ctx.rng.chance(0.45)) {
       const tier = hero.stretch >= 9 ? "high" : hero.stretch >= 4 ? "mid" : "low";
