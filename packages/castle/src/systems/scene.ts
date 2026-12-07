@@ -228,6 +228,11 @@ function pickAct(ctx: Ctx, quiet = false): void {
 function beat(ctx: Ctx): void {
   const S = cs(ctx.state), sc = S.scene!, hero = S.hero, who = sc.who;
   sc.beats += 1;
+  // 08.12 night (play.ts, heel: he led Lissa in the belt for six hours - kisses and her breast, he cannot finish, she came again and again): a long lead of his
+  // with no way to the end - after an hour she takes it back (and decides as she does), or, if he may still finish, lets him go on
+  const stuck = sc.lead === "him" && (ruleHolder(S, "cage") || dryLocked(S)) && S.now - (sc.hisSince ?? sc.started) > 60;
+  if (stuck && sc.mode && ctx.rng.chance(0.5)) return void (sc.lines.push({ key: vary(ctx, "sc.lead.done.1"), params: name(who) }), finish(ctx, "stopped")); // taken or reward: she ends it
+  if (stuck && ctx.rng.chance(0.5)) (sc.lead = "her"), (sc.hisSince = undefined), sc.lines.push({ key: vary(ctx, `sc.lead.back.${who}.1` in castleRu ? `sc.lead.back.${who}.1` : "sc.lead.back.1"), params: name(who) });
   const long = sc.waves > 0 && sc.act === "edging";
   advance(ctx, long ? ctx.rng.int(15, 30) : ctx.rng.int(4, 8), false); // T-6; a long session moves in waves (B-12)
   if (sc.act === "talk") {
@@ -771,7 +776,7 @@ export function registerScene(api: ModApi): void {
       if (what === "take") {
         // B-10: the takeover is a contest with her power, no new scale
         const ok = ctx.rng.chance(clamp(0.7 - h.power / 120 + (h.mood > 0 ? 0.1 : 0), 0.1, 0.9));
-        if (ok) sc.lead = "him";
+        if (ok) (sc.lead = "him"), (sc.hisSince = S.now);
         // L-5: Ingrid's hidden side - after he has taken the lead from her a few times, once she gives in wholly and likes it
         if (ok && who === "ingrid") {
           S.flags.ingridTaken = (S.flags.ingridTaken ?? 0) + 1;
