@@ -309,7 +309,7 @@ export function registerChambers(api: ModApi): void {
         if (ev) {
           hero.arousal += ev.arousal ?? 0;
           if (ev.scene && ev.rooms) S.flags.stayHere = 1;
-          if (ev.scene) return startScene(ctx, who, true, ev.act && has(S, who, ev.act) ? ev.act : undefined, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, evLine(ev, who)]);
+          if (ev.scene) return startScene(ctx, who, true, ev.act && has(S, who, clauseOf(actDef(ev.act))) ? ev.act : undefined, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, evLine(ev, who)]);
           return report(ctx, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, evLine(ev, who)]);
         }
         const doing = [1, 2, 3, 4].map((n) => `life.${who}.${S.her[who].doing}.${n}`).filter((k) => k in castleRu);

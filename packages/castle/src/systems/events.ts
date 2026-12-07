@@ -1,6 +1,7 @@
 // The ideas of situations from the sheet "Идеи сцен" brought into play (see content/events.ts). What has been seen is remembered: unseen ideas come first.
 import type { Ctx, ModApi } from "@tc/core";
 import { EVENTS, type EvDef } from "../content/events";
+import { actDef, clauseOf } from "../content/acts";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, type HeroineId, type Line } from "../state";
 import { has, ruleHolder } from "./contract";
 import { ru as castleRu } from "../locale/ru";
@@ -47,7 +48,7 @@ export function registerEvents(api: ModApi, startScene: (ctx: Ctx, who: HeroineI
       hero.arousal += ev.arousal ?? 0;
       h.desire = clamp(h.desire + 5, 0, 100);
       if (ev.scene && ev.rooms) S.flags.stayHere = 1;
-      if (ev.scene) startScene(ctx, who, true, ev.act && has(S, who, ev.act) ? ev.act : undefined, [evLine(ev, who)]);
+      if (ev.scene) startScene(ctx, who, true, ev.act && has(S, who, clauseOf(actDef(ev.act))) ? ev.act : undefined, [evLine(ev, who)]); // 07.12 (#87): an act in the line is an act of the scene
       else S.missed.push(evLine(ev, who));
       S.flags.notice = 1;
       return;

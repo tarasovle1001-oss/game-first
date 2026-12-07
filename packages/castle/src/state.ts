@@ -92,7 +92,9 @@ export interface SceneState {
   herPick?: boolean; // she chose the act just now (not his click)
   ledSaid?: boolean;
   mode?: "taken" | "reward"; // 07.12 (A4, A1): he took her by the contract / it is his reward - he leads, in plain positions, and she does not take it back
-  hisFinish?: boolean; // he chose to finish (the rules see it as his doing)
+  hisFinish?: boolean;
+  watch?: "sleep"; // 07.12 (A2): her night or morning with him half asleep - he only watches
+  frozen?: boolean; // 07.12 (A2 #56): "Freeze" - he feels everything and cannot move or speak // he chose to finish (the rules see it as his doing)
   hisAct?: string; // 07.12 (#24): the act he started himself - she goes on with it or near it
   finishing?: boolean; // 05.12: she decided to finish him, but he is not close yet - she brings him up first
   who: HeroineId; // the one who leads it (or led it before he took over)

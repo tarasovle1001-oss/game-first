@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-79";
+export const BUILD = "castle-80";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -692,12 +692,12 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
         {Object.entries(S.effects).filter(([, until]) => until > S.now).map(([id, until]) => <span key={id} className="dim" title={`до д${Math.floor(until / 1440) + 1} ${clock(until % 1440)}`}>{fxName(id)}</span>)}
         {S.request && !S.request.done && S.request.until > S.now && <span className="warn" title={t(`request.ask.${S.request.who}.${S.request.id}`)}>{t("ui.request")} {t(`name.${S.request.who}.G`)}: {t(`ui.request.${S.request.who}.${S.request.id}`)}</span>}
         <span className="dim">{t(`season.name.${seasonOf(S.now)}`)}, {t(`weather.name.${weatherOf(S)}`)}</span>
-        <span className="dim">{tonight(S) ? t("ui.tonight", { name: `name.${tonight(S)}` }) : t("ui.tonight.none")}</span>
+        <span className="dim" title={tonight(S) ? t("ui.tonight.how", { name: `name.${tonight(S)}` }) : ""}>{tonight(S) ? t("ui.tonight", { name: `name.${tonight(S)}` }) : t("ui.tonight.none")}</span>
         </div>
       </header>
       <main>
         <section className="stage">
-          {sc ? <div className="him short">{t("ui.him")}: {t(`ui.hard.${hardness(S)}`).replace(/[()]/g, "")}, {t("ui.him.dry", { days: S.hero.daysDry })}{S.hero.stretch > 0 ? `, ${t("ui.wear.stretch", { cm: STRETCH_CM[S.hero.stretch]! })}` : ""}</div> : <HimPanel S={S} sc={false} />}
+          {sc ? <div className="him short">{t("ui.him")}{S.scene?.frozen ? ` (${t("ui.him.frozen")})` : S.scene?.watch ? ` (${t("ui.him.sleepy")})` : S.scene?.bound ? ` (${t("ui.wear.bound")})` : ""}: {t(`ui.hard.${hardness(S)}`).replace(/[()]/g, "")}, {t("ui.him.dry", { days: S.hero.daysDry })}{S.hero.stretch > 0 ? `, ${t("ui.wear.stretch", { cm: STRETCH_CM[S.hero.stretch]! })}` : ""}</div> : <HimPanel S={S} sc={false} />}
           <RulesPanel S={S} />
           {sc && (
             <div className="scenebar">
@@ -730,7 +730,8 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
               return <>{S.council.lines.map((l, i) => <p key={i} className={i ? "" : "dim"}>{t(l.key, l.params)}</p>)}<p className="her">{t(`council.ask.${item.kind}`, { name: `name.${item.her}`, clause: item.clause ? `clause.${item.clause}` : "" })}</p></>;
             })()}
             {p?.kind === "talk" && p.lines.map((l, i) => <p key={`t${i}`} className={i === 0 && p.done.length ? "dim" : ""}>{t(l.key, l.params)}</p>)}
-            {p?.kind === "report" && p.lines.map((l, i) => <p key={i}>{l.at !== undefined && l.at < S.now ? <small className="when">{clock(l.at % 1440)} </small> : null}{t(l.key, l.params)}</p>)}
+            {/* 07.12 (A5 #70 #39): when a report spans time, every line has its time; news of their lives is told apart from what is asked of him */}
+            {p?.kind === "report" && (() => { const timed = p.lines.some((l) => l.at !== undefined && l.at < S.now); return p.lines.map((l, i) => <p key={i} className={/^(arc|news|life)\./.test(l.key) ? "news" : /^request\.(ask|via)/.test(l.key) ? "ask" : undefined}>{timed ? <small className="when">{clock((l.at ?? S.now) % 1440)} </small> : null}{/^(arc|news)\./.test(l.key) ? t("ui.news") + " " : /^request\.ask/.test(l.key) ? t("ui.ask") + " " : ""}{t(l.key, l.params)}</p>); })()}
             {p?.kind === "solo" && <>{p.lines.map((l, i) => <p key={i}>{t(l.key, l.params)}</p>)}<div className="scenebar"><b>{t(`act.relieve.${p.how}`)}</b><span className="bar wide">{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal >= 85 ? "hot" : ""} /><u /></em> <small>{t(`ui.hard.${hardness(S)}`)}</small></span></div></>}
             {!p && !sc && S.hero.task && <p className="dim">{t("ui.task", { minutes: S.hero.task.left })}</p>}
             {!p && !sc && (() => {

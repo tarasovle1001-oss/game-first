@@ -87,3 +87,7 @@ aside.gallery .small{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
 aside.gallery .card.big{flex:none}
 .him.short{font-size:14px;color:#e0c48c;padding:4px 10px}
 .him details.how{display:inline}.him details.how summary{display:inline;cursor:pointer;color:#8d7f68;font-size:12.5px;list-style:none}.him details.how[open] small{display:block}
+
+/* 07.12 (A5): news of their lives and the requests in a report */
+.news { opacity: .75; font-style: italic; }
+.ask { font-weight: 600; }

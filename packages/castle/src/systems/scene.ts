@@ -15,7 +15,7 @@ import { first as firstTime } from "./duties";
 import { evLine, pickEvent } from "./events";
 import { orgasm } from "./hero";
 import { thought, vary, voice } from "./voice";
-import { stat } from "./life";
+import { stat, yesterday } from "./life";
 import { ru as castleRu } from "../locale/ru";
 import { report, whenFree } from "./heroines";
 import { fitsAct, HAND_ACTS, MOUTH_ACTS } from "./fit";
@@ -53,7 +53,7 @@ function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
 
 /** Acts meant to happen before people - they do not move the scene. */
 const PUBLIC_OK = new Set(["g_council_under", "under_table", "g_under_table_two", "serve_table", "flash"]);
-export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: string, lines: Line[] = [], mode?: "taken" | "reward"): void {
+export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: string, lines: Line[] = [], mode?: "taken" | "reward", watch?: "sleep"): void {
   const S = cs(ctx.state), len = LENGTH[who];
   if (S.hero.arousal > 97) S.hero.arousal = 97; // 06.12: morning dream bumps between hourly checks left him at 121 when a scene began
   if (S.promised === who) (S.promised = null), lines.push({ key: "promise.kept", params: { name: `name.${who}` } }), (S.her[who].favor = clamp(S.her[who].favor + 4, -100, 100)); // C-4
@@ -81,6 +81,15 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   S.scene = { who, others: [], room: ctx.state.where[HERO]!, wanted: null, gag: false, forceMore: false, phase: "acts", act: first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, { key: ctx.rng.pick([`sc.enter.${who}`, `sc.enter.${who}.2`, `sc.enter.${who}.3`]) }] };
   const sc = S.scene;
   firstTime(ctx, "scene");
+  // 07.12 (A2 "she woke me in the night - one line of the report; I want the scene, even without a choice"): he lies half asleep and watches
+  if (watch) {
+    sc.watch = watch;
+    sc.lines = sc.lines.filter((l) => !l.key.startsWith("sc.enter."));
+    if (has(S, who, "bind") && ctx.rng.chance(who === "veda" ? 0.5 : 0.25)) (sc.bound = true), sc.lines.push({ key: vary(ctx, "wake.bound.1"), params: name(who) });
+    if (first && usable(S, sc, actDef(first)) && (actDef(first).free || has(S, who, clauseOf(actDef(first))))) sc.act = first;
+    else pickAct(ctx, true);
+    return;
+  }
   // 07.12 (A4 "took her by the contract - and she says 'Freeze' and leads femdom"; A1 "spent my reward - and she led"): his scene is his from the first beat
   if (mode) {
     sc.mode = mode;
@@ -113,7 +122,7 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     sc.lines.push({ key: "potion.veda.dose", params: { potion: `potion.${id}` } });
   }
   // M-7: "freeze" - Lissa's and Isolde's spell: the whole scene he cannot move; K-17: or plain rope, where it is written in
-  if (who === "lissa" && ctx.rng.chance(0.15)) (sc.bound = true), sc.lines.push({ key: "spell.freeze", params: name(who) });
+  if (who === "lissa" && ctx.rng.chance(0.15)) (sc.bound = true), (sc.frozen = true), sc.lines.push({ key: "spell.freeze", params: name(who) }); // 07.12 (A2): frozen - he only watches
   else if (who === "isolde" && ctx.rng.chance(0.15)) (sc.bound = true), sc.lines.push({ key: "spell.bonds", params: name(who) }); // row 30: held without ropes, anywhere
   else if (has(S, who, "bind") && ctx.rng.chance(S.eco.chambers.includes("quiet") ? 0.5 : 0.25)) {
     sc.bound = true;
@@ -483,7 +492,7 @@ export function finish(ctx: Ctx, how: string): void {
   h.mood = clamp(h.mood + (sc.willing ? 6 : 2) + (sc.herCame ? 8 : 0) + (how === "stopped" ? -8 : 0), -100, 100);
   h.sway = clamp(h.sway + (how === "stopped" ? -1 : sc.willing ? 1 : 2), -15, 15);
   // B-15: how she treats him afterwards; B-19: she may want more
-  sc.more = sc.round < 3 && how !== "stopped" && how !== "left" && how !== "left_bound" && how !== "barred" && (sc.forceMore || (h.desire > 30 && ctx.rng.chance(0.4)));
+  sc.more = sc.round < 3 && came && /* 07.12: "you are free, nothing more" is not followed by her second go */ (sc.forceMore || (h.desire > 30 && ctx.rng.chance(0.4)));
   sc.forceMore = false;
   // 06.12: after "she was called away and ran off" a line of her lying next to him contradicts it - the endings where she leaves or denies him carry their own last line
   if (!hadAfter && how !== "left_bound" && (came || how === "stopped")) sc.lines.push(voice(ctx, who, how === "stopped" ? "after_cold" : sc.more ? "after_more" : h.mood >= 0 ? "after_warm" : "after_cold") ?? { key: `after.${who}.${how === "stopped" ? "cold" : sc.more ? "more" : h.mood >= 0 ? "warm" : "cold"}` });
@@ -497,7 +506,7 @@ function close(ctx: Ctx): void {
   if (S.flags.vedaAfter) {
     S.flags.vedaAfter = 0;
     const v = S.her.veda;
-    (v.intent = "coming"), (v.doing = "coming"), (v.desire = 100);
+    (v.intent = "coming"), (v.doing = "coming"), (v.desire = 100), (S.flags.vedaSecond = 1); // 07.12 (A3): she comes in with her own words for it
     schedule(ctx, S.now + 2, "approach", "veda");
   }
   S.flags.dayScenes = (S.flags.dayScenes ?? 0) + 1;
@@ -528,6 +537,16 @@ function close(ctx: Ctx): void {
   for (const h of [sc.who, ...sc.others]) S.flags[`last_${h}`] = S.now;
   S.scene = null;
   S.flags.inScene = 0;
+  // 07.12 (A2): a night scene - he falls asleep again and wakes in the morning
+  if (S.flags.sleepRest) {
+    const rest = S.flags.sleepRest;
+    delete S.flags.sleepRest;
+    S.hero.asleep = true;
+    if (rest > S.now) advance(ctx, rest - S.now, false);
+    S.hero.asleep = false;
+    const y = yesterday(ctx);
+    lines.push({ key: "sleep.woke", params: { days: S.hero.daysDry } }, ...(y ? [y] : []));
+  }
   report(ctx, lines);
   if (!S.hero.bound) whenFree(ctx); // after the summary is read (06.12)
 }
@@ -583,12 +602,15 @@ export function registerScene(api: ModApi): void {
       const S = cs(state), sc = S.scene;
       if (!sc || S.prompt) return [];
       const d = (x: string): Action => ({ type: "castle/scene", payload: { do: x } });
+      if (sc.phase === "after" && sc.more && !sc.watch) return [d("go"), d("stop")]; // 07.12 (A3 "if she wants more - she begins it"): she goes on unless he says "enough"
+      if (sc.phase === "after" && sc.watch) return [d("done")];
       if (sc.phase === "after") return [d("done"), ...(["full", "early", "handsfree", "own"].includes(sc.end ?? "") && !sc.cuddled ? [d("cuddle")] : []), ...(sc.round < 3 && ["full", "early", "handsfree", "own"].includes(sc.end ?? "") ? [d("again")] : [])]; // 05.12: no "again" after she left him on the edge or denied him
       if (sc.lead === "him" && sc.mode) return [...(sc.mode === "reward" ? REWARD_ACTS : TAKEN_ACTS).filter((id) => id !== sc.act && (actDef(id).free || has(S, sc.who, clauseOf(actDef(id)))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 ? [d("cum")] : []), ...(sc.mode === "taken" ? [d("give")] : []), d("stop")];
       if (sc.lead === "him") return [...HIS_ACTS.filter((id) => has(S, sc.who, clauseOf(actDef(id))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 && (!ruleHolder(S, "cage") || (sc.act !== "talk" && actDef(sc.act).zone === "ass")) ? [d("cum")] : []), d("give"), d("stop")];
+      if (sc.watch || sc.frozen) return [d("go"), d("phase")]; // 07.12 (A2): half asleep or frozen - he watches: the next moment, or the next phase
       if (sc.gag) return [d("go"), d("skip"), ...(sc.phase === "edge" ? [d("hold")] : [])]; // gagged: no words at all
       const lean = sc.wager ? [0, 1].filter((i) => sc.wager!.lean !== i).map((i): Action => ({ type: "castle/scene", payload: { do: "lean", her: i === 0 ? sc.wager!.a : sc.wager!.b, i } })) : [];
-      return [d("go"), d("skip"), ...lean, ...(sc.pace > -1 ? [d("slower")] : []), ...(sc.pace < 1 ? [d("harder")] : []), ...(has(S, sc.who, "kiss") ? [d("kiss")] : []), d("dirty"), d("sweet"),
+      return [d("go"), d("skip"), ...lean, ...(sc.pace > -1 ? [d("slower")] : []), ...(sc.pace < 1 ? [d("harder")] : []), ...(has(S, sc.who, "kiss") && !sc.bound ? [d("kiss")] : []), d("dirty"), d("sweet"), /* 07.12 (A2): tied, he still has his words */
         ...(sc.phase === "edge" ? [ruleHolder(S, "ask_to_cum") === sc.who ? { type: "castle/scene", payload: { do: "beg", ask: 1 } } : d("beg"), d("hold")] : []), ...(sc.bound ? [] : [d("take")]), ...(S.her[sc.who].favor >= (S.her[sc.who].mood < -8 ? 15 : 3) ? [d("change")] : []), d("stop")];
     },
     apply(ctx, action) {
@@ -603,6 +625,11 @@ export function registerScene(api: ModApi): void {
       };
       if (sc.phase === "after") {
         if (what === "done") return close(ctx);
+        if (what === "stop") {
+          // 07.12 (A3): he says "enough" to her second go - heard, unless the contract or her access says otherwise
+          if (ruleHolder(S, "no_refuse") === who || (S.contract.access[who] === "any" && ctx.rng.chance(0.5))) sc.lines.push({ key: "sc.stop.no", params: name(who) });
+          else return void ((sc.more = false), (h.mood = clamp(h.mood - 2, -100, 100)), close(ctx));
+        }
         // 06.12 night (B-15: how he treats her after stays with her): lying together a while - a quarter of an hour, she softens
         if (what === "cuddle") {
           sc.cuddled = true;
@@ -624,7 +651,7 @@ export function registerScene(api: ModApi): void {
           sc.more = false;
           sc.switchedToFinish = false;
           sc.deferred = 0;
-          sc.lines.push({ key: sc.soft > 0 ? "sc.again.soft" : "sc.again", params: name(who) }); // B-20
+          sc.lines.push({ key: sc.soft > 0 ? "sc.again.soft" : what === "go" || what === "stop" ? vary(ctx, `sc.again.her.${who}.1`) : "sc.again", params: name(who) }); // B-20; 07.12 (A3): she begins it herself
           pickAct(ctx, true);
           return beat(ctx);
         }
@@ -658,6 +685,18 @@ export function registerScene(api: ModApi): void {
         return;
       }
       if (what === "go") return hers();
+      if (what === "phase") {
+        // 07.12 (A2): to the next phase of the scene (the edge, the end) - he is only watching anyway
+        const ph = sc.phase, kept: Line[] = [];
+        for (let i = 0; i < 12; i++) {
+          sc.lines = [];
+          hers();
+          kept.push(...sc.lines);
+          if (S.prompt || sc.phase !== ph) break;
+        }
+        sc.lines = kept.slice(-5);
+        return;
+      }
       if (what === "skip") {
         // B-12: to the next moment worth looking at; never the whole session in one click (B-4)
         const kept: Line[] = [];

@@ -56,7 +56,7 @@ export const EVENTS: EvDef[] = [
   { n: 55, who: "isolde", kind: "pester", tasks: ["duo_isolde"], needs: ["wear_toy"], arousal: 20 }, { n: 56, who: "isolde", kind: "opener", act: "edging", needs: ["long_edge"] }, { n: 57, who: "isolde", kind: "opener", act: "oral_him", needs: ["oral_him"], afterHer: "ingrid" },
   { n: 58, who: "isolde", kind: "night" }, { n: 59, who: "isolde", kind: "opener", act: "fingers_in", needs: ["fingers_in"] }, { n: 60, who: "isolde", kind: "pester", tasks: ["guests"], arousal: 18 },
   { n: 61, who: "isolde", kind: "reward", needs: ["cleanup"], cum: true }, { n: 62, who: "isolde", kind: "roam", rooms: ["study"], hours: [7, 12], arousal: 10 }, { n: 102, who: "isolde", kind: "opener", act: "lazy_hump", needs: ["feet"] },
-  { n: 107, who: "isolde", kind: "roam", rooms: ["isolde_rooms"], arousal: 20 }, { n: 114, who: "isolde", kind: "night", needs: ["oral_her"], arousal: 15 }, { n: 120, who: "isolde", kind: "morning", arousal: 30 },
+  { n: 107, who: "isolde", kind: "roam", rooms: ["isolde_rooms"], arousal: 20, act: "lazy_hump", scene: true }, { n: 114, who: "isolde", kind: "night", needs: ["oral_her"], arousal: 15 }, { n: 120, who: "isolde", kind: "morning", arousal: 30 },
   { n: 123, who: "isolde", kind: "after", needs: ["oral_her", "fingers_in"] }, { n: 128, who: "isolde", kind: "pester", tasks: ["rounds"], arousal: 25 },
   // --- Веда ---
   { n: 63, who: "veda", kind: "opener", act: "exam" }, { n: 64, who: "veda", kind: "opener", act: "milking_couch", needs: ["fingers_in"] }, { n: 65, who: "veda", kind: "opener", act: "precum_collect", needs: ["edging"] },

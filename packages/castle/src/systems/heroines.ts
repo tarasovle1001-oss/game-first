@@ -8,7 +8,7 @@ import { has, ruleHolder, write } from "./contract";
 import { heroBusy } from "./hero";
 import { finish, startScene, walkIn } from "./scene";
 import { first } from "./duties";
-import { thought, voice } from "./voice";
+import { thought, vary, voice } from "./voice";
 import { ru as castleRu } from "../locale/ru";
 import { MOVED, roomOpen } from "../content/rooms";
 import { MOUTH_ACTS } from "./fit";
@@ -260,6 +260,7 @@ function noticeOr(ctx: Ctx, who: HeroineId): { from?: string; fromOther?: Heroin
 }
 function comeLine(ctx: Ctx, who: HeroineId): string | undefined {
   if (who === "isolde" && cs(ctx.state).flags.isolde_jealous) return "hidden.isolde";
+  if (who === "veda" && cs(ctx.state).flags.vedaSecond) return delete cs(ctx.state).flags.vedaSecond, vary(ctx, "veda.second.1");
   return voice(ctx, who, "come")?.key;
 }
 
@@ -275,6 +276,9 @@ export function report(ctx: Ctx, lines: Line[]): void {
   const lost = all.some((l) => l.key === "face.lost");
   if (lost || all.some((l) => l.key.startsWith("orgasm.handsfree") && l.key.includes("public"))) S.flags.shameAt = S.now; // 06.12 night: the castle will talk about it
   all = all.filter((l, i) => !l.key.startsWith("face.") || (lost ? l.key === "face.lost" : true) && all.findIndex((x) => x.key === l.key) === i);
+  // 07.12 (A5 #58 "lines doubled"): the same line with the same words is said once per report
+  const said = new Set<string>();
+  all = all.filter((l) => { const k = l.key + JSON.stringify(l.params ?? {}); if (said.has(k)) return false; said.add(k); return true; });
   S.missed = [];
   if (!S.scene && all.length && !S.settings.short && !S.prompt && ctx.rng.chance(0.25)) { const th = thought(ctx); if (th) all.push(th); }
   for (const l of all) {

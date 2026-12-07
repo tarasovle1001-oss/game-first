@@ -73,9 +73,11 @@ function nightWith(ctx: Ctx, her: "marta" | "ingrid" | "lissa" | "isolde" | "ved
   // ideas from the sheet: the night itself and the waking
   const out: Line[] = [];
   if (ctx.rng.chance(0.5)) { const v = voice(ctx, her, "night"); if (v) out.push(v); }
-  const night = ctx.rng.chance(0.6) ? pickEvent(ctx, "night", her) : null;
+  // 07.12 (A2): what she does to him at night is a scene now (castle/sleep); the report keeps only quiet nights and mild mornings
+  const mild = <E extends { cum?: boolean; arousal?: number }>(e: E | null): E | null => (e && !e.cum && (e.arousal ?? 0) < 20 ? e : null);
+  const night = ctx.rng.chance(0.6) ? mild(pickEvent(ctx, "night", her)) : null;
   if (night) (hero.arousal += night.arousal ?? 0), out.push(evLine(night, her)), night.cum && out.push(...orgasm(ctx, "her"));
-  const morning = ctx.rng.chance(0.6) ? pickEvent(ctx, "morning", her) : null;
+  const morning = ctx.rng.chance(0.6) ? mild(pickEvent(ctx, "morning", her)) : null;
   if (morning) {
     hero.arousal += morning.arousal ?? 0;
     out.push(evLine(morning, her));
@@ -251,6 +253,24 @@ export function registerHero(api: ModApi): void {
       if (hers && ctx.state.where[HERO] !== hers) (S.her[mate!].mood = clamp(S.her[mate!].mood - 6, -100, 100)), extra.push({ key: "night.sleep_hers.missed", params: { name: `name.${mate}` } });
       else if (hers) (S.her[mate!].mood = clamp(S.her[mate!].mood + 3, -100, 100)), extra.push({ key: `night.sleep_hers.${mate}` });
       const bedmate = (!hers || ctx.state.where[HERO] === hers) && mate && S.her[mate].intent === "none" && S.her[mate].awayUntil <= S.now && !S.side.some((x) => x.who.includes(mate)) && S.her[mate].mood > -30 ? mate : null;
+      // 07.12 (A2 #42 #47 #48 #81 #87): when she wants him in the night or at dawn, it is a scene - he half asleep, only watching
+      if (bedmate && S.her[bedmate].mood >= 0 && S.her[bedmate].desire >= 30 && ctx.rng.chance(0.75)) {
+        const night = ctx.rng.chance(0.5), dayStart = wake - 7 * 60;
+        const at = night && S.now < dayStart + 60 ? dayStart + ctx.rng.int(60, 200) : wake - ctx.rng.int(20, 40);
+        S.missed.push(...extra.map((l) => ({ ...l, at: S.now })));
+        hero.asleep = true;
+        advance(ctx, Math.max(0, at - S.now), false);
+        hero.asleep = false;
+        if (!S.scene && !S.prompt && S.her[bedmate].intent === "none") {
+          S.flags.sleepRest = wake;
+          S.flags.breakfast = HEROINES.indexOf(bedmate) + 1;
+          S.flags.breakfastDay = Math.floor(wake / DAY);
+          S.flags.stayHere = 1;
+          ctx.state.where[bedmate] = ctx.state.where[HERO]!;
+          return startScene(ctx, bedmate, true, undefined, [{ key: vary(ctx, `wake.${at < dayStart + 5 * 60 ? "night" : "morning"}.${bedmate}.1`), params: { name: `name.${bedmate}` } }], undefined, "sleep");
+        }
+        extra.length = 0;
+      }
       hero.asleep = true;
       advance(ctx, wake - S.now, false);
       hero.asleep = false;
