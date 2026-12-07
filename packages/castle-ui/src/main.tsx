@@ -1,7 +1,7 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
 import { createEngine, createTranslator, loadGame, saveGame, setSaveBuild, type Action, type GameState } from "@tc/core";
-import { busyHere, rulesView, toyMax, POTIONS, potionLevel, recipe, seasonOf, weatherOf, neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { busyHere, rulesView, toyMax, POTIONS, potionLevel, recipe, seasonOf, weatherOf, neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, cmStr, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-82";
+export const BUILD = "castle-83";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -422,11 +422,11 @@ function HimPanel({ S, sc }: { S: ReturnType<typeof cs>; sc: boolean }) {
   const tags = [h.arousal >= 70 && t("ui.wear.leak"), !sc && h.arousal >= 50 && h.arousal < 70 && hard !== "caged" && t("ui.wear.bulge")].filter(Boolean) as string[];
   return (
     <details className="him" open={open} onToggle={(e) => { const o = (e.target as HTMLDetailsElement).open; if (o !== open) (setOpen(o), localStorage.setItem("castle_him", o ? "1" : "0")); }}>
-      <summary>{t("ui.him")}: {t(`ui.hard.${hard}`).replace(/[()]/g, "")}{h.size !== 1 ? `, ${t(`ui.wear.size${h.size}`)}` : ""}, {t("ui.him.dry", { days: h.daysDry })}{h.stretch > 0 ? `, ${t("ui.wear.stretch", { cm: STRETCH_CM[h.stretch]! })}` : ""}{tags.length ? ` - ${tags.join(", ")}` : ""}</summary>
+      <summary>{t("ui.him")}: {t(`ui.hard.${hard}`).replace(/[()]/g, "")}{h.size !== 1 ? `, ${t(`ui.wear.size${h.size}`)}` : ""}, {t("ui.him.dry", { days: h.daysDry })}{h.stretch > 0 ? `, ${t("ui.wear.stretch", { cm: cmStr(STRETCH_CM[h.stretch]!) })}` : ""}{tags.length ? ` - ${tags.join(", ")}` : ""}</summary>
       <div className="himrows">
         <p><b>{t("ui.him.body")}:</b> {t(`ui.hard.${hard}`).replace(/[()]/g, "")}, {t("ui.arousal").toLowerCase()} {Math.round(h.arousal)}{h.size !== 1 ? `, ${t(`ui.wear.size${h.size}`)}` : ""}; {t("ui.him.dry", { days: h.daysDry })}; {t("ui.him.sens", { front: Math.round(h.sens.penis * 10) / 10, back: Math.round(h.sens.ass * 10) / 10 })}</p>
         <p title={t("ui.him.how")}><b>{t("ui.him.take")}:</b> {h.stretch > 0 ? `${STRETCH_CM[h.stretch]} см` : t("ui.him.take.none")}
-          {h.stretch < STRETCH_CM.length - 1 && <> - {h.stretch >= cap ? t("ui.him.cap", { cm: STRETCH_CM[cap]! }) : <>{t("ui.him.next", { cm: STRETCH_CM[h.stretch + 1]!, done: Math.floor(h.stretchWork * 2) / 2, need })} <span className="prog"><i style={{ width: `${Math.min(100, (h.stretchWork / need) * 100)}%` }} /></span></>}</>}
+          {h.stretch < STRETCH_CM.length - 1 && <> - {h.stretch >= cap ? t("ui.him.cap", { cm: cmStr(STRETCH_CM[cap]!) }) : <>{t("ui.him.next", { cm: cmStr(STRETCH_CM[h.stretch + 1]!), done: Math.floor(h.stretchWork * 2) / 2, need })} <span className="prog"><i style={{ width: `${Math.min(100, (h.stretchWork / need) * 100)}%` }} /></span></>}</>}
           {" "}<details className="how"><summary>{t("ui.him.how.q")}</summary><small>{t("ui.him.how")}</small></details></p>
         <p><b>{t("ui.him.on")}:</b> {on.length ? on.join(", ") : t("ui.him.nothing")}</p>
         <p><b>{t("ui.him.fx")}:</b> {fxs.length ? fxs.map(([id, until], i) => <span key={id} className="fxtip" title={fxDesc(id)}>{i ? ", " : ""}{fxName(id)} ({left(until)})</span>) : t("ui.him.nothing")}</p>
@@ -718,7 +718,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
       </header>
       <main>
         <section className="stage">
-          {sc ? <div className="him short">{t("ui.him")}{S.scene?.frozen ? ` (${t("ui.him.frozen")})` : S.scene?.watch ? ` (${t("ui.him.sleepy")})` : S.scene?.bound ? ` (${t("ui.wear.bound")})` : ""}: {t(`ui.hard.${hardness(S)}`).replace(/[()]/g, "")}, {t("ui.him.dry", { days: S.hero.daysDry })}{S.hero.stretch > 0 ? `, ${t("ui.wear.stretch", { cm: STRETCH_CM[S.hero.stretch]! })}` : ""}</div> : <HimPanel S={S} sc={false} />}
+          {sc ? <div className="him short">{t("ui.him")}{S.scene?.frozen ? ` (${t("ui.him.frozen")})` : S.scene?.watch ? ` (${t("ui.him.sleepy")})` : S.scene?.bound ? ` (${t("ui.wear.bound")})` : ""}: {t(`ui.hard.${hardness(S)}`).replace(/[()]/g, "")}, {t("ui.him.dry", { days: S.hero.daysDry })}{S.hero.stretch > 0 ? `, ${t("ui.wear.stretch", { cm: cmStr(STRETCH_CM[S.hero.stretch]!) })}` : ""}</div> : <HimPanel S={S} sc={false} />}
           <RulesPanel S={S} />
           {sc && (
             <div className="scenebar">

@@ -194,6 +194,8 @@ export const minuteOf = (now: number) => now % DAY;
 export const hourOf = (now: number) => Math.floor(minuteOf(now) / 60);
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** S-3: how much he takes, diameter in cm. The fist of Lissa fits from 6.5, of the others from 7.5. Decided by Claude 04.12, Alexey may change. */
+/** 07.12 night: "2,5 см", not "2.5 см" - the decimal comma for the texts */
+export const cmStr = (n: number): string => String(n).replace(".", ",");
 export const STRETCH_CM = [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7.5, 9] as const;
 /** A short picture outside a scene: `<first of them>_<act>` for `minutes` (sheet rows 41, 45, 47, 92, 116). */
 export function setMoment(S: CastleState, who: HeroineId[], act: string, minutes = 30): void {

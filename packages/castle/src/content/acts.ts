@@ -70,7 +70,7 @@ export const ACTS: ActDef[] = [
 export const SHEET_ID: Record<string, string> = { kiss: "kissing", hands: "handjob", oral_him: "blowjob", oral_her: "cunnilingus", vaginal: "riding", feet: "footjob", worship: "foot_worship", facesit: "facesitting", spank: "spank_him", fingers_in: "prostate", toy_in: "dildo_him", fisting: "fisting_him" };
 export const clauseOf = (a: ActDef) => a.clause ?? a.id;
 /** Sheet rows 48-60: how it ends for him, by the act he finished in. */
-export const FINISH: Record<string, string> = { oral_him: "fin_mouth", deepthroat: "fin_mouth", sixty_nine: "fin_mouth", titfuck: "fin_chest", feet: "fin_feet", vaginal: "fin_inside", sex: "fin_inside", anal_her: "fin_inside", fingers_in: "prostate_cum", prostate_stroke: "prostate_cum", cage_milk: "prostate_cum", toy_in: "prostate_cum", pegging: "prostate_cum", fisting: "prostate_cum", mutual_touching: "fin_self", lazy_hump: "fin_feet" };
+export const FINISH: Record<string, string> = { oral_him: "fin_mouth", deepthroat: "fin_mouth", sixty_nine: "fin_mouth", titfuck: "fin_chest", feet: "fin_feet", vaginal: "fin_inside", sex: "fin_inside", anal_her: "fin_inside", fingers_in: "prostate_cum", prostate_stroke: "prostate_cum", cage_milk: "prostate_cum", toy_in: "prostate_cum", pegging: "prostate_cum", fisting: "prostate_cum", mutual_touching: "fin_self", lazy_hump: "fin_feet", grinding: "fin_self", thigh_ride: "fin_thighs" }; // 07.12 night: astride or between her thighs it does not land "on her face"
 export const actDef = (id: string) => ACTS.find((a) => a.id === id)!;
 /** H-09: any act is possible with any of them, but what is not hers comes rarely. Weights of her own acts; the rest weigh 0.3. */
 export const TASTE: Record<HeroineId, Record<string, number>> = {

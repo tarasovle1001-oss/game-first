@@ -3,7 +3,7 @@ import { vary } from "./voice";
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { advance } from "../clock";
 import { ru as castleRu } from "../locale/ru";
-import { clamp, cs, HERO, HEROINES, STRETCH_CM, type CastleState, type HeroineId, type Line } from "../state";
+import { clamp, cs, HERO, HEROINES, STRETCH_CM, type CastleState, type HeroineId, type Line, cmStr } from "../state";
 import { drink, fairToday, findComponent, fx, keyHolder, toyMax } from "./alchemy";
 import { evLine, pickEvent } from "./events";
 import { ecoView } from "./economy";
@@ -164,7 +164,7 @@ export function registerChambers(api: ModApi): void {
           lines.push({ key: "room.box.key" });
           return report(ctx, lines);
         }
-        lines.push({ key: "room.box.look", params: { cm: STRETCH_CM[Math.min(toyMax(S), STRETCH_CM.length - 1)]! } });
+        lines.push({ key: "room.box.look", params: { cm: cmStr(STRETCH_CM[Math.min(toyMax(S), STRETCH_CM.length - 1)]!) } });
         return report(ctx, lines);
       }
       if (what === "posts") {
@@ -268,7 +268,7 @@ export function registerChambers(api: ModApi): void {
         bump(S, her, 2, 5);
         stat(ctx, "treats");
         S.her[her].desire = clamp(S.her[her].desire + 15, 0, 100);
-        return report(ctx, [{ key: `room.treat.${her}` }]);
+        return report(ctx, [{ key: vary(ctx, `room.treat.${her}`) }]);
       }
       if (what === "engravings") {
         busyFor(ctx, 30);

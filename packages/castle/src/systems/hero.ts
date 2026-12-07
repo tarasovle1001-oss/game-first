@@ -5,7 +5,7 @@ import { advance, cancel } from "../clock";
 import { neighbours, ROOMS } from "../content/rooms";
 import { HEROINE_DEFS } from "../content/heroines";
 import { TASKS } from "../content/tasks";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, rival, STRETCH_CM, type Line } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, rival, STRETCH_CM, type Line, cmStr } from "../state";
 import { has, nextWish, ruleHolder, slip, write } from "./contract";
 import { startScene } from "./scene";
 import { walkedIn } from "./side";
@@ -142,7 +142,8 @@ export function registerHero(api: ModApi): void {
   });
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state), hero = S.hero;
-    if (hourOf(S.now) === 6) (hero.daysDry += 1), hero.name > 50 && (hero.name = Math.max(50, hero.name - (hero.name > 75 ? 3 : 1))); // balance 05.12: a lord who does nothing is slowly forgotten
+    if (hourOf(S.now) === 6 && S.now - (S.flags.lastCum ?? -1e9) >= 6 * 60) (hero.daysDry += 1); // 07.12 night: came at four in the morning - at six it is not "a day without"
+    if (hourOf(S.now) === 6) hero.name > 50 && (hero.name = Math.max(50, hero.name - (hero.name > 75 ? 3 : 1))); // balance 05.12: a lord who does nothing is slowly forgotten
     hero.arousal += ((hero.asleep ? 0.2 : 1 + hero.daysDry * 0.5) + (ruleHolder(S, "wear_toy") ? 1 : 0)) * ((S.effects.heat ?? 0) > S.now ? 2 : 1); // sheet row 2: heat-grass doubles it
     hero.sens.penis = clamp(hero.sens.penis + 0.03 + hero.daysDry * 0.005, 0.2, 1 + hero.daysDry * 0.05);
     if (hero.arousal >= 100 && ((S.effects.dry_lock ?? 0) > S.now || (S.effects.seal ?? 0) > S.now)) hero.arousal = 99; // 06.12 night: the seal held in scenes but not in the corridor
@@ -297,7 +298,7 @@ export function registerHero(api: ModApi): void {
     apply(ctx, action) {
       // 05.12 (Alexey: "no scene mode for it, one click"): it opens a little scene of its own
       const how = action.payload!.how as string, S = cs(ctx.state);
-      S.prompt = { kind: "solo", how, beats: 0, lines: [{ key: `solo.start.${how}` }] };
+      S.prompt = { kind: "solo", how, beats: 0, lines: [{ key: vary(ctx, `solo.start.${how}`) }] };
     },
   });
 
@@ -320,8 +321,8 @@ export function registerHero(api: ModApi): void {
       // the pliant potion doubles it; up to the size of the largest toy the castle has (bought at the market, made in the workshop)
       if (how !== "hand" && d !== "hold") {
         const cap = toyMax(S);
-        if (S.hero.stretch >= cap) { if (S.flags.toySmall !== cap) (S.flags.toySmall = cap), lines.push({ key: "solo.toy_small", params: { cm: STRETCH_CM[cap]! } }); }
-        else if ((S.hero.stretchWork += fx(S, "pliant") ? 1 : 0.5) >= 4 + S.hero.stretch) (S.hero.stretchWork = 0), (S.hero.stretch += 1), (S.flags.stretchAt = S.now), lines.push({ key: "solo.stretch", params: { cm: STRETCH_CM[S.hero.stretch]! } });
+        if (S.hero.stretch >= cap) { if (S.flags.toySmall !== cap) (S.flags.toySmall = cap), lines.push({ key: "solo.toy_small", params: { cm: cmStr(STRETCH_CM[cap]!) } }); }
+        else if ((S.hero.stretchWork += fx(S, "pliant") ? 1 : 0.5) >= 4 + S.hero.stretch) (S.hero.stretchWork = 0), (S.hero.stretch += 1), (S.flags.stretchAt = S.now), lines.push({ key: "solo.stretch", params: { cm: cmStr(STRETCH_CM[S.hero.stretch]!) } });
       }
       S.prompt = null;
       S.flags.inSolo = 1; // 06.12 night: the hour's "came untouched" must not fire in the middle of his own scene
@@ -336,7 +337,10 @@ export function registerHero(api: ModApi): void {
       S.hero.arousal = Math.max(0, S.hero.arousal + gain);
       const base = how === "toy" && `solo.toy.${d}.1` in ru ? `solo.toy.${d}.1` : `solo.${d}.1`;
       let sk = vary(ctx, base);
-      for (let i = 0; i < 4 && ruleHolder(S, "cage") && /член/.test(ru[sk] ?? ""); i++) sk = vary(ctx, base); // 07.12: in the belt nothing "jumps by itself"
+      if (ruleHolder(S, "cage") && /член/.test(ru[sk] ?? "")) { // 07.12: in the belt nothing "jumps by itself"; 07.12 night: pick from the lines without it, not four rerolls
+        const ok = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => base.replace(/\.1$/, `.${n}`)).filter((k) => k in ru && !/член/.test(ru[k]!) && k !== sk);
+        sk = ok.length ? ctx.rng.pick(ok) : "solo.cage.1" in ru ? vary(ctx, "solo.cage.1") : sk;
+      }
       lines.push({ key: sk }); // 06.12 night: more of them, never the same twice running; the toy alone has its own (no hand)
       if (S.hero.arousal >= 100) return soloFinish(ctx, how, true);
       // R-5: caught at it - whoever is in the room (the maid looks in more often)
@@ -348,7 +352,7 @@ export function registerHero(api: ModApi): void {
           S.flags.stayHere = 1; // 06.12 night: she caught him at it and joins him right there
           // 07.12 (#24): she goes on with what he was doing - with the toy in him, her fingers take its place
           const back = how !== "hand" ? ["fingers_in", "toy_in"].find((id) => has(S, witness, id)) : undefined;
-          startScene(ctx, witness, true, back ?? (has(S, witness, "hands") ? "hands" : undefined), [{ key: vary(ctx, how !== "hand" && back ? "caught.join.back" : "caught.join"), params: { name: `name.${witness}` } }]);
+          startScene(ctx, witness, true, back ?? (has(S, witness, "hands") ? "hands" : undefined), [{ key: how === "hand" ? vary(ctx, "caught.join") : back ? vary(ctx, "caught.join.back") : ctx.rng.pick(["caught.join.back.2", "caught.join.back.3"]), params: { name: `name.${witness}` } }] /* 07.12 night: with the toy, not "looks at your hand" */);
           if (S.scene) S.scene.hisAct = back ?? "hands";
           return;
         }
@@ -369,7 +373,7 @@ function soloFinish(ctx: Ctx, how: string, over = false): void {
   const S = cs(ctx.state);
   S.prompt = null;
   // 06.12 night: solo.end already says how he came - the general "you came untouched" line after it was the same thing twice
-  const lines: Line[] = [{ key: over ? "solo.over" : `solo.end.${how}` }, ...orgasm(ctx, how === "toy" ? "handsfree" : "self").filter((l) => !/^orgasm\.(handsfree|self)(\.long)?$/.test(l.key))];
+  const lines: Line[] = [{ key: over ? "solo.over" : vary(ctx, `solo.end.${how}`) }, ...orgasm(ctx, how === "toy" ? "handsfree" : "self").filter((l) => !/^orgasm\.(handsfree|self)(\.long)?$/.test(l.key))];
   const witness = HEROINES.find((id) => ctx.state.where[id] === ctx.state.where[HERO] && S.her[id].doing !== "sleep");
   const holder = ruleHolder(S, "no_touch");
   // 06.12 night: alone does not mean free - a running term or "ask first" is broken too

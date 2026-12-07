@@ -10,7 +10,7 @@ import { finish, startScene, walkIn } from "./scene";
 import { first } from "./duties";
 import { thought, vary, voice } from "./voice";
 import { ru as castleRu } from "../locale/ru";
-import { MOVED, roomOpen } from "../content/rooms";
+import { MOVED, PUBLIC_ROOMS, roomOpen } from "../content/rooms";
 import { MOUTH_ACTS } from "./fit";
 
 const place = (ctx: Ctx, who: HeroineId) => {
@@ -179,7 +179,7 @@ export function registerHeroines(api: ModApi): void {
         if (p.caught && how === "yield") return startScene(ctx, who, true, has(S, who, "hands") ? "hands" : undefined, [{ key: "caught.join", params: { name: `name.${who}` } }]);
         // 06.12 night: she has just locked his door behind her - she does not then lead him off elsewhere
         const pl = (p as { line?: string }).line;
-        if (pl && /запира|засов|закрывает за собой дверь|закрывает дверь/i.test(castleRu[pl] ?? "")) S.flags.stayHere = 1;
+        if (pl && LOCKS.test(castleRu[pl] ?? "")) S.flags.stayHere = 1;
         return startScene(ctx, who, how === "yield", undefined, lines);
       }
       report(ctx, lines);
@@ -261,8 +261,14 @@ function noticeOr(ctx: Ctx, who: HeroineId): { from?: string; fromOther?: Heroin
 function comeLine(ctx: Ctx, who: HeroineId): string | undefined {
   if (who === "isolde" && cs(ctx.state).flags.isolde_jealous) return "hidden.isolde";
   if (who === "veda" && cs(ctx.state).flags.vedaSecond) return delete cs(ctx.state).flags.vedaSecond, vary(ctx, "veda.second.1");
-  return voice(ctx, who, "come")?.key;
+  // 07.12 night (play.ts: Ingrid "locks the door" of Veda's infirmary with Veda brewing in it): with someone else in the room she does not lock anything - she will take him away
+  const S = cs(ctx.state), here = ctx.state.where[HERO]!;
+  const watched = PUBLIC_ROOMS.has(here) || HEROINES.some((h) => h !== who && ctx.state.where[h] === here && S.her[h].doing !== "sleep");
+  let k: string | undefined;
+  for (let i = 0; i < 8; i++) if (!(k = voice(ctx, who, "come")?.key) || !watched || !LOCKS.test(castleRu[k] ?? "")) return k;
+  return undefined;
 }
+const LOCKS = /запира|засов|закрывает за собой дверь|закрывает дверь/i;
 
 export function report(ctx: Ctx, lines: Line[]): void {
   const S = cs(ctx.state);

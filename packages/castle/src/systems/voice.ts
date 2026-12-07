@@ -28,7 +28,7 @@ export function voice(ctx: Ctx, who: HeroineId, topic: string, params: Record<st
     }
     // 07.12 (#43 #23 #60): in a scene, only lines that agree with what her hands and mouth are doing
     const act = sceneAct(S, who);
-    if (act) { const ok = keys.filter((k) => fitsAct(k, act)); keys.splice(0, keys.length, ...ok); }
+    if (act) { const cg = !!ruleHolder(S, "cage"), ok = keys.filter((k) => fitsAct(k, act, cg)); keys.splice(0, keys.length, ...ok); }
     if (!keys.length) continue;
     const last = S.flags[`v_${who}_${topic}`] ?? 0;
     // 06.12 night: a single line for this state, said just now - let the caller's plain line speak instead of the same words twice

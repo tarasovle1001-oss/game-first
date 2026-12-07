@@ -3,7 +3,7 @@
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { rival } from "../state";
 import { advance, schedule } from "../clock";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, STRETCH_CM, type CastleState, type HeroineId, type Line } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, STRETCH_CM, type CastleState, type HeroineId, type Line, cmStr } from "../state";
 import { has, ruleHolder } from "./contract";
 import { blocked } from "./meta";
 import { birthdayToday, stat } from "./life";
@@ -243,7 +243,7 @@ export function registerAlchemy(api: ModApi): void {
       earn(S, -(a.payload!.coin as number));
       if (what === "herbs") S.eco.herbs = Math.min(30, S.eco.herbs + 5); // balance 05.12: was 8
       else S.flags.toys = (S.flags.toys ?? 0) + 1;
-      report(ctx, [{ key: `buy.${what}`, params: { cm: STRETCH_CM[toyMax(S)]! } }]);
+      report(ctx, [{ key: `buy.${what}`, params: { cm: cmStr(STRETCH_CM[toyMax(S)]!) } }]);
     },
   });
 
