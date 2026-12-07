@@ -59,7 +59,7 @@ export function orgasm(ctx: Ctx, how: "her" | "self" | "handsfree"): Line[] {
     slip(ctx);
   }
   hero.sens.penis = clamp(hero.sens.penis - 0.3, 0.2, 2); // S-11: the second time in a row gives less
-  return [{ key: days >= 3 ? `orgasm.${how}.long` : `orgasm.${how}`, params: { days } }];
+  return [{ key: days >= 3 ? `orgasm.${how}.long` : how === "her" ? vary(ctx, "orgasm.her") : `orgasm.${how}`, params: { days } }];
 }
 
 /** Sheet rows 67-73: what a night next to her brings. Returns the lines for the morning. */
