@@ -250,6 +250,7 @@ function beat(ctx: Ctx): void {
     const common = [1, 2].map((n) => `sc.${a.id}.${n}`).filter((k) => k in castleRu);
     const caged = a.id === "feet" && !!ruleHolder(S, "cage"); // 06.12 night: feet are allowed on the belt - and then they play with the belt
     const pool = caged ? [1, 2, 3].map((n) => `sc.feet.cage.${n}`) : mine.length ? mine : [...(ctx.rng.chance(0.7) ? own : []), ...common, ...own];
+    if (who === "isolde") { const ok = pool.filter((k) => k.includes(".isolde") || !/хихика|смеётся|хохоч|краснеет|визжит|пищит|ахает|стонет|рычит/i.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // 07.12 night: Isolde keeps her face - no "moans loudly on purpose"
     const fresh = pool.filter((k) => !seen.includes(k));
     // 06.12 night: lines that speak of a long time ("half an hour? an hour?") only when it has been long; half the time her own line of the flow
     const LONG = ["sc.flow.mid.5", "sc.flow.mid.10", "sc.flow.late.7", "sc.flow.mid.2"], long_ = S.now - sc.started >= 30;
@@ -759,7 +760,7 @@ export function registerScene(api: ModApi): void {
           if (S.flags.ingridTaken >= 4 && S.firsts.ingrid_switch === undefined) (S.firsts.ingrid_switch = S.now), (h.mood = clamp(h.mood + 15, -100, 100)), (h.favor = clamp(h.favor + 10, -100, 100)), sc.lines.push({ key: "hidden.ingrid" });
         }
         else h.sway = clamp(h.sway + 1, -15, 15);
-        sc.lines.push({ key: vary(ctx, ok ? "sc.take.ok" : "sc.take.no"), params: name(who) });
+        { const tk = ok ? "sc.take.ok" : "sc.take.no"; sc.lines.push({ key: `${tk}.${who}` in castleRu ? vary(ctx, `${tk}.${who}`) : vary(ctx, tk), params: name(who) }); } // 07.12 night: Isolde does not "laugh and put everything back"
         return ok ? undefined : hers();
       }
       if (what === "change") {
