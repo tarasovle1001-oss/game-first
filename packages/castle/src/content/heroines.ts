@@ -18,7 +18,7 @@ export interface HeroineDef {
 
 export const HEROINE_DEFS: Record<HeroineId, HeroineDef> = {
   marta: {
-    id: "marta", age: 35, home: "storeroom", desireRate: 4, threshold: 70, errand: 0.04, whenBusy: "evening",
+    id: "marta", age: 35, home: "storeroom", desireRate: 6, threshold: 60, /* 07.12 (bots, #61): she came half as often as the others */ errand: 0.04, whenBusy: "evening",
     schedule: [{ from: 0, room: "storeroom", doing: "sleep" }, { from: 6, room: "storeroom", doing: "ledgers" }, { from: 9, room: "kitchen", doing: "orders" }, { from: 12, room: "hall", doing: "household" }, { from: 15, room: "storeroom", doing: "ledgers" }, { from: 19, room: "gallery", doing: "rounds" }, { from: 22, room: "storeroom", doing: "sleep" }],
     ends: { tease: 6, ruined: 1, full: 1, serve: 1 }, start: { mood: 0, desire: 30 },
   },

@@ -483,7 +483,8 @@ export function finish(ctx: Ctx, how: string): void {
   sc.phase = "after";
   sc.lead = "her";
   if (came) sc.soft = fx(S, "second_wave") ? 0 : hero.daysDry === 0 ? 3 : 2;
-  if (who === "isolde" && how !== "stopped" && !fx(S, "seal") && ((h.mood < 0 && ctx.rng.chance(0.5)) || ctx.rng.chance(0.06))) (S.effects.seal = S.now + 2 * 1440), sc.lines.push({ key: "seal.placed" });
+  // 07.12 (bots, E): the seal held up nearly every other heroine's scene for two days at a time - now rarer and till tomorrow (G-1: refusals are a spice)
+  if (who === "isolde" && how !== "stopped" && !fx(S, "seal") && ((h.mood < 0 && ctx.rng.chance(0.3)) || ctx.rng.chance(0.04))) (S.effects.seal = S.now + 1440), sc.lines.push({ key: "seal.placed" });
   else if (who === "isolde" && fx(S, "seal") && h.mood >= 10) (delete S.effects.seal), sc.lines.push({ key: "seal.lifted" });
   else if (who === "isolde" && !fx(S, "seal_zone") && ctx.rng.chance(0.06)) (S.effects.seal_zone = S.now + 2 * 1440), sc.lines.push({ key: "seal.zone" }); // row 29
   else if (who === "isolde" && !fx(S, "word") && h.mood >= 0 && ctx.rng.chance(0.1)) (S.effects.word = S.now + 7 * 1440), sc.lines.push({ key: "spell.word.set" }); // row 27
@@ -605,7 +606,7 @@ export function registerScene(api: ModApi): void {
       if (sc.phase === "after" && sc.more && !sc.watch) return [d("go"), d("stop")]; // 07.12 (A3 "if she wants more - she begins it"): she goes on unless he says "enough"
       if (sc.phase === "after" && sc.watch) return [d("done")];
       if (sc.phase === "after") return [d("done"), ...(["full", "early", "handsfree", "own"].includes(sc.end ?? "") && !sc.cuddled ? [d("cuddle")] : []), ...(sc.round < 3 && ["full", "early", "handsfree", "own"].includes(sc.end ?? "") ? [d("again")] : [])]; // 05.12: no "again" after she left him on the edge or denied him
-      if (sc.lead === "him" && sc.mode) return [...(sc.mode === "reward" ? REWARD_ACTS : TAKEN_ACTS).filter((id) => id !== sc.act && (actDef(id).free || has(S, sc.who, clauseOf(actDef(id)))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 ? [d("cum")] : []), ...(sc.mode === "taken" ? [d("give")] : []), d("stop")];
+      if (sc.lead === "him" && sc.mode) return [...(sc.mode === "reward" ? REWARD_ACTS : TAKEN_ACTS).filter((id) => id !== sc.act && (actDef(id).free || has(S, sc.who, clauseOf(actDef(id)))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 && (!ruleHolder(S, "cage") || (sc.act !== "talk" && actDef(sc.act).zone === "ass")) ? [d("cum")] : []), ...(sc.mode === "taken" ? [d("give")] : []), d("stop")]; // 07.12 (bots: a loop) - in the belt "finish" only from behind
       if (sc.lead === "him") return [...HIS_ACTS.filter((id) => has(S, sc.who, clauseOf(actDef(id))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 && (!ruleHolder(S, "cage") || (sc.act !== "talk" && actDef(sc.act).zone === "ass")) ? [d("cum")] : []), d("give"), d("stop")];
       if (sc.watch || sc.frozen) return [d("go"), d("phase")]; // 07.12 (A2): half asleep or frozen - he watches: the next moment, or the next phase
       if (sc.gag) return [d("go"), d("skip"), ...(sc.phase === "edge" ? [d("hold")] : [])]; // gagged: no words at all
@@ -670,7 +671,7 @@ export function registerScene(api: ModApi): void {
           return finish(ctx, "own");
         }
         // 06.12 night: he wants to finish while his mouth is on her - he moves up into her if the contract has it, or takes himself in hand
-        if (what === "cum" && ruleHolder(S, "cage") && (sc.act === "talk" || actDef(sc.act).zone !== "ass")) return void sc.lines.push({ key: "sc.him.caged" }); // 06.12 night: in the belt he cannot finish by his own hand
+        if (what === "cum" && ruleHolder(S, "cage") && (sc.act === "talk" || actDef(sc.act).zone !== "ass")) return void (sc.lines.push({ key: "sc.him.caged" }), beat(ctx)); // 06.12 night: in the belt he cannot finish by his own hand; 07.12: the moment still passes
         if (what === "cum" && (sc.act === "talk" || actDef(sc.act).zone === "her" || actDef(sc.act).zone === "none") && !sc.herUp && !ruleHolder(S, "cage")) {
           sc.herUp = true;
           if (has(S, who, "vaginal") && usable(S, sc, actDef("vaginal")) && !ruleHolder(S, "anal_only") && !fx(S, "seal_zone")) (sc.act = "vaginal"), sc.lines.push({ key: "sc.him.up", params: name(who) });
