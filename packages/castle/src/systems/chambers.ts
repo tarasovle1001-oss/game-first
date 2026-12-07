@@ -1,6 +1,6 @@
 // R-3, P-2: what each built chamber lets him do. The bath and the library live elsewhere (side.ts, the "read" task); here are the salon, the quiet room, the laboratory and the armory.
 import { vary } from "./voice";
-import type { Action, GameState, ModApi } from "@tc/core";
+import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { advance } from "../clock";
 import { ru as castleRu } from "../locale/ru";
 import { clamp, cs, HERO, HEROINES, STRETCH_CM, type CastleState, type HeroineId, type Line } from "../state";
@@ -28,6 +28,15 @@ const firstOk = (S: CastleState, who: HeroineId, ids: string[]) => ids.find((id)
 
 /** 06.12 night (Claude played: four scenes with Isolde in four hours): a room's chance of a scene with her waits two hours after the last one */
 const cool = (S: ReturnType<typeof cs>, h: string) => S.now - (S.flags[`last_${h}`] ?? -1e9) >= 120;
+
+/** 07.12 (#67 "her coming cut my cooking"): a short thing of his own is not cut off - whoever comes waits by the door till he is done, as with work. */
+function busyFor(ctx: Ctx, minutes: number): number {
+  const S = cs(ctx.state);
+  S.flags.activity = 1;
+  const n = advance(ctx, minutes);
+  S.flags.activity = 0;
+  return n;
+}
 
 export function registerChambers(api: ModApi): void {
   api.actions.register({
@@ -78,13 +87,13 @@ export function registerChambers(api: ModApi): void {
       did(ctx, what === "treat" ? `treat_${a.payload!.her}` : what === "spar" ? "spar_any" : what === "tea" ? "tea_any" : what);
       const interrupted = () => !!S.scene || !!S.prompt || !!S.hero.bound; // the world went on while he was at it (B-23): someone came for him
       if (what === "calm") {
-        advance(ctx, 30);
+        busyFor(ctx, 30);
         if (interrupted()) return void (S.scene || report(ctx, []));
         hero.arousal = Math.max(0, hero.arousal - 20);
         return report(ctx, [{ key: "chamber.calm" }]);
       }
       if (what === "salon") {
-        advance(ctx, 60);
+        busyFor(ctx, 60);
         if (interrupted()) return void (S.scene || report(ctx, []));
         hero.name = clamp(hero.name + 1, 0, 100);
         const h = S.her.isolde;
@@ -108,7 +117,7 @@ export function registerChambers(api: ModApi): void {
         return;
       }
       if (what === "trial") {
-        advance(ctx, 45);
+        busyFor(ctx, 45);
         if (interrupted()) return void (S.scene || report(ctx, []));
         ctx.state.where.veda = "laboratory";
         bump(S, "veda", 2, 3);
@@ -122,7 +131,7 @@ export function registerChambers(api: ModApi): void {
         return report(ctx, lines);
       }
       if (what === "gossip") {
-        advance(ctx, 20);
+        busyFor(ctx, 20);
         if (interrupted()) return void (S.scene || report(ctx, []));
         bump(S, "lissa", 1, 2);
         hero.arousal += 3;
@@ -137,7 +146,7 @@ export function registerChambers(api: ModApi): void {
         return report(ctx, lines);
       }
       if (what === "box") {
-        advance(ctx, 10);
+        busyFor(ctx, 10);
         if (interrupted()) return void (S.scene || report(ctx, []));
         const cage = ruleHolder(S, "cage");
         // the key lies in her box when nobody has stolen it; taking it gives him an hour out of the cage - unless she comes back
@@ -158,7 +167,7 @@ export function registerChambers(api: ModApi): void {
         return report(ctx, lines);
       }
       if (what === "posts") {
-        advance(ctx, 30);
+        busyFor(ctx, 30);
         if (interrupted()) return void (S.scene || report(ctx, []));
         hero.name = clamp(hero.name + 0.3, 0, 100);
         if (!awake(S, "ingrid") || ctx.state.where.ingrid !== "guardroom") return report(ctx, [{ key: "room.posts" }]);
@@ -173,7 +182,7 @@ export function registerChambers(api: ModApi): void {
         return startScene(ctx, "veda", true, undefined, [{ key: "room.exam" }]);
       }
       if (what === "dress") {
-        advance(ctx, 30);
+        busyFor(ctx, 30);
         if (interrupted()) return void (S.scene || report(ctx, []));
         const h = S.her.isolde, evening = hour(S) >= 18;
         bump(S, "isolde", has(S, "isolde", "serve") ? 3 : 1, 4);
@@ -183,7 +192,7 @@ export function registerChambers(api: ModApi): void {
         return report(ctx, lines);
       }
       if (what === "fish") {
-        advance(ctx, 60);
+        busyFor(ctx, 60);
         if (interrupted()) return void (S.scene || report(ctx, []));
         hero.arousal = Math.max(0, hero.arousal - 10);
         const n = ctx.rng.weighted([{ item: 0, weight: 2 }, { item: 1, weight: 3 }, { item: 2, weight: 2 }, { item: 3, weight: S.weather === "rain" ? 2 : 0.7 }]); // fish bite better in the rain
@@ -195,7 +204,7 @@ export function registerChambers(api: ModApi): void {
         return report(ctx, lines);
       }
       if (what === "sellfish") {
-        advance(ctx, 10);
+        busyFor(ctx, 10);
         const n = S.flags.fish ?? 0;
         S.flags.fish = 0;
         hero.coin += n * 3; // balance 05.12 (life bot): 4 made fishing the best income of all
@@ -203,7 +212,7 @@ export function registerChambers(api: ModApi): void {
         return report(ctx, [{ key: "room.sellfish", params: { n, coin: n * 3 } }]);
       }
       if (what === "garden") {
-        advance(ctx, 45);
+        busyFor(ctx, 45);
         if (interrupted()) return void (S.scene || report(ctx, []));
         S.eco.herbs = Math.min(30, S.eco.herbs + 2);
         const c = findComponent(ctx, 0.25);
@@ -215,7 +224,7 @@ export function registerChambers(api: ModApi): void {
       }
       if (what === "fairwith") {
         const her = a.payload!.her as HeroineId;
-        advance(ctx, 60);
+        busyFor(ctx, 60);
         if (interrupted()) return void (S.scene || report(ctx, []));
         hero.coin = Math.max(0, hero.coin - 8);
         ctx.state.where[her] = "village";
@@ -226,7 +235,7 @@ export function registerChambers(api: ModApi): void {
       }
       if (what === "fireside") {
         const her = a.payload!.her as HeroineId;
-        advance(ctx, 45);
+        busyFor(ctx, 45);
         if (interrupted()) return void (S.scene || report(ctx, []));
         ctx.state.where[her] = "hall";
         const n = S.flags[`talk_${her}`] ?? 0;
@@ -238,13 +247,13 @@ export function registerChambers(api: ModApi): void {
         return report(ctx, [{ key: n < 3 ? `talk.${her}.${n + 1}` : `talk.${her}.more.${ctx.rng.int(1, 2)}` }, ...(winter ? [{ key: "talk.winter" }] : [])]);
       }
       if (what === "practice") {
-        advance(ctx, 60);
+        busyFor(ctx, 60);
         if (interrupted()) return void (S.scene || report(ctx, []));
         hero.mana = Math.min(10, hero.mana + 3);
         return report(ctx, [{ key: `room.practice.${ctx.rng.int(1, 3)}` }]);
       }
       if (what === "tea") {
-        advance(ctx, 30);
+        busyFor(ctx, 30);
         if (interrupted()) return void (S.scene || report(ctx, []));
         ctx.state.where.isolde = "salon";
         bump(S, "isolde", 1, 3);
@@ -252,7 +261,7 @@ export function registerChambers(api: ModApi): void {
       }
       if (what === "treat") {
         const her = a.payload!.her as HeroineId;
-        advance(ctx, 30);
+        busyFor(ctx, 30);
         if (interrupted()) return void (S.scene || report(ctx, []));
         hero.coin = Math.max(0, hero.coin - 5);
         bump(S, her, 2, 5);
@@ -261,14 +270,14 @@ export function registerChambers(api: ModApi): void {
         return report(ctx, [{ key: `room.treat.${her}` }]);
       }
       if (what === "engravings") {
-        advance(ctx, 30);
+        busyFor(ctx, 30);
         if (interrupted()) return void (S.scene || report(ctx, []));
         hero.arousal += 12;
         hero.mana = Math.min(10, hero.mana + 1);
         return report(ctx, [{ key: `room.engravings.${ctx.rng.int(1, 3)}` }]);
       }
       if (what === "hide") {
-        advance(ctx, 10);
+        busyFor(ctx, 10);
         S.flags.hiddenUntil = S.now + 3 * 1440;
         return report(ctx, [{ key: "room.hide" }]);
       }
@@ -307,7 +316,7 @@ export function registerChambers(api: ModApi): void {
         return report(ctx, [{ key: "room.stroll", params: { name: `name.${who}`, room: `room.${ctx.state.where[who]}` } }, ...(doing.length ? [{ key: ctx.rng.pick(doing) }] : []), { key: vary(ctx, `room.stroll.${who}`) }]);
       }
       if (what === "watch_drill") {
-        advance(ctx, 30);
+        busyFor(ctx, 30);
         if (interrupted()) return void (S.scene || report(ctx, []));
         hero.arousal += 6;
         const drilling = awake(S, "ingrid") && S.her.ingrid.doing === "drill";
@@ -315,20 +324,20 @@ export function registerChambers(api: ModApi): void {
         return report(ctx, [{ key: drilling ? "room.drill.ingrid" : "room.drill" }]);
       }
       if (what === "tavern") {
-        advance(ctx, 45);
+        busyFor(ctx, 45);
         if (interrupted()) return void (S.scene || report(ctx, []));
         hero.coin = Math.max(0, hero.coin - 3);
         hero.name = clamp(hero.name + 0.5, 0, 100);
         return report(ctx, [{ key: `room.tavern.${ctx.rng.int(1, 4)}`, params: { name: Math.round(hero.name) } }]);
       }
       if (what === "accounts") {
-        advance(ctx, 20);
+        busyFor(ctx, 20);
         if (interrupted()) return void (S.scene || report(ctx, []));
         const r = ecoView(S).rates; // the household ticks every hour
         return report(ctx, [{ key: "room.accounts", params: { coin: Math.round(r.coin * 24), grain: Math.round(r.grain * 24) } }]);
       }
       if (what === "spar") {
-        advance(ctx, 60);
+        busyFor(ctx, 60);
         if (interrupted()) return void (S.scene || report(ctx, []));
         ctx.state.where.ingrid = "armory";
         bump(S, "ingrid", 2, 4);

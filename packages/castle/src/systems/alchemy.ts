@@ -127,7 +127,11 @@ export function registerAlchemy(api: ModApi): void {
           if (ctx.rng.chance(0.3)) (h.mood = clamp(h.mood - 8, -100, 100)), lines.push({ key: "potion.peace.noticed", params: { name: `name.${her}` } });
         }
         if (id === "futa" || id === "bloom") h.desire = clamp(h.desire + 20, 0, 100);
-      } else drink(ctx, id);
+      } else {
+        const size0 = S.hero.size;
+        drink(ctx, id);
+        if ((id === "size_down" || id === "size_up") && S.hero.size === size0) lines.splice(0, 1, { key: `potion.${id}.none` }); // 07.12 (#45): a second vial does nothing more
+      }
       report(ctx, lines);
     },
   });
@@ -262,7 +266,7 @@ export function registerAlchemy(api: ModApi): void {
 
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state), hero = S.hero, hour = hourOf(S.now);
-    const say = (key: string, who?: HeroineId) => S.missed.push({ key, params: { name: `name.${who ?? "lissa"}` } });
+    const say = (key: string, who?: HeroineId, extra: Record<string, number> = {}) => S.missed.push({ key, params: { name: `name.${who ?? "lissa"}`, ...extra } });
     const awake = (h: HeroineId) => S.her[h].doing !== "sleep";
     if (hour % 2 === 0) hero.mana = Math.min(10, hero.mana + 1);
     if (hour === 7) {
@@ -327,10 +331,10 @@ export function registerAlchemy(api: ModApi): void {
       // row 23: an unseen hand before people - with a check of his face
       hero.arousal += 12;
       const kept = fx(S, "silence") || !ctx.rng.chance(clamp((hero.arousal - 30) / 100, 0.05, 0.8));
-      hero.name = clamp(hero.name + (kept ? 0.5 : -2), 0, 100);
+      hero.name = clamp(hero.name + (kept ? 0.5 : -3), 0, 100);
       say("spell.unseen_hand", "lissa");
       setMoment(S, ["lissa"], "unseen_touch", 20); // sheet row 47
-      say(kept ? "face.kept" : "face.lost");
+      say(kept ? "face.kept" : "face.lost", undefined, { n: 3 });
     } else if (S.side.some((x) => x.kind === "solo" && (x.who[0] === "lissa" || x.who[0] === "isolde")) && ctx.rng.chance(0.5)) {
       (hero.arousal += 20), say("spell.echo", S.side.find((x) => x.kind === "solo")!.who[0]); // row 25: he feels what she feels
     } else if (near && hero.arousal >= 80 && !dryLocked(S) && ctx.rng.chance(0.1)) {

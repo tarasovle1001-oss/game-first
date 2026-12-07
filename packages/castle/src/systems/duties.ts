@@ -85,8 +85,8 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
   if (def.public && (pest || hero.arousal > 50)) {
     // D-05: did he keep his face?
     const kept = (S.effects.silence ?? 0) > S.now || !ctx.rng.chance(clamp((hero.arousal - 30) / 100, 0.05, 0.8)); // sheet row 34: his "silence" spell
-    hero.name = clamp(hero.name + (kept ? 0.5 : -2), 0, 100);
-    lines.push({ key: kept ? "face.kept" : "face.lost" });
+    hero.name = clamp(hero.name + (kept ? 0.5 : -3), 0, 100);
+    lines.push(kept ? { key: "face.kept" } : { key: "face.lost", params: { n: 3 } }); // 07.12 (#32): the loss is named in numbers - the scale moves by as much
   }
   return lines;
 }

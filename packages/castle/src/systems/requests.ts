@@ -65,15 +65,19 @@ export function registerRequests(api: ModApi): void {
       if (!requestOpen(S) || S.prompt || S.scene || S.hero.task || S.hero.bound) return [];
       if (r!.id === "cellar" && at === "storeroom") return [A("cellar")];
       if (r!.id === "recruit" && at === "guardroom") return [A("recruit")];
-      if (r!.id === "ribbon" && at === "village" && S.hero.coin >= 5) return [A("ribbon")];
+      if (r!.id === "ribbon" && at === "village" && S.hero.coin >= 5 && !S.flags.ribbon) return [A("ribbon")];
+      // 07.12 (#21): a request is done when he brings it to her, not when he pays the merchant
+      if (r!.id === "ribbon" && S.flags.ribbon && state.where.lissa === at && S.her.lissa.doing !== "sleep") return [A("giveribbon")];
       return [];
     },
     apply(ctx, a) {
-      const S = cs(ctx.state), what = a.payload!.what as string;
-      advance(ctx, what === "ribbon" ? 10 : 30);
-      if (what === "ribbon") S.hero.coin = Math.max(0, S.hero.coin - 5);
+      const S = cs(ctx.state);
+      let what = a.payload!.what as string;
+      advance(ctx, what === "giveribbon" ? 2 : what === "ribbon" ? 10 : 30);
+      if (what === "ribbon") return void ((S.hero.coin = Math.max(0, S.hero.coin - 5)), (S.flags.ribbon = 1), report(ctx, [{ key: "request.did.ribbon" }, { key: "request.ribbon.carry" }]));
+      if (what === "giveribbon") (S.flags.ribbon = 0), (what = "ribbon");
       did(ctx, what);
-      report(ctx, [{ key: `request.did.${what}` }]);
+      report(ctx, what === "ribbon" ? [] : [{ key: `request.did.${what}` }]);
     },
   });
 }

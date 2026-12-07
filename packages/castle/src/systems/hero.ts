@@ -20,7 +20,7 @@ import { findComponent, fx, toyMax } from "./alchemy";
 import { yesterday } from "./life";
 
 const hhmm = (now: number) => `${String(Math.floor((now % DAY) / 60)).padStart(2, "0")}:${String(now % 60).padStart(2, "0")}`;
-export const heroBusy = (state: GameState) => !!cs(state).hero.task || cs(state).flags.inScene === 1;
+export const heroBusy = (state: GameState) => !!cs(state).hero.task || cs(state).flags.inScene === 1 || cs(state).flags.activity === 1; // 07.12 (#67): and a short thing of his own
 /** Only a plain turn of the player: nothing is asked, he is not in the middle of a task. */
 const free = (state: GameState) => !cs(state).prompt && !cs(state).hero.task && !cs(state).scene && !cs(state).hero.bound;
 
@@ -143,6 +143,9 @@ export function registerHero(api: ModApi): void {
       const inPublic = hero.task?.id === "court";
       if (inPublic) hero.name = clamp(hero.name - 2, 0, 100);
       S.missed.push(...orgasm(ctx, "handsfree").map((l) => ({ ...l, key: l.key + (inPublic ? ".public" : "") })));
+      // 07.12 (#74 "came untouched with her in the same room - let her react"): whoever is beside him sees it
+      const saw = HEROINES.find((h) => ctx.state.where[h] === ctx.state.where[HERO] && !["sleep", "withHim"].includes(S.her[h].doing) && S.her[h].awayUntil <= S.now);
+      if (saw) (S.her[saw].desire = clamp(S.her[saw].desire + 10, 0, 100)), S.missed.push({ key: vary(ctx, `react.handsfree.${saw}.1`), params: { name: `name.${saw}` } });
       S.flags.notice = 2; // T-3: worth noticing, a wait or a task stops here
     }
   }, -10, "body");
@@ -227,15 +230,17 @@ export function registerHero(api: ModApi): void {
     enumerate(state) {
       const hour = hourOf(cs(state).now);
       // sheet row 10: on her night, with "sleep in her rooms" written for her, he sleeps in her rooms instead of his own
-      const S = cs(state), mate = tonight(S), hers = mate && ruleHolder(S, "sleep_hers") === mate ? HEROINE_DEFS[mate].home : null;
-      return free(state) && (state.where[HERO] === "bedchamber" || state.where[HERO] === hers) && (hour >= 20 || hour < 5) ? [{ type: "castle/sleep" }] : [];
+      // 07.12 (#31 "'sleep at Veda's' is written in, but I cannot lie down there"): any of them who has it written may have him in her rooms, any night
+      const S = cs(state), at = state.where[HERO]!, hostOk = HEROINES.some((h) => HEROINE_DEFS[h].home === at && has(S, h, "sleep_hers") && S.her[h].mood > -30);
+      return free(state) && (at === "bedchamber" || hostOk) && (hour >= 20 || hour < 5) ? [{ type: "castle/sleep" }] : [];
     },
     apply(ctx) {
       const S = cs(ctx.state), hero = S.hero;
       const wake = (minuteOf(S.now) < 7 * 60 ? 0 : DAY) + Math.floor(S.now / DAY) * DAY + 7 * 60;
       // D-12: on her night she sleeps in his bed (unless she is busy, away or cross with him)
-      const mate = tonight(S);
-      const hers = mate && ruleHolder(S, "sleep_hers") === mate ? HEROINE_DEFS[mate].home : null;
+      const host = HEROINES.find((h) => HEROINE_DEFS[h].home === ctx.state.where[HERO] && has(S, h, "sleep_hers")) ?? null; // 07.12 (#31): he came to sleep in her rooms
+      const mate = host ?? tonight(S);
+      const hers = mate && has(S, mate, "sleep_hers") ? HEROINE_DEFS[mate].home : null;
       const extra: Line[] = [];
       if (hers && ctx.state.where[HERO] !== hers) (S.her[mate!].mood = clamp(S.her[mate!].mood - 6, -100, 100)), extra.push({ key: "night.sleep_hers.missed", params: { name: `name.${mate}` } });
       else if (hers) (S.her[mate!].mood = clamp(S.her[mate!].mood + 3, -100, 100)), extra.push({ key: `night.sleep_hers.${mate}` });
@@ -289,7 +294,7 @@ export function registerHero(api: ModApi): void {
       if (how !== "hand" && d !== "hold") {
         const cap = toyMax(S);
         if (S.hero.stretch >= cap) { if (S.flags.toySmall !== cap) (S.flags.toySmall = cap), lines.push({ key: "solo.toy_small", params: { cm: STRETCH_CM[cap]! } }); }
-        else if ((S.hero.stretchWork += fx(S, "pliant") ? 1 : 0.5) >= 4 + S.hero.stretch) (S.hero.stretchWork = 0), (S.hero.stretch += 1), lines.push({ key: "solo.stretch", params: { cm: STRETCH_CM[S.hero.stretch]! } });
+        else if ((S.hero.stretchWork += fx(S, "pliant") ? 1 : 0.5) >= 4 + S.hero.stretch) (S.hero.stretchWork = 0), (S.hero.stretch += 1), (S.flags.stretchAt = S.now), lines.push({ key: "solo.stretch", params: { cm: STRETCH_CM[S.hero.stretch]! } });
       }
       S.prompt = null;
       S.flags.inSolo = 1; // 06.12 night: the hour's "came untouched" must not fire in the middle of his own scene
@@ -311,7 +316,11 @@ export function registerHero(api: ModApi): void {
         if (S.her[witness].desire >= 50) {
           S.hero.arousal = Math.max(S.hero.arousal, 70);
           S.flags.stayHere = 1; // 06.12 night: she caught him at it and joins him right there
-          return startScene(ctx, witness, true, has(S, witness, "hands") ? "hands" : undefined, [{ key: vary(ctx, "caught.join"), params: { name: `name.${witness}` } }]);
+          // 07.12 (#24): she goes on with what he was doing - with the toy in him, her fingers take its place
+          const back = how !== "hand" ? ["fingers_in", "toy_in"].find((id) => has(S, witness, id)) : undefined;
+          startScene(ctx, witness, true, back ?? (has(S, witness, "hands") ? "hands" : undefined), [{ key: vary(ctx, how !== "hand" && back ? "caught.join.back" : "caught.join"), params: { name: `name.${witness}` } }]);
+          if (S.scene) S.scene.hisAct = back ?? "hands";
+          return;
         }
         S.her[witness].desire = clamp(S.her[witness].desire + 20, 0, 100);
         // 06.12 night: she is seen at the door once; after that she just goes on watching (no line every beat)

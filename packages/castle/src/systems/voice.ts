@@ -7,6 +7,7 @@ import { cs, HEROINES, hourOf, type CastleState, type HeroineId, type Line } fro
 import { ruleHolder } from "./contract";
 import { ROOMS } from "../content/rooms";
 import { HERO } from "../state";
+import { fitsAct, sceneAct } from "./fit";
 
 const has = (k: string) => k in castleRu;
 export const tierOf = (S: CastleState, who: HeroineId) => (S.her[who].mood < -8 ? "cross" : S.her[who].power >= 70 ? "high" : S.her[who].power >= 30 ? "mid" : "low");
@@ -25,6 +26,9 @@ export function voice(ctx: Ctx, who: HeroineId, topic: string, params: Record<st
       const ok = bad ? keys.filter((k) => !bad.test(castleRu[k] ?? "")) : keys;
       if (ok.length) keys.splice(0, keys.length, ...ok);
     }
+    // 07.12 (#43 #23 #60): in a scene, only lines that agree with what her hands and mouth are doing
+    const act = sceneAct(S, who);
+    if (act) { const ok = keys.filter((k) => fitsAct(k, act)); keys.splice(0, keys.length, ...ok); }
     if (!keys.length) continue;
     const last = S.flags[`v_${who}_${topic}`] ?? 0;
     // 06.12 night: a single line for this state, said just now - let the caller's plain line speak instead of the same words twice
@@ -66,7 +70,7 @@ export function thoughtTopic(S: CastleState): string {
   if (h.arousal >= 85) return "edge";
   if (h.arousal >= 55) return "hot";
   if (h.daysDry >= 5) return "dry";
-  if (h.stretch >= 7) return "stretched";
+  if (h.stretch >= 7 && S.now - (S.flags.stretchAt ?? -1e9) < 2 * 1440) return "stretched"; // 07.12 (#50): only in the days after he was stretched further
   if (Object.values(S.her).some((x) => x.favor <= -20)) return "owed";
   // 06.12 night (Claude played: "morning, nobody wanted you yet" after two scenes; "a quiet minute" right after one): what just happened comes first
   if (lastWith(S) && S.now - lastWith(S)!.at < 120) return "after";

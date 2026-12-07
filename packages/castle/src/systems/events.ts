@@ -3,6 +3,7 @@ import type { Ctx, ModApi } from "@tc/core";
 import { EVENTS, type EvDef } from "../content/events";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, type HeroineId, type Line } from "../state";
 import { has, ruleHolder } from "./contract";
+import { ru as castleRu } from "../locale/ru";
 
 /** Picks an idea of this kind that fits the moment, or nothing. Unseen ones weigh four times more. */
 export function pickEvent(ctx: Ctx, kind: EvDef["kind"], who: HeroineId, at: { task?: string; room?: string; other?: HeroineId } = {}): EvDef | null {
@@ -13,7 +14,10 @@ export function pickEvent(ctx: Ctx, kind: EvDef["kind"], who: HeroineId, at: { t
     (!e.afterHer || (S.now - (S.flags[`last_${e.afterHer}`] ?? -1e9) < 180 && HEROINES.every((h) => (S.flags[`last_${h}`] ?? -1e9) <= (S.flags[`last_${e.afterHer}`] ?? -1e9)))) &&
     (!e.with || (kind === "group" ? at.other === e.with : ctx.state.where[e.with] === room)) && !(e.cum && (!!ruleHolder(S, "cage") || !!ruleHolder(S, "ask_to_cum") || !!ruleHolder(S, "anal_only") || (!!S.contract.term && S.contract.term.until > S.now && who !== "ingrid")) && kind !== "reward"); // 06.12 night: no stray orgasm against "only from behind" or a running term
   // 06.12 night: the same idea twice in one afternoon reads as a loop - an idea rests 8 hours, the plain lines speak meanwhile
-  const pool = EVENTS.filter(fits).filter((e) => S.now - (S.flags[`ev_at_${e.n}`] ?? -1e9) >= 480);
+  // 07.12 (#68): "today the next size" only while there is a next size
+  // 07.12 (#22 #68 #81 "Veda is waiting at the door for a second round" - and Veda is not there): only when she really can come
+  const vedaFree = S.her.veda.doing !== "sleep" && S.her.veda.awayUntil <= S.now && S.her.veda.intent === "none" && !S.side.some((x) => x.who.includes("veda")) && S.her.veda.mood > -20 && hour >= 7 && hour < 23;
+  const pool = EVENTS.filter(fits).filter((e) => e.n !== 125 || vedaFree).filter((e) => e.n !== 66 || S.hero.stretch < Math.min(11, 4 + (S.eco.b.workshop ?? 0) * 2 + (S.flags.toys ?? 0))).filter((e) => S.now - (S.flags[`ev_at_${e.n}`] ?? -1e9) >= 480);
   if (!pool.length) return null;
   const ev = ctx.rng.weighted(pool.map((item) => ({ item, weight: S.seenEv[item.n] ? 1 : 4 })));
   S.seenEv[ev.n] = (S.seenEv[ev.n] ?? 0) + 1;
@@ -27,7 +31,8 @@ export function pickEvent(ctx: Ctx, kind: EvDef["kind"], who: HeroineId, at: { t
   if (ev.n === 77 && (S.contract.term || ruleHolder(S, "cage") || ruleHolder(S, "ask_to_cum"))) (S.contract.breatherUntil = Math.max(S.contract.breatherUntil, S.now + DAY)), (S.her.marta.mood = clamp(S.her.marta.mood - 3, -100, 100)), S.missed.push({ key: "veda.prescription" });
   return ev;
 }
-export const evLine = (ev: EvDef, who: HeroineId, other?: HeroineId): Line => ({ key: `ev.${ev.n}`, params: { name: `name.${who}`, other: `name.${other ?? who}` } });
+/** 07.12 (#38 "the key of your belt" - there never was a belt): an idea may have a variant for the cage (ev.N.cage); without the cage the plain one is said. */
+export const evLine = (ev: EvDef, who: HeroineId, other?: HeroineId, caged = false): Line => ({ key: caged && `ev.${ev.n}.cage` in castleRu ? `ev.${ev.n}.cage` : `ev.${ev.n}`, params: { name: `name.${who}`, other: `name.${other ?? who}` } });
 
 export function registerEvents(api: ModApi, startScene: (ctx: Ctx, who: HeroineId, willing: boolean, first?: string, lines?: Line[]) => void): void {
   // "roam": she simply happens to be where he is

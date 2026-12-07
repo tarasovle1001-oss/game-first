@@ -11,6 +11,7 @@ import { first } from "./duties";
 import { thought, voice } from "./voice";
 import { ru as castleRu } from "../locale/ru";
 import { MOVED, roomOpen } from "../content/rooms";
+import { MOUTH_ACTS } from "./fit";
 
 const place = (ctx: Ctx, who: HeroineId) => {
   const S = cs(ctx.state), def = HEROINE_DEFS[who], h = S.her[who];
@@ -22,7 +23,7 @@ const place = (ctx: Ctx, who: HeroineId) => {
   const moved = MOVED.find((m) => m[0] === who && m[1] === slot.doing && (who !== "marta" || hourOf(S.now) >= 15)); // P-2: built chambers are used
   if (moved && roomOpen(S.eco.chambers, moved[2])) room = moved[2];
   // the maid works in different rooms and more often where the master is
-  if (who === "lissa" && slot.doing === "cleaning" && ctx.rng.chance(0.35)) room = ctx.state.where[HERO]!;
+  if (who === "lissa" && slot.doing === "cleaning" && ctx.rng.chance(0.35) && ctx.state.where[HERO] !== "village" && ctx.state.where[HERO] !== "yard") room = ctx.state.where[HERO]!; // 07.12 (#77): she does not "clean" the village after him
   ctx.state.where[who] = room;
   h.doing = slot.doing;
 };
@@ -88,6 +89,7 @@ export function registerHeroines(api: ModApi): void {
   api.events.on("castle:due:approach", (ctx, e) => {
     const S = cs(ctx.state);
     const who = e.payload!.who as HeroineId, def = HEROINE_DEFS[who], h = S.her[who];
+    if (S.scene && (S.scene.who === who || S.scene.others.includes(who))) return void (h.intent = "none"); // 07.12 (#40): she is already with him
     const giveUp = (line: string) => {
       h.intent = "none";
       h.remembered += 1;
@@ -118,7 +120,7 @@ export function registerHeroines(api: ModApi): void {
       return place(ctx, who);
     }
     // "о доступе": with plain access she never breaks into his work and waits for him to finish
-    const mayInterrupt = !S.scene && S.contract.access[who] !== "asks"; // nobody asks him questions in the middle of a scene
+    const mayInterrupt = !S.scene && !S.flags.activity && S.contract.access[who] !== "asks"; // 07.12 (#67): a short thing of his (cooking, tea) is waited out // nobody asks him questions in the middle of a scene
     if (mayInterrupt && (h.intent === "evening" || def.whenBusy === "enter" || hourOf(S.now) >= 20)) return void (S.prompt = { kind: "approach", who, during: S.hero.task?.id ?? null, line: comeLine(ctx, who) });
     // stays near and comes up the moment he is done (06.12: and the line says so - not "left, slamming the door"); only one waits at a time
     const another = HEROINES.some((x) => x !== who && S.her[x].intent === "waiting");
@@ -199,8 +201,10 @@ export function registerHeroines(api: ModApi): void {
       if (sign) {
         write(ctx, p.who, p.clause, p.why);
         h.favor = clamp(h.favor + 3, -100, 100); // balance 05.12: was 5
-        lines.push({ key: "offer.signed", params: { name: `name.${p.who}`, clause: `clause.${p.clause}` } });
-        const v = voice(ctx, p.who, "signed");
+        // 07.12 (#60 "she slaps my shoulder while she has me deep in her mouth"): inside a scene she signs between two breaths and says it without leaving what she does
+        const mouth = !!sc && MOUTH_ACTS.has(sc.act);
+        lines.push({ key: sc ? (mouth ? "offer.signed.mouth" : "offer.signed.sc") : "offer.signed", params: { name: `name.${p.who}`, clause: `clause.${p.clause}` } });
+        const v = sc ? voice(ctx, p.who, mouth ? "signed_mouth" : "signed_sc") : voice(ctx, p.who, "signed");
         if (v) lines.push(v);
       } else {
         h.mood = clamp(h.mood - 2, -100, 100);

@@ -47,7 +47,7 @@ export const ACTS: ActDef[] = [
   { id: "g_under_table_two", clause: "two_on_one", zone: "penis", gain: 0, hers: 0, cond: "never", group: true, lines: 1 }, { id: "g_council_under", clause: "two_on_one", zone: "penis", gain: 9, hers: 3, cond: "council", group: true, femdom: true },
   // --- Veda's medical acts, rows 61-66 ---
   { id: "exam", zone: "none", gain: 5, hers: 2, only: "veda", free: true }, { id: "milking_couch", clause: "fingers_in", zone: "ass", gain: 12, hers: 2, only: "veda", femdom: true },
-  { id: "precum_collect", clause: "edging", zone: "penis", gain: 12, hers: 3, only: "veda", femdom: true }, { id: "bedrest", clause: "bind", zone: "ass", gain: 9, hers: 3, only: "veda", femdom: true },
+  { id: "precum_collect", clause: "edging", zone: "penis", gain: 12, hers: 3, only: "veda", femdom: true }, { id: "bedrest", clause: "bind", zone: "penis", gain: 9, hers: 3, only: "veda", femdom: true },
   { id: "breast_hug", clause: "hands", zone: "penis", gain: 11, hers: 5, only: "veda" }, { id: "herbal_bath", clause: "hands", zone: "penis", gain: 10, hers: 4, only: "veda", room: "bath" },
   // --- shows and small things, rows 78-93 ---
   { id: "stroke_for_her", clause: "stroke_order", zone: "penis", gain: 11, hers: 5, femdom: true }, { id: "masturbate_show", clause: "kiss", zone: "none", gain: 7, hers: 13 },

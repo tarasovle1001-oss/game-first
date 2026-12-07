@@ -18,8 +18,13 @@ import { thought, vary, voice } from "./voice";
 import { stat } from "./life";
 import { ru as castleRu } from "../locale/ru";
 import { report, whenFree } from "./heroines";
+import { fitsAct, HAND_ACTS, MOUTH_ACTS } from "./fit";
 
 const EDGE = 85;
+/** 07.12 (#72): who gives orders when two of them are on him: the lady, the housekeeper, the healer, the captain, the maid. */
+const RANK: HeroineId[] = ["isolde", "marta", "veda", "ingrid", "lissa"];
+/** 07.12 (#26): acts where she is inside him - her word on how much he takes now fits these. */
+const INSIDE_ACTS = new Set(["fingers_in", "toy_in", "pegging", "fisting", "prostate_stroke", "dildo_him_stroke", "milking_couch", "cage_milk", "stretch_course", "futa_top", "g_bj_finger", "g_facesit_toy", "g_peg_bj", "g_three", "g_exam_assist", "g_tied_two"]);
 const name = (who: HeroineId) => ({ name: `name.${who}` });
 
 /** May this act be done right now, apart from the contract: he is hard enough, stretched enough, not locked away. */
@@ -39,6 +44,7 @@ function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
   if (a.hard && sc.soft > 0) return false;
   // 06.12 (Alexey: "lines about the near orgasm and the next wave at arousal 20 - these must go together"): the acts about the edge only when he is near it
   if (EDGE_ACTS[a.id] !== undefined && S.hero.arousal < EDGE_ACTS[a.id]!) return false;
+  if (a.id === "stretch_course" && S.hero.stretch >= Math.min(toyMax(S), STRETCH_CM.length - 1)) return false; // 07.12 (#68): no "next size" when there is none
   if (a.stretch !== undefined && S.hero.stretch < (a.id === "fisting" && sc.who !== "lissa" ? a.stretch : a.stretch - (a.id === "fisting" ? 1 : 0))) return false;
   const cage = ruleHolder(S, "cage");
   if (cage && a.zone === "penis" && a.cond !== "cage" && a.id !== "feet") return false; // in the cage only what is meant for the cage reaches him
@@ -58,6 +64,8 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   }
   S.side = S.side.filter((x) => !x.who.includes(who));
   S.flags.inScene = 1;
+  // 07.12 (#40 "Lissa and Lissa"): she was on her way to him when the scene began some other way - her visit is this scene, not a second knock on the door
+  cancel(ctx, (type, w) => type === "approach" && w === who);
   S.her[who].intent = "none";
   S.her[who].doing = "withHim";
   // 05.12: not in front of people - in a public room (or with another of them looking on) she takes him somewhere quiet first. The public acts stay where they are.
@@ -79,13 +87,16 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     S.flags.vedaExams = (S.flags.vedaExams ?? 0) + 1;
     // L-5: Veda's hidden side - her journal on him is thick enough that she knows his body better than he does
     if (S.flags.vedaExams >= 6 && S.firsts.veda_knows === undefined) (S.firsts.veda_knows = S.now), (S.hero.sens.penis = clamp(S.hero.sens.penis + 0.15, 0.2, 3)), sc.lines.push({ key: "hidden.veda" });
-    sc.lines.push({ key: vary(ctx, "veda.checkup"), params: { days: S.hero.daysDry, cm: STRETCH_CM[S.hero.stretch]! } });
+    else sc.lines.push({ key: vary(ctx, "veda.checkup"), params: { days: S.hero.daysDry, cm: STRETCH_CM[S.hero.stretch]! } }); // 07.12 (#54): her journal once, not twice in a row
     if (!first && has(S, who, "fingers_in") && usable(S, sc, actDef("fingers_in"))) first = "fingers_in";
     if (first) sc.act = first;
   }
   // H-07, M-1: Veda likes to begin with a vial
-  if (who === "veda" && has(S, who, "dose") && ctx.rng.chance(0.35)) {
-    const id = ctx.rng.pick(["heat", "pliant", "full_cup", "keen_back"]);
+  if (who === "veda" && has(S, who, "dose") && !sc.lines.some((l) => l.key.startsWith("veda.checkup") || l.key === "hidden.veda") && ctx.rng.chance(0.35)) {
+    // 07.12 (#55 "she mostly gives me heat-grass"): six brews, never the one she gave last time
+    const pool = ["heat", "pliant", "full_cup", "keen_back", "keen_front", "second_wave"].filter((p) => p !== ["", "heat", "pliant", "full_cup", "keen_back", "keen_front", "second_wave"][S.flags.vedaDose ?? 0] && !fx(S, p));
+    const id = ctx.rng.pick(pool.length ? pool : ["pliant"]);
+    S.flags.vedaDose = ["", "heat", "pliant", "full_cup", "keen_back", "keen_front", "second_wave"].indexOf(id);
     drink(ctx, id);
     sc.lines.push({ key: "potion.veda.dose", params: { potion: `potion.${id}` } });
   }
@@ -151,7 +162,7 @@ function pickAct(ctx: Ctx, quiet = false): void {
   sc.herPick = true; // 06.12 night: she chose the next act - the turn gets her word
   // with a second heroine in the room the acts for two come first; an act of her potion-grown body is a rare treat she will not miss
   const tone = 1 + 0.4 * (S.settings.tone ?? 0); // the player's "softer - stricter": femdom acts weigh more or less
-  const weight = (a: ActDef) => (a.femdom ? tone : 1) * (a.group ? 3 : a.futa ? 6 : a.only ? TASTE[who][a.id] ?? 3 : TASTE[who][a.id] ?? 0.3) * (h.mood < -8 && a.femdom ? 2.5 : 1) * (a.id === sc.act ? (SHORT.has(a.id) ? 0 : 0.4) : 1) * (SHORT.has(a.id) && sc.seen?.includes(`act:${a.id}`) ? 0.1 : 1);
+  const weight = (a: ActDef) => (a.femdom ? tone : 1) * (a.group ? 3 : a.futa ? 6 : a.only ? TASTE[who][a.id] ?? 3 : TASTE[who][a.id] ?? 0.3) * (h.mood < -8 && a.femdom ? 2.5 : 1) * (a.id === sc.act ? (SHORT.has(a.id) ? 0 : 0.4) : 1) * (SHORT.has(a.id) && sc.seen?.includes(`act:${a.id}`) ? 0.1 : 1) * (sc.hisAct ? (a.id === sc.hisAct ? 6 : actDef(sc.hisAct).zone === a.zone && a.zone !== "none" ? 2.5 : 1) : 1); // 07.12 (#24): what he started, she goes on with
   const pool = ACTS.filter((a) => usable(S, sc, a));
   const want = ctx.rng.weighted(pool.map((item) => ({ item, weight: weight(item) })));
   if (!want.free && !has(S, who, clauseOf(want))) {
@@ -184,7 +195,7 @@ function beat(ctx: Ctx): void {
     const sens = a.zone === "penis" || a.zone === "ass" ? sensOf(S, a.zone) : 1;
     const wg = sc.wager, before = hero.arousal;
     // 06.12 night: from cold he warms up faster (a scene from 0 took 20 clicks of +3), near the edge it goes as before
-    hero.arousal += clamp(1 + (55 - hero.arousal) / 35, 1, 2.2) * (wg && wg.lean === wg.turn ? 1.35 : 1) * a.gain * sens * (1 + sc.pace * 0.3) * (sc.others.length ? 1.3 : 1) * (sc.soft > 0 && a.zone === "penis" ? 0.5 : 1) * (a.id === "pegging" && who === "ingrid" ? 1.3 : 1) * (sc.finishing ? 2 : 1); // Ingrid's strap is enchanted (M-3)
+    hero.arousal += (a.zone === "her" ? 0.55 : clamp(1 + (55 - hero.arousal) / 35, 1, 2.2)) * /* 07.12 (#23): pleasing her warms him slowly */ (wg && wg.lean === wg.turn ? 1.35 : 1) * a.gain * sens * (1 + sc.pace * 0.3) * (sc.others.length ? 1.3 : 1) * (sc.soft > 0 && a.zone === "penis" ? 0.5 : 1) * (a.id === "pegging" && who === "ingrid" ? 1.3 : 1) * (sc.finishing ? 2 : 1); // Ingrid's strap is enchanted (M-3)
     sc.her = clamp(sc.her + a.hers * (sc.lead === "him" ? 1.4 : 1), 0, 100);
     if (wg) {
       // X-3: this beat was hers - she scores what she gave him; the turn passes to the other
@@ -217,14 +228,28 @@ function beat(ctx: Ctx): void {
     // 06.12 night: no creaking bed in the storeroom or the yard
     const bedOk = ["bedchamber", "isolde_rooms", "quiet"].includes(sc.room);
     const placeOk = (k: string) => bedOk || !/кроват|подушк|одеял|простын/i.test(castleRu[k] ?? "");
-    herFlow.splice(0, herFlow.length, ...herFlow.filter(placeOk));
-    commonFlow.splice(0, commonFlow.length, ...commonFlow.filter(placeOk));
+    herFlow.splice(0, herFlow.length, ...herFlow.filter((k) => placeOk(k) && fitsAct(k, a.id)));
+    commonFlow.splice(0, commonFlow.length, ...commonFlow.filter((k) => placeOk(k) && fitsAct(k, a.id)));
     const flow = herFlow.length && (ctx.rng.chance(0.5) || !commonFlow.length) ? herFlow : commonFlow;
-    const key = changed || (fresh.length && (sc.actBeats ?? 0) <= 2 && stage !== "late") || !flow.length ? (fresh[0] ?? pool[sc.beats % Math.max(1, pool.length)] ?? `sc.${a.id}.1`) : ctx.rng.pick(flow);
+    const firstKey = changed && sc.beats <= 2 ? [1, 2, 3, 4].map((n) => `sc.${a.id}.first.${n}`).filter((k) => k in castleRu) : [];
+    const key = firstKey.length ? ctx.rng.pick(firstKey) : changed || (fresh.length && (sc.actBeats ?? 0) <= 2 && stage !== "late") || !flow.length ? (fresh[0] ?? pool[sc.beats % Math.max(1, pool.length)] ?? `sc.${a.id}.1`) : ctx.rng.pick(flow);
     seen.push(key);
     // 06.12 night: from her face to a letter in one beat read as a cut - when she moves on to another act mid-scene, a word on the turn first
     if (changed && herPick && sc.lead === "her" && sc.beats > 1 && !sc.finishing && ctx.rng.chance(0.6)) sc.lines.push({ key: `sc.shift.${who}.2` in castleRu && ctx.rng.chance(0.5) ? vary(ctx, `sc.shift.${who}.1`) : vary(ctx, "sc.shift.1"), params: name(who) });
-    sc.lines.push({ key, params: { ...name(who), other: `name.${sc.others[0] ?? who}` } });
+    // 07.12 (#72): in "one commands, the other obeys" the one who commands is the elder of the two (the lady, then the housekeeper...), whoever began it
+    const [boss, under] = a.id === "g_order_obey" && sc.others[0] && RANK.indexOf(sc.others[0]) < RANK.indexOf(who) ? [sc.others[0], who] : [who, sc.others[0] ?? who];
+    sc.lines.push({ key, params: { name: `name.${boss}`, other: `name.${under}` } });
+    // 07.12 (#26): her word on how much he takes now, when she starts on him from behind
+    if (changed && INSIDE_ACTS.has(a.id) && !S.settings.short && ctx.rng.chance(0.45)) {
+      const tier = hero.stretch >= 9 ? "high" : hero.stretch >= 4 ? "mid" : "low";
+      const ks = [1, 2, 3, 4].map((n) => `sc.stretchsay.${who}.${tier}.${n}`).filter((k) => k in castleRu && !seen.includes(k));
+      if (ks.length) { const k = ctx.rng.pick(ks); seen.push(k); sc.lines.push({ key: k, params: { ...name(who), cm: STRETCH_CM[hero.stretch]! } }); }
+    }
+    // 07.12 (#45 "drank the potion of small growth - nothing changed"): his size is noticed when she takes him in hand or mouth or into herself
+    if (changed && hero.size !== 1 && a.zone === "penis" && !S.flags[`sizeSaid_${who}_${sc.started}`] && ctx.rng.chance(0.7)) {
+      const sz = hero.size === 0 ? "small" : "big", ks = [1, 2, 3, 4, 5].map((n) => `sc.size.${sz}.${who}.${n}`).filter((k) => k in castleRu && fitsAct(k, a.id) && (!/в рот|ртом/.test(castleRu[k]!) || MOUTH_ACTS.has(a.id)) && (!/пальц|кулач|ладон|рук/.test(castleRu[k]!) || HAND_ACTS.has(a.id)));
+      if (ks.length) (S.flags[`sizeSaid_${who}_${sc.started}`] = 1), sc.lines.push({ key: ctx.rng.pick(ks), params: name(who) });
+    }
     if (a.id === "precum_collect" && hero.arousal >= 70 && ctx.rng.chance(0.5)) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" }); // V-3 // two lines per act, taken in turn so that one is never said twice in a row
     if (ruleHolder(S, "cage") && a.zone === "penis" && changed) sc.lines.push({ key: vary(ctx, "sc.cage") }); // 06.12 night: once per act, not every beat
     // her voice: once when he takes the lead, on the turn to the end, now and then when she changes what she does - not on every beat
@@ -239,6 +264,7 @@ function beat(ctx: Ctx): void {
     if (a.stretch !== undefined && (hero.stretchWork += (fx(S, "pliant") ? 3 : 1) * (a.id === "stretch_course" ? 2 : 1)) >= 4 + hero.stretch && hero.stretch < (a.id === "fisting" ? STRETCH_CM.length - 1 : toyMax(S))) {
       hero.stretchWork = 0;
       hero.stretch += 1;
+      S.flags.stretchAt = S.now; // 07.12 (#50): "you sit down carefully" only in the days after he was stretched
       sc.lines.push({ key: "sc.stretch", params: { cm: STRETCH_CM[hero.stretch]! } });
       sc.note = true;
     }
@@ -256,11 +282,15 @@ function beat(ctx: Ctx): void {
   if (early && hero.arousal >= EDGE && (sc.holds ?? 0) < (who === "marta" ? 3 : 2)) {
     sc.holds = (sc.holds ?? 0) + 1;
     hero.arousal = ctx.rng.int(58, 70);
-    sc.lines.push(actDef(sc.act).zone === "her" ? { key: vary(ctx, "sc.coolher.1"), params: name(who) } : { key: `sc.cool.${who}.${ctx.rng.int(1, 3)}` }); // 06.12 night: her hands are not on him while he pleases her
+    const cools = [1, 2, 3, 4, 5].map((n) => `sc.cool.${who}.${n}`).filter((k) => k in castleRu && fitsAct(k, sc.act) && k !== `sc.cool.${who}.${S.flags[`cool_${who}`] ?? 0}`); // 07.12 (#43): no "she takes her hands away" when her hands were not on him
+    const ck = cools.length ? ctx.rng.pick(cools) : `sc.cool.${who}.3`;
+    S.flags[`cool_${who}`] = +ck.slice(-1);
+    sc.lines.push(actDef(sc.act).zone === "her" ? { key: vary(ctx, "sc.coolher.1"), params: name(who) } : { key: ck, params: name(who) }); // 06.12 night: her hands are not on him while he pleases her
     return;
   }
   // 06.12 night (Claude played: an hour of kisses and then "you come, she never touched you"): from kisses alone he does not come, unless he has waited for days
   if (sc.act !== "talk" && actDef(sc.act).zone === "none" && hero.daysDry < 4) hero.arousal = Math.min(hero.arousal, 92);
+  if (sc.act !== "talk" && actDef(sc.act).zone === "her" && hero.daysDry < 3 && !sc.others.length) hero.arousal = Math.min(hero.arousal, 84); // 07.12 (#23): from serving her alone he does not reach the edge
   if (dryLocked(S)) hero.arousal = Math.min(hero.arousal, 97); // sheet row 9: he cannot finish whatever they do
   else if (fx(S, "hair_trigger") && hero.arousal >= 55) return finish(ctx, "early"); // row 10: finishes at the slightest touch
   if (hero.arousal >= 100) return finish(ctx, sc.finishing ? "full" : sc.act !== "talk" && actDef(sc.act).zone === "penis" ? "early" : "handsfree"); // 06.12 night: she was taking him there - that is not "too early"
@@ -270,7 +300,7 @@ function beat(ctx: Ctx): void {
     sc.note = true;
     firstTime(ctx, "edge");
     // 06.12 night: when she is already taking him over, her "not yet, hold on" at the edge contradicts her - only the plain line then
-    sc.lines.push(sc.finishing ? { key: `sc.edge.fin.${who}` } : voice(ctx, who, "edge") ?? { key: `sc.edge.${who}` });
+    sc.lines.push(sc.finishing ? (fitsAct(`sc.edge.fin.${who}`, sc.act) ? { key: `sc.edge.fin.${who}` } : { key: vary(ctx, "sc.edge.finany.1"), params: name(who) }) : voice(ctx, who, "edge") ?? (fitsAct(`sc.edge.${who}`, sc.act) ? { key: `sc.edge.${who}` } : { key: vary(ctx, "sc.edge.any.1"), params: name(who) })); // 07.12: the plain line too must agree with the act
     if (!S.settings.short && ctx.rng.chance(0.4)) { const th = thought(ctx, "scene_edge"); if (th) sc.lines.push(th); }
   }
 }
@@ -329,7 +359,7 @@ function herDecision(ctx: Ctx, begged = false): void {
     return;
   }
   // 06.12: leaving him unfinished means leaving him near the edge - from 20 she first takes him up there
-  if (pick === "deny" && !barred && hero.arousal < 60 && (sc.deferred = (sc.deferred ?? 0) + 1) <= 4) {
+  if (pick === "deny" && hero.arousal < 60 && (sc.deferred = (sc.deferred ?? 0) + 1) <= 4) { // 07.12: "left you on the edge" at 58 - when the rules bar him, she still takes him up there first
     sc.plan = sc.beats + 2;
     return;
   }
@@ -485,7 +515,7 @@ export function startWager(ctx: Ctx): void {
 /** B-24: someone walks into a running scene; the one who leads may send her away. Returns true when she stayed. */
 export function walkIn(ctx: Ctx, who: HeroineId): boolean {
   const S = cs(ctx.state), sc = S.scene!;
-  if (sc.phase === "after" || sc.others.length || sc.lead === "him") return false;
+  if (sc.phase === "after" || sc.others.length || sc.lead === "him" || who === sc.who) return false; // 07.12 (#40)
   const stays = has(S, sc.who, "two_on_one") || (sc.who !== "isolde" && ctx.rng.chance(sc.who === "marta" ? 0.5 : 0.25));
   sc.lines.push({ key: `enters.${who}` }, { key: stays ? "sc.admit" : "sc.expel", params: { ...name(sc.who), other: `name.${who}` } });
   sc.note = true;
@@ -577,6 +607,7 @@ export function registerScene(api: ModApi): void {
         }
         if (what === "cum") return void ((hero.arousal += 20), (sc.pace = 1), sc.lines.push({ key: "sc.speed_up" }), advance(ctx, 4, false)); // 05.12: not close yet - he speeds up
         sc.act = action.payload!.act as string;
+        sc.hisAct = sc.act;
         beat(ctx);
         // she takes the lead back when her power is high
         if ((sc.phase as string) !== "after" && ctx.rng.chance(h.power / 200)) (sc.lead = "her"), sc.lines.push({ key: "sc.retake", params: name(who) });

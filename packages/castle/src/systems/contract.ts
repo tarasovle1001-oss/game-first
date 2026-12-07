@@ -95,7 +95,7 @@ export function registerContract(api: ModApi): void {
     const S = cs(ctx.state);
     if (hourOf(S.now) !== 21) return;
     for (const her of HEROINES) {
-      const rule = S.contract.clauses.find((c) => c.her === her && clauseDef(c.id).kind === "rule" && active(S, c) && S.now - c.since > 3 * DAY);
+      const rule = S.contract.clauses.find((c) => c.her === her && clauseDef(c.id).kind === "rule" && !GENTLE.has(c.id) && active(S, c) && S.now - c.since > 3 * DAY);
       if (rule && S.her[her].mood >= 30 && ctx.rng.chance(0.25)) {
         strike(ctx, her, rule.id, "mercy");
         S.missed.push({ key: "contract.mercy", params: { name: `name.${her}`, clause: `clause.${rule.id}` } });
@@ -162,6 +162,9 @@ export function registerContract(api: ModApi): void {
     return null;
   });
 }
+
+/** 07.12 (#41 "in a good mood Veda struck out 'sleep in her rooms' - a harmless thing"): her mercy lets go of what weighs on him, not of what is simply nice for both. */
+const GENTLE = new Set(["sleep_hers", "names", "serve", "isolde_evening"]);
 
 /** After every move: power is whatever the contract says now. */
 export function settleContract(ctx: Ctx): void {

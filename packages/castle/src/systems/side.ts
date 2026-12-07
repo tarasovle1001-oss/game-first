@@ -174,7 +174,10 @@ export function registerSide(api: ModApi): void {
       did(ctx, `visit_${her}`);
       // 06.12 night: "you came, I will remember it" is said at the door, not after she has gone
       const thanks = S.missed.filter((l) => l.key.startsWith("request.done.")); S.missed = S.missed.filter((l) => !thanks.includes(l));
-      startScene(ctx, her, true, undefined, [{ key: take ? "visit.take" : `visit.come.${her}.2` in castleRu ? vary(ctx, `visit.come.${her}.1`) : "visit.come", params: { name: `name.${her}` } }, ...thanks]); // 06.12 night: each meets him her own way
+      // 07.12 (#54): taken out of thin air - she never saw him coming; the spell breaks with the touch
+      const veiled = take && (S.effects.veil ?? 0) > S.now;
+      if (veiled) delete S.effects.veil;
+      startScene(ctx, her, true, undefined, [...(veiled ? [{ key: vary(ctx, `visit.veiled.${her}.1`), params: { name: `name.${her}` } }] : []), { key: take ? "visit.take" : `visit.come.${her}.2` in castleRu ? vary(ctx, `visit.come.${her}.1`) : "visit.come", params: { name: `name.${her}` } }, ...thanks]); // 06.12 night: each meets him her own way
       if (take) S.scene!.lead = "him";
     },
   });
