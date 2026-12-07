@@ -89,7 +89,7 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   ctx.state.where[who] = ctx.state.where[HERO]!;
   S.scene = { who, others: [], room: ctx.state.where[HERO]!, wanted: null, gag: false, forceMore: false, phase: "acts", act: first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, { key: ctx.rng.pick([`sc.enter.${who}`, `sc.enter.${who}.2`, `sc.enter.${who}.3`]) }] };
   const sc = S.scene;
-  firstTime(ctx, "scene");
+  firstTime(ctx, mode ? "scene_his" : "scene"); // 08.12 night: taken by him - "she leads" would be a wrong hint
   // 08.12 (Alexey: "do they ever just jump him and fuck properly when aroused, and let him finish?"): at the peak of her desire she breaks loose - by character
   if (!watch && !mode && willing && !first && S.her[who].desire >= 88 && !S.flags[`punish_${who}`] && !(who === "isolde" && S.flags.isolde_jealous) && !(who === "ingrid" && S.flags.ingridDebt) && !(who === "marta" && S.flags.marta_break) && ctx.rng.chance(HEAT[who])) {
     sc.heat = true;
@@ -352,7 +352,8 @@ function beat(ctx: Ctx): void {
     sc.note = true;
     firstTime(ctx, "edge");
     // 06.12 night: when she is already taking him over, her "not yet, hold on" at the edge contradicts her - only the plain line then
-    sc.lines.push(sc.finishing ? (fitsAct(`sc.edge.fin.${who}`, sc.act, !!ruleHolder(S, "cage")) ? { key: `sc.edge.fin.${who}` } : { key: vary(ctx, "sc.edge.finany.1"), params: name(who) }) : voice(ctx, who, "edge") ?? (fitsAct(`sc.edge.${who}`, sc.act) ? { key: `sc.edge.${who}` } : { key: vary(ctx, "sc.edge.any.1"), params: name(who) })); // 07.12: the plain line too must agree with the act
+    const efk = vary(ctx, `sc.edge.fin.${who}`); // 08.12 night: her "let go, you may" - a few of them
+    sc.lines.push(sc.finishing ? (fitsAct(efk, sc.act, !!ruleHolder(S, "cage")) ? { key: efk } : { key: vary(ctx, "sc.edge.finany.1"), params: name(who) }) : voice(ctx, who, "edge") ?? (fitsAct(`sc.edge.${who}`, sc.act) ? { key: `sc.edge.${who}` } : { key: vary(ctx, "sc.edge.any.1"), params: name(who) })); // 07.12: the plain line too must agree with the act
     if (!S.settings.short && ctx.rng.chance(0.4)) { const th = thought(ctx, "scene_edge"); if (th) sc.lines.push(th); }
   }
 }

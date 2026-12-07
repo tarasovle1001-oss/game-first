@@ -37,7 +37,7 @@ export const CASES: Record<string, { a: [number, number, HeroineId | null, numbe
 const LETTERS = Object.keys(CASES).filter((k) => k.startsWith("letter_"));
 const GUESTS = Object.keys(CASES).filter((k) => k.startsWith("guest_"));
 
-const HINTS = new Set(["approach", "scene", "offer", "edge", "council", "eco"]);
+const HINTS = new Set(["approach", "scene", "scene_his", "offer", "edge", "council", "eco"]);
 /** N-4, N-3: notes a first time; the first time also brings one line of explanation, and that is the whole tutorial. */
 export function first(ctx: Ctx, id: string, params?: Record<string, string | number>): void {
   const S = cs(ctx.state);
