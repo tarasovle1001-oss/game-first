@@ -13,15 +13,17 @@ export const ROOMS: RoomDef[] = [
   { id: "study", links: ["gallery"], rect: [4, 0, 3, 3], cls: "work" },
   { id: "bedchamber", links: ["gallery"], rect: [7, 0, 3, 3], cls: "private" },
   { id: "isolde_rooms", links: ["gallery"], rect: [10, 0, 3, 3], cls: "private", owner: "isolde" },
-  { id: "stairs", links: ["gallery", "storeroom", "infirmary", "library"], rect: [12, 3, 1, 3], cls: "state" },
-  { id: "storeroom", links: ["stairs", "kitchen", "quiet"], rect: [9, 6, 4, 2], cls: "work", owner: "marta" },
-  { id: "infirmary", links: ["stairs", "laboratory"], rect: [13, 3, 3, 3], cls: "work", owner: "veda" },
-  { id: "kitchen", links: ["hall", "storeroom"], rect: [9, 4, 3, 2], cls: "work" },
+  { id: "stairs", links: ["gallery", "storeroom", "infirmary"], rect: [12, 3, 1, 3], cls: "state" },
+  { id: "storeroom", links: ["stairs", "kitchen", "quiet"], rect: [11, 6, 2, 2], cls: "work", owner: "marta" },
+  // 07.12 (#27 "no servants' room - Lissa has nowhere to sleep"): the servants' room behind the kitchen
+  { id: "servants", links: ["kitchen"], rect: [9, 6, 2, 2], cls: "private", owner: "lissa" },
+  { id: "infirmary", links: ["stairs", "laboratory", "library"], rect: [13, 3, 3, 3], cls: "work", owner: "veda" },
+  { id: "kitchen", links: ["hall", "storeroom", "servants"], rect: [9, 4, 3, 2], cls: "work" },
   { id: "yard", links: ["hall", "guardroom", "village"], rect: [0, 4, 4, 4], cls: "outside" },
   { id: "guardroom", links: ["yard", "armory"], rect: [0, 1, 3, 3], cls: "work", owner: "ingrid" },
   { id: "village", links: ["yard"], rect: [0, 9, 4, 1], cls: "outside" },
   // P-2: the castle grows - chambers bought in the household appear as rooms
-  { id: "library", links: ["stairs"], rect: [13, 6, 3, 2], cls: "work", chamber: "library" },
+  { id: "library", links: ["infirmary"], rect: [13, 6, 3, 2], cls: "work", chamber: "library" }, // 07.12 (#29 #46): the door is from the infirmary, not a path across the map
   { id: "bath", links: ["hall"], rect: [4, 8, 3, 2], cls: "private", chamber: "bath" },
   { id: "salon", links: ["hall"], rect: [7, 8, 2, 2], cls: "state", chamber: "salon", owner: "isolde" },
   { id: "quiet", links: ["storeroom"], rect: [9, 8, 4, 2], cls: "private", chamber: "quiet" },
@@ -64,5 +66,6 @@ export function privateFor(chambers: string[], who: string): string {
   if (who === "veda") return "infirmary";
   if (who === "marta") return "storeroom";
   if (who === "ingrid" && chambers.includes("armory")) return "armory";
-  return chambers.includes("quiet") && who === "lissa" ? "quiet" : "bedchamber";
+  if (who === "lissa") return chambers.includes("quiet") ? "quiet" : "servants"; // 07.12 (#27): her own corner behind the kitchen
+  return "bedchamber";
 }

@@ -103,6 +103,13 @@ function decide(ctx: Ctx, his: number, vetoed = false, bought: HeroineId | null 
   report(ctx, lines);
 }
 
+/** 07.12 (#25 #33): the council sits in the great hall - he and the five are there on the map too. */
+function toHall(ctx: Ctx): void {
+  const S = cs(ctx.state);
+  ctx.state.where[HERO] = "hall";
+  for (const h of HEROINES) if (S.her[h].doing !== "sleep" && S.her[h].awayUntil <= S.now && !S.side.some((x) => x.who.includes(h))) (ctx.state.where[h] = "hall"), (S.her[h].doing = "council");
+}
+
 export function registerCouncil(api: ModApi): void {
   api.events.on("game:init", (ctx) => {
     layCalendar(cs(ctx.state));
@@ -120,6 +127,7 @@ export function registerCouncil(api: ModApi): void {
     if (!council.canVote) return void quietCouncil(ctx, "away");
     if (S.prompt) return void ((S.council = null), schedule(ctx, S.now + 30, "council:late")); // he is in the middle of an answer: they wait half an hour
     first(ctx, "council");
+    toHall(ctx);
     S.prompt = { kind: "council" };
   });
   api.events.on("castle:due:council:late", (ctx) => {
@@ -127,7 +135,7 @@ export function registerCouncil(api: ModApi): void {
     const council = (S.council = agenda(ctx));
     if (S.prompt || S.scene || S.hero.asleep || S.hero.bound) quietCouncil(ctx, "away");
     else if (!council.canVote) councilUnder(ctx);
-    else S.prompt = { kind: "council" };
+    else (toHall(ctx), (S.prompt = { kind: "council" }));
   });
 
   api.actions.register({

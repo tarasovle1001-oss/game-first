@@ -28,8 +28,8 @@ export const HEROINE_DEFS: Record<HeroineId, HeroineDef> = {
     ends: { tease: 1, ruined: 1, full: 5, serve: 2 }, start: { mood: 10, desire: 45 },
   },
   lissa: {
-    id: "lissa", age: 21, home: "kitchen", desireRate: 6, threshold: 50, errand: 0.1, whenBusy: "enter",
-    schedule: [{ from: 0, room: "kitchen", doing: "sleep" }, { from: 6, room: "bedchamber", doing: "cleaning" }, { from: 9, room: "gallery", doing: "cleaning" }, { from: 11, room: "study", doing: "cleaning" }, { from: 13, room: "kitchen", doing: "meal" }, { from: 14, room: "hall", doing: "cleaning" }, { from: 17, room: "isolde_rooms", doing: "cleaning" }, { from: 20, room: "kitchen", doing: "rest" }, { from: 23, room: "kitchen", doing: "sleep" }],
+    id: "lissa", age: 21, home: "servants", desireRate: 6, threshold: 50, errand: 0.1, whenBusy: "enter",
+    schedule: [{ from: 0, room: "servants", doing: "sleep" }, { from: 6, room: "bedchamber", doing: "cleaning" }, { from: 9, room: "gallery", doing: "cleaning" }, { from: 11, room: "study", doing: "cleaning" }, { from: 13, room: "kitchen", doing: "meal" }, { from: 14, room: "hall", doing: "cleaning" }, { from: 17, room: "isolde_rooms", doing: "cleaning" }, { from: 20, room: "kitchen", doing: "rest" }, { from: 23, room: "servants", doing: "sleep" }],
     ends: { tease: 5, ruined: 3, full: 1, serve: 0 }, start: { mood: 15, desire: 40 },
   },
   isolde: {

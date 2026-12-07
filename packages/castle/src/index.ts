@@ -20,6 +20,7 @@ import { registerWeather } from "./systems/weather";
 import { registerLife } from "./systems/life";
 import { registerDuties } from "./systems/duties";
 import { registerEvents } from "./systems/events";
+import { registerDiary } from "./systems/diary";
 import { startScene } from "./systems/scene";
 export { EVENTS, FIXED } from "./content/events";
 export { CASES } from "./systems/duties";
@@ -36,6 +37,7 @@ export { CLAUSES, clauseDef, PRESETS, WISHES } from "./content/clauses";
 export { ACTS, actDef, clauseOf, FINISH, SHEET_ID } from "./content/acts";
 export { BUILDINGS, CHAMBERS, HOLDINGS, JOBS, TITLES, UPGRADES, prestigeFor } from "./content/economy";
 export { ecoView } from "./systems/economy";
+export { diaryLines } from "./systems/diary";
 export { CHEATS, RED_BLOCKS, SETTINGS, blocked } from "./systems/meta";
 export { sumPower, tonight } from "./systems/council";
 export { fx, keyHolder, POTIONS, potionLevel, recipe, SPELLS, spellLevel, toyMax } from "./systems/alchemy";
@@ -95,6 +97,7 @@ export const castleMod: Mod = {
     registerLife(api);
     registerDuties(api);
     registerEvents(api, startScene);
+    registerDiary(api);
 
     api.invariants.add("clock", (s) => {
       const S = cs(s);

@@ -196,6 +196,7 @@ export function registerHero(api: ModApi): void {
     },
     apply(ctx, action) {
       const def = TASKS.find((t) => t.id === action.payload!.task)!;
+      if (def.goto) (ctx.state.where[HERO] = def.goto), def.duo && (ctx.state.where[def.duo] = def.goto); // 07.12 (#25): the reception is held in the great hall
       const quick = (cs(ctx.state).effects.quick_hands ?? 0) > cs(ctx.state).now; // sheet row 37: one task twice as fast
       if (quick) delete cs(ctx.state).effects.quick_hands;
       cs(ctx.state).hero.task = { id: def.id, left: Math.round(def.minutes / (quick ? 2 : 1)), away: !!def.away, room: ctx.state.where[HERO], started: cs(ctx.state).now, total: Math.round(def.minutes / (quick ? 2 : 1)) };

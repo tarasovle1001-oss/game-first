@@ -59,6 +59,7 @@ export function registerChambers(api: ModApi): void {
       if (at === "laboratory" && built(S, "laboratory") && awake(S, "veda") && hour(S) >= 8 && hour(S) < 20) out.push(A({ do: "trial" }));
       // the armory: train with Ingrid; a wrestling match can end anywhere
       if (at === "armory" && built(S, "armory") && awake(S, "ingrid") && hour(S) >= 7 && hour(S) < 21) out.push(A({ do: "spar" }));
+      if (at === "armory" && built(S, "armory")) out.push(A({ do: "weapons" })); // 07.12 (#49): the armory has a thing of its own, with or without Ingrid
       // --- the ordinary rooms (Alexey 05.12: every room should have something of its own) ---
       const here = (h: HeroineId) => state.where[h] === at && awake(S, h);
       if (at === "kitchen" && here("lissa")) out.push(A({ do: "gossip" })); // X-1: Lissa's gossip over tea
@@ -335,6 +336,15 @@ export function registerChambers(api: ModApi): void {
         if (interrupted()) return void (S.scene || report(ctx, []));
         const r = ecoView(S).rates; // the household ticks every hour
         return report(ctx, [{ key: "room.accounts", params: { coin: Math.round(r.coin * 24), grain: Math.round(r.grain * 24) } }]);
+      }
+      if (what === "weapons") {
+        busyFor(ctx, 30);
+        if (interrupted()) return void (S.scene || report(ctx, []));
+        hero.name = clamp(hero.name + 0.3, 0, 100);
+        const there = awake(S, "ingrid") && ctx.state.where.ingrid === "armory";
+        if (there) bump(S, "ingrid", 1, 3);
+        else S.her.ingrid.favor = clamp(S.her.ingrid.favor + 1, -100, 100);
+        return report(ctx, [{ key: vary(ctx, there ? "room.weapons.ingrid.1" : "room.weapons.1") }]);
       }
       if (what === "spar") {
         busyFor(ctx, 60);

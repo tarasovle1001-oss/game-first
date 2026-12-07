@@ -15,7 +15,7 @@ const plural = (text: string) => text.replace(/(\d+) минут(?![а-яё])/g, 
 const withCases = (params: Record<string, string | number>) => Object.fromEntries(Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && `${v}.G` in castleRu ? [[k, tr(v)], [`${k}G`, tr(`${v}.G`)], [`${k}D`, tr(`${v}.D`)], [`${k}A`, tr(`${v}.A`)]] : [[k, typeof v === "string" && v in castleRu ? tr(v) : v]])));
 const t = (key: string, params?: Record<string, string | number>) => plural(tr(key, params && withCases(params)));
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-80";
+export const BUILD = "castle-81";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -310,6 +310,20 @@ function probeKey(key: string, done: () => void): void {
 }
 
 /** A picture from the pack folder next to the game, for the first key that has frames; otherwise nothing (the coloured card shows through). B-7: in a long scene the frame changes with `tick`; after he came the finish frames go first. */
+/** 07.12 (#82 "zoom on the pictures"): a picture opens full screen by the corner button or a double click; any click closes it. */
+function ZoomImg({ src }: { src: string }) {
+  const [big, setBig] = useState(false);
+  return (
+    <>
+      <img className="packpic" src={src} alt="" onDoubleClick={(e) => (e.stopPropagation(), setBig(true))} />
+      <button className="zoombtn" title={t("ui.zoom")} onClick={(e) => (e.stopPropagation(), setBig(true))}>⤢</button>
+      {big && <div className="piczoom" onClick={(e) => (e.stopPropagation(), setBig(false))}><img src={src} alt="" /></div>}
+    </>
+  );
+}
+/** 07.12 (#65): whose line it is - her colour at the edge, as on her card. */
+const whoCls = (l: { params?: Record<string, unknown> }) => { const n = l.params?.name; return typeof n === "string" && /^name\.(marta|ingrid|lissa|isolde|veda)$/.test(n) ? `who who-${n.slice(5)}` : undefined; };
+
 function Pic({ keys, tick = 0, cum = false, hot = false }: { keys: string[]; tick?: number; cum?: boolean; hot?: boolean }) {
   const [, bump] = useState(0);
   for (const k of keys) probeKey(k, () => bump((x) => x + 1));
@@ -319,7 +333,7 @@ function Pic({ keys, tick = 0, cum = false, hot = false }: { keys: string[]; tic
     if (!f) continue;
     const list = cum && f.cum.length ? f.cum : hot && f.hot.length ? f.hot : f.main.length ? f.main : f.hot.length ? f.hot : f.cum;
     const name = list[tick % list.length]!;
-    return <img className="packpic" key={name} src={`pack/${name}.png`} alt="" />;
+    return <ZoomImg key={name} src={`pack/${name}.png`} />;
   }
   return null;
 }
@@ -378,6 +392,13 @@ function causeLines(c: Causes, actLabel: string): string[] {
   return out;
 }
 
+/** 07.12 (#86 "a hover on a potion or spell should say what it does"): the description of a lasting effect. */
+function fxDesc(id: string): string {
+  const base = /^([a-z_]+?)_(marta|ingrid|lissa|isolde|veda)$/.exec(id)?.[1] ?? id;
+  for (const k of [`fxdesc.${id}`, `fxdesc.${base}`, `potion.${base}.drunk`, `spell.${base}.cast`]) if (k in castleRu && !castleRu[k]!.includes("{")) return t(k);
+  return "";
+}
+
 /** 06.12: the name of a lasting effect - own fx.* names first; potions and spells by their names; "<id>_<her>" for what was given to her. Never a log line. */
 function fxName(id: string): string {
   const m = /^([a-z_]+?)_(marta|ingrid|lissa|isolde|veda)$/.exec(id);
@@ -408,7 +429,7 @@ function HimPanel({ S, sc }: { S: ReturnType<typeof cs>; sc: boolean }) {
           {h.stretch < STRETCH_CM.length - 1 && <> - {h.stretch >= cap ? t("ui.him.cap", { cm: STRETCH_CM[cap]! }) : <>{t("ui.him.next", { cm: STRETCH_CM[h.stretch + 1]!, done: Math.floor(h.stretchWork * 2) / 2, need })} <span className="prog"><i style={{ width: `${Math.min(100, (h.stretchWork / need) * 100)}%` }} /></span></>}</>}
           {" "}<details className="how"><summary>{t("ui.him.how.q")}</summary><small>{t("ui.him.how")}</small></details></p>
         <p><b>{t("ui.him.on")}:</b> {on.length ? on.join(", ") : t("ui.him.nothing")}</p>
-        <p><b>{t("ui.him.fx")}:</b> {fxs.length ? fxs.map(([id, until]) => `${fxName(id)} (${left(until)})`).join(", ") : t("ui.him.nothing")}</p>
+        <p><b>{t("ui.him.fx")}:</b> {fxs.length ? fxs.map(([id, until], i) => <span key={id} className="fxtip" title={fxDesc(id)}>{i ? ", " : ""}{fxName(id)} ({left(until)})</span>) : t("ui.him.nothing")}</p>
       </div>
     </details>
   );
@@ -712,7 +733,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             </div>
           )}
           <div className="say">
-            {sc && !p && sc.lines.map((l, i) => <p key={`s${i}`}>{t(l.key, l.params)}</p>)}
+            {sc && !p && sc.lines.map((l, i) => <p key={`s${i}`} className={whoCls(l)}>{t(l.key, l.params)}</p>)}
             {sc && p?.kind === "offer" && sc.lines.map((l, i) => <p key={`o${i}`} className="dim">{t(l.key, l.params)}</p>)}
             {p?.kind === "approach" && p.caught && <p>{t("prompt.caught", { name: `name.${p.who}` })}</p>}
             {p?.kind === "approach" && p.waited && !p.caught && <p className="dim">{t("prompt.waited", { name: `name.${p.who}` })}</p>}
@@ -731,7 +752,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             })()}
             {p?.kind === "talk" && p.lines.map((l, i) => <p key={`t${i}`} className={i === 0 && p.done.length ? "dim" : ""}>{t(l.key, l.params)}</p>)}
             {/* 07.12 (A5 #70 #39): when a report spans time, every line has its time; news of their lives is told apart from what is asked of him */}
-            {p?.kind === "report" && (() => { const timed = p.lines.some((l) => l.at !== undefined && l.at < S.now); return p.lines.map((l, i) => <p key={i} className={/^(arc|news|life)\./.test(l.key) ? "news" : /^request\.(ask|via)/.test(l.key) ? "ask" : undefined}>{timed ? <small className="when">{clock((l.at ?? S.now) % 1440)} </small> : null}{/^(arc|news)\./.test(l.key) ? t("ui.news") + " " : /^request\.ask/.test(l.key) ? t("ui.ask") + " " : ""}{t(l.key, l.params)}</p>); })()}
+            {p?.kind === "report" && (() => { const timed = p.lines.some((l) => l.at !== undefined && l.at < S.now); return p.lines.map((l, i) => <p key={i} className={/^(arc|news|life)\./.test(l.key) ? "news" : /^request\.(ask|via)/.test(l.key) ? "ask" : whoCls(l)}>{timed ? <small className="when">{clock((l.at ?? S.now) % 1440)} </small> : null}{/^(arc|news)\./.test(l.key) ? t("ui.news") + " " : /^request\.ask/.test(l.key) ? t("ui.ask") + " " : ""}{t(l.key, l.params)}</p>); })()}
             {p?.kind === "solo" && <>{p.lines.map((l, i) => <p key={i}>{t(l.key, l.params)}</p>)}<div className="scenebar"><b>{t(`act.relieve.${p.how}`)}</b><span className="bar wide">{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal >= 85 ? "hot" : ""} /><u /></em> <small>{t(`ui.hard.${hardness(S)}`)}</small></span></div></>}
             {!p && !sc && S.hero.task && <p className="dim">{t("ui.task", { minutes: S.hero.task.left })}</p>}
             {!p && !sc && (() => {
