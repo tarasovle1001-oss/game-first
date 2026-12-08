@@ -81,7 +81,10 @@ function decide(ctx: Ctx, his: number, vetoed = false, bought: HeroineId | null 
     } else if (item.kind === "clause") write(ctx, her, item.clause!, "council");
     else if (item.kind === "key") {
       const c0 = S.contract.clauses.find((x) => x.id === "cage" && x.her !== her);
-      if (c0) (c0.her = her), S.contract.notes.push({ at: S.now, key: "note.council.key", params: { name: `name.${her}` } });
+      if (c0) {
+        for (const ag of S.agenda) if (ag.type === "clause:end" && ag.who === c0.her && ag.data?.clause === "cage") ag.who = her; // its term goes with the key
+        (c0.her = her), S.contract.notes.push({ at: S.now, key: "note.council.key", params: { name: `name.${her}` } });
+      }
     } else if (item.kind === "complaint") {
       const wish = nextWish(S, her);
       if (wish && clauseDef(wish).w <= 6) write(ctx, her, wish, "punish", 3);

@@ -260,7 +260,7 @@ function beat(ctx: Ctx): void {
     const sens = a.zone === "penis" || a.zone === "ass" ? sensOf(S, a.zone) : 1;
     const wg = sc.wager, before = hero.arousal;
     // 06.12 night: from cold he warms up faster (a scene from 0 took 20 clicks of +3), near the edge it goes as before
-    hero.arousal += (a.zone === "her" ? 0.55 : clamp(1 + (55 - hero.arousal) / 35, 1, 2.2)) * /* 07.12 (#23): pleasing her warms him slowly */ (wg && wg.lean === wg.turn ? 1.35 : 1) * a.gain * sens * (1 + sc.pace * 0.3) * (sc.others.length ? 1.3 : 1) * (sc.soft > 0 && a.zone === "penis" ? 0.5 : 1) * (a.id === "pegging" && who === "ingrid" ? 1.3 : 1) * (sc.finishing ? 2 : 1); // Ingrid's strap is enchanted (M-3)
+    hero.arousal += (a.zone === "her" ? 0.55 : clamp(1 + (55 - hero.arousal) / 35, 1, 2.2)) * /* 07.12 (#23): pleasing her warms him slowly */ (wg && wg.lean === wg.turn ? 1.35 : 1) * a.gain * sens * (1 + sc.pace * 0.3) * (sc.others.length ? 1.3 : 1) * (sc.soft > 0 && a.zone === "penis" ? 0.5 : 1) * (sc.round > 1 && sc.soft <= 0 ? 1.6 : 1) /* 08.12 night: the second go is quicker (Lissa's second round took 90 minutes of lazy rubbing) */ * (a.id === "pegging" && who === "ingrid" ? 1.3 : 1) * (sc.finishing ? 2 : 1); // Ingrid's strap is enchanted (M-3)
     sc.her = clamp(sc.her + a.hers * (sc.lead === "him" ? 1.4 : 1), 0, 100);
     if (wg) {
       // X-3: this beat was hers - she scores what she gave him; the turn passes to the other
@@ -545,7 +545,7 @@ export function finish(ctx: Ctx, how: string): void {
   h.mood = clamp(h.mood + (sc.willing ? 6 : 2) + (sc.herCame ? 8 : 0) + (how === "stopped" ? -8 : 0), -100, 100);
   h.sway = clamp(h.sway + (how === "stopped" ? -1 : sc.willing ? 1 : 2), -15, 15);
   // B-15: how she treats him afterwards; B-19: she may want more
-  sc.more = sc.round < 3 && came && /* 07.12: "you are free, nothing more" is not followed by her second go */ (sc.forceMore || (h.desire > 30 && ctx.rng.chance(0.4)));
+  sc.more = sc.round < (who === "marta" || who === "ingrid" ? 3 : 2) /* 08.12 night: three rounds of four hours with Veda; two is enough for most */ && came && /* 07.12: "you are free, nothing more" is not followed by her second go */ (sc.forceMore || (h.desire > 30 && ctx.rng.chance(0.4)));
   if (sc.script) sc.more = false; // 08.12 night: she came for one thing, got it and goes
   sc.forceMore = false;
   // 06.12: after "she was called away and ran off" a line of her lying next to him contradicts it - the endings where she leaves or denies him carry their own last line
@@ -716,7 +716,7 @@ export function registerScene(api: ModApi): void {
           sc.more = false;
           sc.switchedToFinish = false;
           sc.deferred = 0;
-          sc.lines.push({ key: sc.soft > 0 ? "sc.again.soft" : what === "go" || what === "stop" ? vary(ctx, `sc.again.her.${who}.1`) : "sc.again", params: name(who) }); // B-20; 07.12 (A3): she begins it herself
+          sc.lines.push({ key: sc.round >= 3 ? (sc.soft > 0 ? "sc.again.third.soft" : "sc.again.third") : sc.soft > 0 ? "sc.again.soft" : what === "go" || what === "stop" ? vary(ctx, `sc.again.her.${who}.1`) : "sc.again", params: name(who) }); // B-20; 07.12 (A3): she begins it herself
           pickAct(ctx, true);
           return beat(ctx);
         }

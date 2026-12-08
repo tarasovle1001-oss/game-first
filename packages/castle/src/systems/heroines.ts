@@ -1,3 +1,4 @@
+import { TASKS } from "../content/tasks";
 // R-5, S-4, S-5, T-5, B-23: heroines live by a schedule, leave for short errands, want him more with every hour
 // and at hour marks decide whether to come. What happens when she finds him busy is a matter of her character.
 import type { Ctx, ModApi } from "@tc/core";
@@ -18,6 +19,7 @@ const place = (ctx: Ctx, who: HeroineId) => {
   if (h.awayUntil > S.now || h.intent === "coming" || h.intent === "waiting") return;
   if (S.scene && (S.scene.who === who || S.scene.others.includes(who))) return; // she is in a scene with him
   if (S.side.some((x) => x.who.includes(who))) return; // or in one without him
+  if (S.hero.task && TASKS.find((t) => t.id === S.hero.task!.id)?.duo === who && ctx.state.where[who] === ctx.state.where[HERO]) return; // 08.12 night: busy with him at their task (Marta wandered off mid-accounts and Lissa had him in her storeroom)
   const slot = slotAt(def, hourOf(S.now));
   let room = slot.room;
   const moved = MOVED.find((m) => m[0] === who && m[1] === slot.doing && (who !== "marta" || hourOf(S.now) >= 15)); // P-2: built chambers are used

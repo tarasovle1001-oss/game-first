@@ -537,3 +537,9 @@
 ## castle-102 (08.12 night)
 - Work together with her happens in her place: accounts with Marta in her storeroom, drill with Ingrid in the yard, herbs with Veda in the infirmary (Ingrid "drilled" him in his bedroom). Lissa cleans where she is.
 - In a night scene in his bed her lines and the flow skip armchairs, letters, pages, books, the guard and "this morning's drill".
+
+## castle-103 (08.12 night)
+- Bug from 96: when the council handed the belt key to another, a cage clause with a term lost its end (invariant broke in the potions test). The term's end now goes with the key.
+- The partner of a task together stays with him for the task (Marta wandered off mid-accounts and Lissa had him right in her storeroom); another heroine's approach now takes him away from the partner's eyes.
+- Rounds: at most two (Marta and Ingrid three) - Veda kept him four hours in three rounds; the second go builds up 1.6x faster (Lissa's second round was 90 minutes of lazy rubbing); a third round says "third", not "second". Bots: average scene 40-78 minutes, longest 150-160 (was up to 246).
+- Lissa's kitten line: "Марта нашла котёнка", not "Марта его нашла" out of nowhere.
