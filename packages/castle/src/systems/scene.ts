@@ -499,7 +499,9 @@ function herDecision(ctx: Ctx, begged = false): void {
 function cumThing(ctx: Ctx, fin: string, how: string): string | undefined {
   const S = cs(ctx.state), sc = S.scene!, who = sc.who;
   if (sc.watch) return ctx.rng.chance(0.4) ? "night_sleep_cleanup" : undefined; // he slept on: she wipes him with a handkerchief
-  if (how !== "full" || sc.others.length || !ctx.rng.chance(0.3)) return undefined;
+  if (how !== "full" || !ctx.rng.chance(0.3)) return undefined;
+  // two of them: they share it - from one goblet, or lick it off him together (pack_new g_cum_cup_two, g_cum_lick_two)
+  if (sc.others.length) return ["fin_hand", "fin_self", "fin_chest", "fin_face", "fin_thighs", "collect_jar"].includes(fin) ? ctx.rng.pick(["g_cum_cup_two", "g_cum_lick_two"]) : undefined;
   const his = has(S, who, "cleanup"); // what he is given to taste stands on the clause "cleanup"
   const hand = ["fin_hand", "fin_self", "fin_thighs"].includes(fin), room = sc.room;
   const opts: [string, boolean][] = [
@@ -553,7 +555,7 @@ export function finish(ctx: Ctx, how: string): void {
   // 09.12 night: what becomes of it, drawn (pack_new "сперма как предмет", night_sleep_cleanup): a frame and one line
   if (came) {
     const pick = cumThing(ctx, fin, how);
-    if (pick) (sc.cumPic = pick), sc.lines.push({ key: vary(ctx, `cumfx.${pick}.1`), params: name(who) });
+    if (pick) (sc.cumPic = pick), sc.lines.push({ key: vary(ctx, `cumfx.${pick}.1`), params: { ...name(who), other: `name.${sc.others[0] ?? who}` } });
   }
   if (came && how === "full") {
     // sheet rows 38, 56-58, 81: what she does with it afterwards, by who she is

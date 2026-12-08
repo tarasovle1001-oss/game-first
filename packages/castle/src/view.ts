@@ -74,7 +74,7 @@ export function pictureMoment(state: GameState, id: HeroineId): { tick: number; 
 // 09.12 night (castle-109, Alexey: "завести в игре сцены под одобренные картинки из pack_new"): picture variants of an act.
 // The same act can be drawn in another place, pose or dress (towel_hj in the bath, counter_sex in the kitchen, stocks_bj while he is
 // left tied, tiny_* after the shrinking potion). One variant per act of a scene, fixed by a hash of the scene and the act (no state):
-// conditioned variants that fit right now weigh 3, the plain ones 1, the act's own frame 1.5. The key falls back to the act's frame
+// conditioned variants that fit right now weigh 2, the plain ones 1, the act's own frame 1.5. The key falls back to the act's frame
 // when this heroine has no frame for the variant (the screen probes the files). A variant may carry one line `pv.<variant>.N`.
 type When = (S: CastleState, sc: SceneState) => boolean;
 const R = (...rooms: string[]): When => (_S, sc) => rooms.includes(sc.room);
@@ -94,7 +94,7 @@ export const PICVAR: Record<string, PV[]> = {
   handjob: [["towel_hj", R("bath")], ["towel_handjob", R("bath")], ["wash_him", R("bath")], ["hair_wash_hj", R("bath")], ["sauna_hj", R("bath")], ["oil_hj", R("infirmary", "bath")],
     ["apron_hj", R("kitchen")], ["reading_hj", R("library", "study")], ["corset_hj", R("bedchamber", "isolde_rooms")], ["robe_hj", and(R("bedchamber"), MORN)], ["mirror_watch_hj", R("bedchamber", "isolde_rooms")],
     ["lap_pillow_hj", R("salon", "quiet", "bedchamber")], ["gloves_hj"], ["whisper_hj", NOTTIED], ["xcross_hj", and(TIED, R("quiet"))], ["stocks_hj", LEFT], ["hall_pillar_hj", LEFT], ["hall_bench_hj", LEFT], ["hall_para_hj", FROZEN],
-    ["wall_hole_hj", R("storeroom", "servants")], ["tiny_fingers", SMALL], ["tiny_pinky", SMALL], ["time_stop_hj", FROZEN], ["candle_hj"]],
+    ["wall_hole_hj", R("storeroom", "servants")], ["paralyzed_pose", FROZEN], ["para_chair", FROZEN], ["tiny_fingers", SMALL], ["tiny_pinky", SMALL], ["time_stop_hj", FROZEN], ["candle_hj"]],
   ignore_handjob: [["reading_hj", R("library", "study", "salon")], ["tiny_ignore", SMALL], ["tiny_fingers", SMALL]],
   blowjob: [["breakfast_bj", and(R("kitchen", "salon"), MORN)], ["desk_order_bj", R("study")], ["desk_under", R("study", "library")], ["wall_hole_bj", R("storeroom", "servants")], ["stocks_bj", LEFT], ["hall_pillar_bj", LEFT], ["hall_bench_bj", LEFT],
     ["hall_para_bj", FROZEN], ["paralyzed_chair_bj", FROZEN], ["chained_wall_bj", TIED], ["huge_bj", BIG]],
@@ -122,7 +122,7 @@ export const PICVAR: Record<string, PV[]> = {
   pegging: [["stocks_peg", LEFT], ["peg_face"]],
   dildo_him: [["stocks_peg", LEFT]],
   edging: [["edge_ice"], ["feather_tease"], ["blindfold_tease", TIED], ["post_tease", TIED], ["wrists_bed", and(TIED, R("bedchamber", "isolde_rooms"))], ["hourglass"], ["hall_pillar_ruined", LEFT], ["hall_bench_ruined", LEFT], ["hall_para_ruined", FROZEN], ["tiny_pinky", SMALL]],
-  tease_denial: [["garter_tease"], ["sheer_robe_tease"], ["chair_tease_lap"], ["breast_tease"], ["feather_tease"], ["blindfold_tease", TIED], ["spread_bed_fingers", TIED], ["tied_chair_lap", TIED], ["tiny_ruler", SMALL], ["sph_note", SMALL]],
+  tease_denial: [["para_statue", FROZEN], ["garter_tease"], ["sheer_robe_tease"], ["chair_tease_lap"], ["breast_tease"], ["feather_tease"], ["blindfold_tease", TIED], ["spread_bed_fingers", TIED], ["tied_chair_lap", TIED], ["tiny_ruler", SMALL], ["sph_note", SMALL]],
   masturbate_show: [["tied_watch_dildo", TIED], ["sheer_robe_tease"]],
   striptease: [["towel_drop", R("bath", "bedchamber")], ["sheer_robe_tease"], ["garter_tease"], ["lace_dress", R("bedchamber", "isolde_rooms")]],
   lap_sit: [["lap_grind"], ["chair_tease_lap"], ["tied_chair_lap", TIED]],
@@ -138,6 +138,9 @@ export const PICVAR: Record<string, PV[]> = {
   herbal_bath: [["wash_him"], ["paralyzed_bath", (_S, sc) => !!sc.frozen]],
   bedrest: [["para_bed", FROZEN], ["wrists_bed"], ["para_feed"]],
   stretch_course: [], // by step of the ladder, see below
+  // 09.12 night (castle-111): he strokes himself for her - on his back with his legs over his head, trying to reach himself (with the size potion he can)
+  stroke_for_her: [["self_candle_solo"], ["self_suck_try"], ["huge_auto", BIG]],
+  soft_play: [["paralyzed_pose", FROZEN]],
   // two on one
   g_four_hands: [["g_two_hj"], ["g_three_hj", GROUP2], ["g_two_towel_hj", R("bath")], ["g_two_apron_hj", R("kitchen")], ["g_read_hj_two", R("library", "study")], ["g_tea_hj_two", R("salon")], ["g_kiss_two_hj"], ["g_huge_two", BIG], ["g_hall_pillar", LEFT], ["g_hall_bench", LEFT], ["g_stocks_two", LEFT], ["g_paralyzed_two", FROZEN]],
   g_hold_handjob: [["g_kiss_two_hj"], ["g_sandwich_hj", R("bedchamber")]],
@@ -174,7 +177,7 @@ export function picVariant(S: CastleState, sc: SceneState, sheet: string): strin
   // mid-scene it would be a jump from his bed into the stocks
   const first = (sc.seen ?? []).find((x) => x.startsWith("act:")), atStart = !first || first === `act:${sc.act}`;
   for (const [k, when] of list) {
-    if (!atStart && SETUP.test(k)) continue; if (!when) opts.push({ k, w: 1 }); else if (when(S, sc)) opts.push({ k, w: 3 }); }
+    if (!atStart && SETUP.test(k)) continue; if (!when) opts.push({ k, w: 1 }); else if (when(S, sc)) opts.push({ k, w: 2 }); }
   // a tied or frozen body has no place in a free pose, and a free one is not drawn in stocks
   const total = opts.reduce((a, o) => a + o.w, 0);
   let r = (h32(`${sc.started}:${sheet}:${sc.who}:${sc.round}`) % 10000) / 10000 * total;

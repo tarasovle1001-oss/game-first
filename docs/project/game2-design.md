@@ -582,3 +582,9 @@
 - The bulge: he is hard (60+) in his clothes, she is next to him, wants a little and is not cross, not in the belt, not in public - 5% a tick: she puts her palm on it (bulge_palm; in the evening in her nightgown - bulge_nightgown).
 - Tied and left alone: the guest's visit is drawn (hall_pillar_* / hall_bench_*, the ruined ones when she only teases).
 - Nights: a quiet night where she kisses her way down him in his sleep (night_sleep_kiss_body). Night scenes: tied in his sleep for the first act (night_sleep_tie), in the morning she is already on him (night_wake_ride), the tip of her tongue (night_sleep_lick), the whisper on the edge (night_whisper_edge), night_kiss for kissing. The morning after: breakfast in bed in an apron (20%), Isolde has him lace her corset at the mirror (35%).
+
+### castle-111 (09.12 night) - he for her, frozen variants, the finish shared by two
+- stroke_for_her is drawn as self_candle_solo (on his back, legs over his head), self_suck_try, huge_auto (only after the size potion made him large).
+- Frozen (Lissa's "freeze"): handjob as paralyzed_pose / para_chair, tease_denial as para_statue, soft_play as paralyzed_pose.
+- Two of them and a full finish (30%): they share it from one goblet or lick it off him together (g_cum_cup_two, g_cum_lick_two).
+- Cum-thing lines made neutral to where he came (she gathers it first: from her hand or from his belly). Conditioned picture variants weigh 2 now (3 made oil_prostate in Veda's infirmary nearly constant).
