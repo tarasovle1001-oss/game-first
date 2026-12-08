@@ -5,7 +5,7 @@ import type { Ctx, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import { clauseDef } from "../content/clauses";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, rivalLead, type CastleState, type HeroineId, type Line } from "../state";
-import { nextWish, powerOf, ruleHolder, write } from "./contract";
+import { has, nextWish, powerOf, ruleHolder, write } from "./contract";
 import { harshTalk } from "./address";
 import { earn } from "./economy";
 import { report } from "./heroines";
@@ -82,8 +82,14 @@ function decide(ctx: Ctx, his: number, vetoed = false, bought: HeroineId | null 
     else if (item.kind === "key") {
       const c0 = S.contract.clauses.find((x) => x.id === "cage" && x.her !== her);
       if (c0) {
-        for (const ag of S.agenda) if (ag.type === "clause:end" && ag.who === c0.her && ag.data?.clause === "cage") ag.who = her; // its term goes with the key
-        (c0.her = her), S.contract.notes.push({ at: S.now, key: "note.council.key", params: { name: `name.${her}` } });
+        // its term goes with the key, and so does what the belt rests on ("no touching": the cage needs it with the same holder)
+        const move = (c: (typeof S.contract.clauses)[number]) => {
+          for (const ag of S.agenda) if (ag.type === "clause:end" && ag.who === c.her && ag.data?.clause === c.id) ag.who = her;
+          c.her = her;
+        };
+        for (const need of clauseDef("cage").needs ?? []) if (!has(S, her, need)) { const n = S.contract.clauses.find((x) => x.id === need); if (n) move(n); }
+        move(c0);
+        void S.contract.notes.push({ at: S.now, key: "note.council.key", params: { name: `name.${her}` } });
       }
     } else if (item.kind === "complaint") {
       const wish = nextWish(S, her);

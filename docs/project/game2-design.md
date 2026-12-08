@@ -546,3 +546,8 @@
 
 ## castle-104 (08.12 night)
 - Nicknames: a feminine or neuter name ("игрушка", "вещь", "сокровище"...) after a masculine adjective or "мой" keeps the written "милорд" ("Очень пыльный игрушка", "Вы самый лучший игрушка", "Мой игрушка" were wrong).
+
+## castle-105 (08.12 night)
+- Femdom at high power (Alexey 02:49 "your improvements - maybe when femdom kicks in"): with "humiliating talk" on and her power over him 75+, in 60% of her approaches she does not ask - she calls him (4 lines each: Marta "Ко мне. Сейчас", Ingrid "К ноге", Lissa "Хозяйка зовёт", Isolde "Ко мне", Veda "Время процедуры").
+- Bug from 96, second half: the belt key passed to one who did not hold "no touching" - the cage clause hung without what it needs. "No touching" now goes with the key.
+- Flow and act lines: by day (8-18) no candles, lamps, dark; with his hands tied no "she squeezes your hand".

@@ -5,7 +5,8 @@ import type { Ctx, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import { HEROINE_DEFS, slotAt } from "../content/heroines";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, dayOf, minuteOf, type HeroineId, type Line } from "../state";
-import { has, ruleHolder, write } from "./contract";
+import { has, powerOf, ruleHolder, write } from "./contract";
+import { harshTalk } from "./address";
 import { heroBusy } from "./hero";
 import { finish, startScene, walkIn } from "./scene";
 import { first } from "./duties";
@@ -266,6 +267,8 @@ function comeLine(ctx: Ctx, who: HeroineId): string | undefined {
   // 07.12 night (play.ts: Ingrid "locks the door" of Veda's infirmary with Veda brewing in it): with someone else in the room she does not lock anything - she will take him away
   const S = cs(ctx.state), here = ctx.state.where[HERO]!;
   const watched = PUBLIC_ROOMS.has(here) || HEROINES.some((h) => h !== who && ctx.state.where[h] === here && S.her[h].doing !== "sleep");
+  // 08.12 night (Alexey: "and when femdom kicks in"): high power over him, the switch on - she does not ask, she calls him
+  if (harshTalk(S) && powerOf(S, who) >= 75 && ctx.rng.chance(0.6)) { const own = vary(ctx, `come.own.${who}.1`); if (!watched || !LOCKS.test(castleRu[own] ?? "")) return own; }
   let k: string | undefined;
   for (let i = 0; i < 8; i++) if (!(k = voice(ctx, who, "come")?.key) || !watched || !LOCKS.test(castleRu[k] ?? "")) return k;
   return undefined;

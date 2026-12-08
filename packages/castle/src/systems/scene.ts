@@ -286,7 +286,8 @@ function beat(ctx: Ctx): void {
     const pool = caged ? [1, 2, 3].map((n) => `sc.feet.cage.${n}`) : mine.length ? mine : [...(ctx.rng.chance(0.7) ? own : []), ...common, ...own];
     if (who === "isolde") { const ok = pool.filter((k) => k.includes(".isolde") || !/хихика|смеётся|хохоч|краснеет|визжит|пищит|ахает|стонет|рычит/i.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // 07.12 night: Isolde keeps her face - no "moans loudly on purpose"
     if (ruleHolder(S, "cage")) { const ok = pool.filter((k) => fitsAct(k, a.id, true)); if (ok.length) pool.splice(0, pool.length, ...ok); }
-    if (sc.watch) { const ok = pool.filter((k) => !/кресл|письм|страниц|перелист|за стол|конторк|книг/i.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // 08.12 night: in his bed at night she reads no letters and leans on no armchair // 08.12 night: her own act lines too - no "takes you in her fist" in the belt
+    if (sc.watch) { const ok = pool.filter((k) => !/кресл|письм|страниц|перелист|за стол|конторк|книг/i.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // 08.12 night: in his bed at night she reads no letters and leans on no armchair
+    if (sc.bound) { const ok = pool.filter((k) => !/твою руку|твои руки|твоей руке|твоих рук|за руку|руку тебе на/i.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // 08.12 night: his hands are tied // 08.12 night: her own act lines too - no "takes you in her fist" in the belt
     const fresh = pool.filter((k) => !seen.includes(k));
     // 06.12 night: lines that speak of a long time ("half an hour? an hour?") only when it has been long; half the time her own line of the flow
     const LONG = ["sc.flow.mid.5", "sc.flow.mid.10", "sc.flow.late.7", "sc.flow.mid.2"], long_ = S.now - sc.started >= 30;
@@ -295,7 +296,10 @@ function beat(ctx: Ctx): void {
     const commonFlow = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => a.zone === "her" ? `sc.flowher.${st}.${n}` : `sc.flow.${st}.${n}`) /* 06.12 night: when it is him on her, the flow speaks of her */.filter((k) => k in castleRu && !seen.includes(k) && (long_ || !LONG.includes(k)));
     // 06.12 night: no creaking bed in the storeroom or the yard
     const bedOk = ["bedchamber", "isolde_rooms", "quiet"].includes(sc.room);
-    const placeOk = (k: string) => (bedOk || !/кроват|подушк|одеял|простын/i.test(castleRu[k] ?? "")) && (!sc.watch || !/кресл|письм|страниц|перелист|за стол|конторк|книг|стража|с утренних учений/i.test(castleRu[k] ?? ""));
+    const hr = Math.floor((S.now % 1440) / 60), day = hr >= 8 && hr < 18;
+    // 08.12 night: "the candle burned down a finger" at 08:39; "she squeezes your hand" while invisible bonds hold his wrists
+    const timeOk = (k: string) => (!day || !/свеч[аиуе]? оплыл|свеча|свечи|лампа|темнот|ночь/i.test(castleRu[k] ?? "")) && (!sc.bound || !/твою руку|твои руки|твоей руке|твоих рук|за руку|руку тебе на/i.test(castleRu[k] ?? ""));
+    const placeOk = (k: string) => timeOk(k) && (bedOk || !/кроват|подушк|одеял|простын/i.test(castleRu[k] ?? "")) && (!sc.watch || !/кресл|письм|страниц|перелист|за стол|конторк|книг|стража|с утренних учений/i.test(castleRu[k] ?? ""));
     herFlow.splice(0, herFlow.length, ...herFlow.filter((k) => placeOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
     commonFlow.splice(0, commonFlow.length, ...commonFlow.filter((k) => placeOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
     const flow = herFlow.length && (ctx.rng.chance(0.5) || !commonFlow.length) ? herFlow : commonFlow;
