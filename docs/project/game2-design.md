@@ -551,3 +551,7 @@
 - Femdom at high power (Alexey 02:49 "your improvements - maybe when femdom kicks in"): with "humiliating talk" on and her power over him 75+, in 60% of her approaches she does not ask - she calls him (4 lines each: Marta "Ко мне. Сейчас", Ingrid "К ноге", Lissa "Хозяйка зовёт", Isolde "Ко мне", Veda "Время процедуры").
 - Bug from 96, second half: the belt key passed to one who did not hold "no touching" - the cage clause hung without what it needs. "No touching" now goes with the key.
 - Flow and act lines: by day (8-18) no candles, lamps, dark; with his hands tied no "she squeezes your hand".
+
+## castle-106 (08.12 night)
+- Night frames from the pictures chat (game\pack_new, claude/pics-pack-new.md): a night act without its own `<her>_night_<act>` falls back to the "he sleeps on" frame (night_sleep_bj / _hj / _ride / _tj / _facesit / _fj / _kiss_body). Morning-report nights drawn under event keys: sleep_milk -> night_ev111, night_nurse -> night_ev72, isolde_serve -> night_ev114, marta_edge -> night_ev12.
+- The frames are in pack_new, not pack: the game sees them once Alexey moves them into pack.

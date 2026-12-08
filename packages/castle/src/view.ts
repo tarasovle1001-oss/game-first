@@ -30,10 +30,12 @@ export function outfit(state: GameState, id: HeroineId): "nude" | "home" | "gift
  * A pack is a folder of files named `<key>.png`, more frames `<key>~2.png` .. `<key>~6.png`, finish frames `<key>~cum.png`, `<key>~cum2.png` next to the game; a missing file falls back to the next key and then to the plain card.
  * Scene with him: `<her>_<act>` by the act's id in the sheet "Акты и сцены". Her own scene: `<her>_her_solo`, a pair: `y_<kind>`. Otherwise a portrait: `<her>_work` / `<her>_nude` / `<her>_rest` (home clothes) / `<her>_gift` (the dress he gave).
  */
+/** 08.12 night: the pictures chat drew "he sleeps on" frames too (pack_new: night_sleep_bj, _hj, _ride, _tj, _facesit, _fj, _kiss_body) - a fallback for a night act without its own night frame. */
+const SLEEP_ALT: Record<string, string> = { blowjob: "sleep_bj", deepthroat: "sleep_bj", handjob: "sleep_hj", ignore_handjob: "sleep_hj", riding: "sleep_ride", thigh_ride: "sleep_ride", grinding: "sleep_ride", titfuck: "sleep_tj", facesitting: "sleep_facesit", footjob: "sleep_fj", lazy_hump: "sleep_fj", kissing: "sleep_kiss_body", breast_play: "sleep_kiss_body" };
 export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: string) => string): string[] {
   const S = cs(state), sc = S.scene, h = S.her[id];
   // 08.12 night: a scene in the night (she woke him) asks first for its night frame - in bed, in the dark, he half asleep - then the day one
-  if (sc && (sc.who === id || sc.others.includes(id)) && sc.act !== "talk") return [...(sc.watch ? [`${sc.who}_night_${sheetId(sc.act)}`] : []), `${sc.who}_${sheetId(sc.act)}`, `${id}_nude`, `${id}_work`];
+  if (sc && (sc.who === id || sc.others.includes(id)) && sc.act !== "talk") return [...(sc.watch ? [`${sc.who}_night_${sheetId(sc.act)}`, ...(SLEEP_ALT[sheetId(sc.act)] ? [`${sc.who}_night_${SLEEP_ALT[sheetId(sc.act)]}`] : [])] : []), `${sc.who}_${sheetId(sc.act)}`, `${id}_nude`, `${id}_work`];
   if (S.moment && S.moment.until > S.now && S.moment.who.includes(id)) return [S.moment.key, `${id}_work`];
   const side = S.side.find((x) => x.who.includes(id));
   if (side) return side.who.length > 1 ? [`y_${side.kind}`, `${id}_nude`, `${id}_work`] : [`${id}_her_solo`, `${id}_nude`, `${id}_work`];

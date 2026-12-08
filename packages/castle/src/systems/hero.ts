@@ -290,7 +290,8 @@ export function registerHero(api: ModApi): void {
       const nl = nightWith(ctx, bedmate);
       // 08.12 night (Alexey: "which night scenes are missing - for the pictures chat"): the night with her gets its own frame in the morning report - `<her>_night_<what>` (e.g. veda_night_sleep_milk, lissa_night_wake_mouth, ingrid_night_ev85)
       const pic = nl.map((l) => /^night\.([a-z_]+)$/.exec(l.key)?.[1] ?? /^ev\.(\d+)(\.cage)?$/.exec(l.key)?.[1]?.replace(/^/, "ev")).find((x) => x && x !== "sleep_hers");
-      if (bedmate && pic) setMoment(S, [bedmate], `night_${pic.replace(`${bedmate}_`, "")}`, 90);
+      const SAME: Record<string, string> = { sleep_milk: "ev111", night_nurse: "ev72", isolde_serve: "ev114", marta_edge: "ev12", night_check: "night_check" }; // the same night drawn under the event's key
+      if (bedmate && pic) { const k = pic.replace(`${bedmate}_`, ""); setMoment(S, [bedmate], `night_${SAME[k] ?? k}`, 90); }
       report(ctx, [...extra, ...nl, { key: "sleep.woke", params: { days: hero.daysDry } }, ...(y ? [y] : [])]);
     },
   });
