@@ -29,7 +29,9 @@ export function addressOf(S: CastleState, who: HeroineId): string | null {
 /** Her usual address inside the quoted words of her line -> what she calls him now (keeps a capital letter). */
 export function applyAddress(text: string, who: HeroineId, addr: string | null): string {
   if (!addr || !text.includes("\"")) return text;
-  return text.replace(/"[^"]*"/g, (q) => q.replace(DEFAULT_ADDR[who], (m) => (m[0] === m[0]!.toUpperCase() ? addr[0]!.toUpperCase() + addr.slice(1) : addr)));
+  // 08.12 night ("очень пыльный игрушка"): a feminine or neuter name after a masculine adjective stays as written - the line was written for "милорд"
+  const notMasc = /(?:а|я|о|е|ь)$/.test(addr) && !/^(?:мальчик|котик|пупсик)$/.test(addr);
+  return text.replace(/"[^"]*"/g, (q) => q.replace(DEFAULT_ADDR[who], (m, at: number, all: string) => (notMasc && /(?:[а-яё]{3,}(?:ый|ий|ой)|(?<![а-яё])(?:мой|твой|наш))\s$/i.test(all.slice(Math.max(0, at - 20), at)) ? m : m[0] === m[0]!.toUpperCase() ? addr[0]!.toUpperCase() + addr.slice(1) : addr)));
 }
 /** Which heroine a line belongs to: its {name} param, or her id in the key. */
 export function lineOwner(key: string, params?: Record<string, unknown>): HeroineId | null {

@@ -543,3 +543,6 @@
 - The partner of a task together stays with him for the task (Marta wandered off mid-accounts and Lissa had him right in her storeroom); another heroine's approach now takes him away from the partner's eyes.
 - Rounds: at most two (Marta and Ingrid three) - Veda kept him four hours in three rounds; the second go builds up 1.6x faster (Lissa's second round was 90 minutes of lazy rubbing); a third round says "third", not "second". Bots: average scene 40-78 minutes, longest 150-160 (was up to 246).
 - Lissa's kitten line: "Марта нашла котёнка", not "Марта его нашла" out of nowhere.
+
+## castle-104 (08.12 night)
+- Nicknames: a feminine or neuter name ("игрушка", "вещь", "сокровище"...) after a masculine adjective or "мой" keeps the written "милорд" ("Очень пыльный игрушка", "Вы самый лучший игрушка", "Мой игрушка" were wrong).
