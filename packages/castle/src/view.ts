@@ -32,7 +32,8 @@ export function outfit(state: GameState, id: HeroineId): "nude" | "home" | "gift
  */
 export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: string) => string): string[] {
   const S = cs(state), sc = S.scene, h = S.her[id];
-  if (sc && (sc.who === id || sc.others.includes(id)) && sc.act !== "talk") return [`${sc.who}_${sheetId(sc.act)}`, `${id}_nude`, `${id}_work`];
+  // 08.12 night: a scene in the night (she woke him) asks first for its night frame - in bed, in the dark, he half asleep - then the day one
+  if (sc && (sc.who === id || sc.others.includes(id)) && sc.act !== "talk") return [...(sc.watch ? [`${sc.who}_night_${sheetId(sc.act)}`] : []), `${sc.who}_${sheetId(sc.act)}`, `${id}_nude`, `${id}_work`];
   if (S.moment && S.moment.until > S.now && S.moment.who.includes(id)) return [S.moment.key, `${id}_work`];
   const side = S.side.find((x) => x.who.includes(id));
   if (side) return side.who.length > 1 ? [`y_${side.kind}`, `${id}_nude`, `${id}_work`] : [`${id}_her_solo`, `${id}_nude`, `${id}_work`];

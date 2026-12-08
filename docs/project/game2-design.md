@@ -524,3 +524,8 @@
 - play.ts heel bots: 12-18 hands-free orgasms in 14 days (corridor teasing, tasks, events push him past 100).
 - Now on the brim outside a scene he mostly holds: a chance by days without (15% + 7%/day, up to 60%); held once - holds for half a day at 94-98, with a line ("hero.brim"). Near the brim, the hourly rise outside scenes is slower.
 - Bots: heel 4-8 in 14 days (play.ts), hf.ts 0.13/day heel, 0.03 living.
+
+## castle-100 (08.12 night) - night frames
+- A night scene (she woke him, watch = sleep) asks first for `<her>_night_<act>` and falls back to the day frame.
+- The morning report after a night with her shows her card with `<her>_night_<what>`: night.* lines (sleep_milk, wake_mouth, night_check, isolde_feet, ingrid_hold, sleeping, cold_back...) or a night event `ev<N>` (ev111 Veda milks him asleep, ev114 Isolde wakes him for her, ev12 Marta edges him every two hours...).
+- The list for the pictures chat went to Alexey in chat (04:02).

@@ -5,7 +5,7 @@ import { advance, cancel } from "../clock";
 import { neighbours, ROOMS } from "../content/rooms";
 import { HEROINE_DEFS } from "../content/heroines";
 import { TASKS } from "../content/tasks";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, rival, STRETCH_CM, type Line, cmStr } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, rival, STRETCH_CM, type Line, cmStr, setMoment } from "../state";
 import { has, nextWish, ruleHolder, slip, write } from "./contract";
 import { startScene } from "./scene";
 import { walkedIn } from "./side";
@@ -287,7 +287,11 @@ export function registerHero(api: ModApi): void {
       hero.arousal = Math.max(0, hero.arousal - 10);
       if (bedmate) (S.flags.breakfast = HEROINES.indexOf(bedmate) + 1), (S.flags.breakfastDay = Math.floor(S.now / DAY));
       const y = yesterday(ctx);
-      report(ctx, [...extra, ...nightWith(ctx, bedmate), { key: "sleep.woke", params: { days: hero.daysDry } }, ...(y ? [y] : [])]);
+      const nl = nightWith(ctx, bedmate);
+      // 08.12 night (Alexey: "which night scenes are missing - for the pictures chat"): the night with her gets its own frame in the morning report - `<her>_night_<what>` (e.g. veda_night_sleep_milk, lissa_night_wake_mouth, ingrid_night_ev85)
+      const pic = nl.map((l) => /^night\.([a-z_]+)$/.exec(l.key)?.[1] ?? /^ev\.(\d+)(\.cage)?$/.exec(l.key)?.[1]?.replace(/^/, "ev")).find((x) => x && x !== "sleep_hers");
+      if (bedmate && pic) setMoment(S, [bedmate], `night_${pic.replace(`${bedmate}_`, "")}`, 90);
+      report(ctx, [...extra, ...nl, { key: "sleep.woke", params: { days: hero.daysDry } }, ...(y ? [y] : [])]);
     },
   });
 
