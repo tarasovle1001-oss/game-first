@@ -46,6 +46,7 @@ function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
   if (a.cond === "soft" && sc.soft <= 0) return false;
   if (a.cond === "passage" && sc.room !== "gallery" && sc.room !== "stairs") return false;
   if (a.hard && sc.soft > 0) return false;
+  if (a.id === "massage_hump" && !(sc.seen ?? []).includes("act:massage_her")) return false; // 09.12 night: only after he oiled her back
   // 06.12 (Alexey: "lines about the near orgasm and the next wave at arousal 20 - these must go together"): the acts about the edge only when he is near it
   if (EDGE_ACTS[a.id] !== undefined && S.hero.arousal < EDGE_ACTS[a.id]!) return false;
   if (a.id === "stretch_course" && S.hero.stretch >= Math.min(toyMax(S), STRETCH_CM.length - 1)) return false; // 07.12 (#68): no "next size" when there is none

@@ -31,6 +31,17 @@ export function outfit(state: GameState, id: HeroineId): "nude" | "home" | "gift
  * Scene with him: `<her>_<act>` by the act's id in the sheet "Акты и сцены". Her own scene: `<her>_her_solo`, a pair: `y_<kind>`. Otherwise a portrait: `<her>_work` / `<her>_nude` / `<her>_rest` (home clothes) / `<her>_gift` (the dress he gave).
  */
 /** 08.12 night: the pictures chat drew "he sleeps on" frames too (pack_new: night_sleep_bj, _hj, _ride, _tj, _facesit, _fj, _kiss_body) - a fallback for a night act without its own night frame. */
+/** 09.12 night: night frames under another name (night_kiss for kissing), and the morning ones - she is already on him when he wakes, the tip of her tongue in the morning, the whisper on the edge, tied in his sleep. */
+const NIGHT_NAME: Record<string, string> = { kissing: "kiss" };
+function nightExtra(S: CastleState, sc: SceneState, base: string): string[] {
+  const h = _hour(S.now), morning = h >= 5 && h < 11, out: string[] = [];
+  const first = (sc.seen ?? []).find((x) => x.startsWith("act:"));
+  if (sc.bound && (!first || first === `act:${sc.act}`)) out.push("night_sleep_tie");
+  if (morning && ["riding", "sex", "thigh_ride", "grinding"].includes(base)) out.push("night_wake_ride");
+  if (morning && ["blowjob", "kissing"].includes(base)) out.push("night_sleep_lick");
+  if (["edging", "tease_denial", "handjob"].includes(base) && (sc.started % 3 === 0)) out.push("night_whisper_edge");
+  return out;
+}
 const SLEEP_ALT: Record<string, string> = { blowjob: "sleep_bj", deepthroat: "sleep_bj", handjob: "sleep_hj", ignore_handjob: "sleep_hj", riding: "sleep_ride", thigh_ride: "sleep_ride", grinding: "sleep_ride", titfuck: "sleep_tj", facesitting: "sleep_facesit", footjob: "sleep_fj", lazy_hump: "sleep_fj", kissing: "sleep_kiss_body", breast_play: "sleep_kiss_body" };
 export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: string) => string): string[] {
   const S = cs(state), sc = S.scene, h = S.her[id];
@@ -39,7 +50,7 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
     const base = sheetId(sc.act), came = sc.phase === "after" && ["full", "early", "handsfree", "own"].includes(sc.end ?? "");
     // 09.12 night: after he came the finish frame she chose goes first; while it goes on - the act's variant for this place and state
     const fin = came ? finishPic(S, sc, base) : undefined, v = sc.watch ? undefined : picVariant(S, sc, base);
-    return [...(fin ? [`!${sc.who}_${fin}`] : []), ...(sc.watch ? [`${sc.who}_night_${base}`, ...(SLEEP_ALT[base] ? [`${sc.who}_night_${SLEEP_ALT[base]}`] : [])] : []), ...(v ? [`${sc.who}_${v}`] : []), `${sc.who}_${base}`, ...(SIMILAR[base] ? [`${sc.who}_${SIMILAR[base]}`] : []), `${id}_nude`, `${id}_work`];
+    return [...(fin ? [`!${sc.who}_${fin}`] : []), ...(sc.watch ? [...nightExtra(S, sc, base).map((k) => `${sc.who}_${k}`), `${sc.who}_night_${NIGHT_NAME[base] ?? base}`, ...(SLEEP_ALT[base] ? [`${sc.who}_night_${SLEEP_ALT[base]}`] : [])] : []), ...(v ? [`${sc.who}_${v}`] : []), `${sc.who}_${base}`, ...(SIMILAR[base] ? [`${sc.who}_${SIMILAR[base]}`] : []), `${id}_nude`, `${id}_work`];
   }
   if (S.moment && S.moment.until > S.now && S.moment.who.includes(id)) return [S.moment.key, `${id}_work`];
   const side = S.side.find((x) => x.who.includes(id));

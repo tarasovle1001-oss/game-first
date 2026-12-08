@@ -94,6 +94,8 @@ function nightWith(ctx: Ctx, her: "marta" | "ingrid" | "lissa" | "isolde" | "ved
     [her === "marta" && has(S, her, "long_edge"), () => ((hero.arousal = Math.max(hero.arousal, 85)), [{ key: "night.marta_edge", params: p }])],
     [her === "lissa" && has(S, her, "feet"), () => ((hero.arousal += 15), [{ key: "night.lissa_feet", params: p }])],
     [her === "veda" && has(S, her, "dose"), () => ((hero.arousal += 15), [{ key: "night.veda_dream", params: p }])],
+    // 09.12 night (pack_new night_sleep_kiss_body, night_ev45): she kisses her way down him while he sleeps; she falls asleep on him and holds him
+    [h.desire >= 40 && h.mood >= 8 && !cage, () => ((hero.arousal += 12), [{ key: vary(ctx, "night.sleep_kiss_body.1"), params: p }])],
   ];
   const pickOwn = own.filter(([ok]) => ok);
   if (pickOwn.length && ctx.rng.chance(0.45)) return ctx.rng.pick(pickOwn)[1]();
@@ -289,10 +291,19 @@ export function registerHero(api: ModApi): void {
       const y = yesterday(ctx);
       const nl = nightWith(ctx, bedmate);
       // 08.12 night (Alexey: "which night scenes are missing - for the pictures chat"): the night with her gets its own frame in the morning report - `<her>_night_<what>` (e.g. veda_night_sleep_milk, lissa_night_wake_mouth, ingrid_night_ev85)
-      const pic = nl.map((l) => /^night\.([a-z_]+)$/.exec(l.key)?.[1] ?? /^ev\.(\d+)(\.cage)?$/.exec(l.key)?.[1]?.replace(/^/, "ev")).find((x) => x && x !== "sleep_hers");
+      const pic = nl.map((l) => /^night\.([a-z_]+)(?:\.\d)?$/.exec(l.key)?.[1] ?? /^ev\.(\d+)(\.cage)?$/.exec(l.key)?.[1]?.replace(/^/, "ev")).find((x) => x && x !== "sleep_hers");
       const SAME: Record<string, string> = { sleep_milk: "ev111", night_nurse: "ev72", isolde_serve: "ev114", marta_edge: "ev12", night_check: "night_check" }; // the same night drawn under the event's key
       if (bedmate && pic) { const k = pic.replace(`${bedmate}_`, ""); setMoment(S, [bedmate], `night_${SAME[k] ?? k}`, 90); }
-      report(ctx, [...extra, ...nl, { key: "sleep.woke", params: { days: hero.daysDry } }, ...(y ? [y] : [])]);
+      // 09.12 night (pack_new apron_breakfast_bed, morning_mirror_dress): the morning after - breakfast in bed in nothing but an apron; Isolde has him lace her corset
+      const morn: Line[] = [];
+      if (bedmate && S.her[bedmate].mood >= 8 && !S.hero.task) {
+        if (bedmate === "isolde" ? ctx.rng.chance(0.35) : ctx.rng.chance(0.2)) {
+          const k = bedmate === "isolde" ? "morning_mirror_dress" : "apron_breakfast_bed";
+          setMoment(S, [bedmate], k, 60);
+          morn.push({ key: vary(ctx, `morning.${k}.1`), params: { name: `name.${bedmate}` } });
+        }
+      }
+      report(ctx, [...extra, ...nl, { key: "sleep.woke", params: { days: hero.daysDry } }, ...morn, ...(y ? [y] : [])]);
     },
   });
 

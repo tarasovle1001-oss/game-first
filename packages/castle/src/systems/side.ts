@@ -4,7 +4,7 @@ import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { advance, cancel, schedule } from "../clock";
 import { HEROINE_DEFS } from "../content/heroines";
 import { PUBLIC_ROOMS } from "../content/rooms";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, type CastleState, type HeroineId } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, type CastleState, type HeroineId } from "../state";
 import { fx } from "./alchemy";
 import { has, nextWish } from "./contract";
 import { vary, voice } from "./voice";
@@ -74,6 +74,8 @@ export function registerSide(api: ModApi): void {
           S.her[b.by].mood = clamp(S.her[b.by].mood - 8, -100, 100);
           S.missed.push({ key: "bound.guest.helps", params: { name: `name.${guest}`, by: `name.${b.by}` } }, ...orgasm(ctx, "her"));
         } else (S.hero.arousal += 25), S.missed.push({ key: "bound.guest.teases", params: { name: `name.${guest}` } });
+        // 09.12 night (pack_new "зал": he is tied, they come one by one): the visit drawn - by the post or on the bench, her hand or mouth, or only to the edge
+        setMoment(S, [guest], ctx.rng.pick(helps ? ["hall_pillar_hj", "hall_bench_hj", "hall_pillar_bj", "hall_bench_bj", "hall_bench_ride", "hall_pillar_ride"] : ["hall_pillar_ruined", "hall_bench_ruined", "hall_bench_prostate"]), 40);
         if (S.eco.chambers.includes("quiet") && !S.seenEv[91]) (S.seenEv[91] = 1), S.missed.push({ key: "ev.91" });
         S.flags.notice = 1;
       }
@@ -192,6 +194,31 @@ export function registerSide(api: ModApi): void {
     },
   });
 
+  // 09.12 night (pack_new flash_him_shy / _smirk / _hungry / _cold): the reverse flash - he shows himself to her for a moment.
+  // Her answer is by her state: cold when she is cross, hungry when she wants him (and she takes him), a smirk when her power is high, shy otherwise.
+  // Not in public rooms; once a day for each.
+  api.actions.register({
+    id: "castle/show",
+    labelKey: "act.show",
+    describe: (a) => ({ key: "act.show", params: { name: `name.${a.payload!.her}` } }),
+    enumerate: (state) => {
+      const S = cs(state), day = Math.floor(S.now / DAY);
+      if (!free(state) || PUBLIC_ROOMS.has(state.where[HERO]!)) return [];
+      return HEROINES.filter((h) => state.where[h] === state.where[HERO] && !busy(S, h) && S.flags[`show_${h}`] !== day && !HEROINES.some((o) => o !== h && state.where[o] === state.where[HERO])).map((her) => A("castle/show", { her }));
+    },
+    apply(ctx, a) {
+      const S = cs(ctx.state), her = a.payload!.her as HeroineId, h = S.her[her];
+      S.flags[`show_${her}`] = Math.floor(S.now / DAY);
+      advance(ctx, 2);
+      const how = h.mood <= -8 ? "cold" : h.desire >= 55 && h.mood >= 0 ? "hungry" : h.power >= 50 ? "smirk" : her === "isolde" ? "cold" : "shy";
+      setMoment(S, [her], `flash_him_${how}`, 15);
+      const line = { key: vary(ctx, `show.${how}.${her}.1` in castleRu ? `show.${how}.${her}.1` : `show.${how}.1`), params: { name: `name.${her}` } };
+      if (how === "cold") (h.mood = clamp(h.mood - 3, -100, 100)), report(ctx, [line]);
+      else if (how === "shy") (h.desire = clamp(h.desire + 12, 0, 100)), report(ctx, [line]);
+      else if (how === "smirk") (h.desire = clamp(h.desire + 8, 0, 100)), (S.hero.arousal += 5), report(ctx, [line]);
+      else { h.desire = 100; S.hero.arousal += 8; startScene(ctx, her, true, undefined, [line]); }
+    },
+  });
   // 06.12 (Alexey: "they feel empty - why can't I just talk to her?"): a few words with whoever is in the room. She answers by her mood, lets slip what she wants
   // written next or reminds him of today's request; her mood warms a little (once in three hours).
   api.actions.register({

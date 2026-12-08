@@ -56,6 +56,14 @@ export function registerHeroines(api: ModApi): void {
         S.missed.push({ key: `flash.${who}` });
         S.flags.notice = 1;
       }
+      // 09.12 night (pack_new bulge_palm / bulge_nightgown): he is hard in his clothes and she is next to him - she notices and puts her palm on it (in the evening, in her nightgown)
+      else if (ctx.state.where[who] === ctx.state.where[HERO] && !S.scene && !S.hero.asleep && !S.hero.task && S.hero.arousal >= 60 && h.desire >= 30 && h.mood >= 0 && !ruleHolder(S, "cage") && !PUBLIC_ROOMS.has(ctx.state.where[HERO]!) && ctx.rng.chance(0.05)) {
+        const eve = hour >= 21 || hour < 6 || h.doing === "evening" || h.doing === "rest";
+        setMoment(S, [who], eve ? "bulge_nightgown" : "bulge_palm", 15);
+        h.desire = clamp(h.desire + 5, 0, 100);
+        S.missed.push({ key: vary(ctx, `bulge.${eve ? "gown" : "palm"}.1`), params: { name: `name.${who}` } });
+        S.flags.notice = 1;
+      }
       const someoneComing = HEROINES.some((x) => S.her[x].intent === "coming");
       // sheet row 54: on Isolde's evening the others keep their hands off him
       if (who !== "isolde" && hour >= 18 && ruleHolder(S, "isolde_exclusive") && (S.her.isolde.intent === "evening" || Math.floor(S.now / DAY) % 2 === 0)) continue;
