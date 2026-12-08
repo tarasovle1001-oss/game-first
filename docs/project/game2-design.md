@@ -604,3 +604,6 @@
 
 ### castle-114 (09.12 night) - her own voice in the variant lines
 - The first line of a variant may be her own: `pv.<variant>.<her>.N`, taken 60% of the time when she has one. Written for the most frequent variants in the bot runs: whisper_hj, face_chair_read, chair_tease_lap, lap_grind, standing_cunni, tally_marks, oil_prostate, under_skirt, feather_tease, boob_pillow, smother, candle_hj, mirror_watch_hj, stocking_fj, doggy, reverse_ride (zz_zz01.py).
+
+### castle-115 (09.12 night) - variant lines obey the belt
+- A variant's first line goes through the same checks as the act's lines: in the belt no line takes him in hand (fitsAct with the cage), tied - no "your hand". Stats (14 days x 4, living): Marta lets him finish 41% (least), Ingrid 68%, Lissa 55%, Isolde 49%, Veda 72%.
