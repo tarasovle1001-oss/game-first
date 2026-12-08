@@ -206,7 +206,7 @@ export function registerSide(api: ModApi): void {
         const last = S.flags[`last_${her}`];
         if (fresh && last !== undefined && S.now - last < 1440 && S.now - last >= 120 && ctx.rng.chance(0.6)) lines.push({ key: `talk.after.${her}.${ctx.rng.int(1, 2)}` });
         else if (fresh && S.request && S.request.who === her && !S.request.done && S.request.until > S.now) lines.push({ key: "talk.request", params: { name: `name.${her}` } }, { key: `request.ask.${her}.${S.request.id}` });
-        else if (wish && h.mood >= 0) lines.push({ key: "talk.wish", params: { name: `name.${her}`, clause: `clause.${wish}` } });
+        else if (wish && h.mood >= 0 && S.flags[`wishSaid_${her}_${wish}`] !== Math.floor(S.now / 1440)) (S.flags[`wishSaid_${her}_${wish}`] = Math.floor(S.now / 1440)), lines.push({ key: vary(ctx, "talk.wish"), params: { name: `name.${her}`, clause: `clause.${wish}` } }); // 08.12 night: the same wish - once a day
         // 06.12 night: what he did in front of people today - the castle talks, and so does she
         if (S.now - (S.flags.shameAt ?? -1e9) < 720 && S.flags[`shameSaid_${her}`] !== S.flags.shameAt) (S.flags[`shameSaid_${her}`] = S.flags.shameAt!), lines.push({ key: `talk.shame.${her}` });
         for (const l of lines) ctx.log(l.key, l.params);
@@ -247,7 +247,7 @@ export function registerSide(api: ModApi): void {
         h.desire = clamp(h.desire + 10, 0, 100);
         S.hero.arousal += 5;
         if (hot && h.desire >= 70 && !S.scene) {
-          lines.push({ key: "talk.flirt.go" });
+          lines.push({ key: vary(ctx, "talk.flirt.go") });
           S.prompt = null;
           return startScene(ctx, her, true, undefined, lines);
         }

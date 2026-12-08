@@ -529,3 +529,7 @@
 - A night scene (she woke him, watch = sleep) asks first for `<her>_night_<act>` and falls back to the day frame.
 - The morning report after a night with her shows her card with `<her>_night_<what>`: night.* lines (sleep_milk, wake_mouth, night_check, isolde_feet, ingrid_hold, sleeping, cold_back...) or a night event `ev<N>` (ev111 Veda milks him asleep, ev114 Isolde wakes him for her, ev12 Marta edges him every two hours...).
 - The list for the pictures chat went to Alexey in chat (04:02).
+
+## castle-101 (08.12 night) - lines the bots saw too often
+- Veda's essence line (18 of 3 runs): 4 variants, both places. Poor/good results of tasks with Veda, Lissa, Marta, Ingrid, Isolde: 2-4 variants each. "Разговор кончается не разговором": 4 variants.
+- Her contract wish in talk: the same wish at most once a day per heroine, 3 wordings.

@@ -319,7 +319,7 @@ function beat(ctx: Ctx): void {
       const sz = hero.size === 0 ? "small" : "big", ks = [1, 2, 3, 4, 5].map((n) => `sc.size.${sz}.${who}.${n}`).filter((k) => k in castleRu && fitsAct(k, a.id, !!ruleHolder(S, "cage")) && (!/в рот|ртом/.test(castleRu[k]!) || MOUTH_ACTS.has(a.id)) && (!/пальц|кулач|ладон|рук/.test(castleRu[k]!) || HAND_ACTS.has(a.id)));
       if (ks.length) (S.flags[`sizeSaid_${who}_${sc.started}`] = 1), sc.lines.push({ key: ctx.rng.pick(ks), params: name(who) });
     }
-    if (a.id === "precum_collect" && hero.arousal >= 70 && ctx.rng.chance(0.5)) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" }); // V-3 // two lines per act, taken in turn so that one is never said twice in a row
+    if (a.id === "precum_collect" && hero.arousal >= 70 && ctx.rng.chance(0.5)) (S.eco.essence += 1), sc.lines.push({ key: vary(ctx, "veda.essence") }); // V-3 // two lines per act, taken in turn so that one is never said twice in a row
     if (ruleHolder(S, "cage") && a.zone === "penis" && changed) sc.lines.push({ key: vary(ctx, "sc.cage") }); // 06.12 night: once per act, not every beat
     // her voice: once when he takes the lead, on the turn to the end, now and then when she changes what she does - not on every beat
     if (!S.settings.short) {
@@ -506,7 +506,7 @@ export function finish(ctx: Ctx, how: string): void {
     if (his || askH === who) slip(ctx, sc.lines), sc.lines.push({ key: "fin.unasked", params: { holder: `name.${askH}` } });
     else sc.lines.push({ key: "rule.ask.her", params: { ...name(who), holder: `name.${askH}` } }, rival(S, who, askH, "rule"));
   }
-  if (who === "veda" && (how === "deny" || how === "barred" || sc.waves > 0 || (how === "full" && sc.act === "fingers_in"))) (S.eco.essence += 1), sc.lines.push({ key: "veda.essence" });
+  if (who === "veda" && (how === "deny" || how === "barred" || sc.waves > 0 || (how === "full" && sc.act === "fingers_in"))) (S.eco.essence += 1), sc.lines.push({ key: vary(ctx, "veda.essence") });
   // X-3: two of them on him - whoever brings him over wins the wager
   if (sc.wager) {
     const wg = sc.wager;
