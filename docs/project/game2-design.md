@@ -610,3 +610,6 @@
 
 ### castle-116 (09.12 night) - the giantess is a potion, not a dream (Alexey 01:29)
 - The dream-giantess from 110 removed. New potion for her "giant" (level 3, bloodroot, 2 hours): given to her - the moment potion_giant_her. While it lasts, her scene is one act giant_play (he is a toy in her hands; nothing else is usable, and nobody else has it); the frame changes every two moments through potion_giant_her, giant_lick, giant_finger, giant_breast_squeeze, giant_her_breast, giant_her_foot; her own lines only (no flow lines); finish fin_giant (on her palm / in her fingers).
+
+### castle-117 (09.12 night) - her voice in the room and dress variants
+- Own first lines for towel_hj, wash_him, apron_hj/ride, counter_sex, reading_hj, library_table, desk_sex_her, desk_order_bj, throne_cunni/ride, breakfast_bj, tub_ride, corset_hj/ride, window_doggy, fireplace_ride (zz_zz03.py).
