@@ -170,12 +170,14 @@ export const PICVAR: Record<string, PV[]> = {
   g_order_obey: [["g_human_table_two"], ["g_inspect_two"]],
 };
 /** For acts whose frames a heroine may lack (pics-for-core-0912, "похожие акты"): show her frame of the near act. */
-export const SIMILAR: Record<string, string> = { massage_hump: "massage_her", oil_prostate: "prostate", stretch_1: "stretch_course", stretch_2: "stretch_course", stretch_3: "stretch_course" };
+export const SIMILAR: Record<string, string> = { giant_play: "potion_giant_her", massage_hump: "massage_her", oil_prostate: "prostate", stretch_1: "stretch_course", stretch_2: "stretch_course", stretch_3: "stretch_course" };
 const SETUP = /^(cockwarm_read|table_milk|wall_hole|stocks|hall_|xcross|chained_wall|breakfast_bj|desk_order|desk_under|dinner_fj|library_ladder|throne_|footrest_throne|human_|time_stop|paralyzed_chair|para_|apron_|corset_|garter_|robe_|towel_|lace_dress|sheer_robe|gloves_|stocking_fj|g_two_towel|g_two_apron|g_tea_hj|g_stocks|g_hall|g_two_lingerie|sleep_mask|blind_ride|tied_chair|g_tied_chair|g_milk_table)/;
 const h32 = (s: string) => { let x = 2166136261; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return x >>> 0; };
 /** The variant of the act now on screen (or undefined - the act's own frame). Pure: the same scene, act and moment give the same answer. */
 export function picVariant(S: CastleState, sc: SceneState, sheet: string): string | undefined {
   // Veda's stretching course is drawn by the step of the ladder (stretch_1..3, only Veda)
+  // the giantess: the frame changes every two moments
+  if (sheet === "giant_play") { const g = ["potion_giant_her", "giant_lick", "giant_finger", "giant_breast_squeeze", "giant_her_breast", "giant_her_foot"]; return g[(h32(`${sc.started}`) + Math.floor(sc.beats / 2)) % g.length]; }
   if (sheet === "stretch_course" && sc.who === "veda") return `stretch_${S.hero.stretch <= 2 ? 1 : S.hero.stretch <= 5 ? 2 : 3}`;
   const list = PICVAR[sheet];
   if (!list || !list.length) return undefined;

@@ -18,7 +18,7 @@ export const POTIONS: { id: string; level: number; hours: number; her?: boolean 
   { id: "keen_back", level: 1, hours: 24 }, { id: "numb_back", level: 2, hours: 24 }, { id: "dry_lock", level: 2, hours: 6 }, { id: "hair_trigger", level: 2, hours: 6 }, { id: "second_wave", level: 3, hours: 12 },
   { id: "full_cup", level: 2, hours: 24 }, { id: "pliant", level: 1, hours: 12 }, { id: "tighten", level: 1, hours: 0 }, { id: "size_down", level: 3, hours: 0 }, { id: "size_up", level: 3, hours: 0 },
   { id: "passion", level: 1, hours: 0, her: true }, { id: "peace", level: 2, hours: 0, her: true }, { id: "futa", level: 3, hours: 12, her: true }, { id: "bloom", level: 3, hours: 24, her: true },
-  { id: "dream", level: 2, hours: 12 }, { id: "truth", level: 3, hours: 24, her: true },
+  { id: "dream", level: 2, hours: 12 }, { id: "truth", level: 3, hours: 24, her: true }, { id: "giant", level: 3, hours: 2, her: true }, // 09.12 night (pack_new giant_*): for two hours she is a giantess
 ];
 /** The weekly fair in the village (05.12): every 7th day from day 4, 10:00-18:00 - gifts and dresses cheaper, all five components. */
 export const fairToday = (S: CastleState) => { const d = Math.floor(S.now / DAY), h = Math.floor((S.now % DAY) / 60); return d % 7 === 3 && h >= 10 && h < 18; };
@@ -32,7 +32,7 @@ export type Component = (typeof COMPONENTS)[number];
 export const NEEDS: Record<string, Component> = {
   heat: "fireflower", hair_trigger: "fireflower", passion: "fireflower",
   cold: "moonwort", clarity: "moonwort", peace: "moonwort", numb_front: "moonwort", numb_back: "moonwort",
-  size_up: "bloodroot", size_down: "bloodroot", bloom: "bloodroot", futa: "bloodroot", full_cup: "bloodroot",
+  size_up: "bloodroot", size_down: "bloodroot", bloom: "bloodroot", giant: "bloodroot", futa: "bloodroot", full_cup: "bloodroot",
   keen_front: "silvermoss", keen_back: "silvermoss", second_wave: "silvermoss", pliant: "silvermoss", tighten: "silvermoss",
   dream: "sleepgrass", dry_lock: "sleepgrass", truth: "sleepgrass",
 };
@@ -127,14 +127,14 @@ export function registerAlchemy(api: ModApi): void {
           // she may notice what he slipped her
           if (ctx.rng.chance(0.3)) (h.mood = clamp(h.mood - 8, -100, 100)), lines.push({ key: "potion.peace.noticed", params: { name: `name.${her}` } });
         }
-        if (id === "futa" || id === "bloom") h.desire = clamp(h.desire + 20, 0, 100);
+        if (id === "futa" || id === "bloom" || id === "giant") h.desire = clamp(h.desire + 20, 0, 100);
       } else {
         const size0 = S.hero.size;
         drink(ctx, id);
         if ((id === "size_down" || id === "size_up") && S.hero.size === size0) lines.splice(0, 1, { key: `potion.${id}.none` }); // 07.12 (#45): a second vial does nothing more
       }
       // 09.12 night (pack_new "размер и зелья"): what it looks like - a picture of the moment, with her who saw it (or drank it)
-      const MOM: Record<string, string[]> = { size_up: ["potion_growth", "size_huge", "size_compare"], size_down: ["size_tiny", "size_shrink_his", "size_compare"], full_cup: ["potion_flood"], heat: ["potion_lust"], keen_front: ["potion_sensitive"], keen_back: ["potion_sensitive"], pliant: ["charm_kneel"], passion: ["potion_heat_her"], bloom: ["breast_grow"] };
+      const MOM: Record<string, string[]> = { size_up: ["potion_growth", "size_huge", "size_compare"], size_down: ["size_tiny", "size_shrink_his", "size_compare"], full_cup: ["potion_flood"], heat: ["potion_lust"], keen_front: ["potion_sensitive"], keen_back: ["potion_sensitive"], pliant: ["charm_kneel"], passion: ["potion_heat_her"], bloom: ["breast_grow"], giant: ["potion_giant_her"] };
       const witness = her ?? HEROINES.find((x) => ctx.state.where[x] === ctx.state.where[HERO] && S.her[x].doing !== "sleep" && !(S.scene && S.scene.who === x));
       if (witness && MOM[id] && lines[0]!.key !== `potion.${id}.none`) {
         const k = ctx.rng.pick(MOM[id]!);
@@ -293,14 +293,7 @@ export function registerAlchemy(api: ModApi): void {
         for (const [c] of two) S.flags[`herbalist_${c}`] = ctx.rng.int(20, 35);
       }
     }
-    if (hour === 7 && fx(S, "dream")) {
-      (hero.arousal += 20), say("potion.dream.morning"), delete S.effects.dream;
-      // 09.12 night (pack_new giant_*): the dream was of her - the one who wants him most - grown to a giantess
-      const who = [...HEROINES].sort((a, b) => S.her[b].desire + S.her[b].favor / 2 - (S.her[a].desire + S.her[a].favor / 2))[0]!;
-      const k = ctx.rng.pick(["potion_giant_her", "giant_her_foot", "giant_her_breast", "giant_lick", "giant_breast_squeeze", "giant_finger"]);
-      setMoment(S, [who], k, 60);
-      say(`dream.${k}.1`, who);
-    }
+    if (hour === 7 && fx(S, "dream")) (hero.arousal += 20), say("potion.dream.morning"), delete S.effects.dream;
     // sheet column "Кто применяет": "пьёт любая" - in the evening a heroine in a good mood may take something herself, for the night ahead
     if (hour === 20) for (const h of HEROINES) {
       const her = S.her[h];

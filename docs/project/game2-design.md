@@ -607,3 +607,6 @@
 
 ### castle-115 (09.12 night) - variant lines obey the belt
 - A variant's first line goes through the same checks as the act's lines: in the belt no line takes him in hand (fitsAct with the cage), tied - no "your hand". Stats (14 days x 4, living): Marta lets him finish 41% (least), Ingrid 68%, Lissa 55%, Isolde 49%, Veda 72%.
+
+### castle-116 (09.12 night) - the giantess is a potion, not a dream (Alexey 01:29)
+- The dream-giantess from 110 removed. New potion for her "giant" (level 3, bloodroot, 2 hours): given to her - the moment potion_giant_her. While it lasts, her scene is one act giant_play (he is a toy in her hands; nothing else is usable, and nobody else has it); the frame changes every two moments through potion_giant_her, giant_lick, giant_finger, giant_breast_squeeze, giant_her_breast, giant_her_foot; her own lines only (no flow lines); finish fin_giant (on her palm / in her fingers).

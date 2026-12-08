@@ -46,6 +46,7 @@ function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
   if (a.cond === "soft" && sc.soft <= 0) return false;
   if (a.cond === "passage" && sc.room !== "gallery" && sc.room !== "stairs") return false;
   if (a.hard && sc.soft > 0) return false;
+  if ((a.id === "giant_play") !== fx(S, `giant_${sc.who}`)) return false; // a giantess does nothing else, and nobody else does this
   if (a.id === "massage_hump" && !(sc.seen ?? []).includes("act:massage_her")) return false; // 09.12 night: only after he oiled her back
   // 06.12 (Alexey: "lines about the near orgasm and the next wave at arousal 20 - these must go together"): the acts about the edge only when he is near it
   if (EDGE_ACTS[a.id] !== undefined && S.hero.arousal < EDGE_ACTS[a.id]!) return false;
@@ -95,7 +96,7 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     if (to !== here) (ctx.state.where[HERO] = to), lines.push({ key: vary(ctx, "sc.moved"), params: { name: `name.${who}`, room: `room.${to}`, roomTo: OWN_ROOM[to] === who ? `room.${to}.own` : `room.${to}.to`, roomHer: OWN_ROOM[to] === who ? `room.${to}.her` : `room.${to}.to` } });
   }
   ctx.state.where[who] = ctx.state.where[HERO]!;
-  S.scene = { who, others: [], room: ctx.state.where[HERO]!, wanted: null, gag: false, forceMore: false, phase: "acts", act: first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, { key: ctx.rng.pick([`sc.enter.${who}`, `sc.enter.${who}.2`, `sc.enter.${who}.3`]) }] };
+  S.scene = { who, others: [], room: ctx.state.where[HERO]!, wanted: null, gag: false, forceMore: false, phase: "acts", act: fx(S, `giant_${who}`) ? "giant_play" : first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, { key: ctx.rng.pick([`sc.enter.${who}`, `sc.enter.${who}.2`, `sc.enter.${who}.3`]) }] };
   const sc = S.scene;
   firstTime(ctx, mode ? "scene_his" : "scene"); // 08.12 night: taken by him - "she leads" would be a wrong hint
   // 08.12 (Alexey 02:40, "unbreakable scenarios"): now and then she comes for one particular thing - about once in five days, when the hour fits
@@ -312,7 +313,7 @@ function beat(ctx: Ctx): void {
     const placeOk = (k: string) => timeOk(k) && (bedOk || !/кроват|подушк|одеял|простын/i.test(castleRu[k] ?? "")) && (!sc.watch || !/кресл|письм|страниц|перелист|за стол|конторк|книг|стража|с утренних учений/i.test(castleRu[k] ?? ""));
     herFlow.splice(0, herFlow.length, ...herFlow.filter((k) => placeOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
     commonFlow.splice(0, commonFlow.length, ...commonFlow.filter((k) => placeOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
-    const flow = herFlow.length && (ctx.rng.chance(0.5) || !commonFlow.length) ? herFlow : commonFlow;
+    const flow = a.id === "giant_play" ? [] : herFlow.length && (ctx.rng.chance(0.5) || !commonFlow.length) ? herFlow : commonFlow; // 09.12 night: a giantess has only her own lines
     const firstKey = changed && sc.beats <= 2 ? [1, 2, 3, 4].map((n) => `sc.${a.id}.first.${n}`).filter((k) => k in castleRu) : [];
     // 09.12 night: when the act is drawn in another place or pose (towel in the bath, the stocks, the kitchen table), its first line says so
     const pv = changed && !sc.watch ? picVariant(S, sc, SHEET_ID[a.id] ?? a.id) : undefined;
