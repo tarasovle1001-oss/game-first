@@ -3,7 +3,7 @@
 // and her tone get harsher step by step. Without the clause she calls him as always. In her quoted words the usual address is replaced at render time.
 import type { ModApi } from "@tc/core";
 import { cs, HEROINES, type CastleState, type HeroineId } from "../state";
-import { has, powerOf } from "./contract";
+import { has, powerOf, REFUSES } from "./contract";
 
 /** How she calls him when nothing is written (as the texts are written). */
 export const DEFAULT_ADDR: Record<HeroineId, RegExp> = {
@@ -50,6 +50,15 @@ export function registerAddress(api: ModApi): void {
       if (code === was) continue;
       S.flags[`addrSeen_${h}`] = code;
       if (a) S.missed.push({ key: code > 10 && code > was ? `addr.new.harsh` : "addr.new", params: { name: `name.${h}`, addr: a } });
+    }
+    // 08.12 (Alexey, question 1 "let's try"): with her power over him high, Isolde strikes out hands for herself, Marta - kisses; once, in the report
+    const hr = Math.floor((S.now % 1440) / 60);
+    if (hr >= 9 && hr <= 20) for (const h of HEROINES) {
+      const id = REFUSES[h];
+      if (!id || S.contract.refuse?.some((r) => r.her === h) || powerOf(S, h) < 60 || !ctx.rng.chance(0.04)) continue;
+      (S.contract.refuse ??= []).push({ id, her: h, at: S.now });
+      S.contract.notes.push({ at: S.now, key: "note.refuse", params: { name: `name.${h}`, clause: `clause.${id}` } });
+      S.missed.push({ key: `refuse.${h}` });
     }
   }, 0, "address");
 }

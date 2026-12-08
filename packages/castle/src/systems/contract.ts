@@ -12,7 +12,9 @@ import { orgasm } from "./hero";
 const active = (S: CastleState, c: ClauseState) => c.until === 0 || c.until > S.now;
 /** 08.12 (Alexey 01:17: "handjob, blowjob, sex, cunnilingus... having to write them in sounds like nonsense"): the basic acts need no clause - with anyone, from the first day */
 export const BASIC_CLAUSES = new Set(["kiss", "hands", "oral_him", "oral_her", "vaginal", "titfuck", "thighs", "sixty_nine"]);
-export const has = (S: CastleState, her: HeroineId, id: string) => !blocked(S, id) && (BASIC_CLAUSES.has(id) || S.contract.clauses.some((c) => c.her === her && c.id === id && active(S, c)));
+export const has = (S: CastleState, her: HeroineId, id: string) => !blocked(S, id) && (BASIC_CLAUSES.has(id) ? !S.contract.refuse?.some((r) => r.her === her && r.id === id) : S.contract.clauses.some((c) => c.her === her && c.id === id && active(S, c)));
+/** 08.12: which basic act a heroine may strike out for herself once her power over him is high (Isolde - hands, Marta - kisses). */
+export const REFUSES: Partial<Record<HeroineId, string>> = { isolde: "hands", marta: "kiss" };
 /** A rule binds him while someone holds it and he has not called a breather. Returns who holds it. */
 export const ruleHolder = (S: CastleState, id: string): HeroineId | null => (S.contract.breatherUntil > S.now || blocked(S, id) || (id === "cage" && (S.effects.unlocked ?? 0) > S.now) ? null : S.contract.clauses.find((c) => c.id === id && active(S, c))?.her ?? null);
 export const powerOf = (S: CastleState, her: HeroineId) =>

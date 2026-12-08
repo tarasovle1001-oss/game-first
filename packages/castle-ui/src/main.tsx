@@ -17,7 +17,7 @@ const withCases = (params: Record<string, string | number>) => Object.fromEntrie
 let ADDR: Partial<Record<HeroineId, string | null>> = {};
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-106";
+export const BUILD = "castle-107";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -213,6 +213,7 @@ function Contract({ state, actions, act, numbers, close }: { state: GameState; a
               <h3>{t(`name.${h}`)} <small>{t(`favor.${favorWord(S.her[h].favor)}`)}{numbers ? ` - ${t("ui.favor")} ${S.her[h].favor}, ${t("ui.power")} ${S.her[h].power}` : ""}</small></h3>
               <ul>
                 {acts.filter((c) => c.her === h).map(line)}
+                {(C.refuse ?? []).filter((r) => r.her === h).map((r) => <li key={"r" + r.id} className="dim">{t("ui.contract.refuse", { clause: `clause.${r.id}` })}</li>)}
                 {C.struck.filter((x) => x.her === h).map((x, i) => <li key={`s${i}`} className="struck">{t(`clause.${x.id}.text`, { name: `name.${h}` })}</li>)}
               </ul>
             </div>

@@ -555,3 +555,8 @@
 ## castle-106 (08.12 night)
 - Night frames from the pictures chat (game\pack_new, claude/pics-pack-new.md): a night act without its own `<her>_night_<act>` falls back to the "he sleeps on" frame (night_sleep_bj / _hj / _ride / _tj / _facesit / _fj / _kiss_body). Morning-report nights drawn under event keys: sleep_milk -> night_ev111, night_nurse -> night_ev72, isolde_serve -> night_ev114, marta_edge -> night_ev12.
 - The frames are in pack_new, not pack: the game sees them once Alexey moves them into pack.
+
+## castle-107 (08.12 evening) - Alexey's answers to the night questions (18:47)
+- Q1 "let's try": a heroine can strike out a basic act for herself once her power over him is 60+ (Isolde - hands, Marta - kisses), once, with a report line; the contract shows "вычеркнула для себя: ..." under her. The act and the kiss button disappear for her.
+- Q9 "yes": at power 75+ with "humiliating talk" off she calls him too - softly ("Пойдём. Я соскучилась"), 2 lines each.
+- Q10 "a little more, she still gives the least": Marta full ending weight 1 -> 2. Bots living 4x14: 22% -> 39% (still the lowest with Lissa 40%).

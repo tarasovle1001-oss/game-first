@@ -71,6 +71,7 @@ export interface ContractState {
   nights: Record<HeroineId, number>;
   notes: { at: number; key: string; params?: Record<string, string | number> }[]; // K-9: the history lives in the margins
   struck: { id: string; her: HeroineId; at: number }[];
+  refuse?: { id: string; her: HeroineId; at: number }[]; // 08.12 (Alexey: "let's try"): a basic act she struck out for herself - needs no clause, but she can refuse it
   term: { by: HeroineId; until: number } | null; // sheet rows 30-31: a term of abstinence she has set; kept to the end, it earns him a scene of his choice
   breatherUntil: number; // K-22: his word pauses the rules for a day
   breatherNext: number;

@@ -268,7 +268,8 @@ function comeLine(ctx: Ctx, who: HeroineId): string | undefined {
   const S = cs(ctx.state), here = ctx.state.where[HERO]!;
   const watched = PUBLIC_ROOMS.has(here) || HEROINES.some((h) => h !== who && ctx.state.where[h] === here && S.her[h].doing !== "sleep");
   // 08.12 night (Alexey: "and when femdom kicks in"): high power over him, the switch on - she does not ask, she calls him
-  if (harshTalk(S) && powerOf(S, who) >= 75 && ctx.rng.chance(0.6)) { const own = vary(ctx, `come.own.${who}.1`); if (!watched || !LOCKS.test(castleRu[own] ?? "")) return own; }
+  // 08.12 (Alexey: "yes"): with the switch off she calls him too - softly
+  if (powerOf(S, who) >= 75 && ctx.rng.chance(0.6)) { const own = vary(ctx, harshTalk(S) ? `come.own.${who}.1` : `come.soft.${who}.1`); if (!watched || !LOCKS.test(castleRu[own] ?? "")) return own; }
   let k: string | undefined;
   for (let i = 0; i < 8; i++) if (!(k = voice(ctx, who, "come")?.key) || !watched || !LOCKS.test(castleRu[k] ?? "")) return k;
   return undefined;
