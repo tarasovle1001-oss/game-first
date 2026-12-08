@@ -35,6 +35,11 @@ export function outfit(state: GameState, id: HeroineId): "nude" | "home" | "gift
 const NIGHT_NAME: Record<string, string> = { kissing: "kiss" };
 function nightExtra(S: CastleState, sc: SceneState, base: string): string[] {
   const h = _hour(S.now), morning = h >= 5 && h < 11, out: string[] = [];
+  // two of them by his bed at night (pack_new g_night_*): whoever walked in stays
+  if (sc.others.length) {
+    const g: Record<string, string> = { blowjob: "g_night_two_bj", deepthroat: "g_night_two_bj", riding: "g_night_ride_hand", sex: "g_night_ride_hand", handjob: "g_sandwich_hj", kissing: morning ? "g_night_wake_two" : "g_night_sandwich", edging: "g_bed_two_tease", tease_denial: "g_bed_two_tease" };
+    out.push(g[base] ?? "g_night_sandwich");
+  }
   const first = (sc.seen ?? []).find((x) => x.startsWith("act:"));
   if (sc.bound && (!first || first === `act:${sc.act}`)) out.push("night_sleep_tie");
   if (morning && ["riding", "sex", "thigh_ride", "grinding"].includes(base)) out.push("night_wake_ride");
@@ -49,7 +54,7 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
   if (sc && (sc.who === id || sc.others.includes(id)) && sc.act !== "talk") {
     const base = sheetId(sc.act), came = sc.phase === "after" && ["full", "early", "handsfree", "own"].includes(sc.end ?? "");
     // 09.12 night: after he came the finish frame she chose goes first; while it goes on - the act's variant for this place and state
-    const fin = sc.phase === "after" && sc.cuddled ? "after_cuddle" : came ? finishPic(S, sc, base) : undefined, v = sc.watch ? undefined : picVariant(S, sc, base);
+    const fin = sc.phase === "after" && sc.cuddled ? "after_cuddle" : came ? finishPic(S, sc, base) : sc.openPic && sc.beats <= 1 ? sc.openPic : undefined, v = sc.watch ? undefined : picVariant(S, sc, base);
     return [...(fin ? [`!${sc.who}_${fin}`] : []), ...(sc.watch ? [...nightExtra(S, sc, base).map((k) => `${sc.who}_${k}`), `${sc.who}_night_${NIGHT_NAME[base] ?? base}`, ...(SLEEP_ALT[base] ? [`${sc.who}_night_${SLEEP_ALT[base]}`] : [])] : []), ...(v ? [`${sc.who}_${v}`] : []), `${sc.who}_${base}`, ...(SIMILAR[base] ? [`${sc.who}_${SIMILAR[base]}`] : []), `${id}_nude`, `${id}_work`];
   }
   if (S.moment && S.moment.until > S.now && S.moment.who.includes(id)) return [S.moment.key, `${id}_work`];
@@ -87,6 +92,7 @@ const FROZEN: When = (_S, sc) => !!sc.frozen;
 const SMALL: When = (S) => S.hero.size === 0;
 const BIG: When = (S) => S.hero.size === 2;
 const and = (...w: When[]): When => (S, sc) => w.every((f) => f(S, sc));
+const DUNGEON = R("quiet", "storeroom", "guardroom", "armory"), BEDS_ = R("bedchamber", "isolde_rooms"), CHAIRS = R("study", "salon", "library", "kitchen", "quiet"), POSTS = R("quiet", "yard", "guardroom", "hall");
 const NOTTIED: When = (S, sc) => !S.hero.bound && !sc.bound;
 const GROUP2: When = (_S, sc) => sc.others.length >= 2;
 type PV = [string, When?];
@@ -97,11 +103,11 @@ export const PICVAR: Record<string, PV[]> = {
     ["wall_hole_hj", R("storeroom", "servants")], ["paralyzed_pose", FROZEN], ["para_chair", FROZEN], ["tiny_fingers", SMALL], ["tiny_pinky", SMALL], ["time_stop_hj", FROZEN], ["candle_hj"]],
   ignore_handjob: [["reading_hj", R("library", "study", "salon")], ["tiny_ignore", SMALL], ["tiny_fingers", SMALL]],
   blowjob: [["breakfast_bj", and(R("kitchen", "salon"), MORN)], ["desk_order_bj", R("study")], ["desk_under", R("study", "library")], ["wall_hole_bj", R("storeroom", "servants")], ["stocks_bj", LEFT], ["hall_pillar_bj", LEFT], ["hall_bench_bj", LEFT],
-    ["hall_para_bj", FROZEN], ["paralyzed_chair_bj", FROZEN], ["chained_wall_bj", TIED], ["huge_bj", BIG]],
-  deepthroat: [["huge_bj", BIG], ["chained_wall_bj", TIED]],
+    ["hall_para_bj", FROZEN], ["paralyzed_chair_bj", FROZEN], ["chained_wall_bj", and(TIED, DUNGEON)], ["huge_bj", BIG]],
+  deepthroat: [["huge_bj", BIG], ["chained_wall_bj", and(TIED, DUNGEON)]],
   riding: [["cockwarm_read", R("library", "study")], ["amazon"], ["reverse_ride"], ["lotus"], ["ride_face_hold"], ["ride_pin", TIED], ["blind_ride", TIED], ["apron_ride", R("kitchen")], ["corset_ride", R("bedchamber", "isolde_rooms")], ["garter_ride", R("bedchamber", "salon")],
     ["robe_ride", and(R("bedchamber"), MORN)], ["tub_ride", R("bath")], ["fireplace_ride", and(R("salon", "hall", "bedchamber"), EVE)], ["throne_ride", R("hall", "gallery")], ["stairs_ride", R("stairs")], ["nap_ride", (S) => _hour(S.now) >= 12 && _hour(S.now) < 17],
-    ["chained_wall_ride", TIED], ["hall_pillar_ride", LEFT], ["hall_bench_ride", LEFT], ["hall_para_ride", FROZEN], ["para_ride", FROZEN], ["tiny_ride", SMALL], ["sleep_mask_ride", TIED]],
+    ["chained_wall_ride", and(TIED, DUNGEON)], ["hall_pillar_ride", LEFT], ["hall_bench_ride", LEFT], ["hall_para_ride", FROZEN], ["para_ride", FROZEN], ["tiny_ride", SMALL], ["sleep_mask_ride", TIED]],
   sex: [["doggy"], ["spoon_sex"], ["prone_bone"], ["missionary_lock"], ["legs_shoulders"], ["stand_carry", NOTTIED], ["table_sex", R("kitchen", "salon", "study")], ["counter_sex", R("kitchen")], ["desk_sex_her", R("study")],
     ["library_table", R("library")], ["library_ladder", R("library")], ["window_doggy", NIGHT], ["wall_pin_her", and(NOTTIED, R("stairs", "gallery", "storeroom"))]],
   sixty_nine: [["sixty_nine_side"]],
@@ -122,11 +128,11 @@ export const PICVAR: Record<string, PV[]> = {
   milking_couch: [["table_milk", R("kitchen", "infirmary")], ["oil_prostate"]],
   pegging: [["stocks_peg", LEFT], ["peg_face"]],
   dildo_him: [["stocks_peg", LEFT]],
-  edging: [["edge_ice"], ["feather_tease"], ["blindfold_tease", TIED], ["post_tease", TIED], ["wrists_bed", and(TIED, R("bedchamber", "isolde_rooms"))], ["hourglass"], ["hall_pillar_ruined", LEFT], ["hall_bench_ruined", LEFT], ["hall_para_ruined", FROZEN], ["tiny_pinky", SMALL]],
-  tease_denial: [["sph_compare_lover", SMALL], ["para_statue", FROZEN], ["garter_tease"], ["sheer_robe_tease"], ["chair_tease_lap"], ["breast_tease"], ["feather_tease"], ["blindfold_tease", TIED], ["spread_bed_fingers", TIED], ["tied_chair_lap", TIED], ["tiny_ruler", SMALL], ["sph_note", SMALL]],
+  edging: [["edge_ice"], ["feather_tease"], ["blindfold_tease", TIED], ["post_tease", and(TIED, POSTS)], ["wrists_bed", and(TIED, R("bedchamber", "isolde_rooms"))], ["hourglass"], ["hall_pillar_ruined", LEFT], ["hall_bench_ruined", LEFT], ["hall_para_ruined", FROZEN], ["tiny_pinky", SMALL]],
+  tease_denial: [["sph_compare_lover", SMALL], ["para_statue", FROZEN], ["garter_tease"], ["sheer_robe_tease"], ["chair_tease_lap"], ["breast_tease"], ["feather_tease"], ["blindfold_tease", TIED], ["spread_bed_fingers", and(TIED, BEDS_)], ["tied_chair_lap", and(TIED, CHAIRS)], ["tiny_ruler", SMALL], ["sph_note", SMALL]],
   masturbate_show: [["tied_watch_dildo", TIED], ["sheer_robe_tease"]],
   striptease: [["towel_drop", R("bath", "bedchamber")], ["sheer_robe_tease"], ["garter_tease"], ["lace_dress", R("bedchamber", "isolde_rooms")]],
-  lap_sit: [["cockwarm_read", R("library", "study")], ["lap_grind"], ["chair_tease_lap"], ["tied_chair_lap", TIED]],
+  lap_sit: [["cockwarm_read", R("library", "study")], ["lap_grind"], ["chair_tease_lap"], ["tied_chair_lap", and(TIED, CHAIRS)]],
   grinding: [["lap_grind"], ["chair_tease_lap"]],
   thigh_ride: [["lap_grind"]],
   kissing: [["bed_warm", R("bedchamber")]],
@@ -154,7 +160,7 @@ export const PICVAR: Record<string, PV[]> = {
   g_peg_bj: [["g_peg_ride"]],
   g_edge_vs_deny: [["g_sph_two", SMALL], ["g_sph_two_laugh", SMALL], ["g_tease_deny"], ["g_feather_two"], ["g_bed_two_tease"]],
   g_edge_turns: [["g_tease_deny"], ["g_feather_two"]],
-  g_tied_two: [["g_tied_bed_two", R("bedchamber")], ["g_tied_chair_two"], ["g_tied_watch_two"], ["g_two_lingerie_tied"], ["g_stocks_two", LEFT], ["g_hall_pillar", LEFT], ["g_hall_bench", LEFT], ["g_paralyzed_two", FROZEN]],
+  g_tied_two: [["g_tied_bed_two", BEDS_], ["g_tied_chair_two", CHAIRS], ["g_tied_watch_two"], ["g_two_lingerie_tied"], ["g_stocks_two", LEFT], ["g_hall_pillar", LEFT], ["g_hall_bench", LEFT], ["g_paralyzed_two", FROZEN]],
   g_watch: [["g_yuri_above"], ["g_ride_watch"]],
   g_exam_assist: [["g_inspect_two"], ["g_measure_two"]],
   g_key_dispute: [["g_cage_two"]],

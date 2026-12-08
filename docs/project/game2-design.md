@@ -596,3 +596,8 @@
 - Tied and left: hall_line among the visit frames.
 - Checked in a headless browser: the pack -> pack_new fallback (portraits from pack_new when pack has none; pack wins when both have it).
 - Text files: the newest is zz_zz00.py (after zz_z99 by the alphabet); name the next ones zz_zz01...
+
+### castle-113 (09.12 night) - tied variants by place, Veda's dose by kiss, two at night
+- Tied variants only where the thing is: chained_wall_* in the quiet room, storeroom, guardroom, armory; spread_bed_fingers / wrists in bedrooms; tied_chair_lap and g_tied_chair_two at chairs (study, salon, library, kitchen, quiet room); post_tease at posts (quiet room, yard, guardroom, hall).
+- Veda's dose at the start of her scene: half the time she gives it mouth to mouth (potion.veda.dose_kiss), and the first moment shows potion_feed_kiss.
+- A night scene with a second heroine: g_night_two_bj, g_night_ride_hand, g_sandwich_hj, g_night_wake_two (morning), g_bed_two_tease, g_night_sandwich.

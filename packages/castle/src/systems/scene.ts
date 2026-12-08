@@ -158,7 +158,10 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     const id = ctx.rng.pick(pool.length ? pool : ["pliant"]);
     S.flags.vedaDose = ["", "heat", "pliant", "full_cup", "keen_back", "keen_front", "second_wave"].indexOf(id);
     drink(ctx, id);
-    sc.lines.push({ key: "potion.veda.dose", params: { potion: `potion.${id}` } });
+    // 09.12 night (pack_new potion_feed_kiss): half the time she gives it to him mouth to mouth - and the first moments show it
+    const kiss = ctx.rng.chance(0.5);
+    sc.lines.push({ key: kiss ? "potion.veda.dose_kiss" : "potion.veda.dose", params: { potion: `potion.${id}` } });
+    if (kiss) sc.openPic = "potion_feed_kiss";
   }
   // M-7: "freeze" - Lissa's and Isolde's spell: the whole scene he cannot move; K-17: or plain rope, where it is written in
   if (who === "lissa" && ctx.rng.chance(0.15)) (sc.bound = true), (sc.frozen = true), sc.lines.push({ key: "spell.freeze", params: name(who) }); // 07.12 (A2): frozen - he only watches
