@@ -601,3 +601,6 @@
 - Tied variants only where the thing is: chained_wall_* in the quiet room, storeroom, guardroom, armory; spread_bed_fingers / wrists in bedrooms; tied_chair_lap and g_tied_chair_two at chairs (study, salon, library, kitchen, quiet room); post_tease at posts (quiet room, yard, guardroom, hall).
 - Veda's dose at the start of her scene: half the time she gives it mouth to mouth (potion.veda.dose_kiss), and the first moment shows potion_feed_kiss.
 - A night scene with a second heroine: g_night_two_bj, g_night_ride_hand, g_sandwich_hj, g_night_wake_two (morning), g_bed_two_tease, g_night_sandwich.
+
+### castle-114 (09.12 night) - her own voice in the variant lines
+- The first line of a variant may be her own: `pv.<variant>.<her>.N`, taken 60% of the time when she has one. Written for the most frequent variants in the bot runs: whisper_hj, face_chair_read, chair_tease_lap, lap_grind, standing_cunni, tally_marks, oil_prostate, under_skirt, feather_tease, boob_pillow, smother, candle_hj, mirror_watch_hj, stocking_fj, doggy, reverse_ride (zz_zz01.py).

@@ -316,7 +316,8 @@ function beat(ctx: Ctx): void {
     const firstKey = changed && sc.beats <= 2 ? [1, 2, 3, 4].map((n) => `sc.${a.id}.first.${n}`).filter((k) => k in castleRu) : [];
     // 09.12 night: when the act is drawn in another place or pose (towel in the bath, the stocks, the kitchen table), its first line says so
     const pv = changed && !sc.watch ? picVariant(S, sc, SHEET_ID[a.id] ?? a.id) : undefined;
-    const pvKeys = pv ? [1, 2, 3, 4].map((n) => `pv.${pv}.${n}`).filter((k) => k in castleRu && !seen.includes(k) && (who !== "isolde" || !/хихика|смеётся|смеяться|хохоч|краснеет|ахает|стонет|постанывает/i.test(castleRu[k] ?? ""))) : [];
+    const pvOwn = pv ? [1, 2, 3].map((n) => `pv.${pv}.${who}.${n}`).filter((k) => k in castleRu && !seen.includes(k)) : [];
+    const pvKeys = pvOwn.length && ctx.rng.chance(0.6) ? pvOwn : pv ? [1, 2, 3, 4].map((n) => `pv.${pv}.${n}`).filter((k) => k in castleRu && !seen.includes(k) && (who !== "isolde" || !/хихика|смеётся|смеяться|хохоч|краснеет|ахает|стонет|постанывает/i.test(castleRu[k] ?? ""))) : [];
     const key = pvKeys.length ? ctx.rng.pick(pvKeys) : firstKey.length ? ctx.rng.pick(firstKey) : changed || (fresh.length && (sc.actBeats ?? 0) <= 2 && stage !== "late") || !flow.length ? ((fresh.length ? ctx.rng.pick(fresh) : undefined) ?? pool[sc.beats % Math.max(1, pool.length)] ?? `sc.${a.id}.1`) : ctx.rng.pick(flow);
     seen.push(key);
     // 06.12 night: from her face to a letter in one beat read as a cut - when she moves on to another act mid-scene, a word on the turn first
