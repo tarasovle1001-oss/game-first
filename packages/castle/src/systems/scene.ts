@@ -92,13 +92,16 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   const sc = S.scene;
   firstTime(ctx, mode ? "scene_his" : "scene"); // 08.12 night: taken by him - "she leads" would be a wrong hint
   // 08.12 (Alexey 02:40, "unbreakable scenarios"): now and then she comes for one particular thing - about once in five days, when the hour fits
-  if (!watch && !mode && willing && !first && !S.flags[`punish_${who}`] && !(who === "isolde" && S.flags.isolde_jealous) && !(who === "ingrid" && S.flags.ingridDebt) && !(who === "marta" && S.flags.marta_break)) {
+  if (!watch && !mode && willing && !first && !S.flags.councilScene && !PUBLIC_ROOMS.has(ctx.state.where[HERO]!) && !S.flags[`punish_${who}`] && !(who === "isolde" && S.flags.isolde_jealous) && !(who === "ingrid" && S.flags.ingridDebt) && !(who === "marta" && S.flags.marta_break)) {
     const day = Math.floor(S.now / 1440), hr = Math.floor((S.now % 1440) / 60);
-    const ok = SCRIPTS.filter((x) => x.who === who && inHours(hr, x.hours) && day - (S.flags[`script_${x.id}`] ?? -99) >= 5 && x.steps.every((id) => usable(S, sc, actDef(id)) && (actDef(id).free || has(S, who, clauseOf(actDef(id))))));
+    // a scenario that ends with him coming does not start when something else would not let him (Isolde's seal, the belt, the dry potion, a term)
+    const noCome = !!ruleHolder(S, "cage") || (fx(S, "seal") && who !== "isolde") || dryLocked(S) || (!!S.contract.term && S.contract.term.until > S.now && S.contract.breatherUntil <= S.now);
+    const ok = SCRIPTS.filter((x) => !(noCome && ["full", "collect", "maybe"].includes(x.end)) && x.who === who && inHours(hr, x.hours) && day - (S.flags[`script_${x.id}`] ?? -99) >= 5 && x.steps.every((id) => usable(S, sc, actDef(id)) && (actDef(id).free || has(S, who, clauseOf(actDef(id))))));
     if (ok.length && ctx.rng.chance(0.4)) {
       const x = ctx.rng.pick(ok);
       S.flags[`script_${x.id}`] = day;
       (sc.script = x.id), (sc.step = 0), (sc.act = x.steps[0]!), (sc.plan = Math.max(sc.plan, x.steps.length * 2 + 2));
+      S.hero.arousal = Math.min(S.hero.arousal, 70); // 08.12 night: she begins from the start - no going over on the first touch
       sc.lines = sc.lines.filter((l) => !l.key.startsWith("sc.enter.")); // her opening is the scenario's own
       sc.lines.push({ key: vary(ctx, `script.${x.id}.start.1`), params: name(who) });
       return;
@@ -345,7 +348,8 @@ function beat(ctx: Ctx): void {
   // 06.12 night (Claude played: scenes ended in two clicks - he came in near the edge and was over at once): while she leads and it is early,
   // she does not let him go over - she stops and lets him cool, up to twice a scene (Marta, who keeps him for hours, three times)
   const early = sc.lead === "her" && !sc.finishing && !sc.others.length && sc.beats < LENGTH[who].beats[0] && !fx(S, "hair_trigger") && sc.act !== "talk";
-  if (early && hero.arousal >= EDGE && (sc.holds ?? 0) < (who === "marta" ? 3 : 2)) {
+  const fed = !!sc.script && ["full", "collect"].includes(SCRIPTS.find((y) => y.id === sc.script)!.end); // 08.12 night: her "snack" is not an edging game
+  if (early && !fed && hero.arousal >= EDGE && (sc.holds ?? 0) < (who === "marta" ? 3 : 2)) {
     sc.holds = (sc.holds ?? 0) + 1;
     hero.arousal = ctx.rng.int(58, 70);
     const cools = [1, 2, 3, 4, 5].map((n) => `sc.cool.${who}.${n}`).filter((k) => k in castleRu && fitsAct(k, sc.act, !!ruleHolder(S, "cage")) && k !== `sc.cool.${who}.${S.flags[`cool_${who}`] ?? 0}`); // 07.12 (#43): no "she takes her hands away" when her hands were not on him
@@ -541,10 +545,11 @@ export function finish(ctx: Ctx, how: string): void {
   h.sway = clamp(h.sway + (how === "stopped" ? -1 : sc.willing ? 1 : 2), -15, 15);
   // B-15: how she treats him afterwards; B-19: she may want more
   sc.more = sc.round < 3 && came && /* 07.12: "you are free, nothing more" is not followed by her second go */ (sc.forceMore || (h.desire > 30 && ctx.rng.chance(0.4)));
+  if (sc.script) sc.more = false; // 08.12 night: she came for one thing, got it and goes
   sc.forceMore = false;
   // 06.12: after "she was called away and ran off" a line of her lying next to him contradicts it - the endings where she leaves or denies him carry their own last line
   if (!hadAfter && how !== "left_bound" && (came || how === "stopped")) sc.lines.push(voice(ctx, who, how === "stopped" ? "after_cold" : sc.more ? "after_more" : h.mood >= 0 ? "after_warm" : "after_cold") ?? { key: `after.${who}.${how === "stopped" ? "cold" : sc.more ? "more" : h.mood >= 0 ? "warm" : "cold"}` });
-  if (sc.script && ["full", "deny", "ruined", "left"].includes(how)) sc.lines.push({ key: vary(ctx, `script.${sc.script}.end.1`), params: name(who) }); // 08.12: the scenario's own last word, after the ending
+  if (sc.script && (["full", "deny", "ruined", "left"].includes(how) || (how === "early" && ["full", "collect"].includes(SCRIPTS.find((y) => y.id === sc.script)!.end)))) sc.lines.push({ key: vary(ctx, `script.${sc.script}.end.1`), params: name(who) }); // 08.12: the scenario's own last word, after the ending
 }
 
 function close(ctx: Ctx): void {

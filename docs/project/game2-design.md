@@ -512,3 +512,10 @@
 
 ## castle-97 (08.12 night)
 - The third-person aside was dropped when the council sat without his vote (under the table); kept now.
+
+## castle-98 (08.12 night) - scenarios after bot play
+- A scenario no longer starts inside the council or in a public room (Veda's "collection day" opened while he knelt in the hall).
+- Scenarios that end with him coming (full / collect / maybe) do not start when the seal, the belt, the dry potion or a term would stop him.
+- In "full" and "collect" scenarios she does not stop him on the edge "early" (a snack is not an edging game); the scenario starts from arousal <= 70.
+- He goes over early - the scenario's last line still follows; no second round after a scenario.
+- Bots, living 4x21 days: 7-10 scenarios a run, every one with its ending.
