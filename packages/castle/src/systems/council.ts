@@ -254,7 +254,7 @@ export function registerCouncil(api: ModApi): void {
 function quietCouncil(ctx: Ctx, how: "away" | "under"): void {
   const S = cs(ctx.state), c = S.council!;
   c.quiet = how;
-  c.lines = [{ key: "council.open" }];
+  c.lines = c.lines.filter((l) => l.key === "council.open" || l.key.startsWith("council.aside"));
   const n = c.items.length;
   for (let i = 0; i < n; i++) decide(ctx, 0);
   S.flags.notice = 1;

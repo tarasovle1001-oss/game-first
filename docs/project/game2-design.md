@@ -509,3 +509,6 @@
 - Council now sits on days 4 and 7 of every week (Alexey 02:49: "twice a week"); diary and hint texts updated.
 - New agenda item "key": while he is caged, the strongest of the others asks for the belt key for the coming days (60%); on pass the cage clause moves to her, a note goes to the contract.
 - With "humiliating talk" on and their average power over him >= 45, an aside opens the council: they discuss him in the third person (5 lines, one per heroine).
+
+## castle-97 (08.12 night)
+- The third-person aside was dropped when the council sat without his vote (under the table); kept now.
