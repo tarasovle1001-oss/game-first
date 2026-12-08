@@ -21,7 +21,7 @@ export function diaryLines(S: CastleState, n = 7): Line[] {
     const night = S.calendar.nights[d % 7];
     items.push(night ? R["diary.night"]!.replace("{name}", name(night)) : R["diary.night.free"]!);
     for (const t of TASKS) if (t.every && day % t.every === 0) items.push(R[`diary.task.${t.id}`] ?? t.id);
-    if (day % 7 === 0) items.push(R["diary.council"]!);
+    if (day % 7 === 0 || day % 7 === 4) items.push(R["diary.council"]!);
     if (d % 7 === 3) items.push(R["diary.fair"]!);
     for (const h of HEROINES) if (d % 84 === BIRTHDAY[h]) items.push(R["diary.birthday"]!.replace("{name}", name(h)));
     const t = S.contract.term;

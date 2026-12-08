@@ -146,7 +146,7 @@ export interface EcoState {
 }
 
 export interface CouncilState {
-  items: { kind: "night" | "clause" | "complaint" | "coin"; her: HeroineId; clause?: string }[];
+  items: { kind: "night" | "clause" | "complaint" | "coin" | "key"; her: HeroineId; clause?: string }[];
   at: number;
   veto: boolean; // one veto per council (C-3)
   sway: boolean; // C-4: one promise per council

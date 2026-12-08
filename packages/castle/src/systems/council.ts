@@ -5,12 +5,13 @@ import type { Ctx, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import { clauseDef } from "../content/clauses";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, rivalLead, type CastleState, type HeroineId, type Line } from "../state";
-import { nextWish, ruleHolder, write } from "./contract";
+import { nextWish, powerOf, ruleHolder, write } from "./contract";
+import { harshTalk } from "./address";
 import { earn } from "./economy";
 import { report } from "./heroines";
 import { first } from "./duties";
 import { blocked } from "./meta";
-import { voice } from "./voice";
+import { vary, voice } from "./voice";
 import { startScene } from "./scene";
 
 const CAMP: Record<HeroineId, HeroineId | null> = { marta: "isolde", isolde: "marta", ingrid: "lissa", lissa: "ingrid", veda: null };
@@ -40,9 +41,14 @@ function agenda(ctx: Ctx): NonNullable<CastleState["council"]> {
   if (pusher) items.push({ kind: "clause", her: pusher, clause: nextWish(S, pusher)! });
   const sour = [...HEROINES].sort((a, b) => S.her[a].mood - S.her[b].mood)[0]!;
   if (S.her[sour].mood < 0 || S.her[sour].remembered >= 3) items.push({ kind: "complaint", her: sour });
+  // 08.12 (Alexey: "the council is great - and when femdom is on"): while he wears the belt, the strongest of the others asks for the key for the coming days
+  const holder = ruleHolder(S, "cage");
+  if (holder) { const claimant = [...HEROINES].filter((h) => h !== holder && S.her[h].doing !== "sleep").sort((a, b) => S.her[b].power - S.her[a].power)[0]; if (claimant && ctx.rng.chance(0.6)) items.push({ kind: "key", her: claimant }); }
   const poor = [...HEROINES].sort((a, b) => S.eco.hold[a] - S.eco.hold[b])[0]!;
   if (S.hero.coin >= 60 && S.eco.hold[poor] < 5) items.push({ kind: "coin", her: poor });
-  return { items, at: 0, veto: true, sway: true, lines: [{ key: "council.open" }], canVote: sumPower(S) <= NO_VOTE_ABOVE };
+  // 08.12: with the switch "humiliating talk" on and their power over him high, they talk of him as if he were not in the room
+  const aside = harshTalk(S) && HEROINES.reduce((x, h) => x + powerOf(S, h), 0) / HEROINES.length >= 45 ? [{ key: vary(ctx, "council.aside.1") }] : [];
+  return { items, at: 0, veto: true, sway: true, lines: [{ key: "council.open" }, ...aside], canVote: sumPower(S) <= NO_VOTE_ABOVE };
 }
 
 /** Settles the current question. `his`: 1 for, -1 against, 0 no vote. */
@@ -73,7 +79,10 @@ function decide(ctx: Ctx, his: number, vetoed = false, bought: HeroineId | null 
       S.contract.nights[her] += 1;
       S.contract.notes.push({ at: S.now, key: "note.council.night", params: { name: `name.${her}` } });
     } else if (item.kind === "clause") write(ctx, her, item.clause!, "council");
-    else if (item.kind === "complaint") {
+    else if (item.kind === "key") {
+      const c0 = S.contract.clauses.find((x) => x.id === "cage" && x.her !== her);
+      if (c0) (c0.her = her), S.contract.notes.push({ at: S.now, key: "note.council.key", params: { name: `name.${her}` } });
+    } else if (item.kind === "complaint") {
       const wish = nextWish(S, her);
       if (wish && clauseDef(wish).w <= 6) write(ctx, her, wish, "punish", 3);
       else S.her[her].favor = clamp(S.her[her].favor - 10, -100, 100);
@@ -113,13 +122,13 @@ function toHall(ctx: Ctx): void {
 export function registerCouncil(api: ModApi): void {
   api.events.on("game:init", (ctx) => {
     layCalendar(cs(ctx.state));
-    schedule(ctx, 6 * DAY + 19 * 60, "council");
+    schedule(ctx, 3 * DAY + 19 * 60, "council"); // 08.12 (Alexey: "twice a week"): every 3-4 days
   }, 5);
 
   api.events.on("castle:due:council", (ctx) => {
     const S = cs(ctx.state);
     if (S.promised) (S.her[S.promised].mood = clamp(S.her[S.promised].mood - 15, -100, 100)), (S.her[S.promised].favor = clamp(S.her[S.promised].favor - 10, -100, 100)), S.missed.push({ key: "promise.broken", params: { name: `name.${S.promised}` } }), (S.promised = null); // C-4: a week passed and the promise was not kept
-    schedule(ctx, S.now + 7 * DAY, "council");
+    schedule(ctx, S.now + (Math.floor(S.now / DAY) % 7 === 3 ? 3 : 4) * DAY, "council"); // days 4 and 7 of each week
     const council = (S.council = agenda(ctx));
     const away = S.hero.asleep || S.hero.task?.away || !!S.scene || !!S.hero.bound;
     if (away) return void quietCouncil(ctx, "away");
