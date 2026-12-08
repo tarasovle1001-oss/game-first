@@ -588,3 +588,11 @@
 - Frozen (Lissa's "freeze"): handjob as paralyzed_pose / para_chair, tease_denial as para_statue, soft_play as paralyzed_pose.
 - Two of them and a full finish (30%): they share it from one goblet or lick it off him together (g_cum_cup_two, g_cum_lick_two).
 - Cum-thing lines made neutral to where he came (she gathers it first: from her hand or from his belly). Conditioned picture variants weigh 2 now (3 made oil_prostate in Veda's infirmary nearly constant).
+
+### castle-112 (09.12 night) - the rest of pack_new that lives in the game
+- Variants: cockwarm_read (in the library or study she sits on him and reads), g_candle_two, g_human_table_two, g_sph_two / g_sph_two_laugh (two of them when he is small), hair_brush (kneeling service), sph_compare_lover (small), table_milk (milking, only in the kitchen or infirmary - in the bedroom it fought the bed in the opener lines).
+- After a scene, when he stays to cuddle: after_cuddle.
+- The morning after with her: 30% she wakes first and finds him standing (morning_wood) when he is 30+ and not in the belt and the night had no frame of its own.
+- Tied and left: hall_line among the visit frames.
+- Checked in a headless browser: the pack -> pack_new fallback (portraits from pack_new when pack has none; pack wins when both have it).
+- Text files: the newest is zz_zz00.py (after zz_z99 by the alphabet); name the next ones zz_zz01...

@@ -297,7 +297,11 @@ export function registerHero(api: ModApi): void {
       // 09.12 night (pack_new apron_breakfast_bed, morning_mirror_dress): the morning after - breakfast in bed in nothing but an apron; Isolde has him lace her corset
       const morn: Line[] = [];
       if (bedmate && S.her[bedmate].mood >= 8 && !S.hero.task) {
-        if (bedmate === "isolde" ? ctx.rng.chance(0.35) : ctx.rng.chance(0.2)) {
+        if (hero.arousal >= 30 && !ruleHolder(S, "cage") && !pic && ctx.rng.chance(0.3)) {
+          // 09.12 night (pack_new morning_wood): she wakes first and finds him standing under the blanket
+          setMoment(S, [bedmate], "morning_wood", 45);
+          morn.push({ key: vary(ctx, "morning.morning_wood.1"), params: { name: `name.${bedmate}` } });
+        } else if (bedmate === "isolde" ? ctx.rng.chance(0.35) : ctx.rng.chance(0.2)) {
           const k = bedmate === "isolde" ? "morning_mirror_dress" : "apron_breakfast_bed";
           setMoment(S, [bedmate], k, 60);
           morn.push({ key: vary(ctx, `morning.${k}.1`), params: { name: `name.${bedmate}` } });

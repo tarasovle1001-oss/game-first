@@ -75,7 +75,7 @@ export function registerSide(api: ModApi): void {
           S.missed.push({ key: "bound.guest.helps", params: { name: `name.${guest}`, by: `name.${b.by}` } }, ...orgasm(ctx, "her"));
         } else (S.hero.arousal += 25), S.missed.push({ key: "bound.guest.teases", params: { name: `name.${guest}` } });
         // 09.12 night (pack_new "зал": he is tied, they come one by one): the visit drawn - by the post or on the bench, her hand or mouth, or only to the edge
-        setMoment(S, [guest], ctx.rng.pick(helps ? ["hall_pillar_hj", "hall_bench_hj", "hall_pillar_bj", "hall_bench_bj", "hall_bench_ride", "hall_pillar_ride"] : ["hall_pillar_ruined", "hall_bench_ruined", "hall_bench_prostate"]), 40);
+        setMoment(S, [guest], ctx.rng.pick(helps ? ["hall_pillar_hj", "hall_bench_hj", "hall_pillar_bj", "hall_bench_bj", "hall_bench_ride", "hall_pillar_ride", "hall_line"] : ["hall_pillar_ruined", "hall_bench_ruined", "hall_bench_prostate"]), 40);
         if (S.eco.chambers.includes("quiet") && !S.seenEv[91]) (S.seenEv[91] = 1), S.missed.push({ key: "ev.91" });
         S.flags.notice = 1;
       }
