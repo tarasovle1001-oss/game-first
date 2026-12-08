@@ -21,6 +21,8 @@ import { stat, yesterday } from "./life";
 import { ru as castleRu } from "../locale/ru";
 import { report, whenFree } from "./heroines";
 import { fitsAct, HAND_ACTS, MOUTH_ACTS } from "./fit";
+import { picVariant } from "../view";
+import { SHEET_ID } from "../content/acts";
 
 const EDGE = 85;
 /** 07.12 (#72): who gives orders when two of them are on him: the lady, the housekeeper, the healer, the captain, the maid. */
@@ -308,7 +310,10 @@ function beat(ctx: Ctx): void {
     commonFlow.splice(0, commonFlow.length, ...commonFlow.filter((k) => placeOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
     const flow = herFlow.length && (ctx.rng.chance(0.5) || !commonFlow.length) ? herFlow : commonFlow;
     const firstKey = changed && sc.beats <= 2 ? [1, 2, 3, 4].map((n) => `sc.${a.id}.first.${n}`).filter((k) => k in castleRu) : [];
-    const key = firstKey.length ? ctx.rng.pick(firstKey) : changed || (fresh.length && (sc.actBeats ?? 0) <= 2 && stage !== "late") || !flow.length ? ((fresh.length ? ctx.rng.pick(fresh) : undefined) ?? pool[sc.beats % Math.max(1, pool.length)] ?? `sc.${a.id}.1`) : ctx.rng.pick(flow);
+    // 09.12 night: when the act is drawn in another place or pose (towel in the bath, the stocks, the kitchen table), its first line says so
+    const pv = changed && !sc.watch ? picVariant(S, sc, SHEET_ID[a.id] ?? a.id) : undefined;
+    const pvKeys = pv ? [1, 2, 3, 4].map((n) => `pv.${pv}.${n}`).filter((k) => k in castleRu && !seen.includes(k) && (who !== "isolde" || !/хихика|смеётся|смеяться|хохоч|краснеет|ахает|стонет|постанывает/i.test(castleRu[k] ?? ""))) : [];
+    const key = pvKeys.length ? ctx.rng.pick(pvKeys) : firstKey.length ? ctx.rng.pick(firstKey) : changed || (fresh.length && (sc.actBeats ?? 0) <= 2 && stage !== "late") || !flow.length ? ((fresh.length ? ctx.rng.pick(fresh) : undefined) ?? pool[sc.beats % Math.max(1, pool.length)] ?? `sc.${a.id}.1`) : ctx.rng.pick(flow);
     seen.push(key);
     // 06.12 night: from her face to a letter in one beat read as a cut - when she moves on to another act mid-scene, a word on the turn first
     if (changed && herPick && sc.lead === "her" && sc.beats > 1 && !sc.finishing && ctx.rng.chance(0.6)) sc.lines.push({ key: `sc.shift.${who}.2` in castleRu && ctx.rng.chance(0.5) ? vary(ctx, `sc.shift.${who}.1`) : vary(ctx, "sc.shift.1"), params: name(who) });
@@ -489,6 +494,23 @@ function herDecision(ctx: Ctx, begged = false): void {
 }
 
 /** The one resolution of a scene (B-6). Scales move here and only here. */
+/** 09.12 night: the finish as a thing - her own way with it, by who she is and where he came. Only frames the pictures chat drew. */
+function cumThing(ctx: Ctx, fin: string, how: string): string | undefined {
+  const S = cs(ctx.state), sc = S.scene!, who = sc.who;
+  if (sc.watch) return ctx.rng.chance(0.4) ? "night_sleep_cleanup" : undefined; // he slept on: she wipes him with a handkerchief
+  if (how !== "full" || sc.others.length || !ctx.rng.chance(0.3)) return undefined;
+  const his = has(S, who, "cleanup"); // what he is given to taste stands on the clause "cleanup"
+  const hand = ["fin_hand", "fin_self", "fin_thighs"].includes(fin), room = sc.room;
+  const opts: [string, boolean][] = [
+    ["cum_cup", fin === "collect_jar" || (who === "veda" && hand)], ["cum_lotion", who === "veda" && (hand || fin === "fin_chest")], ["cum_spoon", (who === "veda" || who === "marta") && hand],
+    ["cum_drink", who === "ingrid" && hand], ["cum_palm_drink", (who === "ingrid" || who === "lissa") && hand], ["cum_kiss", fin === "fin_mouth" && who !== "isolde" && his],
+    ["cum_palm_lick", hand && his && who !== "ingrid"], ["cum_feed_cup", (who === "isolde" || who === "marta") && (hand || fin === "collect_jar") && his], ["cum_feet_lick", fin === "fin_feet" && his],
+    ["cum_dessert", (room === "kitchen" || room === "salon") && hand && his && (who === "marta" || who === "lissa")], ["cum_glass_toast", (who === "isolde" || who === "lissa") && hand && room !== "bath"],
+    ["cum_book", (room === "library" || room === "study") && hand && who !== "veda"], ["facial_show", fin === "fin_face"],
+  ];
+  const ok = opts.filter(([, y]) => y).map(([k]) => k);
+  return ok.length ? ctx.rng.pick(ok) : undefined;
+}
 export function finish(ctx: Ctx, how: string): void {
   const S = cs(ctx.state), sc = S.scene!, who = sc.who, h = S.her[who], hero = S.hero;
   if (sc.end && sc.phase === "after") return;
@@ -527,6 +549,11 @@ export function finish(ctx: Ctx, how: string): void {
     sc.wager = null;
   }
   let hadAfter = false;
+  // 09.12 night: what becomes of it, drawn (pack_new "сперма как предмет", night_sleep_cleanup): a frame and one line
+  if (came) {
+    const pick = cumThing(ctx, fin, how);
+    if (pick) (sc.cumPic = pick), sc.lines.push({ key: vary(ctx, `cumfx.${pick}.1`), params: name(who) });
+  }
   if (came && how === "full") {
     // sheet rows 38, 56-58, 81: what she does with it afterwards, by who she is
     if (has(S, who, "post_orgasm") && ctx.rng.chance(0.5)) (hero.sens.penis = clamp(hero.sens.penis - 0.2, 0.2, 2)), sc.lines.push({ key: "fin.post_orgasm", params: name(who) });

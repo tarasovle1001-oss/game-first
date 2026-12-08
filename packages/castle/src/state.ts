@@ -118,6 +118,7 @@ export interface SceneState {
   forceMore: boolean; // an "after" idea: she does not let go and goes for another round
   willing: boolean;
   started: number;
+  cumPic?: string; // 09.12 night: what she does with it afterwards, drawn (cum_cup, cum_kiss, night_sleep_cleanup...)
   offered: boolean; // one proposal to write something in per scene is enough
   end: string | null; // how it resolved; set once
   more: boolean; // she wants another round (B-19)

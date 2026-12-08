@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-108";
+export const BUILD = "castle-109";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -293,6 +293,9 @@ function CastleMap({ state, go }: { state: GameState; go: (room: string) => void
 
 /** Which frames of a key the pack has: `<key>.png`, `<key>~2..6.png`, `<key>~cum.png`, `<key>~cum2.png` (after he came), `<key>~hot.png`, `<key>~hot2.png` (he is close, 80+). Probed once per key in the background. */
 const FRAMES = new Map<string, { main: string[]; cum: string[]; hot: string[] } | null>();
+/** 09.12 night: a frame missing in `pack` is looked for in `pack_new` (the new scenes waiting for Alexey's move into the pack): the src of each found frame. */
+const SRC = new Map<string, string>();
+const DIRS = ["pack", "pack_new"];
 const probing = new Set<string>();
 function probeKey(key: string, done: () => void): void {
   if (FRAMES.has(key) || probing.has(key)) return;
@@ -300,12 +303,13 @@ function probeKey(key: string, done: () => void): void {
   const names = [key, ...[2, 3, 4, 5, 6].map((n) => `${key}~${n}`), `${key}~cum`, `${key}~cum2`, `${key}~hot`, `${key}~hot2`];
   const ok: Record<string, boolean> = {};
   let left = names.length;
-  for (const n of names) {
+  const tryDir = (n: string, d: number) => {
     const img = new Image();
-    img.onload = () => ((ok[n] = true), --left || fin());
-    img.onerror = () => ((ok[n] = false), --left || fin());
-    img.src = `pack/${n}.png`;
-  }
+    img.onload = () => ((ok[n] = true), SRC.set(n, `${DIRS[d]}/${n}.png`), --left || fin());
+    img.onerror = () => (d + 1 < DIRS.length ? tryDir(n, d + 1) : ((ok[n] = false), --left || fin()));
+    img.src = `${DIRS[d]}/${n}.png`;
+  };
+  for (const n of names) tryDir(n, 0);
   function fin() {
     const main = names.slice(0, 6).filter((n) => ok[n]), cum = names.slice(6, 8).filter((n) => ok[n]), hot = names.slice(8).filter((n) => ok[n]);
     FRAMES.set(key, main.length || cum.length || hot.length ? { main, cum, hot } : null);
@@ -331,16 +335,18 @@ const whoCls = (l: { params?: Record<string, unknown> }) => { const n = l.params
 
 function Pic({ keys, tick = 0, cum = false, hot = false }: { keys: string[]; tick?: number; cum?: boolean; hot?: boolean }) {
   const [, bump] = useState(0);
+  // a key marked "!" is a finish picture of its own (cum_cup, flood_mouth, night_sleep_cleanup): when it has frames, they are shown as they are
+  const pin = keys[0]?.startsWith("!") ? keys[0].slice(1) : undefined;
+  if (pin) { probeKey(pin, () => bump((x) => x + 1)); if (!FRAMES.has(pin)) return null; const pf = FRAMES.get(pin); if (pf) { const l = pf.cum.length ? pf.cum : pf.main.length ? pf.main : pf.hot; const nm = l[tick % l.length]!; return <ZoomImg key={nm} src={SRC.get(nm) ?? `pack/${nm}.png`} />; } keys = keys.slice(1); }
   for (const k of keys) probeKey(k, () => bump((x) => x + 1));
-  for (const k of keys) {
-    if (!FRAMES.has(k)) return null; // still probing a more specific key
-    const f = FRAMES.get(k);
-    if (!f) continue;
-    const list = cum && f.cum.length ? f.cum : hot && f.hot.length ? f.hot : f.main.length ? f.main : f.hot.length ? f.hot : f.cum;
-    const name = list[tick % list.length]!;
-    return <ZoomImg key={name} src={`pack/${name}.png`} />;
-  }
-  return null;
+  if (keys.some((k) => !FRAMES.has(k))) { for (const k of keys) { if (!FRAMES.has(k)) return null; if (FRAMES.get(k)) break; } } // still probing a more specific key
+  const found = keys.map((k) => FRAMES.get(k)).filter((f): f is NonNullable<typeof f> => !!f);
+  if (!found.length) return null;
+  // 09.12 night: after he came (or near the peak) the first key that has finish (peak) frames wins - a variant without its own ~cum gives way to the act's frame
+  const f = (cum && found.find((x) => x.cum.length)) || (hot && found.find((x) => x.hot.length)) || found[0]!;
+  const list = cum && f.cum.length ? f.cum : hot && f.hot.length ? f.hot : f.main.length ? f.main : f.hot.length ? f.hot : f.cum;
+  const name = list[tick % list.length]!;
+  return <ZoomImg key={name} src={SRC.get(name) ?? `pack/${name}.png`} />;
 }
 
 /** 05.12 (Alexey: "like Wayward's debug - what it moved"): every number that changed with the last action, hero and heroines. */
