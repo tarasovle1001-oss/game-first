@@ -533,3 +533,7 @@
 ## castle-101 (08.12 night) - lines the bots saw too often
 - Veda's essence line (18 of 3 runs): 4 variants, both places. Poor/good results of tasks with Veda, Lissa, Marta, Ingrid, Isolde: 2-4 variants each. "Разговор кончается не разговором": 4 variants.
 - Her contract wish in talk: the same wish at most once a day per heroine, 3 wordings.
+
+## castle-102 (08.12 night)
+- Work together with her happens in her place: accounts with Marta in her storeroom, drill with Ingrid in the yard, herbs with Veda in the infirmary (Ingrid "drilled" him in his bedroom). Lissa cleans where she is.
+- In a night scene in his bed her lines and the flow skip armchairs, letters, pages, books, the guard and "this morning's drill".

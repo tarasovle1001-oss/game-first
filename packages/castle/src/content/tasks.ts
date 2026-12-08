@@ -16,8 +16,8 @@ export const TASKS: TaskDef[] = [
   { id: "letters", room: "study", minutes: 60, coin: 5, name: 0.3 },
   { id: "court", room: "hall", minutes: 120, hours: [9, 15], coin: 4, name: 1, public: true },
   { id: "guests", room: "hall", minutes: 120, hours: [17, 21], coin: 20, name: 3, public: true, every: 5 }, // A-4
-  { id: "duo_marta", room: null, minutes: 60, coin: 10, name: 0.5, duo: "marta" }, { id: "duo_ingrid", room: null, minutes: 60, coin: 0, name: 1, duo: "ingrid" },
-  { id: "duo_lissa", room: null, minutes: 45, coin: 0, name: 0, duo: "lissa" }, { id: "duo_isolde", room: null, minutes: 90, coin: 8, name: 2, duo: "isolde", public: true, goto: "hall" }, { id: "duo_veda", room: null, minutes: 45, coin: 0, name: 0, duo: "veda" },
+  { id: "duo_marta", room: null, minutes: 60, coin: 10, name: 0.5, duo: "marta", goto: "storeroom" }, { id: "duo_ingrid", room: null, minutes: 60, coin: 0, name: 1, duo: "ingrid", goto: "yard" },
+  { id: "duo_lissa", room: null, minutes: 45, coin: 0, name: 0, duo: "lissa" }, { id: "duo_isolde", room: null, minutes: 90, coin: 8, name: 2, duo: "isolde", public: true, goto: "hall" }, { id: "duo_veda", room: null, minutes: 45, coin: 0, name: 0, duo: "veda", goto: "infirmary" },
   { id: "rounds", room: "yard", minutes: 240, hours: [7, 14], coin: 14, name: 1, away: true },
   { id: "herbs", room: "yard", minutes: 60, hours: [6, 20], coin: 0, name: 0 }, // M-6: he may go for herbs himself
   { id: "morning", room: "hall", minutes: 45, hours: [8, 10], coin: 5, name: 1, public: true, every: 2 }, // A-1: the morning council of the household, every other day

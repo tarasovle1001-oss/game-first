@@ -17,7 +17,7 @@ const withCases = (params: Record<string, string | number>) => Object.fromEntrie
 let ADDR: Partial<Record<HeroineId, string | null>> = {};
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-101";
+export const BUILD = "castle-102";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
