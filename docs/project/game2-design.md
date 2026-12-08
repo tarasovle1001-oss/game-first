@@ -519,3 +519,8 @@
 - In "full" and "collect" scenarios she does not stop him on the edge "early" (a snack is not an edging game); the scenario starts from arousal <= 70.
 - He goes over early - the scenario's last line still follows; no second round after a scenario.
 - Bots, living 4x21 days: 7-10 scenarios a run, every one with its ending.
+
+## castle-99 (08.12 night) - "came untouched" was nearly daily under the heel
+- play.ts heel bots: 12-18 hands-free orgasms in 14 days (corridor teasing, tasks, events push him past 100).
+- Now on the brim outside a scene he mostly holds: a chance by days without (15% + 7%/day, up to 60%); held once - holds for half a day at 94-98, with a line ("hero.brim"). Near the brim, the hourly rise outside scenes is slower.
+- Bots: heel 4-8 in 14 days (play.ts), hf.ts 0.13/day heel, 0.03 living.

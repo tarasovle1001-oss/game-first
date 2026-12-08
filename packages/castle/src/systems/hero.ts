@@ -144,9 +144,16 @@ export function registerHero(api: ModApi): void {
     const S = cs(ctx.state), hero = S.hero;
     if (hourOf(S.now) === 6 && S.now - (S.flags.lastCum ?? -1e9) >= 6 * 60) (hero.daysDry += 1); // 07.12 night: came at four in the morning - at six it is not "a day without"
     if (hourOf(S.now) === 6) hero.name > 50 && (hero.name = Math.max(50, hero.name - (hero.name > 75 ? 3 : 1))); // balance 05.12: a lord who does nothing is slowly forgotten
-    hero.arousal += ((hero.asleep ? 0.2 : 1 + hero.daysDry * 0.5) + (ruleHolder(S, "wear_toy") ? 1 : 0)) * ((S.effects.heat ?? 0) > S.now ? 2 : 1); // sheet row 2: heat-grass doubles it
+    const rise = ((hero.asleep ? 0.2 : 1 + hero.daysDry * 0.5) + (ruleHolder(S, "wear_toy") ? 1 : 0)) * ((S.effects.heat ?? 0) > S.now ? 2 : 1); // sheet row 2: heat-grass doubles it
+    // 08.12 night (bots under the heel: "came untouched" 13 times in 14 days): left alone, the body creeps up slowly near the brim - in the corridor it takes hours, not one
+    hero.arousal += hero.arousal >= 85 && S.flags.inScene !== 1 ? Math.min(rise, 1.5) * 0.35 : rise;
     hero.sens.penis = clamp(hero.sens.penis + 0.03 + hero.daysDry * 0.005, 0.2, 1 + hero.daysDry * 0.05);
     if (hero.arousal >= 100 && ((S.effects.dry_lock ?? 0) > S.now || (S.effects.seal ?? 0) > S.now)) hero.arousal = 99; // 06.12 night: the seal held in scenes but not in the corridor
+    // 08.12 night: teasing in the corridor brought him over the brim nearly every day under the heel; now he mostly stays on it, tormented - the longer without, the likelier it spills
+    if (hero.arousal >= 100 && S.flags.inScene !== 1 && S.flags.inSolo !== 1 && ((S.flags.brimHeld ?? 0) > S.now || !ctx.rng.chance(Math.min(0.6, 0.15 + hero.daysDry * 0.07)))) {
+      if ((S.flags.brimHeld ?? 0) <= S.now) (S.flags.brimHeld = S.now + 12 * 60), S.missed.push({ key: vary(ctx, "hero.brim.1") }); // held once - holds for half a day
+      hero.arousal = ctx.rng.int(94, 98);
+    }
     if (hero.arousal >= 100 && S.flags.inScene !== 1 && S.flags.inSolo !== 1) {
       // H-21: came untouched from sheer arousal, anywhere
       const inPublic = hero.task?.id === "court";
