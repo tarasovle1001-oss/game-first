@@ -12,7 +12,9 @@ import { ru as castleRu } from "../locale/ru";
 import type { Line } from "../state";
 import { orgasm } from "./hero";
 import { report } from "./heroines";
-import { groupOpener, startScene, startWager } from "./scene";
+import { askScript, groupOpener, startScene, startWager } from "./scene";
+import { inHours, SCRIPTS } from "./scripts";
+import { actDef, clauseOf } from "../content/acts";
 import { pickEvent } from "./events";
 import { ecoView } from "./economy";
 import { did } from "./requests";
@@ -149,15 +151,25 @@ export function registerSide(api: ModApi): void {
   api.actions.register({
     id: "castle/visit",
     labelKey: "act.visit",
-    describe: (a) => ({ key: `act.visit.${a.payload!.how}`, params: { name: `name.${a.payload!.her}` } }),
+    describe: (a) => ({ key: a.payload!.how === "ask" ? `act.visit.ask.${a.payload!.script}` : `act.visit.${a.payload!.how}`, params: { name: `name.${a.payload!.her}` } }),
     enumerate(state) {
       const S = cs(state);
       if (!free(state)) return [];
       // 06.12 (Alexey: "why can't I just come up to her in the middle of the day?"): he may come on to her wherever she is; at work she agrees only when she wants him herself
-      return HEROINES.filter((h) => state.where[h] === state.where[HERO] && !busy(S, h)).flatMap((her) => [...(has(S, her, "take_her") ? [A("castle/visit", { her, how: "take" })] : []), ...(has(S, her, "visit_her") ? [A("castle/visit", { her, how: "come" })] : [])]);
+      // 08.12 evening (Alexey: "scenarios on his side too"): he asks for one of hers - a bath from Veda, her toilette with Isolde, lunch to Ingrid, the weekly report to Marta, cards with Lissa
+      const hr = Math.floor((S.now % 1440) / 60), day = Math.floor(S.now / 1440);
+      const asks = (her: HeroineId) => SCRIPTS.filter((x) => x.ask && x.who === her && inHours(hr, x.hours) && day - (S.flags[`script_${x.id}`] ?? -99) >= 3 && x.steps.every((id) => { const d = actDef(id); return d.free || has(S, her, clauseOf(d)); })).map((x) => A("castle/visit", { her, how: "ask", script: x.id }));
+      return HEROINES.filter((h) => state.where[h] === state.where[HERO] && !busy(S, h)).flatMap((her) => [...asks(her), ...(has(S, her, "take_her") ? [A("castle/visit", { her, how: "take" })] : []), ...(has(S, her, "visit_her") ? [A("castle/visit", { her, how: "come" })] : [])]);
     },
     apply(ctx, a) {
       const S = cs(ctx.state), her = a.payload!.her as HeroineId, h = S.her[her], take = a.payload!.how === "take";
+      if (a.payload!.how === "ask") {
+        const id = a.payload!.script as string;
+        if (h.desire < 20 && h.mood < 0) return advance(ctx, 2), report(ctx, [{ key: vary(ctx, `ask.no.${her}.1`) }]);
+        did(ctx, `visit_${her}`);
+        askScript(id);
+        return startScene(ctx, her, true, undefined, [{ key: vary(ctx, `ask.${id}.1`), params: { name: `name.${her}` } }]);
+      }
       const offDuty = ["rest", "evening", "walk", "toilette", "meal", "letters"].includes(h.doing);
       if (!take && h.desire < 30 && h.mood <= 0) return report(ctx, [{ key: "visit.declined", params: { name: `name.${her}` } }]);
       // 06.12 night (Claude played: four scenes with Isolde in four hours - he came on to her the minute she had dressed): right after her, she laughs him off

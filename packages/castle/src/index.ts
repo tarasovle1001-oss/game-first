@@ -39,7 +39,7 @@ export { ACTS, actDef, clauseOf, FINISH, SHEET_ID } from "./content/acts";
 export { BUILDINGS, CHAMBERS, HOLDINGS, JOBS, TITLES, UPGRADES, prestigeFor } from "./content/economy";
 export { ecoView } from "./systems/economy";
 export { diaryLines } from "./systems/diary";
-export { addressOf, applyAddress, lineOwner, addrTier, harshTalk } from "./systems/address";
+export { addressOf, applyAddress, lineOwner, addrTier, harshTalk, tyOf } from "./systems/address";
 export { CHEATS, RED_BLOCKS, SETTINGS, blocked } from "./systems/meta";
 export { sumPower, tonight } from "./systems/council";
 export { fx, keyHolder, POTIONS, potionLevel, recipe, SPELLS, spellLevel, toyMax } from "./systems/alchemy";

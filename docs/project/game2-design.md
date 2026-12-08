@@ -560,3 +560,9 @@
 - Q1 "let's try": a heroine can strike out a basic act for herself once her power over him is 60+ (Isolde - hands, Marta - kisses), once, with a report line; the contract shows "вычеркнула для себя: ..." under her. The act and the kiss button disappear for her.
 - Q9 "yes": at power 75+ with "humiliating talk" off she calls him too - softly ("Пойдём. Я соскучилась"), 2 lines each.
 - Q10 "a little more, she still gives the least": Marta full ending weight 1 -> 2. Bots living 4x14: 22% -> 39% (still the lowest with Lissa 40%).
+
+## castle-108 (08.12 evening) - Alexey's answers 19:17
+- Names: five steps by her power (<30 / 30-49 / 50-69 / 70-84 / 85+), the last two much harsher. Harsh: Marta мальчик-должник-имущество-расходник-тряпка, Ingrid салага-щенок-трофей-шавка-подстилка, Lissa котик-игрушка-зверушка-сосунок-дырочка, Isolde паж-раб-вещь-подставка-ничтожество, Veda пациент-подопытный-кролик-дойка-пробирка. Soft: 5 each too. Jabs: steps 2-3 / 4 / 5 (new harsh set for step 5).
+- "Ты": with her "names" clause, at step 4 she says "ты" alone with him (not in public rooms, not with another heroine present), at step 5 everywhere. Her quoted words are converted at render time (toTy: pronouns, possessives, verbs by sentence - present with "вы"/question/conjunction, else imperative; past plural -> masculine; irregulars by table). Checked on all 144 Marta/Lissa/Isolde lines with "вы".
+- Outsiders notice step 5 in public: guards, petitioners at receptions (hall, 9-18), servants, at the gates/village - a line, at most once in two days per heroine.
+- Scenarios on his side (menu, when she is free and the hour fits, every 3 days): ask Veda for a herbal bath, serve Isolde at her morning toilette (both existing), bring Ingrid lunch to the drill yard, report to Marta for the week, cards with Lissa (new, onlyAsk). She may refuse when cold (desire < 20 and mood < 0).

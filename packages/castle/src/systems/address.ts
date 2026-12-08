@@ -2,24 +2,39 @@
 // The kink switch "humiliating talk" (the red "humiliation") decides the ladder: off - soft, affectionate or joking names and no jabs; on - the names
 // and her tone get harsher step by step. Without the clause she calls him as always. In her quoted words the usual address is replaced at render time.
 import type { ModApi } from "@tc/core";
-import { cs, HEROINES, type CastleState, type HeroineId } from "../state";
+import { cs, HERO, HEROINES, type CastleState, type HeroineId } from "../state";
 import { has, powerOf, REFUSES } from "./contract";
+import { PUBLIC_ROOMS } from "../content/rooms";
+import { vary } from "./voice";
 
 /** How she calls him when nothing is written (as the texts are written). */
 export const DEFAULT_ADDR: Record<HeroineId, RegExp> = {
   marta: /(?<![а-яё])милорд(?![а-яё])/gi, ingrid: /(?<![а-яё])лорд(?![а-яё])/gi, lissa: /(?<![а-яё])милорд(?![а-яё])/gi,
   isolde: /(?<![а-яё])мой лорд(?![а-яё])/gi, veda: /(?<![а-яё])родной(?![а-яё])/gi,
 };
-const SOFT: Record<HeroineId, [string, string, string]> = {
-  marta: ["голубчик", "мой подопечный", "сокровище"], ingrid: ["новобранец", "солдатик", "мой трофей"], lissa: ["милордик", "котик", "пупсик"],
-  isolde: ["дорогой", "мой паж", "мой рыцарь"], veda: ["солнышко", "мой хороший", "сердечко"],
+// 08.12 evening (Alexey: "softish - these are names, not how they really treat him; more steps?"): five steps, the last two much harsher
+const SOFT: Record<HeroineId, string[]> = {
+  marta: ["голубчик", "мой подопечный", "сокровище", "мой хороший", "мой мальчик"], ingrid: ["новобранец", "солдатик", "волчонок", "мой трофей", "мой боец"],
+  lissa: ["милордик", "котик", "пупсик", "зайчик", "мой котик"], isolde: ["дорогой", "мой паж", "мой рыцарь", "мой мальчик", "любимый"],
+  veda: ["солнышко", "мой хороший", "сердечко", "родненький", "мой сладкий"],
 };
-const HARD: Record<HeroineId, [string, string, string]> = {
-  marta: ["мальчик", "должник", "имущество"], ingrid: ["салага", "трофей", "щенок"], lissa: ["котик", "игрушка", "зверушка"],
-  isolde: ["паж", "раб", "вещь"], veda: ["пациент", "подопытный", "кролик"],
+const HARD: Record<HeroineId, string[]> = {
+  marta: ["мальчик", "должник", "имущество", "расходник", "тряпка"], ingrid: ["салага", "щенок", "трофей", "шавка", "подстилка"],
+  lissa: ["котик", "игрушка", "зверушка", "сосунок", "дырочка"], isolde: ["паж", "раб", "вещь", "подставка", "ничтожество"],
+  veda: ["пациент", "подопытный", "кролик", "дойка", "пробирка"],
 };
-/** 1..3 by her power over him (living starts around 1, under the heel around 3). */
-export const addrTier = (S: CastleState, who: HeroineId): 1 | 2 | 3 => { const p = powerOf(S, who); return p >= 75 ? 3 : p >= 45 ? 2 : 1; };
+/** 1..5 by her power over him (living starts around 1-2, under the heel at 4-5). */
+export const addrTier = (S: CastleState, who: HeroineId): 1 | 2 | 3 | 4 | 5 => { const p = powerOf(S, who); return p >= 85 ? 5 : p >= 70 ? 4 : p >= 50 ? 3 : p >= 30 ? 2 : 1; };
+/** 08.12 evening (Alexey: "на ты с какой-то ступени, на публике на вы; на последней - на ты везде, и посторонние заметят"):
+ * with her "names" clause, at step 4 she says "ты" alone with him, at step 5 everywhere. */
+export function tyOf(state: { where: Record<string, string | undefined> }, S: CastleState, who: HeroineId): boolean {
+  if (!has(S, who, "names")) return false;
+  const tier = addrTier(S, who);
+  if (tier >= 5) return true;
+  if (tier < 4) return false;
+  const here = state.where[HERO];
+  return !(here && PUBLIC_ROOMS.has(here)) && !HEROINES.some((h) => h !== who && state.where[h] === here && S.her[h].doing !== "sleep");
+}
 export const harshTalk = (S: CastleState): boolean => !S.settings.red.includes("humiliation");
 /** What she calls him now, or null - as always (no "names" clause of hers). */
 export function addressOf(S: CastleState, who: HeroineId): string | null {
@@ -27,7 +42,8 @@ export function addressOf(S: CastleState, who: HeroineId): string | null {
   return (harshTalk(S) ? HARD : SOFT)[who][addrTier(S, who) - 1] ?? null;
 }
 /** Her usual address inside the quoted words of her line -> what she calls him now (keeps a capital letter). */
-export function applyAddress(text: string, who: HeroineId, addr: string | null): string {
+export function applyAddress(text: string, who: HeroineId, addr: string | null, ty = false): string {
+  if (ty && text.includes("\"")) text = toTy(text);
   if (!addr || !text.includes("\"")) return text;
   // 08.12 night ("очень пыльный игрушка"): a feminine or neuter name after a masculine adjective stays as written - the line was written for "милорд"
   const notMasc = /(?:а|я|о|е|ь)$/.test(addr) && !/^(?:мальчик|котик|пупсик)$/.test(addr);
@@ -51,8 +67,14 @@ export function registerAddress(api: ModApi): void {
       S.flags[`addrSeen_${h}`] = code;
       if (a) S.missed.push({ key: code > 10 && code > was ? `addr.new.harsh` : "addr.new", params: { name: `name.${h}`, addr: a } });
     }
+    // 08.12 evening (Alexey: "на последней на ты, и гости это заметят - у ворот, на приёмах, охрана, слуги"): at step 5 she says "ты" in public too, and outsiders notice - a line, at most once in two days per heroine
+    const here = ctx.state.where[HERO], hr = Math.floor((S.now % 1440) / 60);
+    if (here && PUBLIC_ROOMS.has(here)) for (const h of HEROINES) {
+      if (ctx.state.where[h] !== here || S.her[h].doing === "sleep" || !tyOf(ctx.state, S, h) || addrTier(S, h) < 5 || (S.flags[`tySeen_${h}`] ?? -1e9) > S.now - 2 * 1440 || !ctx.rng.chance(0.35)) continue;
+      S.flags[`tySeen_${h}`] = S.now;
+      S.missed.push({ key: vary(ctx, `ty.seen.${here === "village" ? "village" : here === "hall" && hr >= 9 && hr < 18 ? "hall" : here === "yard" || here === "guardroom" ? "guard" : "servants"}.1`), params: { name: `name.${h}` } });
+    }
     // 08.12 (Alexey, question 1 "let's try"): with her power over him high, Isolde strikes out hands for herself, Marta - kisses; once, in the report
-    const hr = Math.floor((S.now % 1440) / 60);
     if (hr >= 9 && hr <= 20) for (const h of HEROINES) {
       const id = REFUSES[h];
       if (!id || S.contract.refuse?.some((r) => r.her === h) || powerOf(S, h) < 60 || !ctx.rng.chance(0.04)) continue;
@@ -61,4 +83,34 @@ export function registerAddress(api: ModApi): void {
       S.missed.push({ key: `refuse.${h}` });
     }
   }, 0, "address");
+}
+
+/** 08.12 (Alexey: "на ты с какой-то ступени, на публике на вы"): her quoted words switched from "вы" to "ты". Pronouns and possessives by table;
+ * a verb in -ете/-ите is the present ("вы знаете" -> "ты знаешь") when its sentence has "вы", asks a question, or the verb follows "как/что/если..." -
+ * otherwise an imperative ("садитесь" -> "садись"). Past plural with "вы" -> masculine. Irregulars by hand. */
+const TY_WORDS: Record<string, string> = { вы: "ты", вас: "тебя", вам: "тебе", вами: "тобой", ваш: "твой", ваша: "твоя", ваше: "твоё", ваши: "твои", вашего: "твоего", вашей: "твоей", вашу: "твою", ваших: "твоих", вашим: "твоим", вашими: "твоими", вашем: "твоём", вашему: "твоему",
+  сами: "сам", были: "был", могли: "мог", пришли: "пришёл", прошли: "прошёл", ушли: "ушёл", зашли: "зашёл", нашли: "нашёл", вошли: "вошёл", шли: "шёл", легли: "лёг", смогли: "смог", помогли: "помог",
+  будете: "будешь", хотите: "хочешь", можете: "можешь", дадите: "дашь", видите: "видишь", едете: "едешь", идёте: "идёшь", ждёте: "ждёшь", живёте: "живёшь", берёте: "берёшь", врёте: "врёшь", поёте: "поёшь", запоёте: "запоёшь",
+  дайте: "дай", ешьте: "ешь", готовы: "готов", должны: "должен", нужны: "нужен", правы: "прав", довольны: "доволен", свободны: "свободен", уверены: "уверен", заняты: "занят", рады: "рад", способны: "способен", хороши: "хорош", смешны: "смешон", милы: "мил", бледны: "бледен", красивы: "красив", счастливы: "счастлив", одни: "один", сыты: "сыт", живы: "жив", здоровы: "здоров", виноваты: "виноват", обязаны: "обязан", похожи: "похож" };
+const FORMAL = /(?<![а-яё])(вы|вас|вам|вами|ваш[а-яё]*)(?![а-яё])/i;
+const CONJ = /(?:^|[^а-яё])(как|что|если|когда|пока|ведь|раз|чтобы|чем|где|куда|почему|зачем|вы|ты)\s+(?:же\s+|не\s+|уже\s+|так\s+|всё\s+)*$/i;
+function sentTy(sn: string): string {
+  const formal = FORMAL.test(sn), ask = /\?\s*$/.test(sn);
+  if (/видели бы вас/i.test(sn)) return sn.replace(/вас/, "тебя"); // the onlookers saw him: their verb stays plural
+  let r = sn.replace(/(?<![а-яё])(о|об|обо|при|в)\s+вас(?![а-яё])/gi, (_w, pr: string) => `${pr} тебе`);
+  r = r.replace(/(?<![а-яё])[а-яё]+(?![а-яё])/gi, (w, at: number) => {
+    const lw = w.toLowerCase(), cap = (m: string) => (w[0] === w[0]!.toUpperCase() ? m[0]!.toUpperCase() + m.slice(1) : m);
+    const m = TY_WORDS[lw];
+    const pres = formal || ask || CONJ.test(r.slice(0, at));
+    if (m !== undefined) { if (/и$|ы$/.test(lw) && !formal && !/^(ваши|сами)$/.test(lw)) return w; if (/(ете|ите|ёте)$/.test(lw) && !pres && !/^(видите)$/.test(lw)) return w; return cap(m); }
+    let x: RegExpExecArray | null;
+    if ((x = /^(.{2,}?)(ете|ите|ёте)(сь)?$/.exec(lw))) { const [, st, e, sj] = x as unknown as [string, string, string, string?]; return cap(pres || e !== "ите" ? st + ({ ете: "ешь", ите: "ишь", ёте: "ёшь" } as Record<string, string>)[e]! + (sj ? "ся" : "") : st + (/[аеёиоуыэюя]$/.test(st) ? "й" : "и") + (sj ? "сь" : "")); }
+    if ((x = /^(.+?)([йь])те(сь)?$/.exec(lw))) return cap(x[1]! + x[2]! + (x[3] ? (x[2] === "й" ? "ся" : "ся") : ""));
+    if (formal && (x = /^(.{2,}[аяеиыуоё]л)и(сь)?$/.exec(lw)) && !/^(земл|кол|корол|пол|ул|бол|мил|бел|цел|смел)/.test(lw) && !/тели$/.test(lw)) return cap(x[1]! + (x[2] ? "ся" : ""));
+    return w;
+  });
+  return r;
+}
+export function toTy(text: string): string {
+  return text.replace(/"[^"]*"/g, (q) => q.replace(/[^.!?…]+[.!?…]*/g, sentTy));
 }

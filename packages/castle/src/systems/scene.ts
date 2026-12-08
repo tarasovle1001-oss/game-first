@@ -63,7 +63,11 @@ const HEAT_ACTS = ["vaginal", "sex", "oral_him", "hands", "deepthroat", "titfuck
 /** 08.12: how readily she "breaks loose" when her desire peaks - by character */
 const HEAT: Record<HeroineId, number> = { ingrid: 0.5, veda: 0.35, lissa: 0.35, marta: 0.15, isolde: 0.1 };
 const TAKEN_OK: Record<HeroineId, number> = { ingrid: 0.9, veda: 0.9, lissa: 0.85, marta: 0.8, isolde: 0.8 };
+/** 08.12 evening: the scenario he asked for (set by castle/visit just before startScene). */
+let forceScript: string | null = null;
+export const askScript = (id: string) => void (forceScript = id);
 export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: string, lines: Line[] = [], mode?: "taken" | "reward", watch?: "sleep"): void {
+  const forced = forceScript; forceScript = null;
   const S = cs(ctx.state), len = LENGTH[who];
   if (S.hero.arousal > 97) S.hero.arousal = 97; // 06.12: morning dream bumps between hourly checks left him at 121 when a scene began
   if (S.promised === who) (S.promised = null), lines.push({ key: "promise.kept", params: { name: `name.${who}` } }), (S.her[who].favor = clamp(S.her[who].favor + 4, -100, 100)); // C-4
@@ -96,8 +100,8 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     const day = Math.floor(S.now / 1440), hr = Math.floor((S.now % 1440) / 60);
     // a scenario that ends with him coming does not start when something else would not let him (Isolde's seal, the belt, the dry potion, a term)
     const noCome = !!ruleHolder(S, "cage") || (fx(S, "seal") && who !== "isolde") || dryLocked(S) || (!!S.contract.term && S.contract.term.until > S.now && S.contract.breatherUntil <= S.now);
-    const ok = SCRIPTS.filter((x) => !(noCome && ["full", "collect", "maybe"].includes(x.end)) && x.who === who && inHours(hr, x.hours) && day - (S.flags[`script_${x.id}`] ?? -99) >= 5 && x.steps.every((id) => usable(S, sc, actDef(id)) && (actDef(id).free || has(S, who, clauseOf(actDef(id))))));
-    if (ok.length && ctx.rng.chance(0.4)) {
+    const ok = forced ? SCRIPTS.filter((x) => x.id === forced && !(noCome && ["full", "collect", "maybe"].includes(x.end))) : SCRIPTS.filter((x) => !x.onlyAsk && !(noCome && ["full", "collect", "maybe"].includes(x.end)) && x.who === who && inHours(hr, x.hours) && day - (S.flags[`script_${x.id}`] ?? -99) >= 5 && x.steps.every((id) => usable(S, sc, actDef(id)) && (actDef(id).free || has(S, who, clauseOf(actDef(id))))));
+    if (ok.length && (forced || ctx.rng.chance(0.4))) {
       const x = ctx.rng.pick(ok);
       S.flags[`script_${x.id}`] = day;
       (sc.script = x.id), (sc.step = 0), (sc.act = x.steps[0]!), (sc.plan = Math.max(sc.plan, x.steps.length * 2 + 2));
@@ -312,7 +316,7 @@ function beat(ctx: Ctx): void {
     const [boss, under] = a.id === "g_order_obey" && sc.others[0] && RANK.indexOf(sc.others[0]) < RANK.indexOf(who) ? [sc.others[0], who] : [who, sc.others[0] ?? who];
     sc.lines.push({ key, params: { name: `name.${boss}`, other: `name.${under}` } });
     // 08.12 (#37): with the switch on and her power high, now and then a jab in her own manner - not while her mouth is busy
-    if (harshTalk(S) && has(S, who, "names") && addrTier(S, who) >= 2 && !MOUTH_ACTS.has(a.id) && !S.settings.short && ctx.rng.chance(0.07)) sc.lines.push({ key: vary(ctx, `jab.${who}.${addrTier(S, who)}`), params: name(who) });
+    if (harshTalk(S) && has(S, who, "names") && addrTier(S, who) >= 2 && !MOUTH_ACTS.has(a.id) && !S.settings.short && ctx.rng.chance(0.07)) sc.lines.push({ key: vary(ctx, `jab.${who}.${addrTier(S, who) >= 5 ? 4 : addrTier(S, who) >= 4 ? 3 : 2}`), params: name(who) });
     // 07.12 (#26): her word on how much he takes now, when she starts on him from behind
     if (changed && INSIDE_ACTS.has(a.id) && !S.settings.short && ctx.rng.chance(0.45)) {
       const tier = hero.stretch >= 9 ? "high" : hero.stretch >= 4 ? "mid" : "low";
