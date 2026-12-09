@@ -3,7 +3,7 @@ import { vary } from "./voice";
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { advance } from "../clock";
 import { ru as castleRu } from "../locale/ru";
-import { clamp, cs, HERO, HEROINES, STRETCH_CM, type CastleState, type HeroineId, type Line, cmStr } from "../state";
+import { clamp, cs, HERO, HEROINES, STRETCH_CM, type CastleState, type HeroineId, type Line, cmStr, DAY } from "../state";
 import { drink, fairToday, findComponent, fx, keyHolder, toyMax } from "./alchemy";
 import { evLine, pickEvent } from "./events";
 import { ecoView } from "./economy";
@@ -14,7 +14,7 @@ import { report } from "./heroines";
 import { startScene } from "./scene";
 import { sideOf, walkedIn } from "./side";
 import { did } from "./requests";
-import { stat } from "./life";
+import { birthdayToday, stat } from "./life";
 import { actDef, clauseOf } from "../content/acts";
 
 const A = (payload: Record<string, string | number>): Action => ({ type: "castle/chamber", payload });
@@ -42,7 +42,7 @@ export function registerChambers(api: ModApi): void {
   api.actions.register({
     id: "castle/chamber",
     labelKey: "act.chamber",
-    describe: (a) => ({ key: `chamber.do.${a.payload!.do}`, params: { name: `name.${a.payload!.her ?? "isolde"}` } }),
+    describe: (a) => ({ key: `chamber.do.${a.payload!.do}`, params: { name: `name.${a.payload!.her ?? "isolde"}`, n: (a.payload!.n as number) ?? 0 } }), // castle-126 (#101): the number of fish is shown
     enumerate(state) {
       const S = cs(state), at = state.where[HERO];
       if (!free(state)) return [];
@@ -63,7 +63,7 @@ export function registerChambers(api: ModApi): void {
       // --- the ordinary rooms (Alexey 05.12: every room should have something of its own) ---
       const here = (h: HeroineId) => state.where[h] === at && awake(S, h);
       if (at === "kitchen" && here("lissa")) out.push(A({ do: "gossip" })); // X-1: Lissa's gossip over tea
-      if (at === "kitchen") for (const h of HEROINES) if (awake(S, h) && S.hero.coin >= 5) out.push(A({ do: "treat", her: h })); // a treat made by his own hands - she will come to thank him
+      if (at === "kitchen") for (const h of HEROINES) if (S.her[h].doing !== "sleep" && S.her[h].awayUntil <= S.now && S.hero.coin >= 5) out.push(A({ do: "treat", her: h })); // castle-126 (#91): cooking for her does not need her free right now - she gets it when she can // a treat made by his own hands - she will come to thank him
       if (at === "library") out.push(A({ do: "engravings" })); // an old book with engravings nobody shows to guests
       if (at === "storeroom" && !here("marta")) out.push(A({ do: "box" })); // W-3, W-4: Marta's box - and the key in it
       if (at === "guardroom") out.push(A({ do: "posts" })); // check the watch; Ingrid is impulsive
@@ -268,6 +268,8 @@ export function registerChambers(api: ModApi): void {
         bump(S, her, 2, 5);
         stat(ctx, "treats");
         S.her[her].desire = clamp(S.her[her].desire + 15, 0, 100);
+        // castle-126 (#96): on her birthday a treat made by his hands counts as the present
+        if (birthdayToday(S.now) === her && (S.gifted[her] ?? -1) !== Math.floor(S.now / DAY)) (S.gifted[her] = Math.floor(S.now / DAY)), bump(S, her, 6, 10), S.missed.push({ key: `bday.gift.${her}` });
         return report(ctx, [{ key: vary(ctx, `room.treat.${her}`) }]);
       }
       if (what === "engravings") {

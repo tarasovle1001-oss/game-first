@@ -42,7 +42,7 @@ export function diaryWeek(S: CastleState, n = 7): { day: number; today: boolean;
     const day = d + 1, ev: DiaryEvent[] = [];
     for (const t of TASKS) if (t.every && day % t.every === 0 && t.hours) ev.push({ title: (R[`diary.task.${t.id}`] ?? t.id).replace(/\s*\d+-\d+.*$/, "").replace(/ в зале$/, ""), from: t.hours[0] * 60, to: t.hours[1] * 60, kind: t.id === "hunt" || t.id === "tourney" ? "ingrid" : t.id });
     if (day % 7 === 0 || day % 7 === 4) ev.push({ title: R["cal.council"] ?? "совет пятерых", from: 19 * 60, to: 20 * 60, kind: "council" });
-    if (d % 7 === 3) ev.push({ title: R["cal.fair"] ?? "ярмарка в деревне", from: 10 * 60, to: 18 * 60, kind: "fair" });
+    if (d % 7 === 3) ev.push({ title: R["cal.fair"] ?? "ярмарка в деревне", from: 8 * 60, to: 18 * 60, kind: "fair" });
     const night = S.calendar.nights[d % 7];
     ev.push({ title: night ? (R["cal.night"] ?? "ночь - {name}").replace("{name}", name(night)) : R["cal.night.free"] ?? "ночь свободна", from: 21 * 60, to: 24 * 60, kind: night ? "night" : "free", ...(night ? { who: night } : {}) });
     for (const h of HEROINES) if (d % 84 === BIRTHDAY[h]) ev.push({ title: R["diary.birthday"]!.replace("{name}", name(h)), from: 0, to: 0, kind: "birthday", who: h, allDay: true });

@@ -5,6 +5,7 @@ import { advance } from "../clock";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, type CastleState, type HeroineId } from "../state";
 import { report } from "./heroines";
 import { stat } from "./life";
+import { vary } from "./voice";
 
 /** What each of them may ask: id -> the action key that fulfils it ("hold": not coming before the evening). */
 export const REQUESTS: Record<HeroineId, Record<string, string>> = {
@@ -26,7 +27,9 @@ export function did(ctx: Ctx, key: string): void {
   const h = S.her[r.who];
   h.favor = clamp(h.favor + 5, -100, 100);
   h.mood = clamp(h.mood + 8, -100, 100);
-  S.missed.push({ key: `request.done.${r.who}.${r.id}` });
+  // castle-126 (#87): her words about it only if she is there; otherwise word reaches her and she is pleased later
+  if (ctx.state.where[r.who] === ctx.state.where[HERO]) S.missed.push({ key: `request.done.${r.who}.${r.id}` });
+  else S.missed.push({ key: vary(ctx, "request.done.away.1"), params: { name: `name.${r.who}` } });
   stat(ctx, "requests");
 }
 

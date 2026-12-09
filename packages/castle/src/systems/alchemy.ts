@@ -1,5 +1,6 @@
 // Potions, magic and enchanted things - synced with the sheet "Зелья и магия" (04.12): 21 potions, 9 spells of the heroines, 2 enchanted things, 8 spells of his own.
 // Potions work for hours or days and change the body and the scales (M-1); magic is instant and brief (M-2); his magic is about work and ways out (M-5, G-2).
+import { ru as castleRu } from "../locale/ru";
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { rival } from "../state";
 import { advance, schedule } from "../clock";
@@ -22,7 +23,7 @@ export const POTIONS: { id: string; level: number; hours: number; her?: boolean 
   { id: "dream", level: 2, hours: 12 }, { id: "truth", level: 3, hours: 24, her: true },
 ];
 /** The weekly fair in the village (05.12): every 7th day from day 4, 10:00-18:00 - gifts and dresses cheaper, all five components. */
-export const fairToday = (S: CastleState) => { const d = Math.floor(S.now / DAY), h = Math.floor((S.now % DAY) / 60); return d % 7 === 3 && h >= 10 && h < 18; };
+export const fairToday = (S: CastleState) => { const d = Math.floor(S.now / DAY), h = Math.floor((S.now % DAY) / 60); return d % 7 === 3 && h >= 8 && h < 18; }; // castle-126 (#100): it is announced in the morning - it is open from the morning
 export const giftPrice = (S: CastleState) => (fairToday(S) ? 15 : 30);
 export const dressPrice = (S: CastleState) => (fairToday(S) ? 40 : 60);
 export const FOR_HER = POTIONS.filter((p) => p.her).map((p) => p.id);
@@ -345,13 +346,22 @@ export function registerAlchemy(api: ModApi): void {
       say("stash.found", "marta");
       S.flags.notice = 1;
     }
+    // castle-127 (#93 "they do not buy bigger toys themselves"): when he has grown into the biggest one, the one who works his behind brings the next size from the village
+    if (hour === 11 && toyMax(S) < 11 && hero.stretch >= toyMax(S) - 1 && (S.flags.toyBuyAt ?? -1e9) < S.now - 2 * DAY) {
+      const buyer = (["marta", "veda", "lissa", "isolde", "ingrid"] as HeroineId[]).find((h) => awake(h) && ["toy_in", "pegging", "fingers_in", "in_and_stroke", "size"].some((c) => has(S, h, c)));
+      if (buyer && ctx.rng.chance(0.6)) {
+        S.flags.toys = (S.flags.toys ?? 0) + 1;
+        S.flags.toyBuyAt = S.now;
+        S.missed.push({ key: vary(ctx, `toy.bought.${buyer}.1` in castleRu ? `toy.bought.${buyer}.1` : "toy.bought.1"), params: { name: `name.${buyer}`, cm: cmStr(STRETCH_CM[toyMax(S)]!) } });
+      }
+    }
     if (hero.asleep || S.scene || hero.bound) return;
     // --- potions slipped to him (sheet column "Кто применяет"): with the clause "dose" by anyone, without it only Lissa's prank with heat-grass ---
     if (hour === 9) {
       const SLIP: Record<HeroineId, string[]> = { marta: ["dry_lock", "numb_front"], ingrid: ["hair_trigger", "keen_back", "heat"], lissa: ["heat", "keen_front", "hair_trigger"], isolde: ["dry_lock", "numb_front", "dream"], veda: ["heat", "full_cup", "pliant", "keen_back"] };
       for (const h of HEROINES) {
         const allowed = has(S, h, "dose");
-        if (!awake(h) || !ctx.rng.chance(allowed ? 0.15 : h === "lissa" ? 0.04 : 0)) continue;
+        if (!awake(h) || !ctx.rng.chance(allowed ? 0.3 : h === "lissa" ? 0.04 : 0)) continue; // castle-127: twice as often
         const id = allowed ? ctx.rng.pick(SLIP[h]) : "heat";
         drink(ctx, id);
         S.missed.push({ key: "potion.slipped", params: { name: `name.${h}`, potion: `potion.${id}` } });
@@ -361,7 +371,7 @@ export function registerAlchemy(api: ModApi): void {
     // --- magic of Lissa and Isolde from afar (sheet rows 23-31) ---
     const mage = (["lissa", "isolde"] as HeroineId[]).find((h) => awake(h) && S.her[h].desire >= 45 && S.her[h].intent === "none");
     const near = (["lissa", "isolde"] as HeroineId[]).find((h) => awake(h) && ctx.state.where[h] === ctx.state.where[HERO]);
-    if (mage && hero.task && ctx.rng.chance(0.08)) (hero.arousal += 8), say("spell.whisper", mage); // row 24: a voice in his head while he works
+    if (mage && hero.task && ctx.rng.chance(0.15)) (hero.arousal += 8), say("spell.whisper", mage); // row 24: a voice in his head while he works
     else if (awake("lissa") && hero.task && ["court", "guests", "duo_isolde"].includes(hero.task.id) && ctx.rng.chance(0.1)) {
       // row 23: an unseen hand before people - with a check of his face
       hero.arousal += 12;

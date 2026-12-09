@@ -42,7 +42,7 @@ export function registerEvents(api: ModApi, startScene: (ctx: Ctx, who: HeroineI
     if (hero.asleep || hero.task || S.scene || S.prompt || hero.bound || (S.effects.veil ?? 0) > S.now) return;
     for (const who of HEROINES) {
       const h = S.her[who];
-      if (ctx.state.where[who] !== ctx.state.where[HERO] || h.doing === "sleep" || h.intent !== "none" || S.side.some((x) => x.who.includes(who)) || !ctx.rng.chance(0.14 * S.settings.pester)) continue;
+      if (ctx.state.where[who] !== ctx.state.where[HERO] || h.doing === "sleep" || h.intent !== "none" || S.side.some((x) => x.who.includes(who)) || !ctx.rng.chance(0.1 * S.settings.pester)) continue; // castle-128: rarer
       const ev = pickEvent(ctx, "roam", who);
       if (!ev) continue;
       hero.arousal += ev.arousal ?? 0;

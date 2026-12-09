@@ -41,6 +41,9 @@ function agenda(ctx: Ctx): NonNullable<CastleState["council"]> {
   // castle-121 (#55): one or two lines of the contract from different heroines, not always the same single one
   const pushers = [...HEROINES].sort((a, b) => S.her[b].power - S.her[a].power).filter((h) => nextWish(S, h));
   for (const [i, p] of pushers.slice(0, 2).entries()) if (i === 0 || ctx.rng.chance(0.6)) items.push({ kind: "clause", her: p, clause: nextWish(S, p)! });
+  // castle-127 (playtest 125 #104 "they barely move the contract"): access to him was never raised by anyone - the strongest asks for more: from "asks first" to "when she wants", later to "anywhere, before anyone"
+  const climber = [...HEROINES].sort((a, b) => S.her[b].power - S.her[a].power).find((h) => (S.contract.access[h] === "asks" && S.her[h].power >= 18) || (S.contract.access[h] === "free" && S.her[h].power >= 40));
+  if (climber && ctx.rng.chance(0.6)) items.push({ kind: "access", her: climber });
   const sour = [...HEROINES].sort((a, b) => S.her[a].mood - S.her[b].mood)[0]!;
   if (S.her[sour].mood < 0 || S.her[sour].remembered >= 3) items.push({ kind: "complaint", her: sour });
   // 08.12 (Alexey: "the council is great - and when femdom is on"): while he wears the belt, the strongest of the others asks for the key for the coming days
@@ -81,6 +84,10 @@ function decide(ctx: Ctx, his: number, vetoed = false, bought: HeroineId | null 
       S.contract.nights[her] += 1;
       S.contract.notes.push({ at: S.now, key: "note.council.night", params: { name: `name.${her}` } });
     } else if (item.kind === "clause") write(ctx, her, item.clause!, "council");
+    else if (item.kind === "access") {
+      S.contract.access[her] = S.contract.access[her] === "asks" ? "free" : "any";
+      S.contract.notes.push({ at: S.now, key: `note.council.access.${S.contract.access[her]}`, params: { name: `name.${her}` } });
+    }
     else if (item.kind === "key") {
       const c0 = S.contract.clauses.find((x) => x.id === "cage" && x.her !== her);
       if (c0) {
@@ -116,7 +123,7 @@ function decide(ctx: Ctx, his: number, vetoed = false, bought: HeroineId | null 
   if (c.quiet === "away") {
     // C-6: he was not there - in the morning only the new lines of the contract; the whole story is Lissa's to tell
     S.lastCouncil = { lines: c.lines.slice(1), day: Math.floor(S.now / DAY), told: false };
-    const changed = c.lines.filter((l) => l.key === "council.clause.pass" || l.key === "council.night.pass" || l.key === "council.complaint.pass").length;
+    const changed = c.lines.filter((l) => l.key === "council.clause.pass" || l.key === "council.night.pass" || l.key === "council.complaint.pass" || l.key === "council.access.pass").length;
     return report(ctx, [{ key: "council.without" }, { key: changed ? "council.without.notes" : "council.without.none", params: { n: changed } }, { key: "council.lissa.hint" }]);
   }
   if (c.quiet === "under") return void (S.lastCouncil = { lines, day: Math.floor(S.now / DAY), told: true }); // he heard it all from under the table: the lines go into the scene

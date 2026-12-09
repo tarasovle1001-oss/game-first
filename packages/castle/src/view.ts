@@ -58,7 +58,7 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
     const base = sheetId(sc.act), came = sc.phase === "after" && ["full", "early", "handsfree", "own", "ruined"].includes(sc.end ?? "");
     // 09.12 night: after he came the finish frame she chose goes first; while it goes on - the act's variant for this place and state
     const fin = sc.phase === "after" && sc.cuddled ? "after_cuddle" : came ? finishPic(S, sc, base) : sc.openPic && sc.beats <= 1 ? sc.openPic : undefined, v = sc.watch ? undefined : sc.pv && sc.pv.act === sc.act ? sc.pv.key : undefined; // castle-121: the variant chosen with its line, not a new guess
-    return [...(fin ? [`!${sc.who}_${fin}`] : []), ...(sc.watch ? [...nightExtra(S, sc, base).map((k) => `${sc.who}_${k}`), `${sc.who}_night_${NIGHT_NAME[base] ?? base}`, ...(base === "riding" ? [`${sc.who}_night_ride`] : []), ...(SLEEP_ALT[base] ? [`${sc.who}_night_${SLEEP_ALT[base]}`] : [])] : []), ...(v ? [`${sc.who}_${v}`] : []), `${sc.who}_${base}`, ...(SIMILAR[base] ? [`${sc.who}_${SIMILAR[base]}`] : []), `${id}_nude`, `${id}_work`];
+    return [...(fin ? [`!${sc.who}_${fin}`] : []), ...(sc.watch ? [...nightExtra(S, sc, base).map((k) => `${sc.who}_${k}`), `${sc.who}_night_${NIGHT_NAME[base] ?? base}`, ...(base === "riding" ? [`${sc.who}_night_ride`] : []), ...(SLEEP_ALT[base] ? [`${sc.who}_night_${SLEEP_ALT[base]}`] : [])] : []), ...(v ? [`${sc.who}_${v}`] : []), `${sc.who}_${base}`, ...(SIMILAR[base] ? [`${sc.who}_${SIMILAR[base]}`] : []), ...(came ? finFallback(sc).map((k) => `${sc.who}_${k}`) : []), `${id}_nude`, `${id}_work`];
   }
   if (S.moment && S.moment.until > S.now && S.moment.who.includes(id)) return [S.moment.key, `${id}_work`];
   const side = S.side.find((x) => x.who.includes(id));
@@ -202,6 +202,15 @@ export function picVariant(S: CastleState, sc: SceneState, sheet: string): strin
   return undefined;
 }
 /** After he came: what the finish is drawn as - the cum-as-a-thing frame she chose, the flood of the "full cup" potion, the cleanup while he slept. */
+/** castle-126 (#98 #99): an act without its own finish frames still shows him coming - the frame of where he came (her hand, mouth, breasts, inside; hands-free - the prostate frames). */
+const FIN_FALLBACK: Record<string, string[]> = {
+  fin_hand: ["handjob"], fin_switch_hand: ["handjob"], collect_jar: ["handjob"], fin_self: ["handjob"], fin_feet: ["footjob", "handjob"], fin_face: ["blowjob", "handjob"], fin_mouth: ["blowjob", "deepthroat"],
+  fin_chest: ["titfuck", "handjob"], fin_inside: ["sex", "riding"], fin_back: ["massage_hump", "sex"], fin_thighs: ["thigh_ride", "handjob"], prostate_cum: ["prostate", "prostate_stroke"], fin_ass: ["anal", "sex"],
+};
+function finFallback(sc: SceneState): string[] {
+  if (sc.end === "handsfree") return ["prostate", "prostate_stroke", "handjob"];
+  return [...(FIN_FALLBACK[sc.finAt ?? ""] ?? []), "handjob"];
+}
 export function finishPic(S: CastleState, sc: SceneState, sheet: string): string | undefined {
   if (sc.cumPic) return sc.cumPic;
   if ((S.effects.full_cup ?? 0) > S.now) {

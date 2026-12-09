@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-125";
+export const BUILD = "castle-126";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -491,21 +491,9 @@ function HimPanel({ S, sc }: { S: ReturnType<typeof cs>; sc: boolean }) {
           {h.stretch < STRETCH_CM.length - 1 && <> - {h.stretch >= cap ? t("ui.him.cap", { cm: cmStr(STRETCH_CM[cap]!) }) : <>{t("ui.him.next", { cm: cmStr(STRETCH_CM[h.stretch + 1]!), done: Math.floor(h.stretchWork * 2) / 2, need })} <span className="prog"><i style={{ width: `${Math.min(100, (h.stretchWork / need) * 100)}%` }} /></span></>}</>}
           {" "}<details className="how"><summary>{t("ui.him.how.q")}</summary><small>{t("ui.him.how")}</small></details></p>
         <p><b>{t("ui.him.on")}:</b> {on.length ? on.join(", ") : t("ui.him.nothing")}</p>
+        {rulesView(S).map((r, i) => <p key={`r${i}`}>{i === 0 && <b>{t("ui.rules", { n: rulesView(S).length })}: </b>}{t(r.key, r.params as Record<string, string>)}</p>) /* castle-128 (#94): rules and spells in one block */}
         <p><b>{t("ui.him.fx")}:</b> {fxs.length ? fxs.map(([id, until], i) => <span key={id} className="fxtip" title={fxDesc(id)}>{i ? ", " : ""}{fxName(id)} ({left(until)})</span>) : t("ui.him.nothing")}</p>
       </div>
-    </details>
-  );
-}
-
-/** 07.12 (A1 #78): the rules he lives by right now - each with what it asks of him and what follows. Hidden when there are none. */
-function RulesPanel({ S }: { S: ReturnType<typeof cs> }) {
-  const rows = rulesView(S);
-  const [open, setOpen] = useState(() => localStorage.getItem("castle_rules") !== "0");
-  if (!rows.length) return null;
-  return (
-    <details className="him rules" open={open} onToggle={(e) => { const o = (e.target as HTMLDetailsElement).open; if (o !== open) (setOpen(o), localStorage.setItem("castle_rules", o ? "1" : "0")); }}>
-      <summary>{t("ui.rules", { n: rows.length })}</summary>
-      <div className="himrows">{rows.map((r, i) => <p key={i}>{t(r.key, r.params as Record<string, string>)}</p>)}</div>
     </details>
   );
 }
@@ -801,7 +789,6 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
       <main>
         <section className="stage">
           {sc ? <div className="him short">{t("ui.him")}{S.scene?.frozen ? ` (${t("ui.him.frozen")})` : S.scene?.watch ? ` (${t("ui.him.sleepy")})` : S.scene?.bound ? ` (${t("ui.wear.bound")})` : ""}: {t(`ui.hard.${hardness(S)}`).replace(/[()]/g, "")}, {t("ui.him.dry", { days: S.hero.daysDry })}{S.hero.stretch > 0 ? `, ${t("ui.wear.stretch", { cm: cmStr(STRETCH_CM[S.hero.stretch]!) })}` : ""}</div> : <HimPanel S={S} sc={false} />}
-          <RulesPanel S={S} />
           {sc && (
             <div className="scenebar">
               <b>{sc.act === "talk" ? "..." : t(`act.${sc.act}`)}</b>

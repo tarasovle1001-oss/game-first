@@ -675,3 +675,16 @@
 - His scene (taken, reward): "Дальше" goes on with what he does, not only switch (#74). His wish paid - a line; now and then she owes another or offers another go on his terms, and a second go of a wish stays his (#75). A wish won at chess or cards is hers to pay, not anyone's in the room (#77).
 - Whoever else is in the room slips out when a scene begins (not her side-scene partner, not the feast or the council) (#76 #80). Caught at it by one who wants him: she joins at once, with the toy - behind or asking for it (#78). No morning request from the one he is with or was with in the last three hours (#81). A scene that a talk, a look or a game opened gets no second opening line (#82). Ingrid's lunch happens in the yard - on the map (#83).
 - Work: her hand under the table is drawn (her lazy hand frame) and a keen one comes to take him after the work (#84). Moving himself against her fist or sole needs him hard (#85).
+
+### castle-126 (09-10.12 night, playtest 125 - notes 87-104, and Alexey 23:23 "rarer coming-on, days go faster")
+- Coming-on rarer: the hourly chance x0.6 -> x0.36 (about 40% fewer), the in-room flash 0.14 -> 0.1, the calm after a scene 120-180 -> 150-240 min; her night, a promise, a request still bring her. The setting "Как часто пристают" (реже/обычно/чаще) stays on top of it.
+- Before the first act, often (55%, 35% when the opening was already told) a foreplay moment with its own frame: kissing, mutual touching, her on his lap, him pinned to the wall, her breast, grinding in clothes; not when he is tied (#92).
+- Contract moves by itself: the council gets an "access" question - the strongest asks to take him without asking (asks -> free at power 18, free -> any at power 40) (#104).
+- Toys: when he has grown into the biggest toy, the one who works his behind brings the next size from the village (11:00, at most every 2 days); stretch acts weigh x2.5 while he can still be stretched (#93).
+- Potions: slipped twice as often (0.15 -> 0.3); whoever has "dose" (and now and then a strong one without it) may begin with a vial of her own kind; spells - Lissa's freeze and Isolde's bonds 15% -> 20% (#104).
+- Rules and spells in one block of the "him" panel (#94). Isolde's word lasts two days, not a week (#102).
+- Away tasks over two hours (hunt, rounds, tourney) go by the hour, with one line from the road halfway (#97).
+- A request done while she is not there - she hears of it, no line "she smiles at you" from another room; she does not come up while the same question to her is open (#89).
+- Fair days: discounts from 8:00 to 18:00, matching the announcement (#100); "Продать улов (рыбин: N)" (#101); birthday: a hint at 8:00 where to get a gift, a treat counts as a gift.
+- Finish frames: when an act has no ~cum frames, the finish falls back by where he came (on her face -> blowjob frames, inside -> sex, feet -> footjob...).
+- Found on the way: a task step that was stopped by "came untouched" (notice 2) never reported it - every next "continue" stopped at 0 minutes (the economy bot pressed continue 8000 times). Now the step reports what stopped it.

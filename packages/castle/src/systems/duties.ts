@@ -76,7 +76,8 @@ export function taskPester(ctx: Ctx, def: TaskDef): Line[] {
     else lines.push({ key: second ? "pester.under_table_two" : under ? "pester.under_table" : flash ? `pester.flash.${pest}` : pest === "isolde" && !hasFeet(S, "isolde") ? "pester.isolde.hand" : `pester.${pest}`, params: { name: `name.${pest}`, other: `name.${second ?? pest}` } });
     S.her[pest].desire = clamp(S.her[pest].desire + 5, 0, 100);
     // castle-125 (#84 "no scenes at work, though they pester me"): her hand under the table is drawn (her lazy hand), and a keen one takes him after the work
-    if (!under && !second && !flash && (pest === "marta" || pest === "isolde")) setMoment(S, [pest], "ignore_handjob", 20);
+    // castle-126 (#88 #95): her lazy-hand frame is not "a hand under the table" - the key is asked for and drawn only when that frame exists (P-04)
+    if (!under && !second && !flash && (pest === "marta" || pest === "isolde")) setMoment(S, [pest], "hand_under_table", 20);
     if (S.her[pest].desire >= 60 && S.her[pest].intent === "none" && ctx.rng.chance(0.35)) (S.her[pest].intent = "coming"), schedule(ctx, S.now + 5, "approach", pest);
   }
   if (lines.length) S.flags.taskPest = 1;

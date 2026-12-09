@@ -123,7 +123,7 @@ export function registerLife(api: ModApi): void {
     // decorations at work: the tapestry keeps the lord's name from fading, the fountain cheers everyone a little every day
     if (hour === 7 && S.flags.decor_tapestry) S.hero.name = clamp(S.hero.name + 0.5, 0, 100);
     if (hour === 7 && S.flags.decor_fountain) for (const h of HEROINES) S.her[h].mood = clamp(S.her[h].mood + 2, -100, 100);
-    if (hour === 8 && bday) S.missed.push({ key: `bday.${bday}` }), (S.flags.notice = 1);
+    if (hour === 8 && bday) S.missed.push({ key: `bday.${bday}` }, { key: "bday.hint" }), (S.flags.notice = 1); // castle-126 (#96): what counts as a present
     if (hour === 21 && bday && (S.gifted[bday] ?? -1) !== Math.floor(S.now / DAY)) (S.her[bday].mood = clamp(S.her[bday].mood - 8, -100, 100)), S.missed.push({ key: `bday.forgot.${bday}` });
   }, 2, "castle");
 

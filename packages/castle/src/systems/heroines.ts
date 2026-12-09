@@ -20,6 +20,7 @@ const place = (ctx: Ctx, who: HeroineId) => {
   if (h.awayUntil > S.now || h.intent === "coming" || h.intent === "waiting") return;
   if (S.scene && (S.scene.who === who || S.scene.others.includes(who))) return; // she is in a scene with him
   if (S.side.some((x) => x.who.includes(who))) return; // or in one without him
+  if (S.prompt && (S.prompt as { who?: string }).who === who && ctx.state.where[who] === ctx.state.where[HERO]) return; // castle-126 (#89): she does not walk off in the middle of talking to him
   if (S.hero.task && TASKS.find((t) => t.id === S.hero.task!.id)?.duo === who && ctx.state.where[who] === ctx.state.where[HERO]) return; // 08.12 night: busy with him at their task (Marta wandered off mid-accounts and Lissa had him in her storeroom)
   const slot = slotAt(def, hourOf(S.now));
   let room = slot.room;
@@ -70,7 +71,7 @@ export function registerHeroines(api: ModApi): void {
       // 06.12 (Alexey: "too often, they barge in while it goes on with another"): nobody sets out to him while he is in a scene, nor in the calm hours after one,
       // nor while another already waits at his door; and the hourly chance is lower (x0.6)
       const calm = !!S.scene || (S.flags.calmUntil ?? 0) > S.now || HEROINES.some((x) => S.her[x].intent === "waiting");
-      if (h.desire >= def.threshold && !calm && !someoneComing && !S.hero.bound && (S.effects.veil ?? 0) <= S.now && !S.side.some((x) => x.who.includes(who)) && !S.hero.asleep && !S.hero.task?.away && ctx.rng.chance(((h.desire - def.threshold + 10) / 100) * 0.6 * S.settings.pester)) {
+      if (h.desire >= def.threshold && !calm && !someoneComing && !S.hero.bound && (S.effects.veil ?? 0) <= S.now && !S.side.some((x) => x.who.includes(who)) && !S.hero.asleep && !S.hero.task?.away && ctx.rng.chance(((h.desire - def.threshold + 10) / 100) * 0.36 * S.settings.pester)) { // castle-128 (Alexey 09.12 23:23 "rarer, and days go faster"): x0.6 -> x0.36
         h.intent = "coming";
         S.flags[`from_${who}`] = DOINGS.indexOf(h.doing); // 06.12 night: what she left to come to him - said at the door
         h.doing = "coming";

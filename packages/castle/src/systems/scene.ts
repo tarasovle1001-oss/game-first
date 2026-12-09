@@ -183,14 +183,27 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     sc.lines.push({ key: kiss ? "potion.veda.dose_kiss" : "potion.veda.dose", params: { potion: `potion.${id}` } });
     if (kiss) sc.openPic = "potion_feed_kiss";
   }
+  // castle-127 (#104 "potions were hardly used"): whoever has "dose" written may begin with a vial too - her own kind of brew
+  else if (who !== "veda" && !sc.watch && (has(S, who, "dose") ? ctx.rng.chance(0.25) : S.her[who].power >= 40 && ctx.rng.chance(0.08))) { // a strong one brings a vial even unwritten
+    const OWN: Record<HeroineId, string[]> = { marta: ["dry_lock", "numb_front", "pliant"], ingrid: ["hair_trigger", "keen_back", "heat"], lissa: ["heat", "keen_front", "hair_trigger"], isolde: ["dry_lock", "numb_front", "keen_front"], veda: [] };
+    const id = ctx.rng.pick(OWN[who].filter((p) => !fx(S, p)).concat(["heat"]));
+    drink(ctx, id);
+    sc.lines.push({ key: vary(ctx, "potion.given.1"), params: { ...name(who), potion: `potion.${id}` } });
+  }
+  // castle-128 (playtest 125 #92 "the coming-on itself has no scene"): before the first act - kisses, hands, her on his lap; its own frame for the first moments
+  if (!watch && !mode && !sc.openPic && !sc.bound && ctx.rng.chance(opened ? 0.35 : 0.55)) {
+    const FORE = ["kissing", "mutual_touching", "lap_sit", "wall_pin_her", "breast_tease", "grinding"].filter((k) => hasPic(who, k) && `sc.fore.${k}.1` in castleRu);
+    if (FORE.length) { const k = ctx.rng.pick(FORE); sc.openPic = k; sc.lines.push({ key: vary(ctx, `sc.fore.${k}.1`), params: name(who) }); S.hero.arousal = Math.min(97, S.hero.arousal + 8); }
+  }
   // M-7: "freeze" - Lissa's and Isolde's spell: the whole scene he cannot move; K-17: or plain rope, where it is written in
-  if (who === "lissa" && ctx.rng.chance(0.15)) (sc.bound = true), (sc.frozen = true), sc.lines.push({ key: "spell.freeze", params: name(who) }); // 07.12 (A2): frozen - he only watches
-  else if (who === "isolde" && ctx.rng.chance(0.15)) (sc.bound = true), sc.lines.push({ key: "spell.bonds", params: name(who) }); // row 30: held without ropes, anywhere
+  if (who === "lissa" && ctx.rng.chance(0.2)) (sc.bound = true), (sc.frozen = true), sc.lines.push({ key: "spell.freeze", params: name(who) }); // 07.12 (A2): frozen - he only watches
+  else if (who === "isolde" && ctx.rng.chance(0.2)) (sc.bound = true), sc.lines.push({ key: "spell.bonds", params: name(who) }); // row 30: held without ropes, anywhere
   else if (has(S, who, "bind") && ctx.rng.chance(S.eco.chambers.includes("quiet") ? 0.5 : 0.25)) {
     sc.bound = true;
     sc.gag = has(S, who, "gag") && ctx.rng.chance(0.5); // sheet row 46: with a gag he cannot say a word
     sc.lines.push({ key: sc.gag ? "sc.bind.gag" : "sc.bind", params: name(who) });
   }
+  if (sc.bound && sc.openPic && ["mutual_touching", "lap_sit", "wall_pin_her"].includes(sc.openPic)) { const k = sc.openPic; sc.openPic = undefined; sc.lines = sc.lines.filter((l) => !l.key.startsWith(`sc.fore.${k}`)); } // castle-128: hands that are bound do not roam
   // sheet rows 62-63: with the clause she may change bodies for the evening as she likes
   if (has(S, who, "futa") && !fx(S, `futa_${who}`) && ctx.rng.chance(0.2)) (S.effects[`futa_${who}`] = S.now + 6 * 60), sc.lines.push({ key: "sc.futa", params: name(who) });
   if (has(S, who, "size") && ctx.rng.chance(0.15)) {
@@ -252,7 +265,7 @@ function pickAct(ctx: Ctx, quiet = false): void {
   sc.herPick = true; // 06.12 night: she chose the next act - the turn gets her word
   // with a second heroine in the room the acts for two come first; an act of her potion-grown body is a rare treat she will not miss
   const tone = 1 + 0.4 * (S.settings.tone ?? 0); // the player's "softer - stricter": femdom acts weigh more or less
-  const weight = (a: ActDef) => (sc.soft > 0 && a.id === "soft_play" ? 4 : 1) /* castle-121 (#42): soft after he came - her play with the soft one first */ * (a.femdom ? tone : 1) * (a.group ? 3 : a.futa ? 6 : a.only ? TASTE[who][a.id] ?? 3 : TASTE[who][a.id] ?? 0.3) * (h.mood < -8 && a.femdom ? 2.5 : 1) * (a.id === sc.act ? (SHORT.has(a.id) ? 0 : 0.4) : 1) * (SHORT.has(a.id) && sc.seen?.includes(`act:${a.id}`) ? 0.1 : 1) * (sc.hisAct ? (a.id === sc.hisAct ? 6 : actDef(sc.hisAct).zone === a.zone && a.zone !== "none" ? 2.5 : 1) : 1); // 07.12 (#24): what he started, she goes on with
+  const weight = (a: ActDef) => (a.stretch !== undefined && S.hero.stretch < toyMax(S) ? 2.5 : 1) /* castle-127 (#93 "almost nobody stretches him") */ * (sc.soft > 0 && a.id === "soft_play" ? 4 : 1) /* castle-121 (#42): soft after he came - her play with the soft one first */ * (a.femdom ? tone : 1) * (a.group ? 3 : a.futa ? 6 : a.only ? TASTE[who][a.id] ?? 3 : TASTE[who][a.id] ?? 0.3) * (h.mood < -8 && a.femdom ? 2.5 : 1) * (a.id === sc.act ? (SHORT.has(a.id) ? 0 : 0.4) : 1) * (SHORT.has(a.id) && sc.seen?.includes(`act:${a.id}`) ? 0.1 : 1) * (sc.hisAct ? (a.id === sc.hisAct ? 6 : actDef(sc.hisAct).zone === a.zone && a.zone !== "none" ? 2.5 : 1) : 1); // 07.12 (#24): what he started, she goes on with
   const pool = ACTS.filter((a) => usable(S, sc, a));
   if (sc.heat) { const hp = pool.filter((a) => HEAT_ACTS.includes(a.id)); if (hp.length) pool.splice(0, pool.length, ...hp); } // 08.12: she came to have him - plain acts, no games
   const want = ctx.rng.weighted(pool.map((item) => ({ item, weight: weight(item) })));
@@ -315,6 +328,7 @@ function beat(ctx: Ctx): void {
     const common = [1, 2].map((n) => `sc.${a.id}.${n}`).filter((k) => k in castleRu);
     const caged = a.id === "feet" && !!ruleHolder(S, "cage"); // 06.12 night: feet are allowed on the belt - and then they play with the belt
     const pool = caged ? [1, 2, 3].map((n) => `sc.feet.cage.${n}`) : mine.length ? mine : [...(ctx.rng.chance(0.7) ? own : []), ...common, ...own];
+    { const ok = pool.filter((k) => fitsAct(k, a.id, !!ruleHolder(S, "cage"))); if (ok.length) pool.splice(0, pool.length, ...ok); } // castle-126 (#90): the act's own lines pass the same checks as the rest
     if (returning) { const ok = pool.filter((k) => !START_RX.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); }
     if (who === "isolde") { const ok = pool.filter((k) => k.includes(".isolde") || !/хихика|смеётся|хохоч|краснеет|визжит|пищит|ахает|стонет|рычит/i.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // 07.12 night: Isolde keeps her face - no "moans loudly on purpose"
     if (ruleHolder(S, "cage")) { const ok = pool.filter((k) => fitsAct(k, a.id, true)); if (ok.length) pool.splice(0, pool.length, ...ok); }
@@ -554,6 +568,7 @@ export function finish(ctx: Ctx, how: string): void {
   const his = how === "own" || !!sc.hisFinish;
   S.flags.cumBy = came && !his ? HEROINES.indexOf(who) + 1 : 0; // 07.12 (A1 #78): whose doing it is when a rule breaks - hers, not his, when she made him come
   const fin = FINISH[sc.act] ?? (who === "veda" && sc.act !== "talk" && actDef(sc.act).zone === "penis" ? "collect_jar" : sc.act !== "talk" && actDef(sc.act).zone === "penis" ? ctx.rng.pick(who === "isolde" ? ["fin_hand", "fin_hand", "fin_chest"] : ["fin_hand", "fin_hand", "fin_face", "fin_chest"]) : sc.act !== "talk" && actDef(sc.act).zone === "ass" ? "prostate_cum" : "fin_switch_hand"); // 06.12 night: "you come into her palm" after a kiss or her on your face - she takes you in hand at the last moment
+  sc.finAt = fin;
   const backPose = fin === "fin_inside" && BACK_POSE.has(sc.pv && sc.pv.act === sc.act ? sc.pv.key ?? sc.act : sc.act); // castle-121 (#32): from behind she cannot hold him with her legs
   if (how === "full") sc.lines.push({ key: vary(ctx, backPose ? "fin.fin_inside.back" : `fin.${fin}`), params: name(who) }, ...(sc.act === "vaginal" && sc.her >= 60 ? [{ key: "fin.lock", params: name(who) }] : []), ...orgasm(ctx, "her").filter((l) => l.key.endsWith(".long"))); // 06.12: "you come into her hand" already says it
   // 06.12 night: endings that fit whatever act it was (the old ones spoke of hands and feet)
@@ -610,7 +625,7 @@ export function finish(ctx: Ctx, how: string): void {
   if (who === "isolde" && how !== "stopped" && !fx(S, "seal") && ((h.mood < 0 && ctx.rng.chance(0.3)) || ctx.rng.chance(0.04))) (S.effects.seal = S.now + 1440), sc.lines.push({ key: "seal.placed" });
   else if (who === "isolde" && fx(S, "seal") && h.mood >= 10) (delete S.effects.seal), sc.lines.push({ key: "seal.lifted" });
   else if (who === "isolde" && !fx(S, "seal_zone") && ctx.rng.chance(0.06)) (S.effects.seal_zone = S.now + 2 * 1440), sc.lines.push({ key: "seal.zone" }); // row 29
-  else if (who === "isolde" && !fx(S, "word") && h.mood >= 0 && ctx.rng.chance(0.1)) (S.effects.word = S.now + 7 * 1440), sc.lines.push({ key: "spell.word.set" }); // row 27
+  else if (who === "isolde" && !fx(S, "word") && h.mood >= 0 && ctx.rng.chance(0.1)) (S.effects.word = S.now + 2 * 1440), sc.lines.push({ key: "spell.word.set" }); // row 27; castle-128 (#102): two days, not a week
   if (hero.sens.penis < 1 && fx(S, "second_wave")) hero.sens.penis = 1; // row 11: no fall of feeling
   h.desire = clamp(h.desire - (sc.herCame ? 80 : 55), 0, 100);
   h.mood = clamp(h.mood + (sc.willing ? 6 : 2) + (sc.herCame ? 8 : 0) + (how === "stopped" ? -8 : 0), -100, 100);
@@ -667,7 +682,7 @@ function close(ctx: Ctx): void {
     schedule(ctx, until, "unbind");
   }
   // 06.12: after a scene the castle lets him breathe for two or three hours; and she remembers when it was (for talk the next day)
-  S.flags.calmUntil = S.now + Math.round(ctx.rng.int(120, 180) / Math.max(0.5, S.settings.pester));
+  S.flags.calmUntil = S.now + Math.round(ctx.rng.int(150, 240) / Math.max(0.5, S.settings.pester));
   // whoever waited at the door while he was with another does not come straight in after her - she has seen enough and leaves
   for (const h of HEROINES) if (S.her[h].intent === "waiting" && h !== sc.who && !sc.others.includes(h)) (S.her[h].intent = "none"), (S.her[h].remembered += 1), lines.push(voice(ctx, h, "missed_busy") ?? { key: `missed.${h}.busy` });
   for (const h of [sc.who, ...sc.others]) S.flags[`last_${h}`] = S.now;

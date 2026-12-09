@@ -120,6 +120,7 @@ export interface SceneState {
   started: number;
   openPic?: string; // 09.12 night: the frame of the first moments (potion_feed_kiss)
   pv?: { act: string; key?: string }; // 09.12 day (castle-121): the picture variant fixed when the act began - the picture and the lines agree on it
+  finAt?: string; // castle-126: where he came (fin_hand, fin_mouth...) - for the finish frame of acts that have none
   cumPic?: string; // 09.12 night: what she does with it afterwards, drawn (cum_cup, cum_kiss, night_sleep_cleanup...)
   offered: boolean; // one proposal to write something in per scene is enough
   end: string | null; // how it resolved; set once
@@ -150,7 +151,7 @@ export interface EcoState {
 }
 
 export interface CouncilState {
-  items: { kind: "night" | "clause" | "complaint" | "coin" | "key"; her: HeroineId; clause?: string }[];
+  items: { kind: "night" | "clause" | "complaint" | "coin" | "key" | "access"; her: HeroineId; clause?: string }[];
   at: number;
   veto: boolean; // one veto per council (C-3)
   sway: boolean; // C-4: one promise per council

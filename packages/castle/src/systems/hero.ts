@@ -1,3 +1,4 @@
+import { ru as castleRu } from "../locale/ru";
 // S-1, S-2, S-8, S-11, A-2, A-3, A-7: the lord himself - arousal, days without release, his own work, sleep, moving around.
 import { ru } from "../locale/ru";
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
@@ -117,15 +118,21 @@ function work(ctx: Ctx): void {
   const def = TASKS.find((t) => t.id === task.id)!;
   // castle-121 (Alexey 09.12: long work goes in steps of a quarter of an hour): an audience, a court, letters, accounts - 15 minutes a click;
   // what happens on the way (her hand under the table, a flash) is shown as its own moment with its picture; anyone coming up or a scene stops the work
-  const total = task.total ?? def.minutes, long = total > 20 && total <= 120 && !task.away; // a hunt or a ride out stays one stretch
-  task.left -= advance(ctx, long ? Math.min(15, task.left) : task.left);
+  // castle-128 (playtest 125 #97 "300 minutes skipped at once"): a hunt or a ride out goes by the hour - what happens at home meanwhile shows on the way
+  const total = task.total ?? def.minutes, far = total > 120 && (!!task.away || !!def.away || !!def.public), long = total > 20 && (total <= 120 || far);
+  task.left -= advance(ctx, long ? Math.min(far ? 60 : 15, task.left) : task.left);
   if (task.left > 0 && S.prompt) return report(ctx, []); // interrupted: the task waits, its minutes do not run
+  if (task.left > 0 && S.flags.notice === 2) return report(ctx, [{ key: "task.paused", params: { minutes: task.left } }]); // castle-128 (bots: 8000 "continue" at 0 minutes): what stopped the step is shown, or every next step stops at once
   if (task.left > 0 && !long) return report(ctx, [{ key: "task.paused", params: { minutes: task.left } }]);
   if (task.left > 0) {
-    if (!task.pested && task.left <= total * 0.6) {
+    if (!task.pested && !far && task.left <= total * 0.6) {
       task.pested = true;
       const mid = taskPester(ctx, def);
       if (mid.length) return report(ctx, [{ key: "task.mid", params: { minutes: total - task.left } }, ...mid]);
+    }
+    if (far && !task.pested && task.left <= total * 0.5 && `task.${def.id}.mid.1` in castleRu) {
+      task.pested = true;
+      return report(ctx, [{ key: "task.mid", params: { minutes: total - task.left } }, { key: vary(ctx, `task.${def.id}.mid.1`) }]);
     }
     return void ctx.log("task.step", { minutes: task.left });
   }
