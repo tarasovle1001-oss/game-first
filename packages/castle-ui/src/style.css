@@ -129,3 +129,5 @@ aside.gallery .card.big{flex:none}
 .wcal-ev.w-marta,.wcal-chip.w-marta{background:#8d8791;color:#fff}.wcal-ev.w-ingrid,.wcal-chip.w-ingrid{background:#d6b85a;color:#1b1611}.wcal-ev.w-lissa,.wcal-chip.w-lissa{background:#e0813f;color:#1b1611}
 .wcal-ev.w-isolde,.wcal-chip.w-isolde{background:#b0283c;color:#fff}.wcal-ev.w-veda,.wcal-chip.w-veda{background:#5fa055;color:#fff}
 .wcal-now{position:absolute;left:-4px;right:0;border-top:2px solid #e05a3c;z-index:2}.wcal-now::before{content:"";position:absolute;left:0;top:-5px;width:8px;height:8px;border-radius:50%;background:#e05a3c}
+
+.acts kbd{display:inline-block;min-width:16px;margin-right:6px;padding:0 4px;border:1px solid #6b5638;border-radius:3px;font:11px/15px monospace;color:#d9a84e;background:#1b1611;text-align:center}

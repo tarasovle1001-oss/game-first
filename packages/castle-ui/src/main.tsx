@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-123";
+export const BUILD = "castle-124";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -376,6 +376,7 @@ function Pic({ keys, tick = 0, cum = false, hot = false }: { keys: string[]; tic
   return <ZoomImg key={name} src={SRC.get(name) ?? `pack/${name}.png`} file={name} onBad={bad} onNext={pool.length > 1 ? () => setShift((x) => x + 1) : undefined} count={pool.length > 1 ? `${i + 1}/${pool.length}` : undefined} />;
 }
 
+const isPrimary = (a: Action) => ["castle/ok", "castle/answer", "castle/offer", "castle/council", "castle/walkin", "castle/bound", "castle/case", "castle/game", "castle/continue"].includes(a.type) && !(a.type === "castle/continue" && a.payload!.how === "drop") || (a.type === "castle/solo" && a.payload!.do === "cum") || (a.type === "castle/scene" && ["go", "done"].includes(a.payload!.do as string));
 /** castle-123 (Alexey 09.12: "like Google Calendar, in our style"): Marta's diary as a week - days across, hours down, the nights and councils as blocks. */
 const CAL_FROM = 6, CAL_TO = 24, CAL_H = 20;
 function WeekCal({ state }: { state: GameState }) {
@@ -743,6 +744,21 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+  // castle-123 (Alexey 09.12: "time and 'next' on the keys 1 2 3 4, not only the mouse"): 1-9 press the buttons in their order, Space or Enter - the main one
+  const keysRef = useRef<{ main: Action[]; act: (a: Action) => void; blocked: boolean }>({ main: [], act: () => {}, blocked: false });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const k = keysRef.current;
+      if (k.blocked || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const n = /^[1-9]$/.test(e.key) ? +e.key : 0;
+      const a = n ? k.main[n - 1] : e.key === " " || e.key === "Enter" ? k.main.find(isPrimary) ?? k.main[0] : undefined;
+      if (!a) return;
+      e.preventDefault();
+      k.act(a);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const order = focusOrder(state);
   // a question from a heroine always takes the big picture; otherwise the one the player clicked, otherwise the focus order
   const sc = S.scene;
@@ -752,6 +768,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const goTo = (room: string) => { const a = actions.find((x) => x.type === "castle/go" && x.payload!.to === room); if (a) act(a); };
   const main = actions.filter((a) => !["castle/go", "castle/strike", "castle/ask", "castle/breather", "castle/eco", "castle/brew", "castle/drink", "castle/cast", "castle/gift", "castle/reward", "castle/night"].includes(a.type));
   const p = S.prompt;
+  keysRef.current = { main, act, blocked: showMenu || showContract || showEco || showBag || showApo };
   return (
     <div className="app">
       <header>
@@ -835,7 +852,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
           </div>
           {debug && diff.length > 0 && <div className="debug">{diff.map((d, i) => <span key={i}>{d}</span>)}
             {why.length > 0 && <div className="why"><b>{t("ui.why")}</b>{why.map((w, i) => <p key={i}>{w}</p>)}</div>}</div>}
-          <div className="acts">{main.map((a, i) => <button key={i} className={["castle/ok", "castle/answer", "castle/offer", "castle/council", "castle/walkin", "castle/bound", "castle/case", "castle/game"].includes(a.type) || (a.type === "castle/solo" && a.payload!.do === "cum") || (a.type === "castle/scene" && ["go", "done"].includes(a.payload!.do as string)) ? "primary" : ""} onClick={() => act(a)}>{label(a)}</button>)}</div>
+          <div className="acts">{main.map((a, i) => <button key={i} className={isPrimary(a) ? "primary" : ""} onClick={() => act(a)}>{i < 9 && <kbd>{i + 1}</kbd>}{label(a)}</button>)}</div>
           {!p && !sc && <details className="todo" open={todoOpen} onToggle={(e) => { const o = (e.target as HTMLDetailsElement).open; if (o !== todoOpen) (setTodoOpen(o), localStorage.setItem("castle_todo", o ? "1" : "0")); }}><summary>{t("ui.todo")}</summary>
             {S.request && !S.request.done && S.request.until > S.now && <p className="warn">{t("ui.todo.request", { name: `name.${S.request.who}` })} {t(`ui.request.${S.request.who}.${S.request.id}`)}</p>}
             {[1, 2, 3, 4, 5, 6].map((n) => <p key={n}>{t(`ui.todo.${n}`)}</p>)}

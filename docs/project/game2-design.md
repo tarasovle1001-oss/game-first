@@ -663,3 +663,7 @@
 - Her own night habit - Isolde's mouth, Ingrid's ride, Marta's long edge, Veda's hands - now wakes him as a night scene (watch mode) half the time instead of a line in the morning report (#40; Alexey: "да").
 - Letters cases say they came in a letter and how the heroine heard of it (#38 "how did I learn about the healer?").
 - Pictures queue: claude/pics-queue-game2.md (P-02 - every heroine asleep, `<her>_sleep`; P-03 - the disliked finish frames). Alexey: generate at the next rental, keep what there is for now.
+
+### castle-124 (09.12 evening, Alexey 20:34) - keys
+- Alexey: "time and 'next' on the keys 1 2 3 4, not only the mouse; not everything, what is pressed often - going on with the acts, passing time". The buttons of the action row carry their number; 1-9 press them, Space or Enter presses the main one (next / go on / continue the work / ok). Not while a window (menu, contract, household, bag, apothecary) is open or a text field has the cursor.
+- No "kiss her" while her face is at his hips or his under her (titfuck, facesitting, her mouth on him, worship...) - the strange kiss in Veda's titfuck (playtest 120 #5).

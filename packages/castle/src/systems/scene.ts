@@ -25,6 +25,8 @@ import { hasPic, picVariant } from "../view";
 import { SHEET_ID } from "../content/acts";
 
 const EDGE = 85;
+/** castle-123 (playtest 120 #5): her face is at his hips or his under her - no "you kiss her" */
+const FAR_FACE = new Set(["titfuck", "facesit", "oral_her", "rimming_her", "worship", "foot_worship", "feet", "lazy_hump", "kneel_serve", "giant_play", "massage_her", "massage_hump", "thigh_ride", "stretch_course", "prostate_stroke", "fingers_in", "toy_in", "pegging"]);
 const START_RX = /берёт тебя (в руку|обеими|в рот|губами|в ладон)|опускается на колени|садится на тебя|ой, а он|впервые|для начала|сначала только|обеими ладошками/i;
 /** 07.12 (#72): who gives orders when two of them are on him: the lady, the housekeeper, the healer, the captain, the maid. */
 const RANK: HeroineId[] = ["isolde", "marta", "veda", "ingrid", "lissa"];
@@ -743,7 +745,7 @@ export function registerScene(api: ModApi): void {
       if (sc.watch || sc.frozen) return [d("go"), d("phase")]; // 07.12 (A2): half asleep or frozen - he watches: the next moment, or the next phase
       if (sc.gag) return [d("go"), d("skip"), ...(sc.phase === "edge" ? [d("hold")] : [])]; // gagged: no words at all
       const lean = sc.wager ? [0, 1].filter((i) => sc.wager!.lean !== i).map((i): Action => ({ type: "castle/scene", payload: { do: "lean", her: i === 0 ? sc.wager!.a : sc.wager!.b, i } })) : [];
-      return [d("go"), d("skip"), ...lean, ...(sc.pace > -1 ? [d("slower")] : []), ...(sc.pace < 1 ? [d("harder")] : []), ...(has(S, sc.who, "kiss") && !sc.bound && !MOUTH_ACTS.has(sc.act) ? [d("kiss")] : []) /* 08.12 night: not while her mouth is on him */, d("dirty"), d("sweet"), /* 07.12 (A2): tied, he still has his words */
+      return [d("go"), d("skip"), ...lean, ...(sc.pace > -1 ? [d("slower")] : []), ...(sc.pace < 1 ? [d("harder")] : []), ...(has(S, sc.who, "kiss") && !sc.bound && !MOUTH_ACTS.has(sc.act) && !FAR_FACE.has(sc.act) ? [d("kiss")] : []) /* 08.12 night: not while her mouth is on him */, d("dirty"), d("sweet"), /* 07.12 (A2): tied, he still has his words */
         ...(sc.phase === "edge" ? [ruleHolder(S, "ask_to_cum") === sc.who ? { type: "castle/scene", payload: { do: "beg", ask: 1 } } : d("beg"), d("hold")] : []), ...(sc.bound ? [] : [d("take")]), ...(S.her[sc.who].favor >= (S.her[sc.who].mood < -8 ? 15 : 3) ? [d("change")] : []), d("stop")];
     },
     apply(ctx, action) { applyScene(ctx, action); trimLines(ctx); },
