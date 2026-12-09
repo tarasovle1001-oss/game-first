@@ -10,6 +10,7 @@ import { registerHero } from "./systems/hero";
 import { registerHeroines } from "./systems/heroines";
 import { registerScene } from "./systems/scene";
 import { setFitState } from "./systems/fit";
+import { tally, lineFamily } from "./systems/seen";
 import { registerMeta } from "./systems/meta";
 import { registerCouncil } from "./systems/council";
 import { registerAlchemy } from "./systems/alchemy";
@@ -47,6 +48,9 @@ export { fx, keyHolder, POTIONS, potionLevel, recipe, SPELLS, spellLevel, toyMax
 export { askCost, has, nextWish, permitOK, powerOf, ruleHolder, rulesView, strikeCost } from "./systems/contract";
 export { focusOrder, moodWord, desireWord, favorWord, outfit, pictureKeys, pictureMoment } from "./view";
 export { ru as castleRu } from "./locale/ru";
+export { lineFamily };
+export { SCRIPTS } from "./systems/scripts";
+export { PIC_HAVE } from "./content/pics";
 
 const START = 7 * 60; // day 1, 07:00
 
@@ -73,7 +77,7 @@ export const castleMod: Mod = {
   register(api) {
     // 09.12 day (castle-121): every action and every event handler first tells the line checks which state they look at (feet, bonds, pose, lead)
     { const reg = api.actions.register.bind(api.actions), on = api.events.on.bind(api.events);
-      api.actions.register = (def) => reg({ ...def, apply: (ctx, a) => { setFitState(cs(ctx.state)); def.apply(ctx, a); } });
+      api.actions.register = (def) => reg({ ...def, apply: (ctx, a) => { setFitState(cs(ctx.state)); const from = ctx.state.log.length; def.apply(ctx, a); tally(ctx.state, from); } });
       api.events.on = (type, h, prio, label) => on(type, (ctx, e) => { if (ctx.state.mods?.[CASTLE_ID]) setFitState(cs(ctx.state)); h(ctx, e); }, prio, label); }
     // the core wants at least one phase; the castle keeps its own clock (T-1), so there is exactly one and it is never left
     api.phases.register({ id: "castle", labelKey: "phase.castle", order: 0, canLeave: () => false });

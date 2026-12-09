@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-127";
+export const BUILD = "castle-128";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -57,6 +57,11 @@ function reportText(state: GameState | null, notes: string[], journal: Journal |
     parts.push(`=== now ===\n${moment(state, journal?.actions.length ?? 0)}\n  ${herLine(state)}`);
     parts.push(`=== contract ===\n${HEROINES.map((id) => `${t(`name.${id}`)} (доступ ${S.contract.access[id]}, ночей ${S.contract.nights[id]}): ${S.contract.clauses.filter((c) => c.her === id).map((c) => c.id + (c.until ? `(до д${Math.floor(c.until / 1440) + 1})` : "")).join(", ")}`).join("\n")}\nвычеркнуто ${S.contract.struck.length}, приписок ${S.contract.notes.length}, наград ${S.contract.rewards}`);
     parts.push(`=== household ===\nтитул ${e.title}, престиж ${e.prestige}, забегов ${e.runs}, заработано ${e.earned}, зерно ${Math.floor(e.grain)}, товар ${Math.floor(e.goods)}, травы ${Math.floor(e.herbs)}, люди ${e.pop} ${JSON.stringify(e.jobs)}, постройки ${JSON.stringify(e.b)}, участки ${JSON.stringify(e.hold)}, покои ${e.chambers.join(",") || "-"}`);
+    // castle-128 (Alexey 10.12: "how many scenes I reach, by builds"): everything counted so far, and what of it fell in this build (from the snapshot taken when the build first loaded this game)
+    { const all = { ...(S.seen ?? {}), ...Object.fromEntries(Object.entries(S.seenEv).map(([n, c]) => [`ev:${n}`, c])) };
+      const baseKey = `castle_seen_base_${BUILD}_${journal?.base.seed ?? 0}`, base = stored<Record<string, number> | null>(baseKey, null) ?? (keep(baseKey, all), all);
+      const delta = Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v - (base[k] ?? 0)]).filter(([, v]) => (v as number) > 0));
+      parts.push(`=== coverage ===\n${JSON.stringify({ build: BUILD, day: state.time.day, all, thisBuild: delta })}`); }
     parts.push(`=== settings ===\n${JSON.stringify(S.settings)}${S.flags.cheated ? " | ЧИТЫ ИСПОЛЬЗОВАЛИСЬ" : ""}`);
     parts.push(`=== chronicle (последние 80) ===\n${state.log.slice(-80).map((l) => `д${l.day} ${clock(l.minute)} ${t(l.key, l.params)}`).join("\n")}`);
   }
@@ -675,6 +680,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const [notes, setNotes] = useState<string[]>(() => stored<string[]>(NOTES, []));
   const journal = useRef<Journal | null>(stored<Journal | null>(JOURNAL, null));
   const past = useRef<GameState[]>([]);
+  useEffect(() => { const k = `castle_seen_base_${BUILD}_${journal.current?.base.seed ?? 0}`, S = cs(state); if (localStorage.getItem(k) === null) keep(k, { ...(S.seen ?? {}), ...Object.fromEntries(Object.entries(S.seenEv).map(([n, c]) => [`ev:${n}`, c])) }); }, [journal.current?.base.seed]); // castle-128: what this build starts from, for "this build" in the coverage
   const [pick, setPick] = useState<HeroineId | null>(null);
   const [numbers, setNumbers] = useState(() => localStorage.getItem("castle_numbers") === "1");
   const [debug, setDebug] = useState(() => localStorage.getItem("castle_debug") === "1");

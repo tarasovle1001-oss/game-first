@@ -80,6 +80,7 @@ export interface ContractState {
 
 /** B-1..B-29: a running scene. Lives in the state like everything else; what is on screen is `lines` until the next step (T-4). */
 export interface SceneState {
+  seenTag?: string; seenPic?: string; seenLines?: string; seenEnd?: boolean; seenScript?: boolean; // castle-128: coverage - what was already counted in this scene
   // 06.12: the flow of the text - the act shown last and for how many beats, the stage (start / mid / late), keys already shown this scene, his-lead line said
   lastAct?: string;
   actBeats?: number;
@@ -163,6 +164,7 @@ export interface CouncilState {
 export interface CastleState {
   rivals: Record<string, number>; // X-3: "a:b" -> times a got the better of b (stole the key, threw her out, broke her rule, won a wager)
   promised: HeroineId | null; // C-4: who he bought a vote from at the council with a promise of a night; kept when she next has him
+  seen?: Record<string, number>; // castle-128 (Alexey: "how many scenes are reachable, and the same from my game"): what he has seen, counted by kind - act:, act@her:, script:, end:, fin:, pic:, picmiss:, moment:, line:
   seenEv: Record<number, number>; // which ideas from the sheet "Идеи сцен" have already happened, and how many times
   firsts: Record<string, number>; // N-4: the chronicle of first times: what -> the minute it first happened
   lordName: string;

@@ -693,3 +693,8 @@
 - Between councils: one who is beside him in a quiet hour (10-20, not away, she has desire 40+ and favor 0+, at most every 2 days) proposes a contract line herself - "let us write in..." with sign/decline. In bot runs the contract got 62-71 additions in 21 days instead of 47-56.
 - Council "access": free -> any from power 30 (was 40) - in bot runs it now comes up.
 - Lissa's spells: a dream sent at night (6:00, arousal +20), a phantom mouth while he works (40% of her whispers), in a scene "sharp senses" for two hours (keen_front, 15%).
+
+### castle-128 (10.12, Alexey 00:10: "how many scenes do bots reach and how often - and the same from my game, by builds")
+- The game counts what he has seen (S.seen): acts (and by heroine), scenarios, finishes, the picture each scene really showed (pic:) or the key it asked for and had no frames (picmiss:), moments out of scenes, line families (key without the heroine and the variant number) - from the log, the scene's lines and the question's own line; the sheet's ideas are S.seenEv as before. Bots and the player count the same way, after every action.
+- The report has "=== coverage ===": everything so far and what fell in this build (snapshot when the build first loads this game).
+- packages/castle/test/cover.ts [days] [seeds] [reports...]: three bots (plain - works and yields; curious - says yes, wanders, shows himself, random scene moves, clean contract; random - any move, living contract) against the catalog (acts, ideas, scenarios, pack keys, text families); with report files - a column "у тебя". Coverage tables go to the project, claude/game2-coverage.md.
