@@ -613,3 +613,8 @@
 
 ### castle-117 (09.12 night) - her voice in the room and dress variants
 - Own first lines for towel_hj, wash_him, apron_hj/ride, counter_sex, reading_hj, library_table, desk_sex_her, desk_order_bj, throne_cunni/ride, breakfast_bj, tub_ride, corset_hj/ride, window_doggy, fireplace_ride (zz_zz03.py).
+
+### castle-118 (09.12 day, Alexey 10:13) - pack_new moved into pack, the giant potion is hers, the last keys
+- pack_new moved into game\pack (8349 files; 11 frames of g_under_table_two stayed in pack_new - the name is taken in pack). Log and undo: castle\big3\pack_move_0912.ps1 / .tsv. The pack -> pack_new fallback stays.
+- The giant potion is no longer brewed by him: she drinks it herself (in the evening, among her own potions at level 3), it lasts 2 hours and she comes for him at once (desire 100); the moment potion_giant_her.
+- Keys given a situation from their cards: g_spitroast_her (two: he licks one, the other rides - a variant of g_ride_facesit), servant_kneel_lap (he in an armchair like a lord, she kneels - blowjob in salon/study/hall), size_vial (she feeds him the growth potion on his lap - a moment of size_up), potion_feather (after the sensitivity potion, a feather - edging/tease), potion_glow (after it he glows - handjob/cage check), g_potion_two (one gives him a potion, the other strokes - when a potion is on him), potion_sleep (Lissa's night: she slipped a sleeping draught into his goblet), g_cum_share (Ingrid and the other kiss sharing it - group finish with Ingrid).
