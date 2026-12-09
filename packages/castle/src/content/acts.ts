@@ -78,10 +78,10 @@ export const FINISH: Record<string, string> = { oral_him: "fin_mouth", deepthroa
 export const actDef = (id: string) => ACTS.find((a) => a.id === id)!;
 /** H-09: any act is possible with any of them, but what is not hers comes rarely. Weights of her own acts; the rest weigh 0.3. */
 export const TASTE: Record<HeroineId, Record<string, number>> = {
-  marta: { massage_hump: 1, serve_table: 1, edging: 6, hands: 4, fingers_in: 3, oral_her: 2, kiss: 1, spank: 2, tease_denial: 5, chastity: 6, cage_check: 5, cage_milk: 3, ignore_handjob: 4, lazy_hump: 2, fist_hump: 2, soft_play: 2, prostate_stroke: 2 },
+  marta: { massage_hump: 1, serve_table: 1, edging: 6, hands: 4, fingers_in: 3, oral_her: 2, kiss: 1, spank: 2, tease_denial: 5, chastity: 6, cage_check: 5, cage_milk: 3, ignore_handjob: 4, lazy_hump: 1, fist_hump: 2, soft_play: 2, prostate_stroke: 2 },
   ingrid: { massage_hump: 2, oral_him: 6, vaginal: 4, facesit: 4, pegging: 4, toy_in: 2, spank: 2, kiss: 2, hands: 2, deepthroat: 7, sixty_nine: 3, thigh_ride: 3, corridor_pin: 6, dildo_him_stroke: 2, grinding: 2, titfuck: 1 },
-  lissa: { massage_her: 2, massage_hump: 3, hands: 5, feet: 5, edging: 4, kiss: 3, oral_her: 2, spank: 1, lap_sit: 6, tease_denial: 6, grinding: 4, thigh_ride: 3, lazy_hump: 4, fist_hump: 4, chastity: 3, soft_play: 3, mutual_touching: 2 },
-  isolde: { massage_her: 4, serve_table: 4, worship: 6, oral_her: 6, facesit: 4, feet: 3, kiss: 1, hands: 1, kneel_serve: 6, rimming_her: 3, ignore_handjob: 4, lazy_hump: 3, fist_hump: 3, titfuck: 2, tease_denial: 2 },
+  lissa: { massage_her: 2, massage_hump: 3, hands: 5, feet: 5, edging: 4, kiss: 3, oral_her: 2, spank: 1, lap_sit: 6, tease_denial: 6, grinding: 4, thigh_ride: 3, lazy_hump: 2, fist_hump: 4, chastity: 3, soft_play: 3, mutual_touching: 2 },
+  isolde: { massage_her: 4, serve_table: 4, worship: 6, oral_her: 6, facesit: 4, feet: 3, kiss: 1, hands: 1, kneel_serve: 6, rimming_her: 3, ignore_handjob: 4, lazy_hump: 1.5, fist_hump: 3, titfuck: 2, tease_denial: 2 },
   veda: { massage_her: 2, massage_hump: 2, hands: 5, fingers_in: 6, toy_in: 4, kiss: 3, edging: 2, fisting: 2, oral_him: 1, stretch_course: 5, prostate_stroke: 5, cage_milk: 4, rimming_him: 2, titfuck: 3, soft_play: 3, dildo_him_stroke: 3, mutual_touching: 2 },
 };
 /** How long she likes to keep him: [fewest, most] significant moments of an ordinary scene (B-21) and how many waves on the edge she can go (B-12). */

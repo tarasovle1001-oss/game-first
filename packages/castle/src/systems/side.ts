@@ -170,6 +170,8 @@ export function registerSide(api: ModApi): void {
         if (h.desire < 20 && h.mood < 0) return advance(ctx, 2), report(ctx, [{ key: vary(ctx, `ask.no.${her}.1`) }]);
         did(ctx, `visit_${her}`);
         askScript(id);
+        const room = SCRIPTS.find((x) => x.id === id)?.room;
+        if (room) (ctx.state.where[HERO] = room), (ctx.state.where[her] = room), (S.flags.stayHere = 1), advance(ctx, 5);
         return startScene(ctx, her, true, undefined, [{ key: vary(ctx, `ask.${id}.1`), params: { name: `name.${her}` } }]);
       }
       const offDuty = ["rest", "evening", "walk", "toilette", "meal", "letters"].includes(h.doing);
@@ -216,7 +218,7 @@ export function registerSide(api: ModApi): void {
       if (how === "cold") (h.mood = clamp(h.mood - 3, -100, 100)), report(ctx, [line]);
       else if (how === "shy") (h.desire = clamp(h.desire + 12, 0, 100)), report(ctx, [line]);
       else if (how === "smirk") (h.desire = clamp(h.desire + 8, 0, 100)), (S.hero.arousal += 5), report(ctx, [line]);
-      else { h.desire = 100; S.hero.arousal += 8; startScene(ctx, her, true, undefined, [line]); }
+      else { h.desire = 100; S.hero.arousal += 8; S.flags.showScene = HEROINES.indexOf(her) + 1; report(ctx, [line]); } // castle-121 (#20): her look first, with its picture; the scene on the next click
     },
   });
   // 06.12 (Alexey: "they feel empty - why can't I just talk to her?"): a few words with whoever is in the room. She answers by her mood, lets slip what she wants

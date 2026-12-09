@@ -51,7 +51,7 @@ export function registerHeroines(api: ModApi): void {
       }
       // sheet row 92: in passing she shows him a little of what is under her dress - just a moment
       if ((who === "lissa" || who === "ingrid" || who === "isolde") && ctx.state.where[who] === ctx.state.where[HERO] && !S.scene && !S.hero.asleep && h.desire >= 40 && ctx.rng.chance(0.06)) {
-        S.hero.arousal += 6;
+        S.hero.arousal = Math.max(S.hero.arousal + 6, 35); // castle-121 (#15): the line says it stands - the numbers agree
         setMoment(S, [who], "flash", 6);
         S.missed.push({ key: `flash.${who}` });
         S.flags.notice = 1;
@@ -187,6 +187,13 @@ export function registerHeroines(api: ModApi): void {
         if (how === "refuse") lines.push({ key: `visit.${who}.ignored` });
         if (how === "yield") h.favor = clamp(h.favor + 1, -100, 100); // S-6: a request he granted
         if (p.caught && how === "yield") S.flags.stayHere = 1; // she joins him where she caught him
+        // castle-121 (#11): caught with the toy in him - she goes on behind if that is written for her, or asks to write it
+        if (p.caught && how === "yield" && (p as { toy?: boolean }).toy) {
+          const back = ["fingers_in", "toy_in"].find((id) => has(S, who, id));
+          startScene(ctx, who, true, back ?? (has(S, who, "hands") ? "hands" : undefined), [{ key: back ? vary(ctx, "caught.join.back") : ctx.rng.pick(["caught.join.back.2", "caught.join.back.3"]), params: { name: `name.${who}` } }]);
+          if (S.scene) S.scene.hisAct = back ?? "fingers_in"; // what he started, she goes on with - or offers to write in (pickAct weighs his act)
+          return;
+        }
         if (p.caught && how === "yield") return startScene(ctx, who, true, has(S, who, "hands") ? "hands" : undefined, [{ key: "caught.join", params: { name: `name.${who}` } }]);
         // 06.12 night: she has just locked his door behind her - she does not then lead him off elsewhere
         const pl = (p as { line?: string }).line;
@@ -305,5 +312,9 @@ export function report(ctx: Ctx, lines: Line[]): void {
     if (l.at !== undefined && l.at < S.now) ctx.state.log.push({ turn: ctx.state.turn, day: dayOf(l.at), phase: ctx.state.time.phase, minute: minuteOf(l.at), key: l.key, ...(l.params ? { params: l.params } : {}) });
     else ctx.log(l.key, l.params);
   }
-  if (all.length) S.prompt = { kind: "report", lines: all };
+  // castle-121 (#3 "nearly every action wants a 'next'"): a line or two of no consequence (bought, walked, a small thing of the day) goes to the chronicle
+  // without stopping him; three lines or anything that matters (a rule, an orgasm, the council, her words for him, a hint) still waits for "next"
+  if (all.length && (all.length >= 3 || all.some((l) => IMPORTANT.test(l.key)))) S.prompt = { kind: "report", lines: all };
+  // (already in the chronicle: nothing waits, nothing stops the next wait)
 }
+const IMPORTANT = /^(hint\.|orgasm|fin\.|face\.lost|rule\.|council|promise|arc\.|news|request|bday|seal|spell|punish|caught|wish\.|title|hidden|first\.|pester|flash\.|show\.|v\.|life\.pair|sc\.|visit|task\.[a-z_]+\.done|task\.mid|case|letter|guest|ask\.)/;

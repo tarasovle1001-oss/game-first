@@ -641,3 +641,19 @@
 - "Veda waits at the door" after Ingrid (event 125) removed (#32, again); an "after" that promises another round only when a round can follow (#43).
 - Scene openings "Lissa lifts her skirt" and "Isolde points to the carpet at her feet" rewritten neutral (#11 #16).
 - Test: the G-2 bot also waits when left tied (castle/bound) - the run got there with the new randomness.
+
+### castle-122 (09.12 evening, playtest 120 continued) - fewer lines a click, no "next" for small things, long work in steps
+- A click in a scene reads as at most three lines (trimLines): a thought, a jab, the other one, the turn, a stage word go first, a lone flow line stays (#17 #51). Endings keep all their lines.
+- "She decides it is time" (sc.finishing) rewritten as what she does, true for any act; the "it is all up to her" thought only while she leads (#19 #31 #37). Back to an act she already did - no "takes you in her hand / oh, it is warm" again (#18). In a blowjob no "takes all of you" - that is deepthroat (#17).
+- Openings: her hunger, her opening idea or her scenario is the opening - no second "sits down beside you"; in her own room (he came to her) no "I came to you" (#36 #56 #63). From behind she cannot hold him with her legs: own finishing lines (#32).
+- Frozen or tied: no acts where his hands or hips do the work (mutual touching, his fingers, massage, missionary...), no contract offer while frozen or gagged (#9 #10 #39).
+- Caught with the toy in him: she goes on behind if written, otherwise starts the ask for it (#11). Solo: holding on at the very edge may fail, the closer the likelier (#12). A flash raises him to at least 35 - the line says it stands (#15).
+- "Show yourself to her" with a hungry answer: her look and its picture first, the scene on the next click (#20). Just after a scene, calm, she is not drawn "wanting you" (#2).
+- What happened before a scene is told before it; word passed on during it reaches him when it ends - no lines with an earlier hour after the scene (#7 #27 #44).
+- Ingrid's lunch happens behind the armory, where its lines are; her "hungry, not for food" line replaced (#28).
+- Council: a quarter of an hour before, someone comes to say it; with him in a scene with one of them they wait half an hour; without him they still sit in the hall (side pleasures end) (#53 #54); one or two nights and one or two contract lines per council (#55).
+- Dresses and gifts bought in the village are given in person ("Отдать платье/подарок") (#46). "Людская" is Lissa's room everywhere (#48).
+- Long work (over 20 and up to 120 minutes, not away): 15 minutes a click with "continue / drop"; once past 40% her company happens as its own moment with its picture (her hand under the table at accounts, the audience foot/hand) (#4 #22 #50). Hunts and rides stay one stretch.
+- Reports of one or two lines of no consequence (bought, a small thing of the day) go to the chronicle without "next"; three lines or anything that matters still waits (#3).
+- After he came, soft: her play with the soft one weighs four times (#42); Veda may drink from the goblet; cum-as-a-thing lines say what the frame shows (#43). A ruined orgasm shows the finish frames (#62). lazy_hump (the sole) weighs half - feet stay rare even when asked for.
+- Found on the way: the "no next" change made waits stop at 0 minutes (notice flag) - left tied the game would not move; fixed before release, the random-play test caught it.

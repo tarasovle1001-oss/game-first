@@ -41,7 +41,7 @@ export interface HeroState {
   asleep: boolean;
   mana: number; // M-5: his own magic, 0..10
   bound: { by: HeroineId; until: number; visited: boolean; toy?: boolean } | null; // K-17: left tied up alone; sheet row 41: with a toy inside
-  task: { id: string; left: number; away: boolean; room?: string; started?: number; total?: number } | null; // minutes of work still to do; they do not run while he is interrupted
+  task: { id: string; left: number; away: boolean; room?: string; started?: number; total?: number; pested?: boolean } | null; // minutes of work still to do; they do not run while he is interrupted
 }
 
 export type Line = { key: string; params?: Record<string, string | number>; at?: number }; // at: when it happened, for lines that wait for the next report (05.12)

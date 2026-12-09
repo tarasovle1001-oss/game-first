@@ -196,6 +196,32 @@ export function registerAlchemy(api: ModApi): void {
       const S = cs(ctx.state), her = a.payload!.her as HeroineId;
       earn(S, -(a.payload!.coin as number ?? 30));
       S.gifted[her] = Math.floor(S.now / DAY);
+      // castle-121 (#46): bought in the village, given in person - like the ribbon
+      S.flags[`carry_gift_${her}`] = 1;
+      return report(ctx, [{ key: "carry.bought.gift", params: { name: `name.${her}` } }]);
+    },
+  });
+  // castle-121 (#46): what he bought for her he gives her himself, when she is in the room
+  api.actions.register({
+    id: "castle/hand",
+    labelKey: "act.hand",
+    describe: (a) => ({ key: `act.hand.${a.payload!.what}`, params: { name: `name.${a.payload!.her}` } }),
+    enumerate: (state) => {
+      const S = cs(state);
+      if (!free(state)) return [];
+      return HEROINES.filter((h) => state.where[h] === state.where[HERO] && S.her[h].doing !== "sleep").flatMap((her) => (["gift", "gown"] as const).filter((w) => S.flags[`carry_${w}_${her}`]).map((what) => A("castle/hand", { her, what })));
+    },
+    apply(ctx, a) {
+      const S = cs(ctx.state), her = a.payload!.her as HeroineId, what = a.payload!.what as string;
+      delete S.flags[`carry_${what}_${her}`];
+      advance(ctx, 2);
+      if (what === "gown") {
+        S.her[her].gown = true;
+        S.her[her].favor = clamp(S.her[her].favor + 10, -100, 100);
+        S.her[her].mood = clamp(S.her[her].mood + 8, -100, 100);
+        S.her[her].desire = clamp(S.her[her].desire + 10, 0, 100);
+        return report(ctx, [{ key: `outfit.${her}` }]);
+      }
       stat(ctx, "gifts");
       if (birthdayToday(S.now) === her) (S.her[her].favor = clamp(S.her[her].favor + 6, -100, 100)), (S.her[her].mood = clamp(S.her[her].mood + 10, -100, 100)), S.missed.push({ key: `bday.gift.${her}` }); // on her birthday a gift counts twice
       S.her[her].mood = clamp(S.her[her].mood + 5, -100, 100);
@@ -262,15 +288,12 @@ export function registerAlchemy(api: ModApi): void {
     id: "castle/outfit",
     labelKey: "act.outfit",
     describe: (a) => ({ key: "act.outfit", params: { name: `name.${a.payload!.her}`, coin: a.payload!.coin as number } }),
-    enumerate: (state) => (free(state) && state.where[HERO] === "village" && cs(state).hero.coin >= dressPrice(cs(state)) ? HEROINES.filter((h) => !cs(state).her[h].gown).map((her) => A("castle/outfit", { her, coin: dressPrice(cs(state)) })) : []),
+    enumerate: (state) => (free(state) && state.where[HERO] === "village" && cs(state).hero.coin >= dressPrice(cs(state)) ? HEROINES.filter((h) => !cs(state).her[h].gown && !cs(state).flags[`carry_gown_${h}`]).map((her) => A("castle/outfit", { her, coin: dressPrice(cs(state)) })) : []),
     apply(ctx, a) {
       const S = cs(ctx.state), her = a.payload!.her as HeroineId;
       earn(S, -(a.payload!.coin as number ?? 60));
-      S.her[her].gown = true;
-      S.her[her].favor = clamp(S.her[her].favor + 10, -100, 100);
-      S.her[her].mood = clamp(S.her[her].mood + 8, -100, 100);
-      S.her[her].desire = clamp(S.her[her].desire + 10, 0, 100);
-      report(ctx, [{ key: `outfit.${her}` }]);
+      S.flags[`carry_gown_${her}`] = 1; // castle-121 (#46): given in person
+      report(ctx, [{ key: "carry.bought.gown", params: { name: `name.${her}` } }]);
     },
   });
 

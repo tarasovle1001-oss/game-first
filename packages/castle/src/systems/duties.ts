@@ -48,9 +48,8 @@ export function first(ctx: Ctx, id: string, params?: Record<string, string | num
   void params;
 }
 
-/** A-5, D-05: what her company and other people's eyes do to a finished task. Returns extra lines. */
-export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
-  did(ctx, def.id);
+/** castle-121: what her company does to him on the way - her hand under the table, a flash, her words; returns its lines (and remembers that it happened). */
+export function taskPester(ctx: Ctx, def: TaskDef): Line[] {
   const S = cs(ctx.state), hero = S.hero, lines: Line[] = [];
   const her = def.duo as HeroineId | undefined;
   const along = def.id === "hunt" && S.her.ingrid.doing !== "sleep" ? ("ingrid" as HeroineId) : def.id === "rounds" && S.her.isolde.mood >= 0 && ctx.rng.chance(0.3) ? ("isolde" as HeroineId) : undefined;
@@ -77,6 +76,17 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
     else lines.push({ key: second ? "pester.under_table_two" : under ? "pester.under_table" : flash ? `pester.flash.${pest}` : pest === "isolde" && !hasFeet(S, "isolde") ? "pester.isolde.hand" : `pester.${pest}`, params: { name: `name.${pest}`, other: `name.${second ?? pest}` } });
     S.her[pest].desire = clamp(S.her[pest].desire + 5, 0, 100);
   }
+  if (lines.length) S.flags.taskPest = 1;
+  return lines;
+}
+
+/** A-5, D-05: what her company and other people's eyes do to a finished task. Returns extra lines. */
+export function taskAftermath(ctx: Ctx, def: TaskDef, pested = false): Line[] {
+  did(ctx, def.id);
+  const S = cs(ctx.state), hero = S.hero, lines: Line[] = [];
+  const her = def.duo as HeroineId | undefined;
+  if (!pested) { delete S.flags.taskPest; lines.push(...taskPester(ctx, def)); }
+  const pest = !!S.flags.taskPest; delete S.flags.taskPest;
   if (def.id === "hunt" || def.id === "tourney") { const v = voice(ctx, "ingrid", def.id); if (v) lines.push(v); }
   if (def.id === "hunt" || def.id === "tourney") (S.her.ingrid.grip = Math.min(2, S.her.ingrid.grip + 0.03)), (S.her.ingrid.favor = clamp(S.her.ingrid.favor + 2, -100, 100)), (S.her.ingrid.mood = clamp(S.her.ingrid.mood + 5, -100, 100));
   if (def.id === "tourney") { const b = settleBet(ctx); if (b) lines.push(b); }

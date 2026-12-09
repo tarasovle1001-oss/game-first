@@ -37,8 +37,10 @@ function agenda(ctx: Ctx): NonNullable<CastleState["council"]> {
   const items: NonNullable<CastleState["council"]>["items"] = [];
   const byDesire = [...HEROINES].sort((a, b) => S.her[b].desire - S.her[a].desire);
   items.push({ kind: "night", her: byDesire[0]! });
-  const pusher = [...HEROINES].sort((a, b) => S.her[b].power - S.her[a].power).find((h) => nextWish(S, h));
-  if (pusher) items.push({ kind: "clause", her: pusher, clause: nextWish(S, pusher)! });
+  if (ctx.rng.chance(0.5)) items.push({ kind: "night", her: byDesire[1]! }); // castle-121 (#55): a council decides more than one thing - sometimes a second night
+  // castle-121 (#55): one or two lines of the contract from different heroines, not always the same single one
+  const pushers = [...HEROINES].sort((a, b) => S.her[b].power - S.her[a].power).filter((h) => nextWish(S, h));
+  for (const [i, p] of pushers.slice(0, 2).entries()) if (i === 0 || ctx.rng.chance(0.6)) items.push({ kind: "clause", her: p, clause: nextWish(S, p)! });
   const sour = [...HEROINES].sort((a, b) => S.her[a].mood - S.her[b].mood)[0]!;
   if (S.her[sour].mood < 0 || S.her[sour].remembered >= 3) items.push({ kind: "complaint", her: sour });
   // 08.12 (Alexey: "the council is great - and when femdom is on"): while he wears the belt, the strongest of the others asks for the key for the coming days
@@ -121,6 +123,15 @@ function decide(ctx: Ctx, his: number, vetoed = false, bought: HeroineId | null 
   report(ctx, lines);
 }
 
+/** castle-121 (#54): without him they still sit in the hall - not in their rooms, not on their own pleasure. */
+function herHall(ctx: Ctx): void {
+  const S = cs(ctx.state);
+  for (const h of HEROINES) if (S.her[h].doing !== "sleep" && S.her[h].awayUntil <= S.now && !(S.scene && (S.scene.who === h || S.scene.others.includes(h)))) {
+    for (const sd of S.side.filter((x) => x.who.includes(h))) for (const o of sd.who) S.her[o].doing = "rest";
+    S.side = S.side.filter((x) => !x.who.includes(h));
+    ctx.state.where[h] = "hall"; S.her[h].doing = "council";
+  }
+}
 /** 07.12 (#25 #33): the council sits in the great hall - he and the five are there on the map too. */
 function toHall(ctx: Ctx): void {
   const S = cs(ctx.state);
@@ -132,15 +143,21 @@ export function registerCouncil(api: ModApi): void {
   api.events.on("game:init", (ctx) => {
     layCalendar(cs(ctx.state));
     schedule(ctx, 3 * DAY + 19 * 60, "council"); // 08.12 (Alexey: "twice a week"): every 3-4 days
+    schedule(ctx, 3 * DAY + 19 * 60 - 15, "council:call"); // castle-121 (#53): a quarter of an hour before, someone comes to remind him
   }, 5);
 
   api.events.on("castle:due:council", (ctx) => {
     const S = cs(ctx.state);
     if (S.promised) (S.her[S.promised].mood = clamp(S.her[S.promised].mood - 15, -100, 100)), (S.her[S.promised].favor = clamp(S.her[S.promised].favor - 10, -100, 100)), S.missed.push({ key: "promise.broken", params: { name: `name.${S.promised}` } }), (S.promised = null); // C-4: a week passed and the promise was not kept
-    schedule(ctx, S.now + (Math.floor(S.now / DAY) % 7 === 3 ? 3 : 4) * DAY, "council"); // days 4 and 7 of each week
+    const nextAt = S.now + (Math.floor(S.now / DAY) % 7 === 3 ? 3 : 4) * DAY;
+    schedule(ctx, nextAt, "council"); // days 4 and 7 of each week
+    schedule(ctx, nextAt - 15, "council:call");
     const council = (S.council = agenda(ctx));
+    // castle-121 (#53 #54): in the middle of a scene with one of them - she is needed at the council too; they wait half an hour
+    if (S.scene && !S.flags.councilWaited) return void ((S.flags.councilWaited = 1), (S.council = null), schedule(ctx, S.now + 30, "council:late"));
+    delete S.flags.councilWaited;
     const away = S.hero.asleep || S.hero.task?.away || !!S.scene || !!S.hero.bound;
-    if (away) return void quietCouncil(ctx, "away");
+    if (away) return void (herHall(ctx), quietCouncil(ctx, "away"));
     if (!council.canVote && !S.prompt) return void councilUnder(ctx); // C-5: their power is so high he sits under the table, and the council becomes a scene
     if (!council.canVote) return void quietCouncil(ctx, "away");
     if (S.prompt) return void ((S.council = null), schedule(ctx, S.now + 30, "council:late")); // he is in the middle of an answer: they wait half an hour
@@ -148,10 +165,19 @@ export function registerCouncil(api: ModApi): void {
     toHall(ctx);
     S.prompt = { kind: "council" };
   });
+  // castle-121 (#53 "call me to the required events; I may refuse, but tell me"): Marta (or whoever is free) comes to say the council sits in a quarter of an hour
+  api.events.on("castle:due:council:call", (ctx) => {
+    const S = cs(ctx.state);
+    if (S.hero.asleep || S.hero.bound || S.hero.task?.away) return;
+    const by = (["marta", "isolde", "lissa", "veda", "ingrid"] as HeroineId[]).find((h) => S.her[h].doing !== "sleep" && !(S.scene && (S.scene.who === h || S.scene.others.includes(h)))) ?? "marta";
+    if (S.scene) S.missed.push({ key: "council.call.scene", params: { name: `name.${by}`, other: `name.${S.scene.who}` }, at: S.now });
+    else report(ctx, [{ key: vary(ctx, "council.call.1"), params: { name: `name.${by}` } }]);
+  });
   api.events.on("castle:due:council:late", (ctx) => {
     const S = cs(ctx.state);
     const council = (S.council = agenda(ctx));
-    if (S.prompt || S.scene || S.hero.asleep || S.hero.bound) quietCouncil(ctx, "away");
+    delete S.flags.councilWaited;
+    if (S.prompt || S.scene || S.hero.asleep || S.hero.bound) (herHall(ctx), quietCouncil(ctx, "away"));
     else if (!council.canVote) councilUnder(ctx);
     else (toHall(ctx), (S.prompt = { kind: "council" }));
   });

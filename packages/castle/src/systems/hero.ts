@@ -9,7 +9,7 @@ import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, rival, STRETCH_CM, ty
 import { has, nextWish, ruleHolder, slip, write } from "./contract";
 import { startScene } from "./scene";
 import { walkedIn } from "./side";
-import { taskAftermath } from "./duties";
+import { taskAftermath, taskPester } from "./duties";
 import { tonight } from "./council";
 import { evLine, pickEvent } from "./events";
 import { earn } from "./economy";
@@ -115,8 +115,20 @@ export const workQuality = (arousal: number) => (arousal <= 40 ? 1 + arousal / 2
 function work(ctx: Ctx): void {
   const S = cs(ctx.state), hero = S.hero, task = hero.task!;
   const def = TASKS.find((t) => t.id === task.id)!;
-  task.left -= advance(ctx, task.left);
-  if (task.left > 0) return report(ctx, S.prompt ? [] : [{ key: "task.paused", params: { minutes: task.left } }]); // interrupted: the task waits, its minutes do not run
+  // castle-121 (Alexey 09.12: long work goes in steps of a quarter of an hour): an audience, a court, letters, accounts - 15 minutes a click;
+  // what happens on the way (her hand under the table, a flash) is shown as its own moment with its picture; anyone coming up or a scene stops the work
+  const total = task.total ?? def.minutes, long = total > 20 && total <= 120 && !task.away; // a hunt or a ride out stays one stretch
+  task.left -= advance(ctx, long ? Math.min(15, task.left) : task.left);
+  if (task.left > 0 && S.prompt) return report(ctx, []); // interrupted: the task waits, its minutes do not run
+  if (task.left > 0 && !long) return report(ctx, [{ key: "task.paused", params: { minutes: task.left } }]);
+  if (task.left > 0) {
+    if (!task.pested && task.left <= total * 0.6) {
+      task.pested = true;
+      const mid = taskPester(ctx, def);
+      if (mid.length) return report(ctx, [{ key: "task.mid", params: { minutes: total - task.left } }, ...mid]);
+    }
+    return void ctx.log("task.step", { minutes: task.left });
+  }
   hero.task = null;
   // sheet rows 4 and 35: the potion of clarity and the "clear head" spell - arousal does not get in the way of work
   const q = workQuality((S.effects.clarity ?? 0) > S.now || (S.effects.clear_head ?? 0) > S.now ? Math.min(hero.arousal, 40) : hero.arousal);
@@ -129,7 +141,7 @@ function work(ctx: Ctx): void {
     const c = findComponent(ctx, 0.5); // half the time he finds something rare among the grass
     if (c) S.missed.push({ key: "herbs.found", params: { comp: `comp.${c}` } });
   }
-  const extra = taskAftermath(ctx, def);
+  const extra = taskAftermath(ctx, def, !!task.pested);
   // 06.12 (Alexey: "two things seemed to go on at once"): first he sees that the work is done, only then whoever waited by the door comes up
   report(ctx, [...(task.started !== undefined ? [task.total !== undefined && S.now - task.started > task.total + 5
     ? { key: "task.span.split", params: { minutes: task.total, from: hhmm(task.started), to: hhmm(S.now) } } // 06.12 night: "57 minutes of rest" that held a whole scene inside
@@ -244,6 +256,9 @@ export function registerHero(api: ModApi): void {
     apply(ctx) {
       const S = cs(ctx.state);
       S.prompt = null;
+      // castle-121 (#20): after "show yourself to her" she looked hungry - now she takes him
+      const sh = S.flags.showScene ? HEROINES[S.flags.showScene - 1] : undefined; delete S.flags.showScene;
+      if (sh && ctx.state.where[sh] === ctx.state.where[HERO] && !S.scene && !S.hero.bound) { S.flags.stayHere = 1; return startScene(ctx, sh, true); }
       if (!heroBusy(ctx.state) && !S.hero.bound && !S.hero.asleep) whenFree(ctx); // whoever waited for him to finish comes up now, after he has read what happened
     },
   });
@@ -362,9 +377,11 @@ export function registerHero(api: ModApi): void {
       S.flags.inSolo = 0;
       if (S.prompt) {
         // 06.12 (Alexey: "she ran in while I was at it and nothing answered that"): the one at the door has seen everything
-        if ((S.prompt as { kind: string }).kind === "approach") (S.prompt as { caught?: boolean }).caught = true, (S.hero.arousal = Math.max(0, S.hero.arousal + 5));
+        if ((S.prompt as { kind: string }).kind === "approach") (S.prompt as { caught?: boolean; toy?: boolean }).caught = true, ((S.prompt as { toy?: boolean }).toy = how !== "hand"), (S.hero.arousal = Math.max(0, S.hero.arousal + 5));
         return;
       }
+      // castle-121 (#12): holding on at the very edge does not always work - the closer, the likelier it slips
+      if (d === "hold" && S.hero.arousal >= 88 && !ruleHolder(S, "cage") && ctx.rng.chance(0.2 + (S.hero.arousal - 88) * 0.04)) { S.flags.soloSlip = 1; S.hero.arousal = 100; return soloFinish(ctx, how, true); }
       const gain = (d === "slow" ? 9 : d === "hold" ? -6 : 18) * (how === "both" ? 1.3 : 1) * (S.hero.sens.penis ?? 1);
       S.hero.arousal = Math.max(0, S.hero.arousal + gain);
       const base = how === "toy" && `solo.toy.${d}.1` in ru ? `solo.toy.${d}.1` : `solo.${d}.1`;
@@ -405,7 +422,8 @@ function soloFinish(ctx: Ctx, how: string, over = false): void {
   const S = cs(ctx.state);
   S.prompt = null;
   // 06.12 night: solo.end already says how he came - the general "you came untouched" line after it was the same thing twice
-  const lines: Line[] = [{ key: over ? "solo.over" : vary(ctx, `solo.end.${how}`) }, ...orgasm(ctx, how === "toy" ? "handsfree" : "self").filter((l) => !/^orgasm\.(handsfree|self)(\.long)?$/.test(l.key))];
+  const slipped = !!S.flags.soloSlip; delete S.flags.soloSlip;
+  const lines: Line[] = [{ key: over ? (slipped ? vary(ctx, "solo.slip.1") : "solo.over") : vary(ctx, `solo.end.${how}`) }, ...orgasm(ctx, how === "toy" ? "handsfree" : "self").filter((l) => !/^orgasm\.(handsfree|self)(\.long)?$/.test(l.key))];
   const witness = HEROINES.find((id) => ctx.state.where[id] === ctx.state.where[HERO] && S.her[id].doing !== "sleep");
   const holder = ruleHolder(S, "no_touch");
   // 06.12 night: alone does not mean free - a running term or "ask first" is broken too

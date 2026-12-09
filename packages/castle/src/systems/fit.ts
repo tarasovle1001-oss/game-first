@@ -32,7 +32,7 @@ export const FOOT_RX = /ступн|туфл|подошв|пальц(ами|ы|а
 export const hasFeet = (S: CastleState, who: string) => S.contract.clauses.some((c) => c.her === who && c.id === "feet");
 const WHO_RX = /\.(marta|ingrid|lissa|isolde|veda)\./;
 /** Poses that the picture fixes: her back to him / face to face (the plain sex frame is missionary, anal from behind). */
-const BACK_POSE = new Set(["doggy", "prone_bone", "spoon_sex", "window_doggy", "reverse_ride", "mirror_watch_hj", "whisper_hj", "anal_her"]);
+export const BACK_POSE = new Set(["doggy", "prone_bone", "spoon_sex", "window_doggy", "reverse_ride", "mirror_watch_hj", "whisper_hj", "anal_her"]);
 const FACE_POSE = new Set(["missionary_lock", "legs_shoulders", "table_sex", "counter_sex", "desk_sex_her", "library_table", "stand_carry", "sex", "lotus", "ride_face_hold"]);
 const NOT_BACK = /ты сверху|обнимает тебя ногами|обхватывает тебя ногами|обвивает тебя ногами|смотрит тебе в глаза|в глаза|лицом к лицу|глядя на тебя снизу|на спине под тобой|ложится на спину|смеётся тебе в шею|в шею/i;
 const NOT_FACE = /на живот|лицом в подушк|на четвереньк|встаёт сзади|сзади|спиной к тебе|грудью в постель|через плечо|оглядывается/i;
@@ -69,6 +69,7 @@ function sceneFits(S: CastleState, key: string, act: string | undefined): boolea
   if (!sc) return true;
   if ((sc.frozen || sc.bound || S.hero.bound) && HIS_MOVE.test(text)) return false;
   if (sc.lead === "him" && SHE_DRIVES.test(text)) return false;
+  if (act === "oral_him" && /целиком|до (самого )?горла|до основания/i.test(text)) return false; // castle-121 (#17): that is deepthroat
   if (act && !HAND_ACTS.has(act) && HAND_WORDS.test(text) && !/^sc\.(hands|ignore_handjob|fist_hump)/.test(key)) return false;
   const pose = sc.pv && sc.pv.act === act ? sc.pv.key ?? act : act;
   if (pose && BACK_POSE.has(pose) && NOT_BACK.test(text)) return false;

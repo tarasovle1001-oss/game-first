@@ -54,7 +54,7 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
   const S = cs(state), sc = S.scene, h = S.her[id];
   // 08.12 night: a scene in the night (she woke him) asks first for its night frame - in bed, in the dark, he half asleep - then the day one
   if (sc && (sc.who === id || sc.others.includes(id)) && sc.act !== "talk") {
-    const base = sheetId(sc.act), came = sc.phase === "after" && ["full", "early", "handsfree", "own"].includes(sc.end ?? "");
+    const base = sheetId(sc.act), came = sc.phase === "after" && ["full", "early", "handsfree", "own", "ruined"].includes(sc.end ?? "");
     // 09.12 night: after he came the finish frame she chose goes first; while it goes on - the act's variant for this place and state
     const fin = sc.phase === "after" && sc.cuddled ? "after_cuddle" : came ? finishPic(S, sc, base) : sc.openPic && sc.beats <= 1 ? sc.openPic : undefined, v = sc.watch ? undefined : sc.pv && sc.pv.act === sc.act ? sc.pv.key : undefined; // castle-121: the variant chosen with its line, not a new guess
     return [...(fin ? [`!${sc.who}_${fin}`] : []), ...(sc.watch ? [...nightExtra(S, sc, base).map((k) => `${sc.who}_${k}`), `${sc.who}_night_${NIGHT_NAME[base] ?? base}`, ...(base === "riding" ? [`${sc.who}_night_ride`] : []), ...(SLEEP_ALT[base] ? [`${sc.who}_night_${SLEEP_ALT[base]}`] : [])] : []), ...(v ? [`${sc.who}_${v}`] : []), `${sc.who}_${base}`, ...(SIMILAR[base] ? [`${sc.who}_${SIMILAR[base]}`] : []), `${id}_nude`, `${id}_work`];
@@ -66,7 +66,7 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
   if (h.doing === "sleep") return [`${id}_sleep`, ...(state.where[id] === "bedchamber" ? [h.mood <= -8 ? `${id}_night_cold_back` : `${id}_night_sleeping`] : []), `${id}_rest`, `${id}_work`];
   if (h.doing === "rest" || h.doing === "evening") return [`${id}_rest`, `${id}_work`];
   const gift = outfit(state, id) === "gift";
-  if (h.doing === "withHim" || h.doing === "coming") return [...(gift ? [`${id}_gift`] : []), `${id}_wants_him`, `${id}_work`];
+  if ((h.doing === "withHim" || h.doing === "coming") && h.desire >= 50) return [...(gift ? [`${id}_gift`] : []), `${id}_wants_him`, `${id}_work`]; // castle-121 (#2): just after him, calm - not the "wants you" frame
   return gift ? [`${id}_gift`, `${id}_work`] : [`${id}_work`];
 }
 
@@ -74,7 +74,7 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
 export function pictureMoment(state: GameState, id: HeroineId): { tick: number; cum: boolean; hot: boolean } {
   const S = cs(state), sc = S.scene;
   if (!sc || (sc.who !== id && !sc.others.includes(id))) return { tick: 0, cum: false, hot: false };
-  const came = sc.phase === "after" && ["full", "early", "handsfree", "own"].includes(sc.end ?? "");
+  const came = sc.phase === "after" && ["full", "early", "handsfree", "own", "ruined"].includes(sc.end ?? "");
   // 05.12 (Alexey: "c3 - precum and strings, cum only on his orgasms"): the peak frames `~hot` while he is close (80+) and has not come yet
   return { tick: Math.floor(sc.beats / 3) + (sc.round - 1) * 2, cum: came, hot: !came && sc.phase !== "after" && S.hero.arousal >= 80 };
 }
