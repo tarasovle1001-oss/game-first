@@ -21,7 +21,7 @@ import { stat, yesterday } from "./life";
 import { ru as castleRu } from "../locale/ru";
 import { report, whenFree } from "./heroines";
 import { fitsAct, HAND_ACTS, MOUTH_ACTS } from "./fit";
-import { picVariant } from "../view";
+import { hasPic, picVariant } from "../view";
 import { SHEET_ID } from "../content/acts";
 
 const EDGE = 85;
@@ -504,10 +504,10 @@ function herDecision(ctx: Ctx, begged = false): void {
 /** 09.12 night: the finish as a thing - her own way with it, by who she is and where he came. Only frames the pictures chat drew. */
 function cumThing(ctx: Ctx, fin: string, how: string): string | undefined {
   const S = cs(ctx.state), sc = S.scene!, who = sc.who;
-  if (sc.watch) return ctx.rng.chance(0.4) ? "night_sleep_cleanup" : undefined; // he slept on: she wipes him with a handkerchief
+  if (sc.watch) return ctx.rng.chance(0.4) && hasPic(who, "night_sleep_cleanup") ? "night_sleep_cleanup" : undefined; // he slept on: she wipes him with a handkerchief
   if (how !== "full" || !ctx.rng.chance(0.3)) return undefined;
   // two of them: they share it - from one goblet, or lick it off him together (pack_new g_cum_cup_two, g_cum_lick_two)
-  if (sc.others.length) return ["fin_hand", "fin_self", "fin_chest", "fin_face", "fin_thighs", "collect_jar"].includes(fin) ? ctx.rng.pick(["g_cum_cup_two", "g_cum_lick_two", ...(who === "ingrid" ? ["g_cum_share"] : [])]) : undefined;
+  if (sc.others.length) return ["fin_hand", "fin_self", "fin_chest", "fin_face", "fin_thighs", "collect_jar"].includes(fin) ? ctx.rng.pick(["g_cum_cup_two", "g_cum_lick_two", ...(who === "ingrid" ? ["g_cum_share"] : [])].filter((k) => hasPic(who, k)).concat("none")).replace("none", "") || undefined : undefined;
   const his = has(S, who, "cleanup"); // what he is given to taste stands on the clause "cleanup"
   const hand = ["fin_hand", "fin_self", "fin_thighs"].includes(fin), room = sc.room;
   const opts: [string, boolean][] = [
@@ -517,7 +517,7 @@ function cumThing(ctx: Ctx, fin: string, how: string): string | undefined {
     ["cum_dessert", (room === "kitchen" || room === "salon") && hand && his && (who === "marta" || who === "lissa")], ["cum_glass_toast", (who === "isolde" || who === "lissa") && hand && room !== "bath"],
     ["cum_book", (room === "library" || room === "study") && hand && who !== "veda"], ["facial_show", fin === "fin_face"],
   ];
-  const ok = opts.filter(([, y]) => y).map(([k]) => k);
+  const ok = opts.filter(([k, y]) => y && hasPic(who, k)).map(([k]) => k);
   return ok.length ? ctx.rng.pick(ok) : undefined;
 }
 export function finish(ctx: Ctx, how: string): void {

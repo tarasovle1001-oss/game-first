@@ -10,6 +10,7 @@ import { birthdayToday, stat } from "./life";
 import { earn } from "./economy";
 import { orgasm } from "./hero";
 import { report } from "./heroines";
+import { hasPic } from "../view";
 import { vary } from "./voice";
 
 /** `her`: given to a heroine instead of drunk by him. Hours 0 = works at once. */
@@ -137,7 +138,7 @@ export function registerAlchemy(api: ModApi): void {
       const MOM: Record<string, string[]> = { size_up: ["potion_growth", "size_huge", "size_compare", "size_vial"], size_down: ["size_tiny", "size_shrink_his", "size_compare"], full_cup: ["potion_flood"], heat: ["potion_lust"], keen_front: ["potion_sensitive"], keen_back: ["potion_sensitive"], pliant: ["charm_kneel"], passion: ["potion_heat_her"], bloom: ["breast_grow"], giant: ["potion_giant_her"] };
       const witness = her ?? HEROINES.find((x) => ctx.state.where[x] === ctx.state.where[HERO] && S.her[x].doing !== "sleep" && !(S.scene && S.scene.who === x));
       if (witness && MOM[id] && lines[0]!.key !== `potion.${id}.none`) {
-        const k = ctx.rng.pick(MOM[id]!);
+        const can = MOM[id]!.filter((x) => hasPic(witness, x)), k = can.length ? ctx.rng.pick(can) : MOM[id]![0]!;
         setMoment(S, [witness], k, 30);
         lines.push({ key: vary(ctx, `pmom.${k}.1`), params: { name: `name.${witness}` } });
       }

@@ -1,5 +1,6 @@
 // What the screen shows, derived from state every time (B-25, B-26, S-14). Nothing here changes the game.
 import type { GameState } from "@tc/core";
+import { PIC_HAVE } from "./content/pics";
 import { cs, HERO, HEROINES, hourOf as _hour, type CastleState, type HeroineId, type SceneState } from "./state";
 
 /** B-25: who is in focus - talking to him or coming to him > in his room > wants him more. He is never the main picture. */
@@ -55,7 +56,7 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
     const base = sheetId(sc.act), came = sc.phase === "after" && ["full", "early", "handsfree", "own"].includes(sc.end ?? "");
     // 09.12 night: after he came the finish frame she chose goes first; while it goes on - the act's variant for this place and state
     const fin = sc.phase === "after" && sc.cuddled ? "after_cuddle" : came ? finishPic(S, sc, base) : sc.openPic && sc.beats <= 1 ? sc.openPic : undefined, v = sc.watch ? undefined : picVariant(S, sc, base);
-    return [...(fin ? [`!${sc.who}_${fin}`] : []), ...(sc.watch ? [...nightExtra(S, sc, base).map((k) => `${sc.who}_${k}`), `${sc.who}_night_${NIGHT_NAME[base] ?? base}`, ...(SLEEP_ALT[base] ? [`${sc.who}_night_${SLEEP_ALT[base]}`] : [])] : []), ...(v ? [`${sc.who}_${v}`] : []), `${sc.who}_${base}`, ...(SIMILAR[base] ? [`${sc.who}_${SIMILAR[base]}`] : []), `${id}_nude`, `${id}_work`];
+    return [...(fin ? [`!${sc.who}_${fin}`] : []), ...(sc.watch ? [...nightExtra(S, sc, base).map((k) => `${sc.who}_${k}`), `${sc.who}_night_${NIGHT_NAME[base] ?? base}`, ...(base === "riding" ? [`${sc.who}_night_ride`] : []), ...(SLEEP_ALT[base] ? [`${sc.who}_night_${SLEEP_ALT[base]}`] : [])] : []), ...(v ? [`${sc.who}_${v}`] : []), `${sc.who}_${base}`, ...(SIMILAR[base] ? [`${sc.who}_${SIMILAR[base]}`] : []), `${id}_nude`, `${id}_work`];
   }
   if (S.moment && S.moment.until > S.now && S.moment.who.includes(id)) return [S.moment.key, `${id}_work`];
   const side = S.side.find((x) => x.who.includes(id));
@@ -173,12 +174,15 @@ export const PICVAR: Record<string, PV[]> = {
 /** For acts whose frames a heroine may lack (pics-for-core-0912, "похожие акты"): show her frame of the near act. */
 export const SIMILAR: Record<string, string> = { giant_play: "potion_giant_her", massage_hump: "massage_her", oil_prostate: "prostate", stretch_1: "stretch_course", stretch_2: "stretch_course", stretch_3: "stretch_course" };
 const SETUP = /^(servant_kneel_lap|cockwarm_read|table_milk|wall_hole|stocks|hall_|xcross|chained_wall|breakfast_bj|desk_order|desk_under|dinner_fj|library_ladder|throne_|footrest_throne|human_|time_stop|paralyzed_chair|para_|apron_|corset_|garter_|robe_|towel_|lace_dress|sheer_robe|gloves_|stocking_fj|g_two_towel|g_two_apron|g_tea_hj|g_stocks|g_hall|g_two_lingerie|sleep_mask|blind_ride|tied_chair|g_tied_chair|g_milk_table)/;
+const LETTER: Record<string, string> = { marta: "m", ingrid: "i", lissa: "l", isolde: "z", veda: "v" };
+/** 09.12: does she have a main frame of this key (content/pics.ts, generated from the pack)? */
+export const hasPic = (who: string, key: string) => (PIC_HAVE[key] ?? "").includes(LETTER[who] ?? "?");
 const h32 = (s: string) => { let x = 2166136261; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return x >>> 0; };
 /** The variant of the act now on screen (or undefined - the act's own frame). Pure: the same scene, act and moment give the same answer. */
 export function picVariant(S: CastleState, sc: SceneState, sheet: string): string | undefined {
   // Veda's stretching course is drawn by the step of the ladder (stretch_1..3, only Veda)
   // the giantess: the frame changes every two moments
-  if (sheet === "giant_play") { const g = ["potion_giant_her", "giant_lick", "giant_finger", "giant_breast_squeeze", "giant_her_breast", "giant_her_foot"]; return g[(h32(`${sc.started}`) + Math.floor(sc.beats / 2)) % g.length]; }
+  if (sheet === "giant_play") { const g = ["potion_giant_her", "giant_lick", "giant_finger", "giant_breast_squeeze", "giant_her_breast", "giant_her_foot"].filter((k) => hasPic(sc.who, k)); if (!g.length) return undefined; return g[(h32(`${sc.started}`) + Math.floor(sc.beats / 2)) % g.length]; }
   if (sheet === "stretch_course" && sc.who === "veda") return `stretch_${S.hero.stretch <= 2 ? 1 : S.hero.stretch <= 5 ? 2 : 3}`;
   const list = PICVAR[sheet];
   if (!list || !list.length) return undefined;
@@ -187,7 +191,9 @@ export function picVariant(S: CastleState, sc: SceneState, sheet: string): strin
   // mid-scene it would be a jump from his bed into the stocks
   const first = (sc.seen ?? []).find((x) => x.startsWith("act:")), atStart = !first || first === `act:${sc.act}`;
   for (const [k, when] of list) {
-    if (!atStart && SETUP.test(k)) continue; if (!when) opts.push({ k, w: 1 }); else if (when(S, sc)) opts.push({ k, w: 2 }); }
+    if (!atStart && SETUP.test(k)) continue;
+    if (!hasPic(sc.who, k)) continue; // no frame of hers - no variant (and no line about a picture that is not there)
+    if (!when) opts.push({ k, w: 1 }); else if (when(S, sc)) opts.push({ k, w: 2 }); }
   // a tied or frozen body has no place in a free pose, and a free one is not drawn in stocks
   const total = opts.reduce((a, o) => a + o.w, 0);
   let r = (h32(`${sc.started}:${sheet}:${sc.who}:${sc.round}`) % 10000) / 10000 * total;
