@@ -657,3 +657,9 @@
 - Reports of one or two lines of no consequence (bought, a small thing of the day) go to the chronicle without "next"; three lines or anything that matters still waits (#3).
 - After he came, soft: her play with the soft one weighs four times (#42); Veda may drink from the goblet; cum-as-a-thing lines say what the frame shows (#43). A ruined orgasm shows the finish frames (#62). lazy_hump (the sole) weighs half - feet stay rare even when asked for.
 - Found on the way: the "no next" change made waits stop at 0 minutes (notice flag) - left tied the game would not move; fixed before release, the random-play test caught it.
+
+### castle-123 (09.12 evening, Alexey's answers 20:11) - the week as a calendar, her night habit as a scene, letters say they are letters
+- Marta's diary opens as a week grid "like Google Calendar, in our style" (Alexey sent a screenshot): 7 day columns from today (today circled), hours 06-24 down, a strip for all-day items (birthdays, the end of a term, her request); blocks for the morning council, the council of five 19-20, the fair 10-18, guests 17-21, the hunt / tournament, and the night 21-24 in the colour of whoever has it (dashed when free); a red line for now. Data: diaryWeek() next to diaryLines().
+- Her own night habit - Isolde's mouth, Ingrid's ride, Marta's long edge, Veda's hands - now wakes him as a night scene (watch mode) half the time instead of a line in the morning report (#40; Alexey: "да").
+- Letters cases say they came in a letter and how the heroine heard of it (#38 "how did I learn about the healer?").
+- Pictures queue: claude/pics-queue-game2.md (P-02 - every heroine asleep, `<her>_sleep`; P-03 - the disliked finish frames). Alexey: generate at the next rental, keep what there is for now.

@@ -32,6 +32,28 @@ export function diaryLines(S: CastleState, n = 7): Line[] {
   return out;
 }
 
+/** castle-123 (Alexey 09.12: "like Google Calendar, in our style"): the same week as data - for a grid of days and hours on the screen.
+ * from/to are minutes of the day; allDay goes to the strip above the hours. */
+export type DiaryEvent = { title: string; from: number; to: number; kind: string; who?: string; allDay?: boolean };
+export function diaryWeek(S: CastleState, n = 7): { day: number; today: boolean; events: DiaryEvent[] }[] {
+  const out: { day: number; today: boolean; events: DiaryEvent[] }[] = [];
+  const today = Math.floor(S.now / DAY);
+  for (let d = today; d < today + n; d++) {
+    const day = d + 1, ev: DiaryEvent[] = [];
+    for (const t of TASKS) if (t.every && day % t.every === 0 && t.hours) ev.push({ title: (R[`diary.task.${t.id}`] ?? t.id).replace(/\s*\d+-\d+.*$/, "").replace(/ в зале$/, ""), from: t.hours[0] * 60, to: t.hours[1] * 60, kind: t.id === "hunt" || t.id === "tourney" ? "ingrid" : t.id });
+    if (day % 7 === 0 || day % 7 === 4) ev.push({ title: R["cal.council"] ?? "совет пятерых", from: 19 * 60, to: 20 * 60, kind: "council" });
+    if (d % 7 === 3) ev.push({ title: R["cal.fair"] ?? "ярмарка в деревне", from: 10 * 60, to: 18 * 60, kind: "fair" });
+    const night = S.calendar.nights[d % 7];
+    ev.push({ title: night ? (R["cal.night"] ?? "ночь - {name}").replace("{name}", name(night)) : R["cal.night.free"] ?? "ночь свободна", from: 21 * 60, to: 24 * 60, kind: night ? "night" : "free", ...(night ? { who: night } : {}) });
+    for (const h of HEROINES) if (d % 84 === BIRTHDAY[h]) ev.push({ title: R["diary.birthday"]!.replace("{name}", name(h)), from: 0, to: 0, kind: "birthday", who: h, allDay: true });
+    const t = S.contract.term;
+    if (t && Math.floor(t.until / DAY) === d) ev.push({ title: R["diary.term"]!.replace("{name}", nameG(t.by)), from: t.until % DAY, to: t.until % DAY + 30, kind: "term", who: t.by, allDay: true });
+    if (S.request && S.request.day === d && !S.request.done) ev.push({ title: R["diary.request"]!.replace("{name}", nameG(S.request.who)), from: 0, to: 0, kind: "request", who: S.request.who, allDay: true });
+    out.push({ day, today: d === today, events: ev });
+  }
+  return out;
+}
+
 export function registerDiary(api: ModApi): void {
   api.actions.register({
     id: "castle/diary",

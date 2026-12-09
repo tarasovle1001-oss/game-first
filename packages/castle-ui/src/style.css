@@ -105,3 +105,27 @@ aside.gallery .card.big{flex:none}
 .piczoom { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
 .piczoom img { max-width: 98vw; max-height: 98vh; object-fit: contain; }
 .fxtip[title]:not([title=""]) { text-decoration: underline dotted; cursor: help; }
+
+/* castle-123: Marta's diary as a week grid */
+.wcal{margin:8px 0;border:1px solid #3d3023;border-radius:8px;background:#1b1611;overflow:hidden;font-family:Georgia,serif}
+.wcal-head,.wcal-all{display:flex;border-bottom:1px solid #3d3023}
+.wcal-gut{width:48px;flex:none;position:relative;color:#8d7f68;font-size:11px}
+.wcal-day{flex:1;text-align:center;padding:6px 0;border-left:1px solid #2e251b;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.wcal-day b{font-size:22px;font-weight:normal;color:#e9dfcf;width:38px;height:38px;line-height:38px;border-radius:50%}
+.wcal-day small{font-size:10.5px;color:#8d7f68;min-height:12px}
+.wcal-day.today b{background:#b98a4a;color:#1b1611}.wcal-day.today small{color:#d9a84e}
+.wcal-all .wcal-gut{display:flex;align-items:center;justify-content:center;font-size:10px}
+.wcal-all .wcal-col{flex:1;border-left:1px solid #2e251b;padding:3px;min-height:24px;display:flex;flex-direction:column;gap:2px}
+.wcal-chip{font-size:11px;padding:2px 6px;border-radius:4px;background:#3a2d20;color:#e9dfcf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcal-body{display:flex;position:relative;overflow:hidden}
+.wcal-body .wcal-gut span{position:absolute;right:6px;transform:translateY(-6px);font-size:10.5px}
+.wcal-body .wcal-col{flex:1;position:relative;border-left:1px solid #2e251b}
+.wcal-body .wcal-col.today{background:#211a13}
+.wcal-body .wcal-col i{position:absolute;left:0;right:0;border-top:1px solid #2a2219}
+.wcal-ev{position:absolute;left:3px;right:3px;border-radius:5px;padding:2px 6px;font-size:11px;line-height:1.2;overflow:hidden;color:#1b1611;background:#b98a4a;box-shadow:0 1px 2px #0008}
+.wcal-ev b{display:block;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wcal-ev small{opacity:.8}
+.wcal-ev.k-council{background:#c9503c;color:#fff4e6}.wcal-ev.k-morning{background:#8a7a5a}.wcal-ev.k-guests{background:#9a6fb0;color:#fff}
+.wcal-ev.k-fair{background:#6f8f4a;color:#fff}.wcal-ev.k-ingrid{background:#d6b85a}.wcal-ev.k-free{background:#2e251b;color:#8d7f68;box-shadow:none;border:1px dashed #4a3b2a}
+.wcal-ev.w-marta,.wcal-chip.w-marta{background:#8d8791;color:#fff}.wcal-ev.w-ingrid,.wcal-chip.w-ingrid{background:#d6b85a;color:#1b1611}.wcal-ev.w-lissa,.wcal-chip.w-lissa{background:#e0813f;color:#1b1611}
+.wcal-ev.w-isolde,.wcal-chip.w-isolde{background:#b0283c;color:#fff}.wcal-ev.w-veda,.wcal-chip.w-veda{background:#5fa055;color:#fff}
+.wcal-now{position:absolute;left:-4px;right:0;border-top:2px solid #e05a3c;z-index:2}.wcal-now::before{content:"";position:absolute;left:0;top:-5px;width:8px;height:8px;border-radius:50%;background:#e05a3c}

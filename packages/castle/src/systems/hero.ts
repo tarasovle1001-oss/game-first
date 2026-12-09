@@ -285,8 +285,11 @@ export function registerHero(api: ModApi): void {
       else if (hers) (S.her[mate!].mood = clamp(S.her[mate!].mood + 3, -100, 100)), extra.push({ key: `night.sleep_hers.${mate}` });
       const bedmate = (!hers || ctx.state.where[HERO] === hers) && mate && S.her[mate].intent === "none" && S.her[mate].awayUntil <= S.now && !S.side.some((x) => x.who.includes(mate)) && S.her[mate].mood > -30 ? mate : null;
       // 07.12 (A2 #42 #47 #48 #81 #87): when she wants him in the night or at dawn, it is a scene - he half asleep, only watching
-      if (bedmate && S.her[bedmate].mood >= 0 && S.her[bedmate].desire >= 30 && ctx.rng.chance(0.75)) {
-        const night = ctx.rng.chance(0.5), dayStart = wake - 7 * 60;
+      // castle-122 (#40 "she woke me in the night - why not a scene at 3-5?"): her own night habit (Isolde's mouth, Ingrid's ride, Marta's edge, Veda's hands) wakes him as a scene, not a line in the morning
+      const wakeAct = !bedmate ? undefined : bedmate === "isolde" && has(S, bedmate, "oral_her") ? "oral_her" : bedmate === "ingrid" && has(S, bedmate, "vaginal") && !ruleHolder(S, "cage") ? "vaginal" : bedmate === "marta" && has(S, bedmate, "long_edge") ? "edging" : bedmate === "veda" && has(S, bedmate, "hands") ? "hands" : undefined;
+      const habit = !!wakeAct && S.her[bedmate!].mood > -10 && ctx.rng.chance(0.5);
+      if (bedmate && (habit || (S.her[bedmate].mood >= 0 && S.her[bedmate].desire >= 30 && ctx.rng.chance(0.75)))) {
+        const night = habit || ctx.rng.chance(0.5), dayStart = wake - 7 * 60;
         const at = night && S.now < dayStart + 60 ? dayStart + ctx.rng.int(60, 200) : wake - ctx.rng.int(20, 40);
         S.missed.push(...extra.map((l) => ({ ...l, at: S.now })));
         hero.asleep = true;
@@ -298,7 +301,7 @@ export function registerHero(api: ModApi): void {
           S.flags.breakfastDay = Math.floor(wake / DAY);
           S.flags.stayHere = 1;
           ctx.state.where[bedmate] = ctx.state.where[HERO]!;
-          return startScene(ctx, bedmate, true, undefined, [{ key: vary(ctx, `wake.${at < dayStart + 5 * 60 ? "night" : "morning"}.${bedmate}.1`), params: { name: `name.${bedmate}` } }], undefined, "sleep");
+          return startScene(ctx, bedmate, true, habit ? wakeAct : undefined, [{ key: vary(ctx, `wake.${at < dayStart + 5 * 60 ? "night" : "morning"}.${bedmate}.1`), params: { name: `name.${bedmate}` } }], undefined, "sleep");
         }
         extra.length = 0;
       }

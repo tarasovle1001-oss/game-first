@@ -1,7 +1,7 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
 import { createEngine, createTranslator, loadGame, saveGame, setSaveBuild, type Action, type GameState } from "@tc/core";
-import { addressOf, applyAddress, lineOwner, tyOf, busyHere, rulesView, toyMax, POTIONS, potionLevel, recipe, seasonOf, weatherOf, neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, cmStr, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { addressOf, applyAddress, lineOwner, tyOf, busyHere, rulesView, toyMax, POTIONS, potionLevel, recipe, seasonOf, weatherOf, neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, cmStr, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, diaryWeek, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-122";
+export const BUILD = "castle-123";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -374,6 +374,29 @@ function Pic({ keys, tick = 0, cum = false, hot = false }: { keys: string[]; tic
   const name = pool[i]!;
   const bad = () => { dislikePic(name, asked); bump((x) => x + 1); };
   return <ZoomImg key={name} src={SRC.get(name) ?? `pack/${name}.png`} file={name} onBad={bad} onNext={pool.length > 1 ? () => setShift((x) => x + 1) : undefined} count={pool.length > 1 ? `${i + 1}/${pool.length}` : undefined} />;
+}
+
+/** castle-123 (Alexey 09.12: "like Google Calendar, in our style"): Marta's diary as a week - days across, hours down, the nights and councils as blocks. */
+const CAL_FROM = 6, CAL_TO = 24, CAL_H = 20;
+function WeekCal({ state }: { state: GameState }) {
+  const S = cs(state), week = diaryWeek(S), now = S.now % 1440;
+  const top = (m: number) => ((Math.max(m, CAL_FROM * 60) - CAL_FROM * 60) / 60) * CAL_H;
+  return (
+    <div className="wcal">
+      <div className="wcal-head"><div className="wcal-gut" />{week.map((d) => <div key={d.day} className={`wcal-day${d.today ? " today" : ""}`}><small>{d.today ? "сегодня" : d.day === week[0]!.day + 1 ? "завтра" : ""}</small><b>{d.day}</b><small>день</small></div>)}</div>
+      <div className="wcal-all"><div className="wcal-gut"><small>весь день</small></div>{week.map((d) => <div key={d.day} className="wcal-col">{d.events.filter((e) => e.allDay).map((e, i) => <div key={i} className={`wcal-chip k-${e.kind}${e.who ? ` w-${e.who}` : ""}`}>{e.title}</div>)}</div>)}</div>
+      <div className="wcal-body" style={{ height: (CAL_TO - CAL_FROM) * CAL_H }}>
+        <div className="wcal-gut">{Array.from({ length: CAL_TO - CAL_FROM }, (_, i) => <span key={i} style={{ top: i * CAL_H }}>{String(CAL_FROM + i).padStart(2, "0")}:00</span>)}</div>
+        {week.map((d) => (
+          <div key={d.day} className={`wcal-col${d.today ? " today" : ""}`}>
+            {Array.from({ length: CAL_TO - CAL_FROM }, (_, i) => <i key={i} style={{ top: i * CAL_H }} />)}
+            {d.events.filter((e) => !e.allDay && e.to > CAL_FROM * 60).map((e, i) => <div key={i} className={`wcal-ev k-${e.kind}${e.who ? ` w-${e.who}` : ""}`} style={{ top: top(e.from), height: Math.max(CAL_H, top(e.to) - top(e.from)) - 2 }}><b>{e.title}</b><small>{clock(e.from)}-{clock(e.to % 1440)}</small></div>)}
+            {d.today && now >= CAL_FROM * 60 && <div className="wcal-now" style={{ top: top(now) }} />}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /** 05.12 (Alexey: "like Wayward's debug - what it moved"): every number that changed with the last action, hero and heroines. */
@@ -794,7 +817,8 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
             })()}
             {p?.kind === "talk" && p.lines.map((l, i) => <p key={`t${i}`} className={i === 0 && p.done.length ? "dim" : ""}>{t(l.key, l.params)}</p>)}
             {/* 07.12 (A5 #70 #39): when a report spans time, every line has its time; news of their lives is told apart from what is asked of him */}
-            {p?.kind === "report" && (() => { const timed = p.lines.some((l) => l.at !== undefined && l.at < S.now); return p.lines.map((l, i) => <p key={i} className={/^(arc|news|life)\./.test(l.key) ? "news" : /^request\.(ask|via)/.test(l.key) ? "ask" : whoCls(l)}>{timed ? <small className="when">{clock((l.at ?? S.now) % 1440)} </small> : null}{/^(arc|news)\./.test(l.key) ? t("ui.news") + " " : /^request\.ask/.test(l.key) ? t("ui.ask") + " " : ""}{t(l.key, l.params)}</p>); })()}
+            {p?.kind === "report" && p.lines.some((l) => l.key === "diary.day") && <><p>{t(p.lines[0]!.key, p.lines[0]!.params)}</p><WeekCal state={state} /></>}
+            {p?.kind === "report" && !p.lines.some((l) => l.key === "diary.day") && (() => { const timed = p.lines.some((l) => l.at !== undefined && l.at < S.now); return p.lines.map((l, i) => <p key={i} className={/^(arc|news|life)\./.test(l.key) ? "news" : /^request\.(ask|via)/.test(l.key) ? "ask" : whoCls(l)}>{timed ? <small className="when">{clock((l.at ?? S.now) % 1440)} </small> : null}{/^(arc|news)\./.test(l.key) ? t("ui.news") + " " : /^request\.ask/.test(l.key) ? t("ui.ask") + " " : ""}{t(l.key, l.params)}</p>); })()}
             {p?.kind === "solo" && <>{p.lines.map((l, i) => <p key={i}>{t(l.key, l.params)}</p>)}<div className="scenebar"><b>{t(`act.relieve.${p.how}`)}</b><span className="bar wide">{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal >= 85 ? "hot" : ""} /><u /></em> <small>{t(`ui.hard.${hardness(S)}`)}</small></span></div></>}
             {!p && !sc && S.hero.task && <p className="dim">{t("ui.task", { minutes: S.hero.task.left })}</p>}
             {!p && !sc && (() => {
