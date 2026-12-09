@@ -75,6 +75,9 @@ export function taskPester(ctx: Ctx, def: TaskDef): Line[] {
     } else if (her && !under && ctx.rng.chance(0.75) && voice(ctx, her, "duo")) lines.push(voice(ctx, her, "duo")!);
     else lines.push({ key: second ? "pester.under_table_two" : under ? "pester.under_table" : flash ? `pester.flash.${pest}` : pest === "isolde" && !hasFeet(S, "isolde") ? "pester.isolde.hand" : `pester.${pest}`, params: { name: `name.${pest}`, other: `name.${second ?? pest}` } });
     S.her[pest].desire = clamp(S.her[pest].desire + 5, 0, 100);
+    // castle-125 (#84 "no scenes at work, though they pester me"): her hand under the table is drawn (her lazy hand), and a keen one takes him after the work
+    if (!under && !second && !flash && (pest === "marta" || pest === "isolde")) setMoment(S, [pest], "ignore_handjob", 20);
+    if (S.her[pest].desire >= 60 && S.her[pest].intent === "none" && ctx.rng.chance(0.35)) (S.her[pest].intent = "coming"), schedule(ctx, S.now + 5, "approach", pest);
   }
   if (lines.length) S.flags.taskPest = 1;
   return lines;
@@ -164,6 +167,7 @@ export function registerDuties(api: ModApi): void {
     if (lead && present.length >= 4 && !S.prompt && !blocked(S, "two_on_one")) {
       startScene(ctx, lead, true, undefined, [{ key: "feast.all_five", params: { name: `name.${lead}` } }]);
       const sc = S.scene!;
+      sc.lines = sc.lines.filter((l) => !l.key.startsWith("sc.leaves")); // they all stay - it is for all of them
       for (const h of present) if (h !== lead) (sc.others.push(h), (S.her[h].doing = "withHim"), (ctx.state.where[h] = ctx.state.where[HERO]!));
       sc.act = "g_all_five";
       sc.plan = Math.max(sc.plan, 8);

@@ -112,6 +112,8 @@ export function registerHeroines(api: ModApi): void {
       return giveUp(`missed.${who}.absent`);
     }
     if (S.prompt) return void schedule(ctx, S.now + 10, "approach", who);
+    // castle-125 (#67 "they need not walk to the village after me"): outside the castle she waits until he is back
+    if (ctx.state.where[HERO] === "village") return void schedule(ctx, S.now + 30, "approach", who);
     // 06.12 night (Claude played: "come in the evening" - "fine, in the evening" - and she never came): a promised evening is kept - while he is
     // with another or someone else waits, she tries again in half an hour, up to 23:00
     const promised = h.intent === "evening" && hourOf(S.now) < 23;
@@ -187,14 +189,7 @@ export function registerHeroines(api: ModApi): void {
         if (how === "refuse") lines.push({ key: `visit.${who}.ignored` });
         if (how === "yield") h.favor = clamp(h.favor + 1, -100, 100); // S-6: a request he granted
         if (p.caught && how === "yield") S.flags.stayHere = 1; // she joins him where she caught him
-        // castle-121 (#11): caught with the toy in him - she goes on behind if that is written for her, or asks to write it
-        if (p.caught && how === "yield" && (p as { toy?: boolean }).toy) {
-          const back = ["fingers_in", "toy_in"].find((id) => has(S, who, id));
-          startScene(ctx, who, true, back ?? (has(S, who, "hands") ? "hands" : undefined), [{ key: back ? vary(ctx, "caught.join.back") : ctx.rng.pick(["caught.join.back.2", "caught.join.back.3"]), params: { name: `name.${who}` } }]);
-          if (S.scene) S.scene.hisAct = back ?? "fingers_in"; // what he started, she goes on with - or offers to write in (pickAct weighs his act)
-          return;
-        }
-        if (p.caught && how === "yield") return startScene(ctx, who, true, has(S, who, "hands") ? "hands" : undefined, [{ key: "caught.join", params: { name: `name.${who}` } }]);
+        if (p.caught && how === "yield") return joinCaught(ctx, who, !!(p as { toy?: boolean }).toy);
         // 06.12 night: she has just locked his door behind her - she does not then lead him off elsewhere
         const pl = (p as { line?: string }).line;
         if (pl && LOCKS.test(castleRu[pl] ?? "")) S.flags.stayHere = 1;
@@ -290,6 +285,19 @@ function comeLine(ctx: Ctx, who: HeroineId): string | undefined {
   return undefined;
 }
 const LOCKS = /запира|засов|закрывает за собой дверь|закрывает дверь/i;
+
+/** castle-121/125 (#11 #78): she caught him at it - she joins; with the toy in him she goes on behind if written for her, or asks to write it. */
+export function joinCaught(ctx: Ctx, who: HeroineId, toy: boolean): void {
+  const S = cs(ctx.state);
+  S.flags.stayHere = 1;
+  if (toy) {
+    const back = ["fingers_in", "toy_in"].find((id) => has(S, who, id));
+    startScene(ctx, who, true, back ?? (has(S, who, "hands") ? "hands" : undefined), [{ key: back ? vary(ctx, "caught.join.back") : ctx.rng.pick(["caught.join.back.2", "caught.join.back.3"]), params: { name: `name.${who}` } }]);
+    if (S.scene) S.scene.hisAct = back ?? "fingers_in"; // what he started, she goes on with - or offers to write in (pickAct weighs his act)
+    return;
+  }
+  startScene(ctx, who, true, has(S, who, "hands") ? "hands" : undefined, [{ key: "caught.join", params: { name: `name.${who}` } }]);
+}
 
 export function report(ctx: Ctx, lines: Line[]): void {
   const S = cs(ctx.state);

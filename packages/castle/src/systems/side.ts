@@ -141,10 +141,17 @@ export function registerSide(api: ModApi): void {
     id: "castle/reward",
     labelKey: "act.reward",
     describe: (a) => ({ key: "act.reward", params: { name: `name.${a.payload!.her}` } }),
-    enumerate: (state) => (free(state) && cs(state).contract.rewards > 0 ? HEROINES.filter((h) => state.where[h] === state.where[HERO] && !busy(cs(state), h)).map((her) => A("castle/reward", { her })) : []),
+    enumerate: (state) => {
+      const S = cs(state);
+      if (!free(state) || S.contract.rewards <= 0) return [];
+      // castle-125 (#77): a wish she owes (won at chess, at cards) is spent on her; the contract's own rewards on anyone
+      const owed = HEROINES.reduce((n, h) => n + (S.flags[`rw_${h}`] ?? 0), 0), free_ = S.contract.rewards - owed;
+      return HEROINES.filter((h) => state.where[h] === state.where[HERO] && !busy(S, h) && (free_ > 0 || (S.flags[`rw_${h}`] ?? 0) > 0)).map((her) => A("castle/reward", { her }));
+    },
     apply(ctx, a) {
       const S = cs(ctx.state), her = a.payload!.her as HeroineId;
       S.contract.rewards -= 1;
+      if ((S.flags[`rw_${her}`] ?? 0) > 0) S.flags[`rw_${her}`] = S.flags[`rw_${her}`]! - 1;
       startScene(ctx, her, true, undefined, [{ key: "reward.start", params: { name: `name.${her}` } }], "reward"); // 07.12 (A1): he leads to the end, she does not take it back
     },
   });

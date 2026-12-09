@@ -67,6 +67,7 @@ const PUBLIC_OK = new Set(["g_council_under", "under_table", "g_under_table_two"
 /** 07.12 night: "ни дня", "1 день", "3 дня", "5 дней" */
 const dryStr = (n: number): string => (n <= 0 ? "ни дня" : `${n} ${n % 10 === 1 && n % 100 !== 11 ? "день" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "дня" : "дней"}`);
 /** 07.12 night: "Veda takes you to Veda's infirmary" -> "to her infirmary" */
+const HOME: Record<HeroineId, string> = { marta: "storeroom", ingrid: "guardroom", lissa: "servants", isolde: "isolde_rooms", veda: "infirmary" };
 const OWN_ROOM: Record<string, HeroineId> = { infirmary: "veda", laboratory: "veda", storeroom: "marta", isolde_rooms: "isolde", salon: "isolde", guardroom: "ingrid", servants: "lissa" };
 const HEAT_ACTS = ["vaginal", "sex", "oral_him", "hands", "deepthroat", "titfuck", "sixty_nine", "grinding", "thigh_ride"];
 /** 08.12: how readily she "breaks loose" when her desire peaks - by character */
@@ -78,10 +79,12 @@ export const askScript = (id: string) => void (forceScript = id);
 export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: string, lines: Line[] = [], mode?: "taken" | "reward", watch?: "sleep"): void {
   const forced = forceScript; forceScript = null;
   const S = cs(ctx.state), len = LENGTH[who];
+  const opened = lines.length > 0; // castle-125 (#82): the caller already said how it began (a talk turned into a kiss, her look, a game) - no second opening
   // castle-121 (#7 #27 #44): what happened before the scene is told before it, not after it with an earlier hour
   if (S.missed.length) { const before = [...S.missed].sort((a, b) => (a.at ?? S.now) - (b.at ?? S.now)).map((l) => ({ key: l.key, ...(l.params ? { params: l.params } : {}) })); S.missed = []; lines = [...before, ...lines]; }
   if (S.hero.arousal > 97) S.hero.arousal = 97; // 06.12: morning dream bumps between hourly checks left him at 121 when a scene began
   if (S.promised === who) (S.promised = null), lines.push({ key: "promise.kept", params: { name: `name.${who}` } }), (S.her[who].favor = clamp(S.her[who].favor + 4, -100, 100)); // C-4
+  const pairMates = S.side.filter((x) => x.who.includes(who)).flatMap((x) => x.who); // castle-125: her partner of a side scene may join him with her
   // whatever she was doing without him ends here
   for (const sd of S.side.filter((x) => x.who.includes(who))) {
     cancel(ctx, (type, w) => type === "side:end" && w === sd.who[0]);
@@ -103,7 +106,13 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     if (to !== here) (ctx.state.where[HERO] = to), lines.push({ key: vary(ctx, "sc.moved"), params: { name: `name.${who}`, room: `room.${to}`, roomTo: OWN_ROOM[to] === who ? `room.${to}.own` : `room.${to}.to`, roomHer: OWN_ROOM[to] === who ? `room.${to}.her` : `room.${to}.to` } });
   }
   ctx.state.where[who] = ctx.state.where[HERO]!;
-  S.scene = { who, others: [], room: ctx.state.where[HERO]!, wanted: null, gag: false, forceMore: false, phase: "acts", act: fx(S, `giant_${who}`) ? "giant_play" : first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, { key: ctx.rng.pick([`sc.enter.${who}`, `sc.enter.${who}.2`, `sc.enter.${who}.3`]) }] };
+  // castle-125 (#76 #80): whoever else is in the room does not stay on the map through the scene - she slips out (or the scene would be for three)
+  for (const o of HEROINES) if (o !== who && !pairMates.includes(o) && !S.flags.councilScene && ctx.state.where[o] === ctx.state.where[HERO] && S.her[o].doing !== "sleep" && !S.side.some((x) => x.who.includes(o))) {
+    const home = HOME[o] !== ctx.state.where[HERO] ? HOME[o] : "gallery";
+    ctx.state.where[o] = home; if (S.her[o].doing === "withHim" || S.her[o].doing === "coming") S.her[o].doing = "rest";
+    lines.push({ key: vary(ctx, "sc.leaves.1"), params: { name: `name.${o}`, other: `name.${who}` } });
+  }
+  S.scene = { who, others: [], room: ctx.state.where[HERO]!, wanted: null, gag: false, forceMore: false, phase: "acts", act: fx(S, `giant_${who}`) ? "giant_play" : first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, ...(opened ? [] : [{ key: ctx.rng.pick([`sc.enter.${who}`, `sc.enter.${who}.2`, `sc.enter.${who}.3`]) }])] };
   const sc = S.scene;
   firstTime(ctx, mode ? "scene_his" : "scene"); // 08.12 night: taken by him - "she leads" would be a wrong hint
   // 08.12 (Alexey 02:40, "unbreakable scenarios"): now and then she comes for one particular thing - about once in five days, when the hour fits
@@ -323,8 +332,10 @@ function beat(ctx: Ctx): void {
     // 08.12 night: "the candle burned down a finger" at 08:39; "she squeezes your hand" while invisible bonds hold his wrists
     const timeOk = (k: string) => (!day || !/свеч[аиуе]? оплыл|свеча|свечи|лампа|темнот|ночь/i.test(castleRu[k] ?? "")) && (!sc.bound || !/твою руку|твои руки|твоей руке|твоих рук|за руку|руку тебе на/i.test(castleRu[k] ?? ""));
     const placeOk = (k: string) => timeOk(k) && (bedOk || !/кроват|подушк|одеял|простын/i.test(castleRu[k] ?? "")) && (!sc.watch || !/кресл|письм|страниц|перелист|за стол|конторк|книг|стража|с утренних учений/i.test(castleRu[k] ?? ""));
-    herFlow.splice(0, herFlow.length, ...herFlow.filter((k) => placeOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
-    commonFlow.splice(0, commonFlow.length, ...commonFlow.filter((k) => placeOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
+    // castle-125 (#71): when the act gives her nothing (she teases, denies, watches him), no "her fingers dig into the armrest" out of nowhere
+    const herOk = (k: string) => a.hers >= 6 || sc.her >= 60 || !/впива|дышит чаще|дыхание .{0,20}сбива|дрож|стонет|прикусывает губу|выгибается|мокр|её трясёт|кончает/i.test(castleRu[k] ?? "");
+    herFlow.splice(0, herFlow.length, ...herFlow.filter((k) => placeOk(k) && herOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
+    commonFlow.splice(0, commonFlow.length, ...commonFlow.filter((k) => placeOk(k) && herOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
     const flow = a.id === "giant_play" ? [] : herFlow.length && (ctx.rng.chance(0.5) || !commonFlow.length) ? herFlow : commonFlow; // 09.12 night: a giantess has only her own lines
     const firstKey = changed && !returning && sc.beats <= 2 ? [1, 2, 3, 4].map((n) => `sc.${a.id}.first.${n}`).filter((k) => k in castleRu) : [];
     // 09.12 night: when the act is drawn in another place or pose (towel in the bath, the stocks, the kitchen table), its first line says so
@@ -610,6 +621,12 @@ export function finish(ctx: Ctx, how: string): void {
   sc.forceMore = false;
   // 06.12: after "she was called away and ran off" a line of her lying next to him contradicts it - the endings where she leaves or denies him carry their own last line
   if (!hadAfter && how !== "left_bound" && (came || how === "stopped")) sc.lines.push(voice(ctx, who, how === "stopped" ? "after_cold" : sc.more ? "after_more" : h.mood >= 0 ? "after_warm" : "after_cold") ?? { key: `after.${who}.${how === "stopped" ? "cold" : sc.more ? "more" : h.mood >= 0 ? "warm" : "cold"}` });
+  // castle-125 (#75): his wish is paid - one line says so; now and then, pleased, she offers him another go on his terms or owes him another wish
+  if (sc.mode === "reward" && came) {
+    sc.lines.push({ key: vary(ctx, `reward.paid.${who}.1` in castleRu ? `reward.paid.${who}.1` : "reward.paid.1"), params: name(who) });
+    if (sc.herCame && ctx.rng.chance(0.15)) (S.contract.rewards += 1), (S.flags[`rw_${who}`] = (S.flags[`rw_${who}`] ?? 0) + 1), sc.lines.push({ key: vary(ctx, "reward.more.1"), params: name(who) });
+    else if (ctx.rng.chance(0.15) && sc.round < 2) (sc.more = true), sc.lines.push({ key: vary(ctx, "reward.again.1"), params: name(who) });
+  }
   if (sc.script && (["full", "deny", "ruined", "left"].includes(how) || (how === "early" && ["full", "collect"].includes(SCRIPTS.find((y) => y.id === sc.script)!.end)))) sc.lines.push({ key: vary(ctx, `script.${sc.script}.end.1`), params: name(who) }); // 08.12: the scenario's own last word, after the ending
 }
 
@@ -740,8 +757,8 @@ export function registerScene(api: ModApi): void {
       if (sc.phase === "after" && sc.more && !sc.watch) return [d("go"), d("stop")]; // 07.12 (A3 "if she wants more - she begins it"): she goes on unless he says "enough"
       if (sc.phase === "after" && sc.watch) return [d("done")];
       if (sc.phase === "after") return [d("done"), ...(["full", "early", "handsfree", "own"].includes(sc.end ?? "") && !sc.cuddled ? [d("cuddle")] : []), ...(sc.round < 3 && ["full", "early", "handsfree", "own"].includes(sc.end ?? "") ? [d("again")] : [])]; // 05.12: no "again" after she left him on the edge or denied him
-      if (sc.lead === "him" && sc.mode) return [...(sc.mode === "reward" ? REWARD_ACTS : TAKEN_ACTS).filter((id) => id !== sc.act && (actDef(id).free || has(S, sc.who, clauseOf(actDef(id)))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 && (!ruleHolder(S, "cage") || (sc.act !== "talk" && actDef(sc.act).zone === "ass")) ? [d("cum")] : []), ...(sc.mode === "taken" ? [d("give")] : []), d("stop")]; // 07.12 (bots: a loop) - in the belt "finish" only from behind
-      if (sc.lead === "him") return [...HIS_ACTS.filter((id) => has(S, sc.who, clauseOf(actDef(id))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 && (!ruleHolder(S, "cage") || (sc.act !== "talk" && actDef(sc.act).zone === "ass")) ? [d("cum")] : []), d("give"), d("stop")];
+      if (sc.lead === "him" && sc.mode) return [d("go"), ...(sc.mode === "reward" ? REWARD_ACTS : TAKEN_ACTS).filter((id) => id !== sc.act && (actDef(id).free || has(S, sc.who, clauseOf(actDef(id)))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 && (!ruleHolder(S, "cage") || (sc.act !== "talk" && actDef(sc.act).zone === "ass")) ? [d("cum")] : []), ...(sc.mode === "taken" ? [d("give")] : []), d("stop")]; // 07.12 (bots: a loop) - in the belt "finish" only from behind
+      if (sc.lead === "him") return [d("go"), ...HIS_ACTS.filter((id) => has(S, sc.who, clauseOf(actDef(id))) && usable(S, sc, actDef(id))).map((act) => ({ type: "castle/scene", payload: { do: "act", act } })), ...(S.hero.arousal >= 60 && (!ruleHolder(S, "cage") || (sc.act !== "talk" && actDef(sc.act).zone === "ass")) ? [d("cum")] : []), d("give"), d("stop")];
       if (sc.watch || sc.frozen) return [d("go"), d("phase")]; // 07.12 (A2): half asleep or frozen - he watches: the next moment, or the next phase
       if (sc.gag) return [d("go"), d("skip"), ...(sc.phase === "edge" ? [d("hold")] : [])]; // gagged: no words at all
       const lean = sc.wager ? [0, 1].filter((i) => sc.wager!.lean !== i).map((i): Action => ({ type: "castle/scene", payload: { do: "lean", her: i === 0 ? sc.wager!.a : sc.wager!.b, i } })) : [];
@@ -763,7 +780,7 @@ export function registerScene(api: ModApi): void {
           if ((sc.actBeats ?? 0) >= 2 && (sc.step ?? 0) < x.steps.length - 1) (sc.step = (sc.step ?? 0) + 1), (sc.act = x.steps[sc.step]!), (sc.actBeats = 0), sc.lines.push({ key: vary(ctx, `script.${x.id}.step${sc.step}.1`), params: name(who) });
           return void beat(ctx);
         }
-        if (sc.act === "talk" || (!sc.finishing && (ctx.rng.chance(0.2) || (sc.lastAct === sc.act && (sc.actBeats ?? 0) >= actLimit(sc.act)))) || !usable(S, sc, actDef(sc.act))) pickAct(ctx);
+        if (sc.act === "talk" || (!sc.finishing && (ctx.rng.chance(0.1) || (sc.lastAct === sc.act && (sc.actBeats ?? 0) >= actLimit(sc.act)))) || !usable(S, sc, actDef(sc.act))) pickAct(ctx);
         if (!S.prompt) beat(ctx);
       };
       if (sc.phase === "after") {
@@ -795,6 +812,7 @@ export function registerScene(api: ModApi): void {
           sc.more = false;
           sc.switchedToFinish = false;
           sc.deferred = 0;
+          if (sc.mode) sc.lead = "him"; // castle-125 (#75): another go of his wish is his again
           sc.lines.push({ key: sc.round >= 3 ? (sc.soft > 0 ? "sc.again.third.soft" : "sc.again.third") : sc.soft > 0 ? "sc.again.soft" : what === "go" || what === "stop" ? vary(ctx, `sc.again.her.${who}.1`) : "sc.again", params: name(who) }); // B-20; 07.12 (A3): she begins it herself
           pickAct(ctx, true);
           return beat(ctx);
@@ -823,7 +841,7 @@ export function registerScene(api: ModApi): void {
           else sc.lines.push({ key: "sc.him.self", params: name(who) });
         }
         if (what === "cum") return void ((hero.arousal += 20), (sc.pace = 1), sc.lines.push({ key: vary(ctx, "sc.speed_up") }), advance(ctx, 4, false)); // 05.12: not close yet - he speeds up
-        sc.act = action.payload!.act as string;
+        if (what !== "go") sc.act = action.payload!.act as string; // castle-125 (#74 "I can only switch, not go on"): "go" goes on with what he is doing
         sc.hisAct = sc.act;
         beat(ctx);
         // she takes the lead back when her power is high

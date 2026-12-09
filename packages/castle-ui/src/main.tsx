@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-124";
+export const BUILD = "castle-125";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -378,7 +378,7 @@ function Pic({ keys, tick = 0, cum = false, hot = false }: { keys: string[]; tic
 
 const isPrimary = (a: Action) => ["castle/ok", "castle/answer", "castle/offer", "castle/council", "castle/walkin", "castle/bound", "castle/case", "castle/game", "castle/continue"].includes(a.type) && !(a.type === "castle/continue" && a.payload!.how === "drop") || (a.type === "castle/solo" && a.payload!.do === "cum") || (a.type === "castle/scene" && ["go", "done"].includes(a.payload!.do as string));
 /** castle-123 (Alexey 09.12: "like Google Calendar, in our style"): Marta's diary as a week - days across, hours down, the nights and councils as blocks. */
-const CAL_FROM = 6, CAL_TO = 24, CAL_H = 20;
+const CAL_FROM = 6, CAL_TO = 24, CAL_H = 28;
 function WeekCal({ state }: { state: GameState }) {
   const S = cs(state), week = diaryWeek(S), now = S.now % 1440;
   const top = (m: number) => ((Math.max(m, CAL_FROM * 60) - CAL_FROM * 60) / 60) * CAL_H;

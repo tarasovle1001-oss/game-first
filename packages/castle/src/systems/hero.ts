@@ -5,7 +5,7 @@ import { advance, cancel } from "../clock";
 import { neighbours, ROOMS } from "../content/rooms";
 import { HEROINE_DEFS } from "../content/heroines";
 import { TASKS } from "../content/tasks";
-import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, rival, STRETCH_CM, type Line, cmStr, setMoment } from "../state";
+import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, rival, STRETCH_CM, type Line, cmStr, setMoment , type HeroineId } from "../state";
 import { has, nextWish, ruleHolder, slip, write } from "./contract";
 import { startScene } from "./scene";
 import { walkedIn } from "./side";
@@ -13,7 +13,7 @@ import { taskAftermath, taskPester } from "./duties";
 import { tonight } from "./council";
 import { evLine, pickEvent } from "./events";
 import { earn } from "./economy";
-import { report, whenFree } from "./heroines";
+import { joinCaught, report, whenFree } from "./heroines";
 import { vary, voice } from "./voice";
 import { closedBy } from "./weather";
 import { findComponent, fx, toyMax } from "./alchemy";
@@ -381,6 +381,9 @@ export function registerHero(api: ModApi): void {
       if (S.prompt) {
         // 06.12 (Alexey: "she ran in while I was at it and nothing answered that"): the one at the door has seen everything
         if ((S.prompt as { kind: string }).kind === "approach") (S.prompt as { caught?: boolean; toy?: boolean }).caught = true, ((S.prompt as { toy?: boolean }).toy = how !== "hand"), (S.hero.arousal = Math.max(0, S.hero.arousal + 5));
+        // castle-125 (#78 "she should just join at once"): if she wants him, she does not ask at the door - she joins
+        const ap = S.prompt as { kind: string; who?: HeroineId };
+        if (ap.kind === "approach" && ap.who && S.her[ap.who].desire >= 40 && ruleHolder(S, "no_touch") !== ap.who) { const w = ap.who; S.prompt = null; return joinCaught(ctx, w, how !== "hand"); }
         return;
       }
       // castle-121 (#12): holding on at the very edge does not always work - the closer, the likelier it slips

@@ -56,6 +56,7 @@ export function registerGames(api: ModApi): void {
       if (res === "win") {
         // she owes him a wish - a scene of his choice, the same reward a kept term gives
         S.contract.rewards += 1;
+        S.flags[`rw_${who}`] = (S.flags[`rw_${who}`] ?? 0) + 1; // castle-125 (#77): she owes it, not anyone in the room
         h.mood = clamp(h.mood - 2, -100, 100);
         lines.push({ key: `game.${id}.owes` });
         return report(ctx, lines);

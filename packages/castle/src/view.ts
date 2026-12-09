@@ -9,10 +9,11 @@ export function focusOrder(state: GameState): HeroineId[] {
   const S = cs(state);
   const score = (id: HeroineId) => {
     const h = S.her[id];
-    return (S.moment && S.moment.until > S.now && S.moment.who.includes(id) ? 900 : 0) + (S.prompt?.kind === "approach" && S.prompt.who === id ? 1000 : 0) + (S.side.some((x) => x.who.includes(id)) ? 800 : 0) + (h.intent === "coming" ? 500 : 0) + (state.where[id] === state.where[HERO] ? 200 : 0) + h.desire;
+    return (S.moment && S.moment.until > S.now && S.moment.who.includes(id) ? 900 : 0) + (S.prompt?.kind === "approach" && S.prompt.who === id ? 1000 : 0) + (S.side.some((x) => x.who.includes(id)) ? 800 : 0) + (S.hero.task && TASK_DUO[S.hero.task.id] === id ? 850 : 0) /* castle-125 (#70): the one he works with */ + (h.intent === "coming" ? 300 : 0) + (state.where[id] === state.where[HERO] && h.doing !== "sleep" ? 600 : 0) /* castle-125 (#65): next to him beats on her way */ + h.desire;
   };
   return [...HEROINES].sort((a, b) => score(b) - score(a));
 }
+const TASK_DUO: Record<string, string> = { duo_marta: "marta", duo_ingrid: "ingrid", duo_lissa: "lissa", duo_isolde: "isolde", duo_veda: "veda" };
 // S-14: her mood and desire are shown in words, favor by steps without the number
 export const moodWord = (v: number) => (v <= -30 ? "angry" : v <= -8 ? "cold" : v < 8 ? "even" : v < 30 ? "warm" : "glad");
 export const desireWord = (v: number) => (v < 25 ? "calm" : v < 50 ? "thinking" : v < 75 ? "wants" : "burning");
@@ -73,10 +74,10 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
 /** B-7: which frame of a key to show. `tick` grows while the scene goes on (a new frame every 3 moments, another set on each round); `cum` - the scene resolved with him coming, the finish frames go first. */
 export function pictureMoment(state: GameState, id: HeroineId): { tick: number; cum: boolean; hot: boolean } {
   const S = cs(state), sc = S.scene;
-  if (!sc || (sc.who !== id && !sc.others.includes(id))) return { tick: 0, cum: false, hot: false };
+  if (!sc || (sc.who !== id && !sc.others.includes(id))) return { tick: Math.floor(S.now / 30), cum: false, hot: false }; // castle-125 (#70)
   const came = sc.phase === "after" && ["full", "early", "handsfree", "own", "ruined"].includes(sc.end ?? "");
   // 05.12 (Alexey: "c3 - precum and strings, cum only on his orgasms"): the peak frames `~hot` while he is close (80+) and has not come yet
-  return { tick: Math.floor(sc.beats / 3) + (sc.round - 1) * 2, cum: came, hot: !came && sc.phase !== "after" && S.hero.arousal >= 80 };
+  return { tick: Math.floor(sc.beats / 4) + (sc.round - 1) * 2, cum: came, hot: !came && sc.phase !== "after" && S.hero.arousal >= 80 };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------

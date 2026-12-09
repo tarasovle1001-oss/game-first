@@ -36,7 +36,7 @@ export function registerRequests(api: ModApi): void {
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state), hour = hourOf(S.now), day = Math.floor(S.now / DAY);
     if (hour === 9 && (!S.request || S.request.day !== day)) {
-      const who = ctx.rng.pick(HEROINES.filter((h) => S.her[h].mood > -20 && S.her[h].awayUntil <= S.now));
+      const who = ctx.rng.pick(HEROINES.filter((h) => S.her[h].mood > -20 && S.her[h].awayUntil <= S.now && !(S.scene && (S.scene.who === h || S.scene.others.includes(h))) && S.now - (S.flags[`last_${h}`] ?? -1e9) > 180)); // castle-125 (#81): not the one he is with or was with just now
       if (!who) return;
       const id = ctx.rng.pick(Object.keys(REQUESTS[who]));
       S.request = { who, id, day, until: day * DAY + 21 * 60, done: false };

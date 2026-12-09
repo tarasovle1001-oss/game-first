@@ -667,3 +667,11 @@
 ### castle-124 (09.12 evening, Alexey 20:34) - keys
 - Alexey: "time and 'next' on the keys 1 2 3 4, not only the mouse; not everything, what is pressed often - going on with the acts, passing time". The buttons of the action row carry their number; 1-9 press them, Space or Enter presses the main one (next / go on / continue the work / ok). Not while a window (menu, contract, household, bag, apothecary) is open or a text field has the cursor.
 - No "kiss her" while her face is at his hips or his under her (titfuck, facesitting, her mouth on him, worship...) - the strange kiss in Veda's titfuck (playtest 120 #5).
+
+### castle-125 (09.12 night, playtest 124 - notes 65-85; 1-64 were the old ones from 120)
+- Cards: the one next to him beats the one on her way; the one he works with (duo work) comes first; out of a scene her frames change every half hour; in a scene a frame lasts four moments and she wanders to another act half as often (#65 #70 #73).
+- Calendar and the key numbers: the calendar text as large as the rest of the game, taller hours; the key number in the button's own font (#66 #69).
+- She does not follow him to the village - she waits until he is back (#67). Leaving him unfinished after taking her own, she says why (#68). In acts that give her nothing, no lines of her own pleasure (#71). A wave is "to the edge again, the second time", not "the second go" (#72).
+- His scene (taken, reward): "Дальше" goes on with what he does, not only switch (#74). His wish paid - a line; now and then she owes another or offers another go on his terms, and a second go of a wish stays his (#75). A wish won at chess or cards is hers to pay, not anyone's in the room (#77).
+- Whoever else is in the room slips out when a scene begins (not her side-scene partner, not the feast or the council) (#76 #80). Caught at it by one who wants him: she joins at once, with the toy - behind or asking for it (#78). No morning request from the one he is with or was with in the last three hours (#81). A scene that a talk, a look or a game opened gets no second opening line (#82). Ingrid's lunch happens in the yard - on the map (#83).
+- Work: her hand under the table is drawn (her lazy hand frame) and a keen one comes to take him after the work (#84). Moving himself against her fist or sole needs him hard (#85).
