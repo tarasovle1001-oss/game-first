@@ -5,7 +5,7 @@ import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { rival } from "../state";
 import { advance, schedule } from "../clock";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, STRETCH_CM, type CastleState, type HeroineId, type Line, cmStr } from "../state";
-import { has, ruleHolder } from "./contract";
+import { has, nextWish, ruleHolder } from "./contract";
 import { blocked } from "./meta";
 import { birthdayToday, stat } from "./life";
 import { earn } from "./economy";
@@ -368,10 +368,21 @@ export function registerAlchemy(api: ModApi): void {
         break;
       }
     }
+    // castle-127 (#104 "they barely move the contract"): between councils, one who is beside him in a quiet hour proposes a line herself - "let us write in..."
+    if (hour >= 10 && hour <= 20 && !S.prompt && !S.scene && !hero.task?.away && (S.flags.talkOfferAt ?? -1e9) < S.now - 2 * DAY) {
+      const her = HEROINES.find((h) => awake(h) && ctx.state.where[h] === ctx.state.where[HERO] && S.her[h].intent === "none" && S.her[h].favor >= 0 && S.her[h].desire >= 40 && nextWish(S, h));
+      if (her && ctx.rng.chance(0.3)) {
+        S.flags.talkOfferAt = S.now;
+        S.prompt = { kind: "offer", who: her, clause: nextWish(S, her)!, why: "act", line: `offer.talk.${her}` } as never;
+        return;
+      }
+    }
+    // castle-127 (#104 "spells - only Isolde's now and then"): Lissa sends a dream at night, and lends him her mouth from afar
+    if (hour === 6 && awake("lissa") && S.her.lissa.desire >= 50 && ctx.rng.chance(0.12)) (hero.arousal += 20), S.missed.push({ key: vary(ctx, "spell.dream.1"), params: { name: "name.lissa" } });
     // --- magic of Lissa and Isolde from afar (sheet rows 23-31) ---
     const mage = (["lissa", "isolde"] as HeroineId[]).find((h) => awake(h) && S.her[h].desire >= 45 && S.her[h].intent === "none");
     const near = (["lissa", "isolde"] as HeroineId[]).find((h) => awake(h) && ctx.state.where[h] === ctx.state.where[HERO]);
-    if (mage && hero.task && ctx.rng.chance(0.15)) (hero.arousal += 8), say("spell.whisper", mage); // row 24: a voice in his head while he works
+    if (mage && hero.task && ctx.rng.chance(0.15)) (hero.arousal += 8), say(mage === "lissa" && ctx.rng.chance(0.4) ? "spell.phantom" : "spell.whisper", mage); // row 24: a voice in his head while he works; castle-127: Lissa's phantom mouth
     else if (awake("lissa") && hero.task && ["court", "guests", "duo_isolde"].includes(hero.task.id) && ctx.rng.chance(0.1)) {
       // row 23: an unseen hand before people - with a check of his face
       hero.arousal += 12;

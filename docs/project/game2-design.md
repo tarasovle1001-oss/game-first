@@ -688,3 +688,8 @@
 - Fair days: discounts from 8:00 to 18:00, matching the announcement (#100); "Продать улов (рыбин: N)" (#101); birthday: a hint at 8:00 where to get a gift, a treat counts as a gift.
 - Finish frames: when an act has no ~cum frames, the finish falls back by where he came (on her face -> blowjob frames, inside -> sex, feet -> footjob...).
 - Found on the way: a task step that was stopped by "came untouched" (notice 2) never reported it - every next "continue" stopped at 0 minutes (the economy bot pressed continue 8000 times). Now the step reports what stopped it.
+
+### castle-127 (10.12 night, own initiative for #104)
+- Between councils: one who is beside him in a quiet hour (10-20, not away, she has desire 40+ and favor 0+, at most every 2 days) proposes a contract line herself - "let us write in..." with sign/decline. In bot runs the contract got 62-71 additions in 21 days instead of 47-56.
+- Council "access": free -> any from power 30 (was 40) - in bot runs it now comes up.
+- Lissa's spells: a dream sent at night (6:00, arousal +20), a phantom mouth while he works (40% of her whispers), in a scene "sharp senses" for two hours (keen_front, 15%).

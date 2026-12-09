@@ -197,7 +197,8 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   }
   // M-7: "freeze" - Lissa's and Isolde's spell: the whole scene he cannot move; K-17: or plain rope, where it is written in
   if (who === "lissa" && ctx.rng.chance(0.2)) (sc.bound = true), (sc.frozen = true), sc.lines.push({ key: "spell.freeze", params: name(who) }); // 07.12 (A2): frozen - he only watches
-  else if (who === "isolde" && ctx.rng.chance(0.2)) (sc.bound = true), sc.lines.push({ key: "spell.bonds", params: name(who) }); // row 30: held without ropes, anywhere
+  else if (who === "isolde" && ctx.rng.chance(0.2)) (sc.bound = true), sc.lines.push({ key: "spell.bonds", params: name(who) });
+  else if (who === "lissa" && !fx(S, "keen_front") && ctx.rng.chance(0.15)) (S.effects.keen_front = S.now + 120), sc.lines.push({ key: "spell.sense", params: name(who) }); // castle-127: every touch twice as sharp for two hours // row 30: held without ropes, anywhere
   else if (has(S, who, "bind") && ctx.rng.chance(S.eco.chambers.includes("quiet") ? 0.5 : 0.25)) {
     sc.bound = true;
     sc.gag = has(S, who, "gag") && ctx.rng.chance(0.5); // sheet row 46: with a gag he cannot say a word

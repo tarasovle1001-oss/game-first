@@ -42,7 +42,7 @@ function agenda(ctx: Ctx): NonNullable<CastleState["council"]> {
   const pushers = [...HEROINES].sort((a, b) => S.her[b].power - S.her[a].power).filter((h) => nextWish(S, h));
   for (const [i, p] of pushers.slice(0, 2).entries()) if (i === 0 || ctx.rng.chance(0.6)) items.push({ kind: "clause", her: p, clause: nextWish(S, p)! });
   // castle-127 (playtest 125 #104 "they barely move the contract"): access to him was never raised by anyone - the strongest asks for more: from "asks first" to "when she wants", later to "anywhere, before anyone"
-  const climber = [...HEROINES].sort((a, b) => S.her[b].power - S.her[a].power).find((h) => (S.contract.access[h] === "asks" && S.her[h].power >= 18) || (S.contract.access[h] === "free" && S.her[h].power >= 40));
+  const climber = [...HEROINES].sort((a, b) => S.her[b].power - S.her[a].power).find((h) => (S.contract.access[h] === "asks" && S.her[h].power >= 18) || (S.contract.access[h] === "free" && S.her[h].power >= 30));
   if (climber && ctx.rng.chance(0.6)) items.push({ kind: "access", her: climber });
   const sour = [...HEROINES].sort((a, b) => S.her[a].mood - S.her[b].mood)[0]!;
   if (S.her[sour].mood < 0 || S.her[sour].remembered >= 3) items.push({ kind: "complaint", her: sour });
