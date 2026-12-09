@@ -211,7 +211,7 @@ export function registerSide(api: ModApi): void {
       S.flags[`show_${her}`] = Math.floor(S.now / DAY);
       advance(ctx, 2);
       const how = h.mood <= -8 ? "cold" : h.desire >= 55 && h.mood >= 0 ? "hungry" : h.power >= 50 ? "smirk" : her === "isolde" ? "cold" : "shy";
-      setMoment(S, [her], `flash_him_${how}`, 15);
+      setMoment(S, [her], `flash_him_${how}`, 6);
       const line = { key: vary(ctx, `show.${how}.${her}.1` in castleRu ? `show.${how}.${her}.1` : `show.${how}.1`), params: { name: `name.${her}` } };
       if (how === "cold") (h.mood = clamp(h.mood - 3, -100, 100)), report(ctx, [line]);
       else if (how === "shy") (h.desire = clamp(h.desire + 12, 0, 100)), report(ctx, [line]);

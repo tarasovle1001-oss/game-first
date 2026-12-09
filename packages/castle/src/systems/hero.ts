@@ -178,6 +178,8 @@ export function registerHero(api: ModApi): void {
     enumerate: (state) => (free(state) ? neighbours(cs(state).eco.chambers, state.where[HERO]!).map((n) => ({ type: "castle/go", payload: { to: n.to, minutes: n.minutes } })) : []),
     apply(ctx, action) {
       ctx.state.where[HERO] = action.payload!.to as string;
+      // castle-121 (playtest 120 #1 #14): a flash, a hand under the table, a breakfast frame stay in the room where they happened - not on every card he walks past
+      const Sm = cs(ctx.state); if (Sm.moment && !Sm.moment.key.includes("tied_left")) Sm.moment = null;
       advance(ctx, action.payload!.minutes as number);
       if (!walkedIn(ctx)) report(ctx, []);
     },
@@ -301,11 +303,11 @@ export function registerHero(api: ModApi): void {
       if (bedmate && S.her[bedmate].mood >= 8 && !S.hero.task) {
         if (hero.arousal >= 30 && !ruleHolder(S, "cage") && !pic && ctx.rng.chance(0.3)) {
           // 09.12 night (pack_new morning_wood): she wakes first and finds him standing under the blanket
-          setMoment(S, [bedmate], "morning_wood", 45);
+          setMoment(S, [bedmate], "morning_wood", 20);
           morn.push({ key: vary(ctx, "morning.morning_wood.1"), params: { name: `name.${bedmate}` } });
         } else if (bedmate === "isolde" ? ctx.rng.chance(0.35) : ctx.rng.chance(0.2)) {
           const k = bedmate === "isolde" ? "morning_mirror_dress" : "apron_breakfast_bed";
-          setMoment(S, [bedmate], k, 60);
+          setMoment(S, [bedmate], k, 20);
           morn.push({ key: vary(ctx, `morning.${k}.1`), params: { name: `name.${bedmate}` } });
         }
       }

@@ -316,10 +316,13 @@ function beat(ctx: Ctx): void {
     const flow = a.id === "giant_play" ? [] : herFlow.length && (ctx.rng.chance(0.5) || !commonFlow.length) ? herFlow : commonFlow; // 09.12 night: a giantess has only her own lines
     const firstKey = changed && sc.beats <= 2 ? [1, 2, 3, 4].map((n) => `sc.${a.id}.first.${n}`).filter((k) => k in castleRu) : [];
     // 09.12 night: when the act is drawn in another place or pose (towel in the bath, the stocks, the kitchen table), its first line says so
-    const pv = changed && !sc.watch ? picVariant(S, sc, SHEET_ID[a.id] ?? a.id) : undefined;
+    // 09.12 day (castle-121, playtest 120 #25): the variant is fixed here and kept in the scene; the picture shows it only from this line on
+    if (changed) sc.pv = { act: a.id, key: sc.watch ? undefined : picVariant(S, sc, SHEET_ID[a.id] ?? a.id) };
+    const pv = changed ? sc.pv?.key : undefined;
     const pvOk = (k: string) => k in castleRu && !seen.includes(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage")) && (!sc.bound || !/твою руку|твои руки|твоей руке|твоих рук|за руку/i.test(castleRu[k] ?? "")); // 09.12 night: in the belt no variant line takes him in hand
     const pvOwn = pv ? [1, 2, 3].map((n) => `pv.${pv}.${who}.${n}`).filter(pvOk) : [];
     const pvKeys = pvOwn.length && ctx.rng.chance(0.6) ? pvOwn : pv ? [1, 2, 3, 4].map((n) => `pv.${pv}.${n}`).filter((k) => pvOk(k) && (who !== "isolde" || !/хихика|смеётся|смеяться|хохоч|краснеет|ахает|стонет|постанывает/i.test(castleRu[k] ?? ""))) : [];
+    if (pv && !pvKeys.length && sc.pv) sc.pv.key = undefined;
     const key = pvKeys.length ? ctx.rng.pick(pvKeys) : firstKey.length ? ctx.rng.pick(firstKey) : changed || (fresh.length && (sc.actBeats ?? 0) <= 2 && stage !== "late") || !flow.length ? ((fresh.length ? ctx.rng.pick(fresh) : undefined) ?? pool[sc.beats % Math.max(1, pool.length)] ?? `sc.${a.id}.1`) : ctx.rng.pick(flow);
     seen.push(key);
     // 06.12 night: from her face to a letter in one beat read as a cut - when she moves on to another act mid-scene, a word on the turn first
@@ -570,7 +573,7 @@ export function finish(ctx: Ctx, how: string): void {
     else if (fin === "fin_mouth" && has(S, who, "cleanup") && ctx.rng.chance(0.5)) sc.lines.push({ key: "fin.snowball", params: name(who) });
     else if (fin === "fin_inside" && has(S, who, "oral_her") && ctx.rng.chance(0.3)) sc.lines.push({ key: "fin.lick_clean", params: name(who) });
     if (!sc.herCame && sc.her >= 50 && ctx.rng.chance(0.5)) (sc.herCame += 1), sc.lines.push({ key: "fin.finishing_herself", params: name(who) });
-    const after = ctx.rng.chance(0.4) ? pickEvent(ctx, "after", who) : null;
+    const after = ctx.rng.chance(0.4) && sc.round < (who === "marta" || who === "ingrid" ? 3 : 2) && !sc.script ? pickEvent(ctx, "after", who) : null; // castle-121 (#43): "she does not leave, fingers inside" only when a next round can follow
     if (after) sc.lines.push(evLine(after, who)), (sc.forceMore = true), (hadAfter = true);
     // 06.12 night: idea 125 - "Veda is waiting at the door for the second round": she really comes in after Ingrid leaves
     if (after && after.n === 125 && S.her.veda.doing !== "sleep" && S.her.veda.awayUntil <= S.now) (sc.forceMore = false), (S.flags.vedaAfter = 1);

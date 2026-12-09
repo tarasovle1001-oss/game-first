@@ -10,7 +10,7 @@ export interface ClauseDef {
 }
 export const CLAUSES: ClauseDef[] = [
   { id: "kiss", kind: "act", w: 1 }, { id: "hands", kind: "act", w: 2 }, { id: "oral_him", kind: "act", w: 3 }, { id: "oral_her", kind: "act", w: 2 },
-  { id: "vaginal", kind: "act", w: 3 }, { id: "edging", kind: "act", w: 3 }, { id: "feet", kind: "act", w: 2 }, { id: "worship", kind: "act", w: 3 },
+  { id: "vaginal", kind: "act", w: 3 }, { id: "edging", kind: "act", w: 3 }, { id: "feet", kind: "act", w: 2 }, { id: "worship", kind: "act", w: 3, needs: ["feet"] },
   { id: "facesit", kind: "act", w: 3 }, { id: "spank", kind: "act", w: 3 }, { id: "fingers_in", kind: "act", w: 4 }, { id: "toy_in", kind: "act", w: 5, needs: ["fingers_in"] },
   { id: "pegging", kind: "act", w: 7, needs: ["toy_in"] }, { id: "fisting", kind: "act", w: 9, needs: ["toy_in"] }, { id: "bind", kind: "act", w: 4 },
   { id: "bind_alone", kind: "act", w: 6, needs: ["bind"] }, { id: "two_on_one", kind: "act", w: 5 },
@@ -33,7 +33,7 @@ export const WISHES: Record<HeroineId, string[]> = {
   marta: ["edging", "ask_to_cum", "no_touch", "punish", "evening_check", "bind", "long_edge", "term5", "cage", "fingers_in", "post_orgasm", "bind_alone", "names", "collar", "term10", "gag", "anal_only"],
   ingrid: ["oral_him", "vaginal", "sixty_nine", "facesit", "thighs", "spank", "fingers_in", "toy_in", "in_and_stroke", "post_orgasm", "pegging", "bind", "no_refuse", "futa"],
   lissa: ["hands", "feet", "thighs", "edging", "stroke_order", "names", "two_on_one", "spank", "cleanup", "post_orgasm", "size", "bind", "gag", "dose"],
-  isolde: ["worship", "oral_her", "kneel", "isolde_evening", "serve", "sleep_hers", "facesit", "rim_her", "names", "isolde_exclusive", "stroke_order", "ask_to_cum", "collar", "cleanup", "titfuck", "no_refuse"],
+  isolde: ["worship", "oral_her", "kneel", "isolde_evening", "serve", "sleep_hers", "facesit", "rim_her", "names", "feet", "isolde_exclusive", "stroke_order", "ask_to_cum", "collar", "cleanup", "titfuck", "no_refuse"],
   veda: ["hands", "fingers_in", "sleep_hers", "dose", "titfuck", "toy_in", "in_and_stroke", "edging", "rim_him", "wear_toy", "long_edge", "size", "fisting", "anal_only"],
 };
 export type Access = "asks" | "free" | "any"; // "о доступе": comes when he is free / may interrupt his work / his "no" is not heard
@@ -41,7 +41,7 @@ export interface Preset { clauses: Partial<Record<HeroineId, string[]>>; all: st
 // "living" is the sheet's column "На старте": what is allowed from the first day
 const living: Preset = {
   all: ["kiss", "hands", "oral_him", "oral_her", "vaginal", "thighs", "titfuck", "sixty_nine", "visit_her"],
-  clauses: { marta: ["edging"], ingrid: [], lissa: ["feet"], isolde: ["worship", "kneel", "isolde_evening"], veda: ["fingers_in"] },
+  clauses: { marta: ["edging"], ingrid: [], lissa: ["feet"], isolde: ["feet", "worship", "kneel", "isolde_evening"], veda: ["fingers_in"] },
   access: { marta: "free", ingrid: "free", lissa: "free", isolde: "free", veda: "free" },
   nights: { marta: 1, ingrid: 1, lissa: 0, isolde: 2, veda: 1 },
 };
@@ -51,7 +51,7 @@ export const PRESETS: Record<string, Preset> = {
   living,
   heel: {
     all: living.all,
-    clauses: { marta: ["edging", "long_edge", "ask_to_cum", "no_touch", "cage", "evening_check", "bind", "bind_alone", "post_orgasm", "punish"], ingrid: ["fingers_in", "toy_in", "in_and_stroke", "pegging", "no_refuse", "facesit"], lissa: ["feet", "edging", "names", "stroke_order", "cleanup"], isolde: ["worship", "kneel", "isolde_evening", "isolde_exclusive", "names", "facesit", "serve", "collar", "sleep_hers"], veda: ["fingers_in", "toy_in", "wear_toy", "dose", "in_and_stroke"] },
+    clauses: { marta: ["edging", "long_edge", "ask_to_cum", "no_touch", "cage", "evening_check", "bind", "bind_alone", "post_orgasm", "punish"], ingrid: ["fingers_in", "toy_in", "in_and_stroke", "pegging", "no_refuse", "facesit"], lissa: ["feet", "edging", "names", "stroke_order", "cleanup"], isolde: ["feet", "worship", "kneel", "isolde_evening", "isolde_exclusive", "names", "facesit", "serve", "collar", "sleep_hers"], veda: ["fingers_in", "toy_in", "wear_toy", "dose", "in_and_stroke"] },
     access: { marta: "free", ingrid: "any", lissa: "free", isolde: "any", veda: "free" },
     nights: { marta: 2, ingrid: 1, lissa: 1, isolde: 2, veda: 1 },
   },

@@ -8,6 +8,7 @@ import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, type HeroineId, type
 import { has } from "./contract";
 import { blocked } from "./meta";
 import { voice } from "./voice";
+import { hasFeet } from "./fit";
 import { did } from "./requests";
 import { stat } from "./life";
 import { startScene } from "./scene";
@@ -64,7 +65,7 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
     if (second) (hero.arousal += 15), (S.her[second].desire = clamp(S.her[second].desire - 20, 0, 100)), setMoment(S, [pest, second], "g_under_table_two", 20);
     // sheet row 92: a flash of what is under her dress, just for him
     const flash = !under && (pest === "lissa" || pest === "ingrid" || pest === "isolde") && ctx.rng.chance(0.25);
-    if (flash) (hero.arousal += 8), setMoment(S, [pest], "flash", 15);
+    if (flash) (hero.arousal += 8), setMoment(S, [pest], "flash", 6);
     const ev = pickEvent(ctx, "pester", pest, { task: def.id });
     if (ev) {
       hero.arousal += Math.round((ev.arousal ?? 0) * 0.6);
@@ -73,7 +74,7 @@ export function taskAftermath(ctx: Ctx, def: TaskDef): Line[] {
       if (ev.n === 18 && S.her.ingrid.intent === "none") (S.flags.ingridDebt = 1), (S.her.ingrid.intent = "evening"), schedule(ctx, Math.max(S.now + 60, Math.floor(S.now / 1440) * 1440 + 20 * 60), "approach", "ingrid");
       if (ev.cum) lines.push(...orgasm(ctx, "handsfree")), def.public && (hero.name = clamp(hero.name - 2, 0, 100));
     } else if (her && !under && ctx.rng.chance(0.75) && voice(ctx, her, "duo")) lines.push(voice(ctx, her, "duo")!);
-    else lines.push({ key: second ? "pester.under_table_two" : under ? "pester.under_table" : flash ? `pester.flash.${pest}` : `pester.${pest}`, params: { name: `name.${pest}`, other: `name.${second ?? pest}` } });
+    else lines.push({ key: second ? "pester.under_table_two" : under ? "pester.under_table" : flash ? `pester.flash.${pest}` : pest === "isolde" && !hasFeet(S, "isolde") ? "pester.isolde.hand" : `pester.${pest}`, params: { name: `name.${pest}`, other: `name.${second ?? pest}` } });
     S.her[pest].desire = clamp(S.her[pest].desire + 5, 0, 100);
   }
   if (def.id === "hunt" || def.id === "tourney") { const v = voice(ctx, "ingrid", def.id); if (v) lines.push(v); }

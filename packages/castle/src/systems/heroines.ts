@@ -52,7 +52,7 @@ export function registerHeroines(api: ModApi): void {
       // sheet row 92: in passing she shows him a little of what is under her dress - just a moment
       if ((who === "lissa" || who === "ingrid" || who === "isolde") && ctx.state.where[who] === ctx.state.where[HERO] && !S.scene && !S.hero.asleep && h.desire >= 40 && ctx.rng.chance(0.06)) {
         S.hero.arousal += 6;
-        setMoment(S, [who], "flash", 15);
+        setMoment(S, [who], "flash", 6);
         S.missed.push({ key: `flash.${who}` });
         S.flags.notice = 1;
       }

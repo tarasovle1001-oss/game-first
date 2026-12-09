@@ -11,7 +11,7 @@ export const SCRIPTS: ScriptDef[] = [
   { id: "veda_harvest", who: "veda", steps: ["fingers_in", "milking_couch"], end: "collect", hours: [9, 20] }, // her collection day: the vial must be filled
   { id: "veda_bath", who: "veda", steps: ["herbal_bath", "hands"], end: "full", hours: [17, 23], ask: true }, // the evening herbal bath - a treatment, so lie still
   { id: "marta_audit", who: "marta", steps: ["edging", "tease_denial"], end: "deny", hours: [18, 23] }, // the weekly audit: by the hourglass, nothing is let go
-  { id: "marta_ledger", who: "marta", steps: ["ignore_handjob", "lazy_hump"], end: "ruined", hours: [9, 18] }, // she does the accounts; he is something on the side
+  { id: "marta_ledger", who: "marta", steps: ["ignore_handjob", "fist_hump"], end: "ruined", hours: [9, 18] }, // she does the accounts; he is something on the side
   { id: "isolde_toilette", who: "isolde", steps: ["worship", "oral_her"], end: "left", hours: [7, 11], ask: true }, // her morning toilette: he serves, she dresses, he gets nothing
   { id: "lissa_bet", who: "lissa", steps: ["edging", "tease_denial", "hands"], end: "maybe", hours: [10, 22] }, // she bet Ingrid she can keep him on the edge for an hour
   // 08.12 evening: started by him from the menu, then she runs it

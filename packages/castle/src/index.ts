@@ -9,6 +9,7 @@ import { registerEconomy } from "./systems/economy";
 import { registerHero } from "./systems/hero";
 import { registerHeroines } from "./systems/heroines";
 import { registerScene } from "./systems/scene";
+import { setFitState } from "./systems/fit";
 import { registerMeta } from "./systems/meta";
 import { registerCouncil } from "./systems/council";
 import { registerAlchemy } from "./systems/alchemy";
@@ -70,6 +71,10 @@ export const castleMod: Mod = {
     }
   },
   register(api) {
+    // 09.12 day (castle-121): every action and every event handler first tells the line checks which state they look at (feet, bonds, pose, lead)
+    { const reg = api.actions.register.bind(api.actions), on = api.events.on.bind(api.events);
+      api.actions.register = (def) => reg({ ...def, apply: (ctx, a) => { setFitState(cs(ctx.state)); def.apply(ctx, a); } });
+      api.events.on = (type, h, prio, label) => on(type, (ctx, e) => { if (ctx.state.mods?.[CASTLE_ID]) setFitState(cs(ctx.state)); h(ctx, e); }, prio, label); }
     // the core wants at least one phase; the castle keeps its own clock (T-1), so there is exactly one and it is never left
     api.phases.register({ id: "castle", labelKey: "phase.castle", order: 0, canLeave: () => false });
     for (const r of ROOMS) api.locations.register({ id: r.id, zone: r.cls, nameKey: `room.${r.id}`, links: r.links, meta: { rect: r.rect, cls: r.cls, ...(r.owner ? { owner: r.owner } : {}) } });

@@ -118,7 +118,7 @@ describe("castle step 1", () => {
       for (let i = 0; i < 2500; i++) {
         const as = engine.listActions(state);
         const pick = as.find((a) => a.type === "castle/ok") ?? as.find((a) => a.type === "castle/case") ?? as.find((a) => a.type === "castle/council" && a.payload!.how === "auto") ?? as.find((a) => a.type === "castle/scene" && a.payload!.do === "done") ?? as.find((a) => a.type === "castle/scene" && a.payload!.do === "go") ?? as.find((a) => a.type === "castle/scene") ?? as.find((a) => a.payload?.how === "sign") ?? as.find((a) => a.payload?.how === "yield") ?? as.find((a) => a.type === "castle/strike") ?? as.find((a) => a.type === "castle/continue") ??
-          as.find((a) => a.type === "castle/sleep") ?? as.find((a) => a.type === "castle/work" && a.payload!.task === "letters") ?? as.find((a) => a.type === "castle/go" && a.payload!.to === stepToward(cs(state).eco.chambers, state.where[HERO]!, Math.floor(state.time.minute / 60) >= 21 ? "bedchamber" : "study")) ?? as.find((a) => a.type === "castle/wait")!;
+          as.find((a) => a.type === "castle/sleep") ?? as.find((a) => a.type === "castle/work" && a.payload!.task === "letters") ?? as.find((a) => a.type === "castle/go" && a.payload!.to === stepToward(cs(state).eco.chambers, state.where[HERO]!, Math.floor(state.time.minute / 60) >= 21 ? "bedchamber" : "study")) ?? as.find((a) => a.type === "castle/bound") ?? as.find((a) => a.type === "castle/wait")!; // castle-121: left tied, he can only wait it out
         state = engine.dispatch(state, pick);
         expect(engine.checkInvariants(state)).toEqual([]);
       }

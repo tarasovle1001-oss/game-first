@@ -119,6 +119,7 @@ export interface SceneState {
   willing: boolean;
   started: number;
   openPic?: string; // 09.12 night: the frame of the first moments (potion_feed_kiss)
+  pv?: { act: string; key?: string }; // 09.12 day (castle-121): the picture variant fixed when the act began - the picture and the lines agree on it
   cumPic?: string; // 09.12 night: what she does with it afterwards, drawn (cum_cup, cum_kiss, night_sleep_cleanup...)
   offered: boolean; // one proposal to write something in per scene is enough
   end: string | null; // how it resolved; set once

@@ -32,7 +32,7 @@ export function voice(ctx: Ctx, who: HeroineId, topic: string, params: Record<st
     if (S.scene && !BED_ROOMS.has(S.scene.room) && keys.length) { const ok = keys.filter((k) => !BEDS.test(castleRu[k] ?? "")); keys.splice(0, keys.length, ...ok); }
     // 07.12 (#43 #23 #60): in a scene, only lines that agree with what her hands and mouth are doing
     const act = sceneAct(S, who);
-    if (act) { const cg = !!ruleHolder(S, "cage"), ok = keys.filter((k) => fitsAct(k, act, cg)); keys.splice(0, keys.length, ...ok); }
+    { const cg = !!ruleHolder(S, "cage"), ok = keys.filter((k) => fitsAct(k, act, cg)); keys.splice(0, keys.length, ...ok); } // castle-121: outside scenes too (feet only by contract)
     if (!keys.length) continue;
     const last = S.flags[`v_${who}_${topic}`] ?? 0;
     // 06.12 night: a single line for this state, said just now - let the caller's plain line speak instead of the same words twice
