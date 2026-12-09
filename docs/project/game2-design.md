@@ -622,3 +622,10 @@
 ### castle-119 (09.12 day) - a variant only where she has its frame
 - content/pics.ts (generated from the pack file lists after the move): which heroine has a main frame of which key. A picture variant, a cum-as-a-thing frame, a potion moment, the giantess frames and the night cleanup are offered only to a heroine who has that frame - before, a heroine without it (often Isolde) got the variant's first line over her plain act frame. Regenerate pics.ts when the pack changes.
 - Night riding also asks for night_ride after night_riding.
+
+### castle-120 (09.12 day, Alexey 16:36) - dislike and next on the picture
+- Alexey: "a dislike on the picture, maybe two buttons - dislike and next, to sort them in the game itself; no point writing a note per picture".
+- On every scene/card picture, bottom right: 👎 hides this frame for good in this browser (localStorage castle_badpics) and the next suitable frame shows at once; ▶ N/M walks through the other frames of the same moment (rest of the key, then the frames of the more general keys behind it); ⤢ zoom as before. Hovering the frame shows its file name.
+- A hidden frame is skipped everywhere; a key whose frames are all hidden gives way to the next key, as if it had none.
+- The report gets "=== disliked pictures (N) ===": file | the keys the moment asked for | the moment (day, time, room, scene act). The menu shows how many are hidden and "вернуть все".
+- Plan: from the report list, a ps1 moves those files from pack to pack_rejected (not written yet).

@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-119";
+export const BUILD = "castle-120";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -28,6 +28,14 @@ type Journal = { build: string; base: { seed: number; setup: Record<string, stri
 const stored = <T,>(key: string, def: T): T => { try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? def; } catch { return def; } };
 const keep = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* no room: the report of this session is still in memory */ } };
 const errorsSeen: string[] = [];
+// ---- 09.12 (Alexey: "a dislike on the picture and a next button, to sort them out right in the game"): a disliked frame is never shown again
+// in this browser, and the report lists it (file, the keys the scene asked for, the moment) so the frames can be moved out of the pack.
+const BADPICS = "castle_badpics";
+type BadPic = { file: string; keys: string; at: string };
+let BAD = new Set(stored<BadPic[]>(BADPICS, []).map((b) => b.file));
+const PIC_NOW = { at: "" }; // the current moment, written by the game screen, read when a frame is disliked
+const dislikePic = (file: string, keys: string[]) => { const l = stored<BadPic[]>(BADPICS, []); if (!l.some((b) => b.file === file)) (l.push({ file, keys: keys.join(" > "), at: PIC_NOW.at }), keep(BADPICS, l)); BAD.add(file); };
+const clearBadPics = () => { localStorage.removeItem(BADPICS); BAD = new Set(); };
 const noteError = (what: string) => { errorsSeen.push(`${new Date().toISOString().slice(11, 19)} ${what}`.slice(0, 1500)); if (errorsSeen.length > 40) errorsSeen.shift(); };
 window.addEventListener("error", (e) => noteError(`${e.message} @ ${e.filename?.split("/").pop() ?? ""}:${e.lineno}${e.error?.stack ? `\n${e.error.stack}` : ""}`));
 window.addEventListener("unhandledrejection", (e) => noteError(`promise: ${(e.reason as Error)?.stack ?? String(e.reason)}`));
@@ -42,6 +50,8 @@ function reportText(state: GameState | null, notes: string[], journal: Journal |
   const head = `castle report · build ${BUILD} · ${new Date().toISOString().slice(0, 16).replace("T", " ")} · ${navigator.userAgent}`;
   const parts = [head, notes.length ? `=== notes (${notes.length}) ===\n${notes.join("\n\n")}` : "=== notes ===\n(заметок нет)"];
   if (errorsSeen.length) parts.push(`=== errors ===\n${errorsSeen.join("\n")}`);
+  const bad = stored<BadPic[]>(BADPICS, []);
+  if (bad.length) parts.push(`=== disliked pictures (${bad.length}) ===\n${bad.map((b) => `${b.file} | ключи: ${b.keys} | ${b.at}`).join("\n")}`);
   if (state) {
     const S = cs(state), e = S.eco;
     parts.push(`=== now ===\n${moment(state, journal?.actions.length ?? 0)}\n  ${herLine(state)}`);
@@ -320,12 +330,16 @@ function probeKey(key: string, done: () => void): void {
 
 /** A picture from the pack folder next to the game, for the first key that has frames; otherwise nothing (the coloured card shows through). B-7: in a long scene the frame changes with `tick`; after he came the finish frames go first. */
 /** 07.12 (#82 "zoom on the pictures"): a picture opens full screen by the corner button or a double click; any click closes it. */
-function ZoomImg({ src }: { src: string }) {
+function ZoomImg({ src, file, onBad, onNext, count }: { src: string; file?: string; onBad?: () => void; onNext?: () => void; count?: string }) {
   const [big, setBig] = useState(false);
   return (
     <>
-      <img className="packpic" src={src} alt="" onDoubleClick={(e) => (e.stopPropagation(), setBig(true))} />
-      <button className="zoombtn" title={t("ui.zoom")} onClick={(e) => (e.stopPropagation(), setBig(true))}>⤢</button>
+      <img className="packpic" src={src} alt="" title={file} onDoubleClick={(e) => (e.stopPropagation(), setBig(true))} />
+      <span className="picbtns" onClick={(e) => e.stopPropagation()}>
+        {onBad && <button title={`не то - больше не показывать (${file})`} onClick={onBad}>👎</button>}
+        {onNext && <button title="следующая картинка" onClick={onNext}>▶{count ? <small> {count}</small> : null}</button>}
+        <button className="zb" title={t("ui.zoom")} onClick={() => setBig(true)}>⤢</button>
+      </span>
       {big && <div className="piczoom" onClick={(e) => (e.stopPropagation(), setBig(false))}><img src={src} alt="" /></div>}
     </>
   );
@@ -335,18 +349,31 @@ const whoCls = (l: { params?: Record<string, unknown> }) => { const n = l.params
 
 function Pic({ keys, tick = 0, cum = false, hot = false }: { keys: string[]; tick?: number; cum?: boolean; hot?: boolean }) {
   const [, bump] = useState(0);
+  const [shift, setShift] = useState(0);
+  const asked = keys, sig = keys.join("|");
+  useEffect(() => setShift(0), [sig]); // a new moment starts from the frame the game picks
+  const good = (l: string[]) => l.filter((n) => !BAD.has(n));
+  const clean = (f: { main: string[]; cum: string[]; hot: string[] } | null | undefined) => { if (!f) return null; const g = { main: good(f.main), cum: good(f.cum), hot: good(f.hot) }; return g.main.length || g.cum.length || g.hot.length ? g : null; };
+  let pool: string[] = [], lead = 0; // pool: every frame the scene could show here; the first `lead` are the ones it picks from by itself
   // a key marked "!" is a finish picture of its own (cum_cup, flood_mouth, night_sleep_cleanup): when it has frames, they are shown as they are
   const pin = keys[0]?.startsWith("!") ? keys[0].slice(1) : undefined;
-  if (pin) { probeKey(pin, () => bump((x) => x + 1)); if (!FRAMES.has(pin)) return null; const pf = FRAMES.get(pin); if (pf) { const l = pf.cum.length ? pf.cum : pf.main.length ? pf.main : pf.hot; const nm = l[tick % l.length]!; return <ZoomImg key={nm} src={SRC.get(nm) ?? `pack/${nm}.png`} />; } keys = keys.slice(1); }
+  if (pin) { probeKey(pin, () => bump((x) => x + 1)); if (!FRAMES.has(pin)) return null; const pf = clean(FRAMES.get(pin)); if (pf) { const l = pf.cum.length ? pf.cum : pf.main.length ? pf.main : pf.hot; pool = [...l]; lead = l.length; } keys = keys.slice(1); }
   for (const k of keys) probeKey(k, () => bump((x) => x + 1));
-  if (keys.some((k) => !FRAMES.has(k))) { for (const k of keys) { if (!FRAMES.has(k)) return null; if (FRAMES.get(k)) break; } } // still probing a more specific key
-  const found = keys.map((k) => FRAMES.get(k)).filter((f): f is NonNullable<typeof f> => !!f);
-  if (!found.length) return null;
-  // 09.12 night: after he came (or near the peak) the first key that has finish (peak) frames wins - a variant without its own ~cum gives way to the act's frame
-  const f = (cum && found.find((x) => x.cum.length)) || (hot && found.find((x) => x.hot.length)) || found[0]!;
-  const list = cum && f.cum.length ? f.cum : hot && f.hot.length ? f.hot : f.main.length ? f.main : f.hot.length ? f.hot : f.cum;
-  const name = list[tick % list.length]!;
-  return <ZoomImg key={name} src={SRC.get(name) ?? `pack/${name}.png`} />;
+  if (!pool.length && keys.some((k) => !FRAMES.has(k))) { for (const k of keys) { if (!FRAMES.has(k)) return null; if (clean(FRAMES.get(k))) break; } } // still probing a more specific key
+  const found = keys.map((k) => clean(FRAMES.get(k))).filter((f): f is NonNullable<typeof f> => !!f);
+  if (!pool.length) {
+    if (!found.length) return null;
+    // 09.12 night: after he came (or near the peak) the first key that has finish (peak) frames wins - a variant without its own ~cum gives way to the act's frame
+    const f = (cum && found.find((x) => x.cum.length)) || (hot && found.find((x) => x.hot.length)) || found[0]!;
+    const list = cum && f.cum.length ? f.cum : hot && f.hot.length ? f.hot : f.main.length ? f.main : f.hot.length ? f.hot : f.cum;
+    pool = [...list]; lead = list.length;
+  }
+  // "next" walks on through the other frames of the same moment: the rest of this key, then the frames of the more general keys behind it
+  for (const f of found) for (const n of [...f.main, ...(cum ? f.cum : []), ...(hot ? f.hot : [])]) if (!pool.includes(n)) pool.push(n);
+  const i = shift ? ((tick % lead) + shift) % pool.length : tick % lead;
+  const name = pool[i]!;
+  const bad = () => { dislikePic(name, asked); bump((x) => x + 1); };
+  return <ZoomImg key={name} src={SRC.get(name) ?? `pack/${name}.png`} file={name} onBad={bad} onNext={pool.length > 1 ? () => setShift((x) => x + 1) : undefined} count={pool.length > 1 ? `${i + 1}/${pool.length}` : undefined} />;
 }
 
 /** 05.12 (Alexey: "like Wayward's debug - what it moved"): every number that changed with the last action, hero and heroines. */
@@ -497,7 +524,7 @@ function Card({ state, id, big, numbers, onClick }: { state: GameState; id: Hero
   const side = cs(state).side.find((x) => x.who.includes(id)); // B-27: her own scene, shown like any other
   return (
     <div className={`card ${id}${big ? " big" : ""}${side ? " hot" : ""}`} onClick={onClick}>
-      <div className="pic"><span>{t(`name.${id}`)}</span>{big && <small>{t("ui.pic")}</small>}<Pic keys={pictureKeys(state, id, (a) => SHEET_ID[a] ?? a)} {...pictureMoment(state, id)} /></div>
+      <div className="pic" ref={() => { PIC_NOW.at = moment(state, 0).replace(/, запись 0/, ""); }}><span>{t(`name.${id}`)}</span>{big && <small>{t("ui.pic")}</small>}<Pic keys={pictureKeys(state, id, (a) => SHEET_ID[a] ?? a)} {...pictureMoment(state, id)} /></div>
       <div className="meta">
         <b>{t(`name.${id}`)}</b> <i>{t(`role.${id}`)}</i>
         <div>{t(`room.${state.where[id]}`)} - {t(`doing.${h.doing}`)}, {t(`wear.${outfit(state, id)}`)}</div>
@@ -574,6 +601,7 @@ function Economy({ state, actions, act, close }: { state: GameState; actions: Ac
 function Menu({ state, send, notes, addNote, report, undo, canUndo, close, newGame }: { state: GameState; send: (a: Action) => void; notes: string[]; addNote: () => void; report: () => string; undo: () => void; canUndo: boolean; close: () => void; newGame: () => void }) {
   const S = cs(state);
   const [copied, setCopied] = useState(false);
+  const [, setBadN] = useState(0);
   const set = (key: string, value: number) => send({ type: "castle/setting", payload: { key, value } });
   const opt = (key: "pester" | "ecoSpeed" | "yuri" | "tone" | "short", values: number[], names: string[]) => values.map((v, i) => <button key={v} className={`mini${S.settings[key] === v ? " on" : ""}`} onClick={() => set(key, v)}>{names[i]}</button>);
   const RED: Record<string, string> = { ass: "его зад", pain: "шлепки", bondage: "связывание", denial: "воздержание и пояс", humiliation: "унизительные разговоры (жёсткие прозвища и тон), колени, \"без отказа\"", feet: "ноги и поклонение", facesit: "сесть на лицо" };
@@ -588,6 +616,7 @@ function Menu({ state, send, notes, addNote, report, undo, canUndo, close, newGa
             <h2>Отчёт для разработки</h2>
             <p>Заметил баг, стало скучно или что-то понравилось - жми F2 и пиши пару слов. Заметка запомнит этот самый момент. В конце сохрани отчёт и пришли файл: в нём заметки, ошибки, состояние, хроника и все ходы.</p>
             <p><button onClick={addNote}>Заметка (F2)</button> <button className="primary" onClick={() => downloadReport(report())}>Сохранить отчёт</button> <button onClick={() => { void navigator.clipboard?.writeText(report()).then(() => setCopied(true)); }}>{copied ? "Скопировано" : "Скопировать текстом"}</button></p>
+            <p><small>Картинки: 👎 на кадре - больше не показывать (попадёт в отчёт), ▶ - следующая. Скрыто кадров: {stored<BadPic[]>(BADPICS, []).length}</small> <button className="mini" onClick={() => { if (confirm("Вернуть все скрытые картинки?")) (clearBadPics(), setBadN((n) => n + 1)); }}>вернуть все</button></p>
             <p><button disabled={!canUndo} onClick={undo}>Шаг назад</button> <small>до 100 ходов (кнопка есть и вверху)</small> <button onClick={newGame}>Новая игра</button></p>
             <h2>{t("ui.rivals")}</h2>
             {Object.keys(S.rivals).length ? Object.entries(S.rivals).sort((a, b) => b[1] - a[1]).map(([k, n]) => { const [a, b] = k.split(":"); return <p key={k}><small>{t(`name.${a}`)} обошла {t(`name.${b}`)}: {n}</small></p>; }) : <p><small>{t("ui.rivals.none")}</small></p>}

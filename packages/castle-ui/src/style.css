@@ -97,6 +97,10 @@ aside.gallery .card.big{flex:none}
 .who-marta { border-left-color: #8d8791; } .who-ingrid { border-left-color: #d6b85a; } .who-lissa { border-left-color: #e0813f; } .who-isolde { border-left-color: #b0283c; } .who-veda { border-left-color: #5fa055; }
 /* 07.12 (#82): zoom */
 .pic { position: relative; }
+.picbtns { position: absolute; right: 4px; bottom: 4px; z-index: 2; display: flex; gap: 4px; }
+.picbtns button { background: rgba(0,0,0,.6); color: #fff; border: 0; border-radius: 4px; padding: 1px 7px; font-size: 14px; cursor: pointer; }
+.picbtns button:hover { background: rgba(0,0,0,.85); }
+.picbtns .zb { cursor: zoom-in; }
 .zoombtn { position: absolute; right: 4px; bottom: 4px; z-index: 2; background: rgba(0,0,0,.55); color: #fff; border: 0; border-radius: 4px; padding: 0 6px; cursor: zoom-in; font-size: 14px; }
 .piczoom { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
 .piczoom img { max-width: 98vw; max-height: 98vh; object-fit: contain; }
