@@ -1,3 +1,4 @@
+import { REQUESTS, requestOpen } from "./requests";
 // What happens beside the main scene: heroines alone and with each other (B-27, X-2), him left tied up and whoever walks in on that (H-02, H-03, K-17),
 // and the scene of his own choice he earns by keeping a term (K-22).
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
@@ -219,7 +220,7 @@ export function registerSide(api: ModApi): void {
       const S = cs(ctx.state), her = a.payload!.her as HeroineId, h = S.her[her];
       S.flags[`show_${her}`] = Math.floor(S.now / DAY);
       advance(ctx, 2);
-      const how = h.mood <= -8 ? "cold" : h.desire >= 55 && h.mood >= 0 ? "hungry" : h.power >= 50 ? "smirk" : her === "isolde" ? "cold" : "shy";
+      const how = h.mood <= -8 ? "cold" : h.mood >= 0 && (h.desire >= 75 || (h.desire >= 55 && ctx.rng.chance(0.35))) ? "hungry" /* castle-129 (#1 "it always starts the scene"): only when she really wants him */ : h.power >= 50 ? "smirk" : her === "isolde" ? "cold" : "shy";
       setMoment(S, [her], `flash_him_${how}`, 6);
       const line = { key: vary(ctx, `show.${how}.${her}.1` in castleRu ? `show.${how}.${her}.1` : `show.${how}.1`), params: { name: `name.${her}` } };
       if (how === "cold") (h.mood = clamp(h.mood - 3, -100, 100)), report(ctx, [line]);
@@ -288,6 +289,13 @@ export function registerSide(api: ModApi): void {
           her === "ingrid" ? (S.hero.name < 35 ? "name" : "fine") :
           (S.eco.chambers.length === 0 && S.hero.coin >= 250 ? "build" : S.hero.name >= 60 ? "name" : "fine");
         lines.push({ key: `talk.news.${her}.${news}`, params: { idle: v.idle } });
+        // castle-129 (playtest 128 #5 "I don't see any help or work with Marta"): asked about her part of the house, she names something he can do for her today
+        if (!requestOpen(S) && (S.flags[`talkReq_${her}`] ?? -1) !== Math.floor(S.now / 1440) && hourOf(S.now) < 20) {
+          const id = ctx.rng.pick(Object.keys(REQUESTS[her])), day = Math.floor(S.now / 1440);
+          S.flags[`talkReq_${her}`] = day;
+          S.request = { who: her, id, day, until: day * 1440 + 21 * 60, done: false };
+          lines.push({ key: `request.ask.${her}.${id}` });
+        }
         if ((S.flags[`talkWorkDay_${her}`] ?? -1) !== Math.floor(S.now / 1440)) (S.flags[`talkWorkDay_${her}`] = Math.floor(S.now / 1440)), (h.grip = clamp((h.grip ?? 0) + 1, 0, 100)), (S.hero.name = clamp(S.hero.name + 0.3, 0, 100));
       } else {
         const hot = h.desire >= 55;

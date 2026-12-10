@@ -13,6 +13,7 @@ import { first } from "./duties";
 import { thought, vary, voice } from "./voice";
 import { ru as castleRu } from "../locale/ru";
 import { MOVED, PUBLIC_ROOMS, roomOpen } from "../content/rooms";
+import { hasPic } from "../view";
 import { MOUTH_ACTS } from "./fit";
 
 const place = (ctx: Ctx, who: HeroineId) => {
@@ -20,6 +21,7 @@ const place = (ctx: Ctx, who: HeroineId) => {
   if (h.awayUntil > S.now || h.intent === "coming" || h.intent === "waiting") return;
   if (S.scene && (S.scene.who === who || S.scene.others.includes(who))) return; // she is in a scene with him
   if (S.side.some((x) => x.who.includes(who))) return; // or in one without him
+  if (S.flags.stayWith === HEROINES.indexOf(who) + 1) return; // castle-129: she sleeps the night in his bed
   if (S.prompt && (S.prompt as { who?: string }).who === who && ctx.state.where[who] === ctx.state.where[HERO]) return; // castle-126 (#89): she does not walk off in the middle of talking to him
   if (S.hero.task && TASKS.find((t) => t.id === S.hero.task!.id)?.duo === who && ctx.state.where[who] === ctx.state.where[HERO]) return; // 08.12 night: busy with him at their task (Marta wandered off mid-accounts and Lissa had him in her storeroom)
   const slot = slotAt(def, hourOf(S.now));
@@ -28,6 +30,8 @@ const place = (ctx: Ctx, who: HeroineId) => {
   if (moved && roomOpen(S.eco.chambers, moved[2])) room = moved[2];
   // the maid works in different rooms and more often where the master is
   if (who === "lissa" && slot.doing === "cleaning" && ctx.rng.chance(0.35) && ctx.state.where[HERO] !== "village" && ctx.state.where[HERO] !== "yard") room = ctx.state.where[HERO]!; // 07.12 (#77): she does not "clean" the village after him
+  // castle-129 (playtest 128 #3 "Lissa again in the room, rubbing, while he is with Veda" - and castle-125 #76): the door is shut while he is with another - her hour's work goes elsewhere
+  if (S.scene && room === ctx.state.where[HERO] && !PUBLIC_ROOMS.has(room)) room = def.home !== room ? def.home : "gallery";
   ctx.state.where[who] = room;
   h.doing = slot.doing;
 };
@@ -124,7 +128,15 @@ export function registerHeroines(api: ModApi): void {
     ctx.state.where[who] = ctx.state.where[HERO]!;
     h.doing = "withHim";
     if (!S.scene) first(ctx, "approach"); // 06.12 night: the hint about visits came up in the middle of a scene with another
-    if (!heroBusy(ctx.state)) return void (S.prompt = { kind: "approach", who, during: null, line: comeLine(ctx, who), ...noticeOr(ctx, who) });
+    if (!heroBusy(ctx.state)) {
+      // castle-129 (playtest 128 #1 "the coming-on itself is missing, like the flash: first her move, then the scene if he gives in"): her move has its own picture at the door
+      const fore = ["kissing", "lap_sit", "mutual_touching", "wall_pin_her", "breast_tease", "grinding"].filter((k) => hasPic(who, k));
+      if (fore.length && !PUBLIC_ROOMS.has(ctx.state.where[HERO]!)) setMoment(S, [who], ctx.rng.pick(fore), 15), (S.flags.foreAt = S.now);
+      return void (S.prompt = { kind: "approach", who, during: null, line: comeLine(ctx, who), ...noticeOr(ctx, who) });
+    }
+    // castle-129 (playtest 128 #9 "why did Lissa 'come up' - she was with me at the work already"): the one who works beside him does not wait for the end -
+    // she drops the rag (the ledger, the herbs) right there, and the work stays half done
+    if (S.hero.task && !S.scene && TASKS.find((t) => t.id === S.hero.task!.id)?.duo === who) return void (S.prompt = { kind: "approach", who, during: S.hero.task.id, line: vary(ctx, `duo.pounce.${who}.1` in castleRu ? `duo.pounce.${who}.1` : "duo.pounce.1") });
     // B-23: he is busy - her character decides
     if (S.scene) {
       // B-24: the bold ones walk right into a running scene; the one who leads it may send her away.

@@ -80,6 +80,7 @@ export interface ContractState {
 
 /** B-1..B-29: a running scene. Lives in the state like everything else; what is on screen is `lines` until the next step (T-4). */
 export interface SceneState {
+  held?: Line[]; // castle-129: the act's opening lines, waiting behind the foreplay moment
   seenTag?: string; seenPic?: string; seenLines?: string; seenEnd?: boolean; seenScript?: boolean; // castle-128: coverage - what was already counted in this scene
   // 06.12: the flow of the text - the act shown last and for how many beats, the stage (start / mid / late), keys already shown this scene, his-lead line said
   lastAct?: string;

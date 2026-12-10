@@ -308,7 +308,9 @@ export function registerHero(api: ModApi): void {
           S.flags.breakfastDay = Math.floor(wake / DAY);
           S.flags.stayHere = 1;
           ctx.state.where[bedmate] = ctx.state.where[HERO]!;
-          return startScene(ctx, bedmate, true, habit ? wakeAct : undefined, [{ key: vary(ctx, `wake.${at < dayStart + 5 * 60 ? "night" : "morning"}.${bedmate}.1`), params: { name: `name.${bedmate}` } }], undefined, "sleep");
+          // castle-129 (playtest 128 #7 "once he is woken it is the usual scene; only if he slept on - just 'next'"): mostly she wakes him; now and then he only half wakes
+          const woke = ctx.rng.chance(0.75);
+          return startScene(ctx, bedmate, true, habit ? wakeAct : undefined, [{ key: woke ? vary(ctx, `wake.${at < dayStart + 5 * 60 ? "night" : "morning"}.${bedmate}.1`) : vary(ctx, "wake.half.1"), params: { name: `name.${bedmate}` } }], undefined, woke ? undefined : "sleep");
         }
         extra.length = 0;
       }

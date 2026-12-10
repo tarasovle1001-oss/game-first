@@ -58,7 +58,7 @@ function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
   const cage = ruleHolder(S, "cage");
   if (cage && a.zone === "penis" && a.cond !== "cage" && a.id !== "feet") return false;
   // castle-121 (playtest 120 #9 #39): frozen or tied he touches nobody - nothing where his hands or hips do the work
-  if ((sc.frozen || sc.bound || S.hero.bound) && ["mutual_touching", "fingering", "him_touch", "massage_her", "breast_play", "sex", "anal_her", "sixty_nine"].includes(a.id)) return false; // in the cage only what is meant for the cage reaches him
+  if ((sc.frozen || sc.bound || S.hero.bound) && ["mutual_touching", "fingering", "him_touch", "massage_her", "breast_play", "sex", "anal_her", "sixty_nine", "thigh_ride", "fist_hump", "massage_hump", "lazy_hump", "corridor_pin"].includes(a.id)) return false; // castle-129 (#10 #12 "why does he hump her thighs if he is frozen"): where his hips move, too // in the cage only what is meant for the cage reaches him
   return true;
 }
 
@@ -191,7 +191,7 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     sc.lines.push({ key: vary(ctx, "potion.given.1"), params: { ...name(who), potion: `potion.${id}` } });
   }
   // castle-128 (playtest 125 #92 "the coming-on itself has no scene"): before the first act - kisses, hands, her on his lap; its own frame for the first moments
-  if (!watch && !mode && !sc.openPic && !sc.bound && ctx.rng.chance(opened ? 0.35 : 0.55)) {
+  if (!watch && !mode && !sc.openPic && !sc.bound && S.now - (S.flags.foreAt ?? -1e9) > 20 && ctx.rng.chance(opened ? 0.35 : 0.55)) { // castle-129: not twice - when her move was already shown at the door
     const FORE = ["kissing", "mutual_touching", "lap_sit", "wall_pin_her", "breast_tease", "grinding"].filter((k) => hasPic(who, k) && `sc.fore.${k}.1` in castleRu);
     if (FORE.length) { const k = ctx.rng.pick(FORE); sc.openPic = k; sc.lines.push({ key: vary(ctx, `sc.fore.${k}.1`), params: name(who) }); S.hero.arousal = Math.min(97, S.hero.arousal + 8); }
   }
@@ -254,7 +254,15 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     sc.lines.push({ key: `punish.start.${pun.length ? "act" : "words"}`, params: name(who) });
   }
   if (!first) pickAct(ctx, true);
+  // castle-129 (playtest 128 #2, #6, #11 "it says oil massage / oral / ledger, the picture shows her on his lap"): the foreplay is its own moment -
+  // its line and its picture first; what the act begins with waits for the next click
+  if (sc.openPic && FORE_KEYS.has(sc.openPic)) {
+    const i = sc.lines.findIndex((l) => l.key.startsWith(`sc.fore.${sc.openPic}`));
+    if (i >= 0 && i < sc.lines.length - 1) (sc.held = sc.lines.slice(i + 1)), (sc.lines = sc.lines.slice(0, i + 1));
+  }
 }
+const STAY: Record<HeroineId, number> = { marta: 0.35, ingrid: 0.45, lissa: 0.8, isolde: 0.25, veda: 0.75 }; // castle-129: who stays the night after
+const FORE_KEYS = new Set(["kissing", "mutual_touching", "lap_sit", "wall_pin_her", "breast_tease", "grinding"]);
 
 /** 06.12: acts that are a moment, not a pastime (a striptease does not go on for fifty minutes). */
 const SHORT = new Set(["striptease", "kiss", "flash", "lap_sit", "corridor_pin", "him_touch", "kneel_serve", "foot_worship"]);
@@ -687,15 +695,27 @@ function close(ctx: Ctx): void {
   // whoever waited at the door while he was with another does not come straight in after her - she has seen enough and leaves
   for (const h of HEROINES) if (S.her[h].intent === "waiting" && h !== sc.who && !sc.others.includes(h)) (S.her[h].intent = "none"), (S.her[h].remembered += 1), lines.push(voice(ctx, h, "missed_busy") ?? { key: `missed.${h}.busy` });
   for (const h of [sc.who, ...sc.others]) S.flags[`last_${h}`] = S.now;
+  const lastWho = sc.who;
   S.scene = null;
   S.flags.inScene = 0;
   // 07.12 (A2): a night scene - he falls asleep again and wakes in the morning
   if (S.flags.sleepRest) {
     const rest = S.flags.sleepRest;
     delete S.flags.sleepRest;
+    // castle-129 (playtest 128 #8 "Isolde left only at 7 though it ended at 3:32"): she goes now - or stays and sleeps beside him, by who she is and how she is;
+    // what was said is told at its own hour, not in the morning
+    if (rest - S.now > 60) {
+    const who = lastWho, stay = ctx.rng.chance(clamp(STAY[who] + S.her[who].mood / 200, 0.05, 0.95));
+    const said = lines.splice(0).filter((l) => !(stay && l.key.startsWith("sc.summary")));
+    said.push({ key: vary(ctx, stay ? "night.stay.1" : "night.leave.1"), params: name(who) });
+    S.missed.push(...said.map((l) => ({ ...l, at: S.now })));
+    if (stay) (S.her[who].doing = "sleep"), (S.flags.stayWith = HEROINES.indexOf(who) + 1), lines.push({ key: vary(ctx, "night.stay.morning.1"), params: name(who) });
+    else (ctx.state.where[who] = HOME[who]), (S.her[who].doing = "sleep");
+    } // a morning scene (little left till he gets up) ends as it ends
     S.hero.asleep = true;
     if (rest > S.now) advance(ctx, rest - S.now, false);
     S.hero.asleep = false;
+    delete S.flags.stayWith;
     const y = yesterday(ctx);
     lines.push({ key: "sleep.woke", params: { days: S.hero.daysDry } }, ...(y ? [y] : []));
   }
@@ -787,6 +807,11 @@ export function registerScene(api: ModApi): void {
       const S = cs(ctx.state), sc = S.scene!, who = sc.who, h = S.her[who], hero = S.hero, what = action.payload!.do as string;
       sc.lines = [];
       sc.note = false;
+      if (sc.held) { // castle-129: after the foreplay moment - what the act begins with
+        const held = sc.held; sc.held = undefined; sc.openPic = undefined;
+        if (what === "go" || what === "skip") return void (advance(ctx, 3, false), (sc.lines = held));
+        sc.lines.push(...held);
+      }
       /** Her turn: on the edge or past her plan she decides how it ends, otherwise she goes on, changing the act now and then. */
       const hers = () => {
         if (sc.phase === "edge" || sc.beats >= sc.plan) return herDecision(ctx);
@@ -819,6 +844,7 @@ export function registerScene(api: ModApi): void {
         // B-19: another round - she offered it herself, or he asks and she weighs it
         if (sc.more || h.desire > 20 || h.mood > 10) {
           sc.round += 1;
+          sc.cumPic = undefined; sc.finAt = undefined; sc.seenEnd = false; // castle-129 (playtest 128 #13 "the picture shows the cup, the text - on her chest"): the second round finishes its own way
           sc.finishing = false;
           sc.phase = "acts";
           sc.end = null;

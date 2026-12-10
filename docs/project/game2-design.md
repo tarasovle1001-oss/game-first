@@ -698,3 +698,13 @@
 - The game counts what he has seen (S.seen): acts (and by heroine), scenarios, finishes, the picture each scene really showed (pic:) or the key it asked for and had no frames (picmiss:), moments out of scenes, line families (key without the heroine and the variant number) - from the log, the scene's lines and the question's own line; the sheet's ideas are S.seenEv as before. Bots and the player count the same way, after every action.
 - The report has "=== coverage ===": everything so far and what fell in this build (snapshot when the build first loads this game).
 - packages/castle/test/cover.ts [days] [seeds] [reports...]: three bots (plain - works and yields; curious - says yes, wanders, shows himself, random scene moves, clean contract; random - any move, living contract) against the catalog (acts, ideas, scenarios, pack keys, text families); with report files - a column "у тебя". Coverage tables go to the project, claude/game2-coverage.md.
+
+### castle-129 (10.12, playtest 128 - 13 notes)
+- Foreplay is its own moment (#2 #6 #11): its line and picture first, the act's opening on the next click (sc.held). When she comes up to him (approach prompt), her move is shown at the door with its own picture (#1); then no second foreplay in the scene. Showing himself starts a scene only when she really wants him (desire 75+, or 55+ by chance).
+- A heroine does not come into the room where he is in a scene with another - her hour's work goes to her home room (#3).
+- Heroines never ask for feet or what needs feet - only his own hand writes it (#4).
+- Talking about work: she names something he can do for her today (a request), once a day, if none is open (#5).
+- Night visits: mostly she wakes him - then it is the usual scene with his buttons; one time in four he only half wakes and watches (#7). After a night scene she stays and sleeps beside him or leaves at once - by who she is (Lissa, Veda stay most, Isolde least) and her mood; what was said is told at its own hour (#8).
+- The one working beside him does not "come up" - she drops the work there and then, and the task stays half done (#9).
+- Frozen or tied, nothing where his hips move: thigh_ride, fist_hump, massage_hump, lazy_hump, corridor_pin (#10 #12).
+- A second round finishes its own way: the first round's finish picture (cum_cup) is cleared (#13).
