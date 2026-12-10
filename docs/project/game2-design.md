@@ -733,3 +733,7 @@
 - Coverage: counters by potion and by spell (seen potion:<id>, spell:<id>), two new sections in cover.ts. Never used by bots: clarity, numb_back, passion, peace, futa, bloom, truth; spells clear_head, misdirect, good_hour, call, veil, dispel.
 - Pack 11247 -> 11456: rounds q5, q6 (second rented box, 492 frames, $0.41): toy_watch, front_ignored, limp_*, sheath_ride, cast_*, linked_toy, puppet_hands, fin_handsfree, milk_* (Veda), open_council_fist / open_council_hj / open_maid_strapon / open_kitchen_laugh / open_peek. open_yard_leash and open_hall_kneel moved to pack_rejected_1211 (Alexey: not sex-related enough).
 - Not hooked yet: open_* (needs the "in the open" axis, claude/game2-living-world.md), cast_make / cast_show / cast_self / cast_suck, linked_toy, puppet_hands (new spells), fin_handsfree, front_ignored_cum, limp_dribble, the chains by click.
+
+### castle-134 (11.12 night, alone)
+- With "size" written a heroine changes his size herself at 9:00 (35% of her slips): Marta and Isolde - smaller, Veda and Lissa - bigger, Ingrid - either; at the end of the scale a step back. A moment with her frame (size_shrink_his / size_huge). Bots: size potions 0 -> 6 per 100 days, the size frames started to show.
+- Her own evening vial: futa needs only her clause (was: laboratory level 3), bloom and the giant potion - level 2 (was 3). The evening vial is counted in the coverage (133 reported "never" for passion - a counting gap, she did drink it).

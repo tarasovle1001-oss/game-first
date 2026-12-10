@@ -328,14 +328,15 @@ export function registerAlchemy(api: ModApi): void {
       const lv = potionLevel(S);
       const pick = ctx.rng.pick([
         "passion",
-        ...(lv >= 3 && !fx(S, `futa_${h}`) && !blocked(S, "futa") && has(S, h, "futa") ? ["futa"] : []),
-        ...(lv >= 3 && !fx(S, `bloom_${h}`) ? ["bloom"] : []),
-        ...(lv >= 3 && !fx(S, `giant_${h}`) ? ["giant"] : []), // 09.12 (Alexey: "пусть сама пьёт"): the giant potion is only hers - for two hours, and she comes for him
+        ...(!fx(S, `futa_${h}`) && !blocked(S, "futa") && has(S, h, "futa") ? ["futa"] : []), // castle-134: her clause is enough, no laboratory needed
+        ...(lv >= 2 && !fx(S, `bloom_${h}`) ? ["bloom"] : []),
+        ...(lv >= 2 && !fx(S, `giant_${h}`) ? ["giant"] : []), // 09.12 (Alexey: "пусть сама пьёт"): the giant potion is only hers - for two hours, and she comes for him
       ]);
       if (pick === "passion") her.desire = clamp(her.desire + 30, 0, 100);
       else if (pick === "giant") { S.effects[`giant_${h}`] = S.now + 120; her.desire = 100; setMoment(S, [h], "potion_giant_her", 30); }
       else S.effects[`${pick}_${h}`] = S.now + (pick === "futa" ? 12 : 24) * 60;
       say(`potion.self.${pick}`, h);
+      (S.seen ??= {})[`potion:${pick}`] = (S.seen[`potion:${pick}`] ?? 0) + 1; // castle-134: her own evening vial is counted too (133 counted only what he drank or gave - and reported "never")
       S.flags.notice = 1;
       break;
     }
@@ -363,9 +364,14 @@ export function registerAlchemy(api: ModApi): void {
       const SLIP: Record<HeroineId, string[]> = { marta: ["dry_lock", "numb_front"], ingrid: ["hair_trigger", "keen_back", "heat"], lissa: ["heat", "keen_front", "hair_trigger"], isolde: ["dry_lock", "numb_front", "dream"], veda: ["heat", "full_cup", "pliant", "keen_back"] };
       for (const h of HEROINES) {
         const allowed = has(S, h, "dose");
-        if (!awake(h) || !ctx.rng.chance(allowed ? 0.3 : h === "lissa" ? 0.04 : 0)) continue; // castle-127: twice as often
-        const id = allowed ? ctx.rng.pick(SLIP[h]) : "heat";
+        if (!awake(h) || !ctx.rng.chance(allowed || has(S, h, "size") ? 0.3 : h === "lissa" ? 0.04 : 0)) continue; // castle-127: twice as often
+        // castle-134 (Alexey 11.12, agreed): with "size" written she changes his size herself, without waiting for his laboratory - bots never reached a size potion in 189 days.
+        // Marta and Isolde like him small, Veda and Lissa big, Ingrid either; at the end of the scale she brings him back a step.
+        const want = h === "marta" || h === "isolde" ? "size_down" : h === "ingrid" ? ctx.rng.pick(["size_down", "size_up"]) : "size_up";
+        const sizeId = has(S, h, "size") && ctx.rng.chance(0.35) ? (want === "size_down" && hero.size === 0 ? "size_up" : want === "size_up" && hero.size === 2 ? "size_down" : want) : null;
+        const id = sizeId ?? (allowed ? ctx.rng.pick(SLIP[h]) : "heat");
         drink(ctx, id);
+        if (sizeId) setMoment(S, [h], sizeId === "size_down" ? "size_shrink_his" : "size_huge", 8); // her vial and what it did - a frame of its own (all five have both)
         S.missed.push({ key: "potion.slipped", params: { name: `name.${h}`, potion: `potion.${id}` } });
         break;
       }
