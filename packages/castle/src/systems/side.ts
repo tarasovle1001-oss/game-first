@@ -1,3 +1,4 @@
+import { hasPic } from "../view";
 import { REQUESTS, requestOpen } from "./requests";
 // What happens beside the main scene: heroines alone and with each other (B-27, X-2), him left tied up and whoever walks in on that (H-02, H-03, K-17),
 // and the scene of his own choice he earns by keeping a term (K-22).
@@ -200,7 +201,16 @@ export function registerSide(api: ModApi): void {
       // 07.12 (#54): taken out of thin air - she never saw him coming; the spell breaks with the touch
       const veiled = take && (S.effects.veil ?? 0) > S.now;
       if (veiled) delete S.effects.veil;
-      startScene(ctx, her, true, undefined, [...(veiled ? [{ key: vary(ctx, `visit.veiled.${her}.1`), params: { name: `name.${her}` } }] : []), { key: take ? vary(ctx, "visit.take") : `visit.come.${her}.2` in castleRu ? vary(ctx, `visit.come.${her}.1`) : "visit.come", params: { name: `name.${her}` } }, ...thanks], take ? "taken" : undefined); // 06.12 night: each meets him her own way; 07.12 (A4): taken - he leads
+      // castle-131 (Alexey 10.12: "he gropes her - that is 'Пристать к ней'"): his move is its own moment with its picture - his hands on her, her answer; the act begins on the next click
+      const grope = !take && hasPic(her, "grope_her");
+      if (grope) S.flags.foreAt = S.now; // no second foreplay inside the scene
+      startScene(ctx, her, true, undefined, [...(grope ? [{ key: vary(ctx, "visit.grope.1"), params: { name: `name.${her}` } }] : []), ...(veiled ? [{ key: vary(ctx, `visit.veiled.${her}.1`), params: { name: `name.${her}` } }] : []), { key: take ? vary(ctx, "visit.take") : `visit.come.${her}.2` in castleRu ? vary(ctx, `visit.come.${her}.1`) : "visit.come", params: { name: `name.${her}` } }, ...thanks], take ? "taken" : undefined); // 06.12 night: each meets him her own way; 07.12 (A4): taken - he leads
+      const sc = S.scene;
+      if (grope && sc && sc.who === her && !sc.openPic) {
+        sc.openPic = "grope_her";
+        const i = Math.max(...sc.lines.map((l, n) => (l.key.startsWith("visit.come") || l.key.startsWith("sc.moved") || l.key.startsWith("visit.grope") ? n : -1)));
+        if (i >= 0 && i < sc.lines.length - 1) (sc.held = sc.lines.slice(i + 1)), (sc.lines = sc.lines.slice(0, i + 1));
+      }
     },
   });
 
