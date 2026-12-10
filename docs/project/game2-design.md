@@ -737,3 +737,6 @@
 ### castle-134 (11.12 night, alone)
 - With "size" written a heroine changes his size herself at 9:00 (35% of her slips): Marta and Isolde - smaller, Veda and Lissa - bigger, Ingrid - either; at the end of the scale a step back. A moment with her frame (size_shrink_his / size_huge). Bots: size potions 0 -> 6 per 100 days, the size frames started to show.
 - Her own evening vial: futa needs only her clause (was: laboratory level 3), bloom and the giant potion - level 2 (was 3). The evening vial is counted in the coverage (133 reported "never" for passion - a counting gap, she did drink it).
+
+### castle-135 (11.12 night, alone) - pictures only
+- Third rented box (q7, 292 frames, $0.25): 49 heroine+key pairs that were missing for keys most heroines already had (night_*, potion_*, robe_*, oil_*, birch / candle, size_compare, tiny_ruler, xcross_hj, stocks_prostate ...), and "in the open" with sex itself: open_council_under, open_throne_ride (not Isolde), open_kitchen_milk, open_guard_strapon. Pack 11456 -> 11592. Not done: sheath_ride for Ingrid and Lissa (twice the harness came out on her), lissa_oil_prostate (reversed), ingrid_night_prostate, group keys g_*.
