@@ -719,3 +719,9 @@
 
 ### castle-131 (10.12 night)
 - "Пристать к ней": his move is its own moment - his hands on her (frame <her>_grope_her, all five; generated locally + the reversed frames of the grope_ass round), her answer, and the act on the next click. Her refusal with a picture - later (frames to come).
+
+### castle-132 (11.12 night) - pictures only, no logic change
+- content/pics.ts regenerated from game\pack (10417 -> 11247 files): 98 new keys, 10 old keys got more heroines (cum_pants, hall_bench_facesit, hand_under_table, herbal_bath, huge_auto, paralyzed_chair_bj, size_shrink_his, tied_watch_touch, tiny_ride, tub_ride).
+- The 98 new keys are NOT hooked into the game yet (chains by condition: huge_* / tiny_* with her emotions, tie_start..untie_after, freeze_snap..freeze_release, potion_*, council_*, hunt_*, bath / sauna, library_*, birch_*, early_* reactions, refuse_*). Plan and statuses: project doc claude/game2-scene-chains.md, report claude/game2-night-1011.md. Logic is discussed with Alexey first.
+- Rented box: 4 rounds q1..q4, 2092 frames, about 1.5 h, $0.91; destroyed. 65 frames moved from the pack to game\pack_rejected_1211 after the large second look (nothing deleted).
+- Tools (tools/castle-pics, the working copies are in castle\big3): cards_n41..n44.py (cards of the night), sheet4.py / sheet5.py (large sheets), rej_apply.py, compact.py, gen_review3.py (viewer castle\review3).

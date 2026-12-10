@@ -1,0 +1,32 @@
+
+# ---------- night 10-11.12 round 3 (Alexey 00:48: her delight on the huge one, contempt / boredom on the tiny one; more SPH) ----------
+N43 = {
+ 'huge_awe': _c("Большой, восторг: она на коленях прижалась щекой к огромному члену, обнимает его обеими руками, смотрит снизу влюблёнными глазами.", "outfit", "nude", "drip", 2,
+   "1girl, 1boy, huge penis, penis on face, cheek against penis, hugging penis, kneeling, looking up, adoring, heart-shaped pupils, happy, blush, drooling, hungry look, clothed female nude male, close-up, from side",
+   "Close view: a naked man stands; a clothed woman kneels with her cheek pressed lovingly against his enormous penis, hugging it with both arms, looking up at him with adoring heart-shaped pupils, blushing and smiling in delight."),
+ 'huge_kiss_tip': _c("Большой, восторг: она благоговейно целует головку, придерживая огромный ствол двумя ладонями, глаза закрыты, улыбка.", "outfit", "nude", "drip", 2,
+   "1girl, 1boy, huge penis, kissing penis, kiss on glans, holding penis with both hands, kneeling, closed eyes, smile, blush, reverent, hungry look, clothed female nude male, from side",
+   "A naked man stands; a clothed woman kneels and reverently kisses the head of his enormous penis, holding the heavy shaft up with both palms, eyes closed and a blissful smile on her lips."),
+ 'huge_ride_bliss': _c("Большой, экстаз: она верхом, наконец приняла его, голова запрокинута, глаза закатились, язык наружу, живот чуть выпирает.", "nude", "nude", "hard", 3,
+   "1girl, 1boy, huge penis, cowgirl position, girl on top, sex, deep penetration, stomach bulge, ahegao, rolling eyes, tongue out, head back, hands on own belly, lying on back, on bed, hungry look, from side",
+   "A naked woman rides a naked man lying on a bed, his enormous penis buried deep inside her so that a bulge shows on her lower belly; her head is thrown back in ecstasy, eyes rolled up and tongue out, one hand pressed to her belly.", "dripping"),
+ 'huge_measure_forearm': _c("Большой, восхищение: она прикладывает свой локоть и предплечье рядом - он длиннее; рот открыт от восторга, смеётся.", "outfit", "nude", "hard", 1,
+   "1girl, 1boy, huge penis, comparing size, forearm next to penis, penis longer than forearm, amazed, open mouth, laughing, happy, sparkling eyes, hungry look, sitting, standing, clothed female nude male, from side",
+   "A naked man stands; a clothed woman sits in front of him holding her own forearm alongside his enormous erect penis - it is longer than her forearm - laughing with an amazed open mouth and sparkling delighted eyes."),
+ 'tiny_contempt': _c("Маленький, презрение: она стоит, скрестив руки, смотрит сверху вниз на его крошечный член с брезгливой гримасой; он голый, красный.", "outfit", "nude", "hard", 0,
+   "1girl, 1boy, small penis, crossed arms, looking down, contempt, disgust, sneer, scowl, half-closed eyes, small penis humiliation, embarrassed, blush, standing, clothed female nude male, from side",
+   "A naked blushing man stands with a very small erect penis; a clothed woman stands in front of him with her arms crossed, looking down at it with a contemptuous sneer and half-closed eyes."),
+ 'tiny_bored_hj': _c("Маленький, скука: она дрочит ему двумя пальцами, зевает, прикрыв рот другой рукой, и смотрит в сторону.", "outfit", "nude", "hard", 0,
+   "1girl, 1boy, small penis, two-finger handjob, pinching, yawning, hand over own mouth, bored, looking away, half-closed eyes, small penis humiliation, sitting, standing, clothed female nude male, from side",
+   "A naked man stands; a clothed woman sits in front of him stroking his very small penis with just two fingers while yawning behind her other hand and looking away, utterly bored."),
+ 'tiny_laugh_point': _c("Маленький, насмешка: она показывает пальцем на его крошечный член и хохочет, вытирая слезу; он закрывает лицо руками.", "outfit", "nude", "hard", 1,
+   "1girl, 1boy, small penis, pointing, pointing at penis, laughing, open mouth, tears of laughter, wiping tear, mocking, small penis humiliation, covering own face, embarrassed, standing, clothed female nude male, from side",
+   "A naked man with a very small erect penis stands hiding his red face in his hands; a clothed woman in front of him points at his penis and laughs out loud, wiping a tear of laughter from her eye."),
+ 'tiny_pity_pat': _c("Маленький, жалость: она гладит его по голове с жалостливой улыбкой, другой рукой прикрывает его член одним пальцем.", "outfit", "nude", "hard", 1,
+   "1girl, 1boy, small penis, headpat, hand on another's head, pitying smile, condescending, raised eyebrows, one finger on penis, small penis humiliation, embarrassed, pout, standing, clothed female nude male, from side",
+   "A naked embarrassed man stands with a very small penis; a clothed woman pats his head with a condescending pitying smile, as one comforts a child, while one finger of her other hand rests on top of his tiny penis and hides it."),
+ 'tiny_ride_bored': _c("Маленький, скука: она сидит на нём верхом, подперев щёку кулаком, смотрит в потолок; он старается.", "nude", "nude", "hard", 0,
+   "1girl, 1boy, small penis, cowgirl position, girl on top, sitting still, bored, head rest, hand on own cheek, looking up, sigh, expressionless, man straining, sweat, lying on back, on bed, from side",
+   "A naked woman sits astride a naked man on a bed without moving, her cheek propped on her fist and her eyes turned to the ceiling in boredom, sighing, while he strains and sweats under her - she clearly feels nothing."),
+}
+CARDS.update(N43); N2.update(N43)
