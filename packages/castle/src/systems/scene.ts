@@ -13,7 +13,7 @@ import { drink, dryLocked, fx, keyHolder, sens as sensOf, toyMax } from "./alche
 import { cancel, schedule } from "../clock";
 import { first as firstTime } from "./duties";
 import { evLine, pickEvent } from "./events";
-import { orgasm } from "./hero";
+import { orgasm, reactLine } from "./hero";
 import { BED_ROOMS, BEDS, thought, vary, voice } from "./voice";
 import { addrTier, harshTalk } from "./address";
 import { inHours, SCRIPTS } from "./scripts";
@@ -58,7 +58,7 @@ function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
   const cage = ruleHolder(S, "cage");
   if (cage && a.zone === "penis" && a.cond !== "cage" && a.id !== "feet") return false;
   // castle-121 (playtest 120 #9 #39): frozen or tied he touches nobody - nothing where his hands or hips do the work
-  if ((sc.frozen || sc.bound || S.hero.bound) && ["mutual_touching", "fingering", "him_touch", "massage_her", "breast_play", "sex", "anal_her", "sixty_nine", "thigh_ride", "fist_hump", "massage_hump", "lazy_hump", "corridor_pin"].includes(a.id)) return false; // castle-129 (#10 #12 "why does he hump her thighs if he is frozen"): where his hips move, too // in the cage only what is meant for the cage reaches him
+  if ((sc.frozen || sc.bound || S.hero.bound) && ["mutual_touching", "fingering", "him_touch", "massage_her", "breast_play", "sex", "anal_her", "sixty_nine", "thigh_ride", "fist_hump", "massage_hump", "lazy_hump"].includes(a.id)) return false; // castle-129 (#10 #12 "why does he hump her thighs if he is frozen"): where his hips move, too // in the cage only what is meant for the cage reaches him
   return true;
 }
 
@@ -192,7 +192,7 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   }
   // castle-128 (playtest 125 #92 "the coming-on itself has no scene"): before the first act - kisses, hands, her on his lap; its own frame for the first moments
   if (!watch && !mode && !sc.openPic && !sc.bound && S.now - (S.flags.foreAt ?? -1e9) > 20 && ctx.rng.chance(opened ? 0.35 : 0.55)) { // castle-129: not twice - when her move was already shown at the door
-    const FORE = ["kissing", "mutual_touching", "lap_sit", "wall_pin_her", "breast_tease", "grinding"].filter((k) => hasPic(who, k) && `sc.fore.${k}.1` in castleRu);
+    const FORE = ["kissing", "lap_sit", "corridor_pin", "bulge_palm"].filter((k) => hasPic(who, k) && `sc.fore.${k}.1` in castleRu);
     if (FORE.length) { const k = ctx.rng.pick(FORE); sc.openPic = k; sc.lines.push({ key: vary(ctx, `sc.fore.${k}.1`), params: name(who) }); S.hero.arousal = Math.min(97, S.hero.arousal + 8); }
   }
   // M-7: "freeze" - Lissa's and Isolde's spell: the whole scene he cannot move; K-17: or plain rope, where it is written in
@@ -204,7 +204,7 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     sc.gag = has(S, who, "gag") && ctx.rng.chance(0.5); // sheet row 46: with a gag he cannot say a word
     sc.lines.push({ key: sc.gag ? "sc.bind.gag" : "sc.bind", params: name(who) });
   }
-  if (sc.bound && sc.openPic && ["mutual_touching", "lap_sit", "wall_pin_her"].includes(sc.openPic)) { const k = sc.openPic; sc.openPic = undefined; sc.lines = sc.lines.filter((l) => !l.key.startsWith(`sc.fore.${k}`)); } // castle-128: hands that are bound do not roam
+  if (sc.bound && sc.openPic && ["lap_sit", "bulge_palm"].includes(sc.openPic)) { const k = sc.openPic; sc.openPic = undefined; sc.lines = sc.lines.filter((l) => !l.key.startsWith(`sc.fore.${k}`)); } // castle-128: hands that are bound do not roam
   // sheet rows 62-63: with the clause she may change bodies for the evening as she likes
   if (has(S, who, "futa") && !fx(S, `futa_${who}`) && ctx.rng.chance(0.2)) (S.effects[`futa_${who}`] = S.now + 6 * 60), sc.lines.push({ key: "sc.futa", params: name(who) });
   if (has(S, who, "size") && ctx.rng.chance(0.15)) {
@@ -254,6 +254,8 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     sc.lines.push({ key: `punish.start.${pun.length ? "act" : "words"}`, params: name(who) });
   }
   if (!first) pickAct(ctx, true);
+  // castle-130 (Alexey 10.12: "they had only begun - and he came at once"): he came to her already on the brim - the first real touch may be the last
+  if (S.hero.arousal >= 90 && !ruleHolder(S, "cage") && !sc.watch && sc.act !== "talk" && actDef(sc.act).zone === "penis" && ctx.rng.chance(Math.min(0.6, 0.25 + S.hero.daysDry * 0.05))) sc.earlyStart = true;
   // castle-129 (playtest 128 #2, #6, #11 "it says oil massage / oral / ledger, the picture shows her on his lap"): the foreplay is its own moment -
   // its line and its picture first; what the act begins with waits for the next click
   if (sc.openPic && FORE_KEYS.has(sc.openPic)) {
@@ -262,7 +264,7 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
   }
 }
 const STAY: Record<HeroineId, number> = { marta: 0.35, ingrid: 0.45, lissa: 0.8, isolde: 0.25, veda: 0.75 }; // castle-129: who stays the night after
-const FORE_KEYS = new Set(["kissing", "mutual_touching", "lap_sit", "wall_pin_her", "breast_tease", "grinding"]);
+const FORE_KEYS = new Set(["kissing", "lap_sit", "corridor_pin", "bulge_palm"]);
 
 /** 06.12: acts that are a moment, not a pastime (a striptease does not go on for fifty minutes). */
 const SHORT = new Set(["striptease", "kiss", "flash", "lap_sit", "corridor_pin", "him_touch", "kneel_serve", "foot_worship"]);
@@ -298,6 +300,15 @@ function pickAct(ctx: Ctx, quiet = false): void {
 function beat(ctx: Ctx): void {
   const S = cs(ctx.state), sc = S.scene!, hero = S.hero, who = sc.who;
   sc.beats += 1;
+  if (sc.earlyStart && sc.phase === "acts") { // castle-130: barely begun
+    sc.earlyStart = false; advance(ctx, 2, false);
+    // still dressed with only his cock out (a hand, a mouth at the door) - or already naked
+    const open = ["hands", "oral_him", "deepthroat", "ignore_handjob", "fist_hump", "under_table", "oil_hj"].includes(sc.act);
+    sc.lines.push({ key: vary(ctx, open ? "early.start.open.1" : "early.start.nude.1"), params: name(who) });
+    hero.arousal = 100; finish(ctx, "early");
+    sc.lines = sc.lines.filter((l) => !l.key.startsWith("fin.early")); // the opening line already said it
+    return void sc.lines.push(reactLine(ctx, who));
+  }
   // 08.12 night (play.ts, heel: he led Lissa in the belt for six hours - kisses and her breast, he cannot finish, she came again and again): a long lead of his
   // with no way to the end - after an hour she takes it back (and decides as she does), or, if he may still finish, lets him go on
   const stuck = sc.lead === "him" && (ruleHolder(S, "cage") || dryLocked(S)) && S.now - (sc.hisSince ?? sc.started) > 60;

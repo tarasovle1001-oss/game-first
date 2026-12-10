@@ -13,7 +13,7 @@ import { did } from "./requests";
 import { stat } from "./life";
 import { startScene } from "./scene";
 import { evLine, pickEvent } from "./events";
-import { orgasm } from "./hero";
+import { cameInPants, orgasm } from "./hero";
 
 /** A-2: suits of the peasants - short forks; each way moves the lord's name, the treasury and somebody's mood. [name, coin, heroine, her mood] */
 export const CASES: Record<string, { a: [number, number, HeroineId | null, number]; b: [number, number, HeroineId | null, number] }> = {
@@ -64,7 +64,7 @@ export function taskPester(ctx: Ctx, def: TaskDef): Line[] {
     if (second) (hero.arousal += 15), (S.her[second].desire = clamp(S.her[second].desire - 20, 0, 100)), setMoment(S, [pest, second], "g_under_table_two", 20);
     // sheet row 92: a flash of what is under her dress, just for him
     const flash = !under && (pest === "lissa" || pest === "ingrid" || pest === "isolde") && ctx.rng.chance(0.25);
-    if (flash) (hero.arousal += 8), setMoment(S, [pest], "flash", 6);
+    if (flash) { hero.arousal += 8; setMoment(S, [pest], "flash", 6); const p = cameInPants(ctx, pest, "flash"); if (p) lines.push(...p); }
     const ev = pickEvent(ctx, "pester", pest, { task: def.id });
     if (ev) {
       hero.arousal += Math.round((ev.arousal ?? 0) * 0.6);
@@ -77,7 +77,7 @@ export function taskPester(ctx: Ctx, def: TaskDef): Line[] {
     S.her[pest].desire = clamp(S.her[pest].desire + 5, 0, 100);
     // castle-125 (#84 "no scenes at work, though they pester me"): her hand under the table is drawn (her lazy hand), and a keen one takes him after the work
     // castle-126 (#88 #95): her lazy-hand frame is not "a hand under the table" - the key is asked for and drawn only when that frame exists (P-04)
-    if (!under && !second && !flash && (pest === "marta" || pest === "isolde")) setMoment(S, [pest], "hand_under_table", 20);
+    if (!under && !second && !flash) { setMoment(S, [pest], "hand_under_table", 20); const p = cameInPants(ctx, pest, "table"); if (p) lines.push(...p); } // castle-130: frames for all now; on the brim her hand is enough
     if (S.her[pest].desire >= 60 && S.her[pest].intent === "none" && ctx.rng.chance(0.35)) (S.her[pest].intent = "coming"), schedule(ctx, S.now + 5, "approach", pest);
   }
   if (lines.length) S.flags.taskPest = 1;

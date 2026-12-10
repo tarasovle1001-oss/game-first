@@ -7,7 +7,7 @@ import { HEROINE_DEFS, slotAt } from "../content/heroines";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, dayOf, minuteOf, type HeroineId, type Line } from "../state";
 import { has, powerOf, ruleHolder, write } from "./contract";
 import { harshTalk } from "./address";
-import { heroBusy } from "./hero";
+import { cameInPants, heroBusy } from "./hero";
 import { finish, startScene, walkIn } from "./scene";
 import { first } from "./duties";
 import { thought, vary, voice } from "./voice";
@@ -59,7 +59,8 @@ export function registerHeroines(api: ModApi): void {
         S.hero.arousal = Math.max(S.hero.arousal + 6, 35); // castle-121 (#15): the line says it stands - the numbers agree
         setMoment(S, [who], "flash", 6);
         S.missed.push({ key: `flash.${who}` });
-        S.flags.notice = 1;
+        const p = cameInPants(ctx, who, "flash"); if (p) S.missed.push(...p); // castle-130: on the brim, a glimpse is enough
+        S.flags.notice = p ? 2 : 1;
       }
       // 09.12 night (pack_new bulge_palm / bulge_nightgown): he is hard in his clothes and she is next to him - she notices and puts her palm on it (in the evening, in her nightgown)
       else if (ctx.state.where[who] === ctx.state.where[HERO] && !S.scene && !S.hero.asleep && !S.hero.task && S.hero.arousal >= 60 && h.desire >= 30 && h.mood >= 0 && !ruleHolder(S, "cage") && !PUBLIC_ROOMS.has(ctx.state.where[HERO]!) && ctx.rng.chance(0.05)) {
@@ -130,8 +131,11 @@ export function registerHeroines(api: ModApi): void {
     if (!S.scene) first(ctx, "approach"); // 06.12 night: the hint about visits came up in the middle of a scene with another
     if (!heroBusy(ctx.state)) {
       // castle-129 (playtest 128 #1 "the coming-on itself is missing, like the flash: first her move, then the scene if he gives in"): her move has its own picture at the door
-      const fore = ["kissing", "lap_sit", "mutual_touching", "wall_pin_her", "breast_tease", "grinding"].filter((k) => hasPic(who, k));
+      const fore = ["grope_ass", "grope_front", "grope_ass", "grope_front", "kissing", "lap_sit", "corridor_pin", "bulge_palm"] /* castle-130: her own grope frames first (twice the weight) */.filter((k) => hasPic(who, k));
       if (fore.length && !PUBLIC_ROOMS.has(ctx.state.where[HERO]!)) setMoment(S, [who], ctx.rng.pick(fore), 15), (S.flags.foreAt = S.now);
+      // castle-130 (Alexey: "she came on to him in the corridor while he was on the brim - and he came in his breeches"): then there is no scene - only her answer
+      const pants = cameInPants(ctx, who, "door");
+      if (pants) { h.intent = "none"; h.doing = "rest"; S.flags[`last_${who}`] = S.now; return void report(ctx, pants); }
       return void (S.prompt = { kind: "approach", who, during: null, line: comeLine(ctx, who), ...noticeOr(ctx, who) });
     }
     // castle-129 (playtest 128 #9 "why did Lissa 'come up' - she was with me at the work already"): the one who works beside him does not wait for the end -

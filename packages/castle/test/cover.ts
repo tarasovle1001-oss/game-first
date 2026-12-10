@@ -2,7 +2,7 @@
 // Bots of three kinds play the castle; what they saw (S.seen: acts, scripts, finishes, pictures, moments, line families; S.seenEv: the sheet's ideas)
 // is set against the catalog of what exists. Player reports (castle-notes-*.txt with "=== coverage ===") are read and shown beside the bots.
 //   npx tsx packages/castle/test/cover.ts [days=30] [seeds=2] [report.txt ...] > cover.md
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createEngine, type Action, type GameState } from "@tc/core";
 import { ACTS, castleMod, castleRu, cs, EVENTS, HERO, lineFamily, PIC_HAVE, SCRIPTS, stepToward } from "../src/index";
 
@@ -96,4 +96,7 @@ for (const [title, ids, key] of sections) {
 }
 const miss = Object.entries(bots).filter(([k]) => k.startsWith("picmiss:")).map(([k]) => [k.slice(8), per100(k)] as const).sort((a, b) => b[1] - a[1]);
 out.push("## Картинка просилась, а кадров нет (сцена показала запасной)", "", ...miss.slice(0, 40).map(([k, f]) => `- ${k}: ${f.toFixed(1)} на 100 дней`), "");
+const wants = Object.keys(bots).filter((k) => k.startsWith("picwant:")).map((k) => [k.slice(8), per100(k)] as const).sort((a, b) => b[1] - a[1]);
+out.push("## Самая точная картинка, которой у героини нет (что догенерировать первым)", "", "| ключ@героиня | ботам на 100 дней | у тебя |", "|---|---|---|", ...wants.slice(0, 120).map(([k, f]) => `| ${k} | ${f.toFixed(1)} | ${players.length ? you(`picwant:${k}`).join("/") : "-"} |`), "");
+writeFileSync("/tmp/picwant.json", JSON.stringify(wants));
 console.log(out.join("\n"));

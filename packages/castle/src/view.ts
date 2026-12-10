@@ -64,7 +64,7 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
   const side = S.side.find((x) => x.who.includes(id));
   if (side) return side.who.length > 1 ? [`y_${side.kind}`, `${id}_nude`, `${id}_work`] : [`${id}_her_solo`, `${id}_nude`, `${id}_work`];
   // castle-121 (playtest 120 #13): asleep is not "resting" - her own sleep frame (P-01: not drawn yet), beside him in his bed the night frames, then home clothes
-  if (h.doing === "sleep") return [`${id}_sleep`, ...(state.where[id] === "bedchamber" ? [h.mood <= -8 ? `${id}_night_cold_back` : `${id}_night_sleeping`] : []), `${id}_rest`, `${id}_work`];
+  if (h.doing === "sleep") return state.where[id] === "bedchamber" ? [h.mood <= -8 ? `${id}_night_cold_back` : `${id}_night_sleeping`, `${id}_sleep`, `${id}_rest`] : [`${id}_sleep`, `${id}_rest`, `${id}_work`]; // castle-130: in his bed - beside him; in hers - alone (the new _sleep frames)
   if (h.doing === "rest" || h.doing === "evening") return [`${id}_rest`, `${id}_work`];
   const gift = outfit(state, id) === "gift";
   if ((h.doing === "withHim" || h.doing === "coming") && h.desire >= 50) return [...(gift ? [`${id}_gift`] : []), `${id}_wants_him`, `${id}_work`]; // castle-121 (#2): just after him, calm - not the "wants you" frame

@@ -4,7 +4,7 @@ import type { GameState } from "@tc/core";
 import { cs, HEROINES } from "../state";
 import { PIC_HAVE } from "../content/pics";
 import { SHEET_ID } from "../content/acts";
-import { pictureKeys } from "../view";
+import { hasPic, pictureKeys } from "../view";
 
 const HER = new Set<string>(HEROINES);
 /** A line key without the heroine and the variant number: "sc.fore.kissing.2" -> "sc.fore.kissing", "v.lissa.offer_act" -> "v.offer_act". */
@@ -28,7 +28,8 @@ export function tally(state: GameState, logFrom: number): void {
     const keys = pictureKeys(state, sc.who, (a) => SHEET_ID[a] ?? a);
     const hit = keys.map((k) => k.replace(/^!/, "")).find((k) => k in PIC_HAVE || k.replace(`${sc.who}_`, "") in PIC_HAVE);
     const pic = hit ? `pic:${hit.replace(`${sc.who}_`, "")}` : `picmiss:${(keys[0] ?? "").replace(/^!/, "").replace(`${sc.who}_`, "")}`;
-    if (sc.seenPic !== pic) (sc.seenPic = pic), inc(pic);
+    const want = (keys[0] ?? "").replace(/^!/, "").replace(`${sc.who}_`, "");
+    if (sc.seenPic !== pic) { sc.seenPic = pic; inc(pic); if (want && !hasPic(sc.who, want)) inc(`picwant:${want}@${sc.who}`); } // the most exact frame the scene asked for and this heroine lacks
   }
   if (S.moment && S.moment.until > S.now && S.flags.seenMoment !== S.moment.until) (S.flags.seenMoment = S.moment.until), inc(`moment:${S.moment.key.replace(/^(marta|ingrid|lissa|isolde|veda)_/, "")}`);
 }

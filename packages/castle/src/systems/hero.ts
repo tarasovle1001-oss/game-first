@@ -18,7 +18,7 @@ import { joinCaught, report, whenFree } from "./heroines";
 import { vary, voice } from "./voice";
 import { closedBy } from "./weather";
 import { findComponent, fx, toyMax } from "./alchemy";
-import { yesterday } from "./life";
+import { stat, yesterday } from "./life";
 
 const hhmm = (now: number) => `${String(Math.floor((now % DAY) / 60)).padStart(2, "0")}:${String(now % 60).padStart(2, "0")}`;
 export const heroBusy = (state: GameState) => !!cs(state).hero.task || cs(state).flags.inScene === 1 || cs(state).flags.activity === 1; // 07.12 (#67): and a short thing of his own
@@ -38,6 +38,37 @@ export function steps(from: string, to: string): number {
 }
 
 /** S-1, S-2: a full orgasm drops arousal to zero and restarts the count of days. */
+/** castle-130 (Alexey 10.12: "she came on to him in the corridor while he was on the brim - and he came in his breeches, from a kiss and the like"):
+ * on the brim, her touch through his clothes is enough. Her answer by who she is; the frame is hers (<her>_cum_pants), until it exists - her move. Returns the lines if it happened (the caller shows them). */
+/** castle-130 (Alexey 10.12: "someone angry, someone surprised, someone disappointed, someone glad - by mood and character"): how she takes it when he comes too soon. */
+export function reactKind(ctx: Ctx, who: HeroineId): "angry" | "surprised" | "disappointed" | "glad" | "tender" {
+  const h = cs(ctx.state).her[who];
+  if (h.mood <= -8) return "angry";
+  const by: Record<HeroineId, () => "angry" | "surprised" | "disappointed" | "glad" | "tender"> = {
+    marta: () => (h.desire >= 60 ? "disappointed" : ctx.rng.chance(0.5) ? "surprised" : "glad"), // she wanted it to last - or quietly counts it a win
+    ingrid: () => (h.desire >= 80 && ctx.rng.chance(0.5) ? "disappointed" : "glad"), // she won; unless she was not done herself
+    lissa: () => (h.power >= 30 || ctx.rng.chance(0.5) ? "glad" : "surprised"), // proud of herself, or caught off guard
+    isolde: () => (h.mood < 0 ? "angry" : h.favor >= 10 && ctx.rng.chance(0.5) ? "glad" : "disappointed"), // control, or a lack of it
+    veda: () => (ctx.rng.chance(0.75) ? "tender" : "surprised"),
+  };
+  return by[who]();
+}
+const reactLine = (ctx: Ctx, who: HeroineId): Line => { const k = reactKind(ctx, who), own = `react.cum.${k}.${who}.1`; return { key: vary(ctx, own in castleRu ? own : `react.cum.${k}.1`), params: { name: `name.${who}` } }; };
+export { reactLine };
+
+export function cameInPants(ctx: Ctx, who: HeroineId, from: string): Line[] | null {
+  const S = cs(ctx.state), hero = S.hero;
+  if (hero.arousal < 90 || ruleHolder(S, "cage") || S.scene || hero.asleep) return null;
+  if (!ctx.rng.chance(Math.min(0.75, (hero.arousal - 88) * 0.05 + hero.daysDry * 0.06))) return null;
+  S.flags.cumBy = HEROINES.indexOf(who) + 1;
+  const lines: Line[] = [{ key: vary(ctx, `pants.${from}.1` in castleRu ? `pants.${from}.1` : "pants.1"), params: { name: `name.${who}` } }, ...orgasm(ctx, "handsfree").filter((l) => !l.key.startsWith("orgasm.handsfree")), reactLine(ctx, who)];
+  S.flags.cumBy = 0;
+  S.her[who].desire = clamp(S.her[who].desire + (who === "isolde" ? -10 : 5), 0, 100);
+  setMoment(S, [who], "cum_pants", 20);
+  stat(ctx, "pants");
+  return lines;
+}
+
 export function orgasm(ctx: Ctx, how: "her" | "self" | "handsfree"): Line[] {
   const hero = cs(ctx.state).hero;
   const days = hero.daysDry;
