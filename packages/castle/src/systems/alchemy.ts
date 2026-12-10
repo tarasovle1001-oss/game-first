@@ -18,7 +18,7 @@ import { vary } from "./voice";
 export const POTIONS: { id: string; level: number; hours: number; her?: boolean }[] = [
   { id: "heat", level: 1, hours: 12 }, { id: "cold", level: 1, hours: 0 }, { id: "clarity", level: 3, hours: 24 }, { id: "keen_front", level: 1, hours: 24 }, { id: "numb_front", level: 2, hours: 48 },
   { id: "keen_back", level: 1, hours: 24 }, { id: "numb_back", level: 2, hours: 24 }, { id: "dry_lock", level: 2, hours: 6 }, { id: "hair_trigger", level: 2, hours: 6 }, { id: "second_wave", level: 3, hours: 12 },
-  { id: "full_cup", level: 2, hours: 24 }, { id: "pliant", level: 1, hours: 12 }, { id: "tighten", level: 1, hours: 0 }, { id: "size_down", level: 3, hours: 0 }, { id: "size_up", level: 3, hours: 0 },
+  { id: "full_cup", level: 2, hours: 24 }, { id: "pliant", level: 1, hours: 12 }, { id: "tighten", level: 1, hours: 0 }, { id: "size_down", level: 2, hours: 0 }, { id: "size_up", level: 2, hours: 0 },
   { id: "passion", level: 1, hours: 0, her: true }, { id: "peace", level: 2, hours: 0, her: true }, { id: "futa", level: 3, hours: 12, her: true }, { id: "bloom", level: 3, hours: 24, her: true },
   { id: "dream", level: 2, hours: 12 }, { id: "truth", level: 3, hours: 24, her: true },
 ];
@@ -74,6 +74,7 @@ export const dryLocked = (S: CastleState) => fx(S, "dry_lock");
 /** He drinks it (or it is slipped to him). */
 export function drink(ctx: Ctx, id: string): void {
   const S = cs(ctx.state), hero = S.hero, p = POTIONS.find((x) => x.id === id)!;
+  (S.seen ??= {})[`potion:${id}`] = (S.seen[`potion:${id}`] ?? 0) + 1; // castle-133: coverage by potion (Alexey 11.12: "is everything there enough?")
   if (p.hours) S.effects[id] = S.now + p.hours * 60;
   if (id === "cold") hero.arousal = hero.arousal / 2;
   if (id === "numb_front") delete S.effects.numb_back; // never both zones at once
@@ -160,6 +161,7 @@ export function registerAlchemy(api: ModApi): void {
     apply(ctx, a) {
       const S = cs(ctx.state), id = a.payload!.id as string, her = a.payload!.her as HeroineId | undefined;
       S.hero.mana -= a.payload!.mana as number;
+      (S.seen ??= {})[`spell:${a.payload!.id}`] = (S.seen[`spell:${a.payload!.id}`] ?? 0) + 1;
       const lines: Line[] = [{ key: `spell.${id}.cast`, params: { name: `name.${her ?? ""}` } }];
       if (id === "silence") S.effects.silence = S.now + 180;
       if (id === "quick_hands") S.effects.quick_hands = S.now + 8 * 60;

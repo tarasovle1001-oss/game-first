@@ -101,13 +101,19 @@ const DUNGEON = R("quiet", "storeroom", "guardroom", "armory"), BEDS_ = R("bedch
 const KEEN: When = (S) => (S.effects.keen_front ?? 0) > S.now, DOSED: When = (S) => ["heat", "full_cup", "size_up", "keen_front"].some((e) => (S.effects[e] ?? 0) > S.now);
 const NOTTIED: When = (S, sc) => !S.hero.bound && !sc.bound;
 const GROUP2: When = (_S, sc) => sc.others.length >= 2;
+// castle-133: her face on his size goes by her character and mood (Alexey 11.12: "delight on the huge one, contempt / boredom on the tiny one" - an axis of her emotions, not separate scenes)
+const her_ = (...who: string[]): When => (_S, sc) => who.includes(sc.who);
+const SOUR: When = (S, sc) => S.her[sc.who].mood < 0, SWEET: When = (S, sc) => S.her[sc.who].mood > 0;
+const or = (...w: When[]): When => (S, sc) => w.some((f) => f(S, sc));
+const FX = (id: string): When => (S) => (S.effects[id] ?? 0) > S.now;
+const SCORN = and(SMALL, or(her_("isolde", "marta"), SOUR)), MOCK = and(SMALL, or(her_("lissa", "ingrid"), SWEET)), PITY = and(SMALL, her_("veda", "lissa"), (S, sc) => S.her[sc.who].mood >= 0);
 type PV = [string, When?];
 export const PICVAR: Record<string, PV[]> = {
-  handjob: [["potion_glow", KEEN], ["towel_hj", R("bath")], ["towel_handjob", R("bath")], ["wash_him", R("bath")], ["hair_wash_hj", R("bath")], ["sauna_hj", R("bath")], ["oil_hj", R("infirmary", "bath")], ["apron_hj", R("kitchen")], ["corset_hj", R("bedchamber", "isolde_rooms")], ["robe_hj", and(R("bedchamber"), MORN)], ["mirror_watch_hj", R("bedchamber", "isolde_rooms")], ["lap_pillow_hj", R("salon", "quiet", "bedchamber")], ["gloves_hj"], ["whisper_hj", NOTTIED], ["xcross_hj", and(TIED, R("quiet"))], ["stocks_hj", LEFT], ["hall_pillar_hj", LEFT], ["hall_bench_hj", LEFT], ["hall_para_hj", FROZEN], ["wall_hole_hj", R("storeroom", "servants")], ["para_chair", FROZEN], ["tiny_fingers", SMALL], ["time_stop_hj", FROZEN]],
+  handjob: [["potion_glow", KEEN], ["towel_hj", R("bath")], ["towel_handjob", R("bath")], ["wash_him", R("bath")], ["hair_wash_hj", R("bath")], ["sauna_hj", R("bath")], ["oil_hj", R("infirmary", "bath")], ["apron_hj", R("kitchen")], ["corset_hj", R("bedchamber", "isolde_rooms")], ["robe_hj", and(R("bedchamber"), MORN)], ["mirror_watch_hj", R("bedchamber", "isolde_rooms")], ["lap_pillow_hj", R("salon", "quiet", "bedchamber")], ["gloves_hj"], ["whisper_hj", NOTTIED], ["xcross_hj", and(TIED, R("quiet"))], ["stocks_hj", LEFT], ["hall_pillar_hj", LEFT], ["hall_bench_hj", LEFT], ["hall_para_hj", FROZEN], ["wall_hole_hj", R("storeroom", "servants")], ["para_chair", FROZEN], ["tiny_fingers", SMALL], ["time_stop_hj", FROZEN], ["tiny_bored_hj", SMALL], ["tiny_pinky", MOCK], ["huge_two_hands", BIG], ["huge_measure_forearm", and(BIG, SWEET)], ["huge_awe", BIG], ["library_shh_hj", R("library")], ["potion_numb", FX("numb_front")], ["birch_hj", and(NOTTIED, BEDS_)], ["freeze_undress", FROZEN]],
   ignore_handjob: [["reading_hj", R("library", "study", "salon")], ["tiny_fingers", SMALL]],
-  blowjob: [["servant_kneel_lap", R("salon", "study", "hall", "gallery")], ["breakfast_bj", and(R("kitchen", "salon"), MORN)], ["desk_order_bj", R("study")], ["wall_hole_bj", R("storeroom", "servants")], ["stocks_bj", LEFT], ["hall_pillar_bj", LEFT], ["hall_bench_bj", LEFT], ["hall_para_bj", FROZEN], ["paralyzed_chair_bj", FROZEN], ["chained_wall_bj", and(TIED, DUNGEON)], ["huge_bj", BIG]],
+  blowjob: [["servant_kneel_lap", R("salon", "study", "hall", "gallery")], ["breakfast_bj", and(R("kitchen", "salon"), MORN)], ["desk_order_bj", R("study")], ["wall_hole_bj", R("storeroom", "servants")], ["stocks_bj", LEFT], ["hall_pillar_bj", LEFT], ["hall_bench_bj", LEFT], ["hall_para_bj", FROZEN], ["paralyzed_chair_bj", FROZEN], ["chained_wall_bj", and(TIED, DUNGEON)], ["huge_bj", BIG], ["tiny_bj", SMALL], ["huge_kiss_tip", BIG], ["huge_cant_fit", BIG], ["bath_bj", R("bath")], ["freeze_bj", FROZEN], ["tied_bed_bj", and(TIED, BEDS_)]],
   deepthroat: [["chained_wall_bj", and(TIED, DUNGEON)]],
-  riding: [["amazon"], ["reverse_ride"], ["lotus"], ["ride_face_hold"], ["ride_pin", TIED], ["blind_ride", TIED], ["apron_ride", R("kitchen")], ["corset_ride", R("bedchamber", "isolde_rooms")], ["garter_ride", R("bedchamber", "salon")], ["robe_ride", and(R("bedchamber"), MORN)], ["tub_ride", R("bath")], ["fireplace_ride", and(R("salon", "hall", "bedchamber"), EVE)], ["throne_ride", R("hall", "gallery")], ["stairs_ride", R("stairs")], ["chained_wall_ride", and(TIED, DUNGEON)], ["hall_pillar_ride", LEFT], ["hall_bench_ride", LEFT], ["hall_para_ride", FROZEN], ["para_ride", FROZEN], ["tiny_ride", SMALL], ["sleep_mask_ride", TIED]],
+  riding: [["amazon"], ["reverse_ride"], ["lotus"], ["ride_face_hold"], ["ride_pin", TIED], ["blind_ride", TIED], ["apron_ride", R("kitchen")], ["corset_ride", R("bedchamber", "isolde_rooms")], ["garter_ride", R("bedchamber", "salon")], ["robe_ride", and(R("bedchamber"), MORN)], ["tub_ride", R("bath")], ["fireplace_ride", and(R("salon", "hall", "bedchamber"), EVE)], ["throne_ride", R("hall", "gallery")], ["stairs_ride", R("stairs")], ["chained_wall_ride", and(TIED, DUNGEON)], ["hall_pillar_ride", LEFT], ["hall_bench_ride", LEFT], ["hall_para_ride", FROZEN], ["para_ride", FROZEN], ["tiny_ride", SMALL], ["sleep_mask_ride", TIED], ["tiny_ride_bored", SMALL], ["tiny_slip_out", SMALL], ["huge_ride", BIG], ["huge_ride_bliss", BIG], ["sauna_ride", R("bath")], ["freeze_backride", FROZEN], ["tied_bed_ride", and(TIED, BEDS_)]],
   sex: [["doggy"], ["spoon_sex"], ["prone_bone"], ["missionary_lock"], ["legs_shoulders"], ["stand_carry", NOTTIED], ["table_sex", R("kitchen", "salon", "study")], ["counter_sex", R("kitchen")], ["desk_sex_her", R("study")], ["library_table", R("library")], ["window_doggy", NIGHT], ["wall_pin_her", and(NOTTIED, R("stairs", "gallery", "storeroom"))]],
   sixty_nine: [["sixty_nine_side"]],
   footjob: [["stocking_fj"], ["dinner_fj", and(R("kitchen", "salon"), EVE)], ["huge_fj", BIG], ["tiny_fj", SMALL]],
@@ -121,20 +127,20 @@ export const PICVAR: Record<string, PV[]> = {
   foot_worship: [["foot_wash", R("bath")], ["boot_lace", MORN], ["shoe_kiss"]],
   kneel_serve: [["hair_brush"], ["kneel_present"], ["kneel_beg", (S) => S.hero.arousal >= 70], ["human_chair"], ["human_table", R("salon", "hall", "study")], ["footrest_throne", R("hall", "isolde_rooms", "gallery")], ["boot_lace", MORN], ["kiss_hand"], ["beg_legs", (S) => S.hero.arousal >= 70]],
   serve_table: [["human_table"]],
-  prostate: [["oil_prostate", R("infirmary", "bath", "bedchamber")], ["stocks_prostate", LEFT], ["hall_pillar_prostate", LEFT], ["hall_bench_prostate", LEFT], ["hall_para_prostate", FROZEN]],
+  prostate: [["oil_prostate", R("infirmary", "bath", "bedchamber")], ["stocks_prostate", LEFT], ["hall_pillar_prostate", LEFT], ["hall_bench_prostate", LEFT], ["hall_para_prostate", FROZEN], ["potion_keen_back", FX("keen_back")], ["birch_prostate", and(NOTTIED, BEDS_)]],
   prostate_stroke: [["oil_prostate", R("infirmary", "bath", "bedchamber")], ["stocks_prostate", LEFT], ["hall_bench_prostate", LEFT], ["hall_para_prostate", FROZEN]],
   cage_milk: [["table_milk", R("kitchen", "infirmary")]],
-  milking_couch: [["table_milk", R("kitchen", "infirmary")], ["oil_prostate"]],
+  milking_couch: [["table_milk", R("kitchen", "infirmary")], ["oil_prostate"], ["milk_stand", R("laboratory", "infirmary", "kitchen")], ["milk_journal"]],
   pegging: [["stocks_peg", LEFT], ["peg_face"]],
-  dildo_him: [["stocks_peg", LEFT]],
-  edging: [["potion_feather", KEEN], ["edge_ice"], ["feather_tease", TIED], ["blindfold_tease", TIED], ["post_tease", and(TIED, POSTS)], ["wrists_bed", and(TIED, R("bedchamber", "isolde_rooms"))]],
-  tease_denial: [["potion_feather", KEEN], ["sph_compare_lover", SMALL], ["para_statue", FROZEN], ["sheer_robe_tease"], ["chair_tease_lap"], ["breast_tease"], ["feather_tease", TIED], ["blindfold_tease", TIED], ["spread_bed_fingers", and(TIED, BEDS_)], ["tied_chair_lap", and(TIED, CHAIRS)], ["tiny_ruler", SMALL], ["sph_note", SMALL]],
-  masturbate_show: [["tied_watch_dildo", TIED]],
+  dildo_him: [["stocks_peg", LEFT], ["front_ignored", SMALL], ["front_ignored"], ["cast_three"]],
+  edging: [["potion_feather", KEEN], ["edge_ice"], ["feather_tease", TIED], ["blindfold_tease", TIED], ["post_tease", and(TIED, POSTS)], ["wrists_bed", and(TIED, R("bedchamber", "isolde_rooms"))], ["potion_dry", FX("dry_lock")], ["huge_thighs", BIG]],
+  tease_denial: [["potion_feather", KEEN], ["sph_compare_lover", SMALL], ["para_statue", FROZEN], ["sheer_robe_tease"], ["chair_tease_lap"], ["breast_tease"], ["feather_tease", TIED], ["blindfold_tease", TIED], ["spread_bed_fingers", and(TIED, BEDS_)], ["tied_chair_lap", and(TIED, CHAIRS)], ["tiny_ruler", SMALL], ["sph_note", SMALL], ["tiny_contempt", SCORN], ["tiny_laugh_point", MOCK], ["tiny_pity_pat", PITY], ["tiny_pinch_gesture", MOCK], ["tiny_toy_compare", SMALL], ["tiny_palm_hide", SMALL], ["magic_ropes", TIED]],
+  masturbate_show: [["tied_watch_dildo", TIED], ["toy_watch"]],
   striptease: [["towel_drop", R("bath", "bedchamber")], ["sheer_robe_tease"], ["garter_tease"]],
   lap_sit: [["cockwarm_read", R("library", "study")], ["lap_grind"], ["chair_tease_lap"], ["tied_chair_lap", and(TIED, CHAIRS)]],
   grinding: [["lap_grind"], ["chair_tease_lap"]],
   thigh_ride: [],
-  kissing: [["bed_warm", R("bedchamber")]],
+  kissing: [["bed_warm", R("bedchamber")], ["library_shelf_pin", R("library")]],
   him_touch: [["massage_her", R("bath", "bedchamber", "infirmary")], ["wash_her", R("bath")]],
   mutual_touching: [],
   cage_check: [["potion_glow", KEEN], ["chastity_unlock"], ["inspect_stand"], ["tiny_cage", SMALL], ["ruler_measure", SMALL]],
@@ -146,7 +152,7 @@ export const PICVAR: Record<string, PV[]> = {
   stretch_course: [], // by step of the ladder, see below
   // 09.12 night (castle-111): he strokes himself for her - on his back with his legs over his head, trying to reach himself (with the size potion he can)
   stroke_for_her: [["self_candle_solo"]],
-  soft_play: [],
+  soft_play: [["limp_hj"], ["limp_bj"], ["limp_insert"]],
   // two on one
   g_four_hands: [["g_potion_two", DOSED], ["g_two_hj"], ["g_three_hj", GROUP2], ["g_two_towel_hj", R("bath")], ["g_two_apron_hj", R("kitchen")], ["g_read_hj_two", R("library", "study")], ["g_tea_hj_two", R("salon")], ["g_kiss_two_hj"]],
   g_hold_handjob: [["g_kiss_two_hj"], ["g_sandwich_hj", R("bedchamber")]],

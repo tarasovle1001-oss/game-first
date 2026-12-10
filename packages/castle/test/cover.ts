@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createEngine, type Action, type GameState } from "@tc/core";
 import { ACTS, castleMod, castleRu, cs, EVENTS, HERO, lineFamily, PIC_HAVE, SCRIPTS, stepToward } from "../src/index";
+import { POTIONS, SPELLS } from "../src/systems/alchemy";
 
 const engine = createEngine([castleMod]);
 const days = +(process.argv[2] ?? 30), seeds = +(process.argv[3] ?? 2), reports = process.argv.slice(4);
@@ -72,6 +73,8 @@ const sections: [string, string[], (k: string) => string][] = [
   ["Акты", actIds, (k) => `act:${k}`],
   ["Идеи сцен (таблица)", EVENTS.map((e) => String(e.n)), (k) => `ev:${k}`],
   ["Сценарии", SCRIPTS.map((x) => x.id), (k) => `script:${k}`],
+  ["Зелья (выпито / дано ей)", POTIONS.map((x) => x.id), (k) => `potion:${k}`],
+  ["Заклинания", SPELLS.map((x) => x.id), (k) => `spell:${k}`],
   ["Картинки (ключи пака)", picBase, (k) => `pic:${k}|moment:${k}`],
 ];
 const out: string[] = [`# Охват сцен (боты: ${botDays} игровых дней - plain/curious/random x ${seeds}; игрок: ${players.map((p) => `${p.build} д${p.day}`).join(", ") || "отчётов с охватом нет"})`, ""];
