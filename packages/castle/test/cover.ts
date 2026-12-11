@@ -75,6 +75,7 @@ const sections: [string, string[], (k: string) => string][] = [
   ["Сценарии", SCRIPTS.map((x) => x.id), (k) => `script:${k}`],
   ["Зелья (выпито / дано ей)", POTIONS.map((x) => x.id), (k) => `potion:${k}`],
   ["Заклинания", SPELLS.map((x) => x.id), (k) => `spell:${k}`],
+  ["Гипноз", ["session", "resist", "snap_hard", "sleep_snap", "phantom", "trance_lick", "trance_stroke", "trance_ride", "snap_cum", "fake"], (k) => `hypno:${k}`],
   ["Картинки (ключи пака)", picBase, (k) => `pic:${k}|moment:${k}`],
 ];
 const out: string[] = [`# Охват сцен (боты: ${botDays} игровых дней - plain/curious/random x ${seeds}; игрок: ${players.map((p) => `${p.build} д${p.day}`).join(", ") || "отчётов с охватом нет"})`, ""];

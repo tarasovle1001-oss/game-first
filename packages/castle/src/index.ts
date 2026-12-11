@@ -15,6 +15,7 @@ import { registerMeta } from "./systems/meta";
 import { registerCouncil } from "./systems/council";
 import { registerAlchemy } from "./systems/alchemy";
 import { registerWorld } from "./systems/world";
+import { registerHypno } from "./systems/hypno";
 import { registerSide } from "./systems/side";
 import { registerChambers } from "./systems/chambers";
 import { registerRequests } from "./systems/requests";
@@ -102,6 +103,7 @@ export const castleMod: Mod = {
     registerCouncil(api);
     registerAlchemy(api);
     registerWorld(api);
+    registerHypno(api);
     registerSide(api);
     registerChambers(api);
     registerRequests(api);

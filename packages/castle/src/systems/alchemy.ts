@@ -138,7 +138,7 @@ export function registerAlchemy(api: ModApi): void {
         if ((id === "size_down" || id === "size_up") && S.hero.size === size0) lines.splice(0, 1, { key: `potion.${id}.none` }); // 07.12 (#45): a second vial does nothing more
       }
       // 09.12 night (pack_new "размер и зелья"): what it looks like - a picture of the moment, with her who saw it (or drank it)
-      const MOM: Record<string, string[]> = { size_up: ["potion_growth", "size_huge", "size_compare", "size_vial"], size_down: ["size_tiny", "size_shrink_his", "size_compare"], full_cup: ["potion_flood"], heat: ["potion_lust"], keen_front: ["potion_sensitive"], keen_back: ["potion_sensitive"], pliant: ["charm_kneel"], passion: ["potion_heat_her"], bloom: ["breast_grow"], giant: ["potion_giant_her"] };
+      const MOM: Record<string, string[]> = { size_up: ["potion_growth", "size_huge", "size_compare", "size_vial"], size_down: ["size_tiny", "size_shrink_his", "size_compare"], full_cup: ["potion_flood"], heat: ["potion_lust"], keen_front: ["potion_sensitive"], keen_back: ["potion_sensitive"], pliant: ["charm_kneel"], passion: ["potion_heat_her"], bloom: ["breast_grow", "bloom_show"], truth: ["truth_confess"], giant: ["potion_giant_her"] };
       const witness = her ?? HEROINES.find((x) => ctx.state.where[x] === ctx.state.where[HERO] && S.her[x].doing !== "sleep" && !(S.scene && S.scene.who === x));
       if (witness && MOM[id] && lines[0]!.key !== `potion.${id}.none`) {
         const can = MOM[id]!.filter((x) => hasPic(witness, x)), k = can.length ? ctx.rng.pick(can) : MOM[id]![0]!;
@@ -336,6 +336,7 @@ export function registerAlchemy(api: ModApi): void {
       if (pick === "passion") her.desire = clamp(her.desire + 30, 0, 100);
       else if (pick === "giant") { S.effects[`giant_${h}`] = S.now + 120; her.desire = 100; setMoment(S, [h], "potion_giant_her", 30); }
       else S.effects[`${pick}_${h}`] = S.now + (pick === "futa" ? 12 : 24) * 60;
+      if (pick === "bloom" && hasPic(h, "bloom_show")) setMoment(S, [h], "bloom_show", 30); // castle-138: she shows him what the vial did to her
       say(`potion.self.${pick}`, h);
       (S.seen ??= {})[`potion:${pick}`] = (S.seen[`potion:${pick}`] ?? 0) + 1; // castle-134: her own evening vial is counted too (133 counted only what he drank or gave - and reported "never")
       S.flags.notice = 1;
@@ -420,7 +421,7 @@ export function registerAlchemy(api: ModApi): void {
     if (hour === 11 && !S.flags.cast && awake("veda") && hasPic("veda", "cast_make") && ctx.rng.chance(0.15)) (S.flags.cast = 1), (hero.arousal += 8), setMoment(S, ["veda"], "cast_make", 15), say(vary(ctx, "cast.make.1"), "veda");
     else if (hour === 20 && S.flags.cast && !S.scene) {
       const h = HEROINES.find((x) => awake(x) && S.her[x].desire >= 40 && ctx.rng.chance(0.08));
-      const k = hero.size === 0 ? "cast_show" : ctx.rng.pick(["cast_suck", "cast_self"]);
+      const k = ctx.rng.pick(hero.size === 0 ? ["cast_show", "cast_show", "cast_two_compare", "cast_ride_big"] : ["cast_suck", "cast_self", "cast_two_compare", "cast_ride_big"]); // castle-138: the two copies side by side; she rides the big one in front of him
       if (h && hasPic(h, k)) (hero.arousal += 14), (S.her[h].desire = clamp(S.her[h].desire + 8, 0, 100)), setMoment(S, [h], k, 15), say(vary(ctx, `cast.${k}.1`), h);
     }
     // castle-137: under her potion of turning she lays hers next to his; Veda keeps her ledger of him (once in a few days: a tape and a quill)

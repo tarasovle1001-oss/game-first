@@ -50,7 +50,19 @@ function nightExtra(S: CastleState, sc: SceneState, base: string): string[] {
   if (["edging", "tease_denial", "handjob"].includes(base) && (sc.started % 3 === 0)) out.push("night_whisper_edge");
   return out;
 }
-const SLEEP_ALT: Record<string, string> = { blowjob: "sleep_bj", deepthroat: "sleep_bj", handjob: "sleep_hj", ignore_handjob: "sleep_hj", riding: "sleep_ride", thigh_ride: "sleep_ride", grinding: "sleep_ride", titfuck: "sleep_tj", facesitting: "sleep_facesit", footjob: "sleep_fj", lazy_hump: "sleep_fj", kissing: "sleep_kiss_body", breast_play: "sleep_kiss_body" };
+const SLEEP_ALT: Record<string, string[]> = {
+  blowjob: ["sleep_bj", "sleep_69", "sleep_kiss_body"], deepthroat: ["sleep_bj", "sleep_69"], sixty_nine: ["sleep_69", "sleep_bj"], handjob: ["sleep_hj", "sleep_cuddle_hj", "sleep_thighs"], ignore_handjob: ["sleep_hj", "sleep_cuddle_hj"],
+  edging: ["sleep_cuddle_hj", "sleep_hj"], tease_denial: ["sleep_cuddle_hj", "sleep_hj"], riding: ["sleep_ride", "sleep_reverse", "sleep_grind"], sex: ["sleep_ride", "sleep_reverse"], thigh_ride: ["sleep_thighs", "sleep_grind", "sleep_ride"],
+  grinding: ["sleep_grind", "sleep_ride"], titfuck: ["sleep_tj"], facesitting: ["sleep_facesit"], cunnilingus: ["sleep_facesit", "sleep_hand_use"], footjob: ["sleep_fj"], lazy_hump: ["sleep_fj"], kissing: ["sleep_kiss_body", "sleep_cuddle_hj"], breast_play: ["sleep_kiss_body", "sleep_tj"],
+  prostate: ["sleep_prostate", "sleep_toy_in"], prostate_stroke: ["sleep_prostate"], dildo_him: ["sleep_toy_in", "sleep_prostate"], masturbate_show: ["sleep_use_toy", "sleep_hand_use"], him_touch: ["sleep_hand_use"], fingering: ["sleep_hand_use"], measure: ["sleep_measure"], chastity: ["sleep_cage_on"],
+};
+/** castle-138 (Alexey 11.12: "more scenes where he sleeps on"): he did not wake - the frames where he sleeps come first, one of them for the whole scene (by the scene's start), the half-awake night frame after them. */
+function sleepKeys(sc: SceneState, base: string): string[] {
+  const all = (SLEEP_ALT[base] ?? []).filter((k) => hasPic(sc.who, `night_${k}`));
+  if (!all.length) return [];
+  const i = h32(`${sc.started}:${base}`) % all.length;
+  return [...all.slice(i), ...all.slice(0, i)].map((k) => `night_${k}`);
+}
 export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: string) => string): string[] {
   const S = cs(state), sc = S.scene, h = S.her[id];
   // 08.12 night: a scene in the night (she woke him) asks first for its night frame - in bed, in the dark, he half asleep - then the day one
@@ -58,7 +70,7 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
     const base = sheetId(sc.act), came = sc.phase === "after" && ["full", "early", "handsfree", "own", "ruined"].includes(sc.end ?? "");
     // 09.12 night: after he came the finish frame she chose goes first; while it goes on - the act's variant for this place and state
     const fin = sc.phase === "after" && sc.cuddled ? "after_cuddle" : came ? finishPic(S, sc, base) : sc.openPic && sc.beats <= 1 ? sc.openPic : undefined, v = sc.watch ? undefined : sc.pv && sc.pv.act === sc.act ? sc.pv.key : undefined; // castle-121: the variant chosen with its line, not a new guess
-    return [...(fin ? [`!${sc.who}_${fin}`] : []), ...(sc.watch ? [...nightExtra(S, sc, base).map((k) => `${sc.who}_${k}`), `${sc.who}_night_${NIGHT_NAME[base] ?? base}`, ...(base === "riding" ? [`${sc.who}_night_ride`] : []), ...(SLEEP_ALT[base] ? [`${sc.who}_night_${SLEEP_ALT[base]}`] : [])] : []), ...(v ? [`${sc.who}_${v}`] : []), `${sc.who}_${base}`, ...(SIMILAR[base] ? [`${sc.who}_${SIMILAR[base]}`] : []), ...(came ? finFallback(sc).map((k) => `${sc.who}_${k}`) : []), `${id}_nude`, `${id}_work`];
+    return [...(fin ? [`!${sc.who}_${fin}`] : []), ...(sc.watch ? [...nightExtra(S, sc, base).map((k) => `${sc.who}_${k}`), ...sleepKeys(sc, base).map((k) => `${sc.who}_${k}`), `${sc.who}_night_${NIGHT_NAME[base] ?? base}`, ...(base === "riding" ? [`${sc.who}_night_ride`] : []), ] : []), ...(v ? [`${sc.who}_${v}`] : []), `${sc.who}_${base}`, ...(SIMILAR[base] ? [`${sc.who}_${SIMILAR[base]}`] : []), ...(came ? finFallback(sc).map((k) => `${sc.who}_${k}`) : []), `${id}_nude`, `${id}_work`];
   }
   if (S.moment && S.moment.until > S.now && S.moment.who.includes(id)) return [S.moment.key, `${id}_work`];
   const side = S.side.find((x) => x.who.includes(id));
@@ -106,6 +118,7 @@ const her_ = (...who: string[]): When => (_S, sc) => who.includes(sc.who);
 const SOUR: When = (S, sc) => S.her[sc.who].mood < 0, SWEET: When = (S, sc) => S.her[sc.who].mood > 0;
 const or = (...w: When[]): When => (S, sc) => w.some((f) => f(S, sc));
 const FX = (id: string): When => (S) => (S.effects[id] ?? 0) > S.now;
+const CAST: When = (S) => !!S.flags.cast, BLOOM: When = (S, sc) => (S.effects[`bloom_${sc.who}`] ?? 0) > S.now, MID: When = (S) => S.hero.size === 1;
 const SCORN = and(SMALL, or(her_("isolde", "marta"), SOUR)), MOCK = and(SMALL, or(her_("lissa", "ingrid"), SWEET)), PITY = and(SMALL, her_("veda", "lissa"), (S, sc) => S.her[sc.who].mood >= 0);
 type PV = [string, When?];
 export const PICVAR: Record<string, PV[]> = {
@@ -118,10 +131,10 @@ export const PICVAR: Record<string, PV[]> = {
   sixty_nine: [["sixty_nine_side"]],
   footjob: [["stocking_fj"], ["dinner_fj", and(R("kitchen", "salon"), EVE)], ["huge_fj", BIG], ["tiny_fj", SMALL]],
   lazy_hump: [],
-  titfuck: [["huge_tj", BIG]],
+  titfuck: [["huge_tj", BIG], ["bloom_titfuck", BLOOM]],
   breast_play: [["breast_tease"]],
   breast_hug: [],
-  cunnilingus: [["throne_cunni", R("hall", "isolde_rooms", "gallery")], ["standing_cunni", NOTTIED], ["cunni_lying"], ["under_skirt", NOTTIED]],
+  cunnilingus: [["limp_mouth_duty", FX("limp")], ["throne_cunni", R("hall", "isolde_rooms", "gallery")], ["standing_cunni", NOTTIED], ["cunni_lying"], ["under_skirt", NOTTIED]],
   facesitting: [["face_chair_read", R("library", "study", "salon")]],
   rimming_her: [["ass_worship"]],
   foot_worship: [["foot_wash", R("bath")], ["boot_lace", MORN], ["shoe_kiss"]],
@@ -132,7 +145,7 @@ export const PICVAR: Record<string, PV[]> = {
   cage_milk: [["table_milk", R("kitchen", "infirmary")]],
   milking_couch: [["table_milk", R("kitchen", "infirmary")], ["oil_prostate"], ["milk_stand", R("laboratory", "infirmary", "kitchen")], ["milk_journal"]],
   pegging: [["stocks_peg", LEFT], ["peg_face"]],
-  dildo_him: [["stocks_peg", LEFT], ["front_ignored", SMALL], ["front_ignored"], ["cast_three"]],
+  dildo_him: [["stocks_peg", LEFT], ["front_ignored", SMALL], ["front_ignored"], ["cast_three"], ["cast_in_small", and(CAST, SMALL)], ["cast_in_mid", and(CAST, MID)], ["cast_in_big", and(CAST, or(BIG, MID))]],
   edging: [["potion_feather", KEEN], ["edge_ice"], ["feather_tease", TIED], ["blindfold_tease", TIED], ["post_tease", and(TIED, POSTS)], ["wrists_bed", and(TIED, R("bedchamber", "isolde_rooms"))], ["potion_dry", FX("dry_lock")], ["huge_thighs", BIG]],
   tease_denial: [["potion_feather", KEEN], ["sph_compare_lover", SMALL], ["para_statue", FROZEN], ["sheer_robe_tease"], ["chair_tease_lap"], ["breast_tease"], ["feather_tease", TIED], ["blindfold_tease", TIED], ["spread_bed_fingers", and(TIED, BEDS_)], ["tied_chair_lap", and(TIED, CHAIRS)], ["tiny_ruler", SMALL], ["sph_note", SMALL], ["tiny_contempt", SCORN], ["tiny_laugh_point", MOCK], ["tiny_pity_pat", PITY], ["tiny_pinch_gesture", MOCK], ["tiny_toy_compare", SMALL], ["tiny_palm_hide", SMALL], ["magic_ropes", TIED]],
   masturbate_show: [["tied_watch_dildo", TIED], ["toy_watch"]],
@@ -152,7 +165,7 @@ export const PICVAR: Record<string, PV[]> = {
   stretch_course: [], // by step of the ladder, see below
   // 09.12 night (castle-111): he strokes himself for her - on his back with his legs over his head, trying to reach himself (with the size potion he can)
   stroke_for_her: [["self_candle_solo"]],
-  soft_play: [["limp_hj"], ["limp_bj"], ["limp_insert"]],
+  soft_play: [["limp_hj"], ["limp_bj"], ["limp_insert"], ["limp_angry", or(her_("isolde", "marta"), SOUR)], ["limp_laugh", or(her_("lissa", "ingrid"), SWEET)], ["limp_pity", and(her_("veda", "lissa", "marta"), (S, sc) => S.her[sc.who].mood >= 0)]],
   // two on one
   g_four_hands: [["g_potion_two", DOSED], ["g_two_hj"], ["g_three_hj", GROUP2], ["g_two_towel_hj", R("bath")], ["g_two_apron_hj", R("kitchen")], ["g_read_hj_two", R("library", "study")], ["g_tea_hj_two", R("salon")], ["g_kiss_two_hj"]],
   g_hold_handjob: [["g_kiss_two_hj"], ["g_sandwich_hj", R("bedchamber")]],
@@ -189,6 +202,8 @@ export function picVariant(S: CastleState, sc: SceneState, sheet: string): strin
   // the giantess: the frame changes every two moments
   if (sheet === "giant_play") { const g = ["potion_giant_her", "giant_lick", "giant_finger", "giant_breast_squeeze", "giant_her_breast", "giant_her_foot"].filter((k) => hasPic(sc.who, k) && (!FOOT_PIC.test(k) || hasFeet(S, sc.who))); if (!g.length) return undefined; return g[(h32(`${sc.started}`) + Math.floor(sc.beats / 2)) % g.length]; }
   if (sheet === "stretch_course" && sc.who === "veda") return `stretch_${S.hero.stretch <= 2 ? 1 : S.hero.stretch <= 5 ? 2 : 3}`;
+  // castle-138: Lissa "under his hypnosis" - the whole scene is drawn in her pretending frames
+  if (S.flags.fake && sc.who === "lissa") { const f = ({ blowjob: "fake_bj", deepthroat: "fake_bj", titfuck: "fake_tj", riding: "fake_ride", sex: "fake_ride" } as Record<string, string>)[sheet]; if (f && hasPic("lissa", f)) return f; }
   const list = PICVAR[sheet];
   if (!list || !list.length) return undefined;
   const opts: { k?: string; w: number }[] = [{ w: 1.5 }];

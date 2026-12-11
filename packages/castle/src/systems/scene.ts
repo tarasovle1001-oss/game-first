@@ -715,6 +715,14 @@ function close(ctx: Ctx): void {
   const lastWho = sc.who;
   S.scene = null;
   S.flags.inScene = 0;
+  // castle-138 (Alexey 11.12 12:14): Lissa "was under his hypnosis" - at the end she owns up with a joke, or keeps the face to the last
+  if (S.flags.fake) {
+    delete S.flags.fake;
+    const reveal = ctx.rng.chance(0.5), k = reveal ? "fake_reveal" : "fake_keep";
+    if (hasPic("lissa", k)) setMoment(S, ["lissa"], k, 20);
+    S.her.lissa.mood = clamp(S.her.lissa.mood + 3, -100, 100);
+    lines.push({ key: vary(ctx, `fake.${reveal ? "reveal" : "keep"}.1`), params: name("lissa") });
+  }
   // 07.12 (A2): a night scene - he falls asleep again and wakes in the morning
   if (S.flags.sleepRest) {
     const rest = S.flags.sleepRest;
@@ -733,6 +741,11 @@ function close(ctx: Ctx): void {
     if (rest > S.now) advance(ctx, rest - S.now, false);
     S.hero.asleep = false;
     delete S.flags.stayWith;
+    // castle-138 (Alexey 11.12: "hints in the morning for the nights he did not wake"): he slept through it - in the morning only traces tell him
+    if (sc.watch && rest - S.now <= 0) {
+      const came = ["full", "early", "handsfree", "own", "ruined"].includes(sc.end ?? ""), back = ["prostate", "prostate_stroke", "dildo_him", "strapon", "anal_him"].includes(SHEET_ID[sc.act] ?? sc.act);
+      lines.push({ key: vary(ctx, `hint.slept.${back ? "back" : came ? "cum" : "dry"}.1`), params: name(lastWho) });
+    }
     const y = yesterday(ctx);
     lines.push({ key: "sleep.woke", params: { days: S.hero.daysDry } }, ...(y ? [y] : []));
   }

@@ -1,3 +1,4 @@
+import { hasPic } from "../view";
 import { ru as castleRu } from "../locale/ru";
 // S-1, S-2, S-8, S-11, A-2, A-3, A-7: the lord himself - arousal, days without release, his own work, sleep, moving around.
 import { ru } from "../locale/ru";
@@ -130,9 +131,16 @@ function nightWith(ctx: Ctx, her: "marta" | "ingrid" | "lissa" | "isolde" | "ved
     [h.desire >= 40 && h.mood >= 8 && !cage, () => ((hero.arousal += 12), [{ key: vary(ctx, "night.sleep_kiss_body.1"), params: p }])],
     // 09.12 (pack_new potion_sleep, only Lissa's): she slipped a sleeping draught into his goblet in the evening - he slept like a log and does not know what she did
     [her === "lissa" && h.desire >= 40, () => ((hero.arousal += 10), [{ key: vary(ctx, "night.lissa_potion.1"), params: p }])],
+    // castle-138 (Alexey 11.12: "more where he sleeps on"): quiet things she does to the sleeper - he learns of them in the morning
+    [h.mood >= 0 && hasPic(her, "night_sleep_mark"), () => ((hero.arousal += 5), [{ key: vary(ctx, "night.sleep_mark.1"), params: p }])],
+    [h.power >= 20 && hasPic(her, "night_sleep_measure"), () => ((hero.arousal += 5), [{ key: vary(ctx, "night.sleep_measure.1"), params: p }])],
+    [!cage && h.mood >= 0 && hasPic(her, "night_sleep_left_hard"), () => ((hero.arousal = Math.max(hero.arousal, 60)), [{ key: vary(ctx, "night.sleep_left_hard.1"), params: p }])],
+    [h.desire >= 40 && hasPic(her, "night_sleep_hand_use"), () => ((h.desire = 0), (hero.arousal += 8), [{ key: vary(ctx, "night.sleep_hand_use.1"), params: p }])],
+    [h.desire >= 40 && hasPic(her, "night_sleep_use_toy"), () => ((h.desire = 0), (hero.arousal += 8), [{ key: vary(ctx, "night.sleep_use_toy.1"), params: p }])],
+    [!cage && h.desire >= 30 && h.mood >= 0 && hasPic(her, "night_sleep_thighs"), () => ((hero.arousal += 18), [{ key: vary(ctx, "night.sleep_thighs.1"), params: p }])],
   ];
   const pickOwn = own.filter(([ok]) => ok);
-  if (pickOwn.length && ctx.rng.chance(0.45)) return ctx.rng.pick(pickOwn)[1]();
+  if (pickOwn.length && ctx.rng.chance(0.6)) return ctx.rng.pick(pickOwn)[1]();
   if (cage && her === "marta") return [{ key: "night.night_check", params: p }];
   if (her === "veda" && has(S, her, "fingers_in") && ctx.rng.chance(0.5)) return (S.eco.essence += 1), [{ key: "night.sleep_milk", params: p }];
   if (her === "veda") return (hero.arousal += 10), [{ key: "night.night_nurse", params: p }];
@@ -340,7 +348,7 @@ export function registerHero(api: ModApi): void {
           S.flags.stayHere = 1;
           ctx.state.where[bedmate] = ctx.state.where[HERO]!;
           // castle-129 (playtest 128 #7 "once he is woken it is the usual scene; only if he slept on - just 'next'"): mostly she wakes him; now and then he only half wakes
-          const woke = ctx.rng.chance(0.75);
+          const woke = ctx.rng.chance(0.45); // castle-138 (Alexey 11.12: "50/50 or even a little more where he sleeps on")
           return startScene(ctx, bedmate, true, habit ? wakeAct : undefined, [{ key: woke ? vary(ctx, `wake.${at < dayStart + 5 * 60 ? "night" : "morning"}.${bedmate}.1`) : vary(ctx, "wake.half.1"), params: { name: `name.${bedmate}` } }], undefined, woke ? undefined : "sleep");
         }
         extra.length = 0;
