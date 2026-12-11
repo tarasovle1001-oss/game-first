@@ -423,6 +423,10 @@ export function registerAlchemy(api: ModApi): void {
       const k = hero.size === 0 ? "cast_show" : ctx.rng.pick(["cast_suck", "cast_self"]);
       if (h && hasPic(h, k)) (hero.arousal += 14), (S.her[h].desire = clamp(S.her[h].desire + 8, 0, 100)), setMoment(S, [h], k, 15), say(vary(ctx, `cast.${k}.1`), h);
     }
+    // castle-137: under her potion of turning she lays hers next to his; Veda keeps her ledger of him (once in a few days: a tape and a quill)
+    const fh = hour === 21 && !S.scene ? HEROINES.find((x) => awake(x) && fx(S, `futa_${x}`) && hasPic(x, "futa_compare")) : undefined;
+    if (fh && ctx.rng.chance(0.5)) (hero.arousal += 12), setMoment(S, [fh], "futa_compare", 12), say(vary(ctx, "futa.compare.1"), fh);
+    if (hour === 12 && awake("veda") && !S.scene && hasPic("veda", "ledger_measure") && (S.flags.ledgerAt ?? -9999) < S.now - 4 * 1440 && ctx.rng.chance(0.2)) (S.flags.ledgerAt = S.now), (hero.arousal += 8), setMoment(S, ["veda"], "ledger_measure", 12), S.missed.push({ key: vary(ctx, "ledger.measure.1"), params: { name: "name.veda", cm: [9, 14, 21][hero.size] ?? 14, days: hero.daysDry } });
     // castle-136: the Contract is lived more openly - one line when the castle learns more
     if (hour === 8 && openLevel(S) > (S.flags.openKnown ?? 0)) (S.flags.openKnown = openLevel(S)), say(`open.level.${openLevel(S)}`);
     // row 32: the enchanted toy works by itself and listens to its mistress from afar

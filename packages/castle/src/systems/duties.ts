@@ -15,6 +15,7 @@ import { stat } from "./life";
 import { startScene } from "./scene";
 import { evLine, pickEvent } from "./events";
 import { cameInPants, orgasm } from "./hero";
+import { rememberCase } from "./world";
 
 /** A-2: suits of the peasants - short forks; each way moves the lord's name, the treasury and somebody's mood. [name, coin, heroine, her mood] */
 export const CASES: Record<string, { a: [number, number, HeroineId | null, number]; b: [number, number, HeroineId | null, number] }> = {
@@ -139,6 +140,7 @@ export function registerDuties(api: ModApi): void {
       if (id === "guest_merchant" && pick === "a") S.hero.mana = Math.min(10, S.hero.mana + 5); // a book of spells comes with the perfume
       if (id === "guest_bard" && pick === "a") for (const h of HEROINES) S.her[h].mood = clamp(S.her[h].mood + 4, -100, 100); // an evening of songs warms everyone
       stat(ctx, "cases");
+      rememberCase(ctx, id, pick);
       S.prompt = null;
       S.hero.name = clamp(S.hero.name + name, 0, 100);
       S.hero.coin = Math.max(0, S.hero.coin + coin);

@@ -602,7 +602,7 @@ export function finish(ctx: Ctx, how: string): void {
   // castle-136: endings with a frame of their own - limp (a trickle with no pleasure), untouched (she never used her hands), in front of her toy
   if (came && !sc.cumPic) {
     const pvk = sc.pv && sc.pv.act === sc.act ? sc.pv.key : undefined;
-    const fk = fx(S, "limp") ? "limp_dribble" : pvk === "front_ignored" ? "front_ignored_cum" : pvk === "toy_watch" ? "toy_watch_handsfree" : how === "handsfree" ? "fin_handsfree" : undefined;
+    const fk = fx(S, "limp") ? "limp_dribble" : fx(S, `futa_${who}`) && hero.size === 0 && ctx.rng.chance(0.5) ? "futa_over" : pvk === "hourglass_hj" ? "hourglass_lost" : fx(S, "full_cup") ? "flood_bucket" : pvk === "front_ignored" ? "front_ignored_cum" : pvk === "toy_watch" ? "toy_watch_handsfree" : how === "handsfree" ? "fin_handsfree" : undefined;
     if (fk && hasPic(who, fk)) (sc.cumPic = fk), sc.lines.push({ key: vary(ctx, `finpic.${fk}.1`), params: name(who) });
   }
   S.flags.councilScene = 0;
