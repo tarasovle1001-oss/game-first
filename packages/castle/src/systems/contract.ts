@@ -237,4 +237,10 @@ export function slip(ctx: Ctx, lines?: Line[]): void {
 }
 
 /** castle-136 (Alexey 11.12 "a progression: from the heroines' power, from what people saw, from the lines of the Contract"): how openly the Contract is lived, 0 secret .. 4 in the open. */
-export const openLevel = (S: CastleState): number => Math.min(4, Math.floor(S.contract.clauses.length / 7 + (S.flags.seen ?? 0) / 4));
+/** castle-142 (Alexey 11.12 after playtest 139: "it opened when the run had only begun - slower, more lines per step; where I am now is level 2, suspicions"):
+ * the lines alone give at most suspicions (1 at 18 lines, 2 at 32); the open life needs people who saw it - 3 with 4 sightings, 4 with 10 sightings and 45 lines. */
+export const openLevel = (S: CastleState): number => {
+  const n = S.contract.clauses.length, seen = S.flags.seen ?? 0;
+  const lines = n >= 32 ? 2 : n >= 18 ? 1 : 0;
+  return lines < 2 ? lines : seen >= 10 && n >= 45 ? 4 : seen >= 4 ? 3 : 2;
+};

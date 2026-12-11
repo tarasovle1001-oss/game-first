@@ -441,6 +441,7 @@ export function registerAlchemy(api: ModApi): void {
     if (fh && ctx.rng.chance(0.5)) (hero.arousal += 12), setMoment(S, [fh], "futa_compare", 12), say(vary(ctx, "futa.compare.1"), fh);
     if (hour === 12 && awake("veda") && !S.scene && hasPic("veda", "ledger_measure") && (S.flags.ledgerAt ?? -9999) < S.now - 4 * 1440 && ctx.rng.chance(0.2)) (S.flags.ledgerAt = S.now), (hero.arousal += 8), setMoment(S, ["veda"], "ledger_measure", 12), S.missed.push({ key: vary(ctx, "ledger.measure.1"), params: { name: "name.veda", cm: [9, 14, 21][hero.size] ?? 14, days: hero.daysDry } });
     // castle-136: the Contract is lived more openly - one line when the castle learns more
+    if ((S.flags.openKnown ?? 0) > openLevel(S)) S.flags.openKnown = openLevel(S); // castle-142: the slower scale - an old save steps back quietly
     if (hour === 8 && openLevel(S) > (S.flags.openKnown ?? 0)) (S.flags.openKnown = openLevel(S)), say(`open.level.${openLevel(S)}`), S.missed.push({ key: (S.flags.seen ?? 0) >= 4 ? "open.why.seen" : "open.why.lines", params: { n: S.contract.clauses.length, seen: S.flags.seen ?? 0 } }); // castle-140 (#43 "why did the contract open?")
     // row 32: the enchanted toy works by itself and listens to its mistress from afar
     const toy = ruleHolder(S, "wear_toy");

@@ -60,7 +60,7 @@ export function taskPester(ctx: Ctx, def: TaskDef): Line[] {
   // castle-136 (Alexey 11.12: "with almost the whole Contract it is all in the open - she decides for him at the council while he moves in her still hand"; only what is sex itself):
   // before people she no longer hides - the scene by the level of openness, her clause and her frame; the castle sees, and that pushes the level further
   const lvl = openLevel(S);
-  const OPEN: [string, number, string, string[]][] = [["open_council_under", 2, "oral_her", ["court", "morning"]], ["open_kitchen_laugh", 2, "names", []], ["open_council_fist", 3, "hands", ["court", "morning"]], ["open_council_hj", 3, "hands", ["court", "morning"]], ["open_kitchen_milk", 3, "hands", []], ["open_maid_strapon", 3, "pegging", []], ["open_guard_strapon", 4, "pegging", ["guests", "tourney", "court"]], ["open_throne_ride", 4, "vaginal", ["court", "guests"]]];
+  const OPEN: [string, number, string, string[]][] = [["open_council_under", 3, "oral_her", ["court", "morning"]], ["open_kitchen_laugh", 3, "names", []], ["open_council_fist", 3, "hands", ["court", "morning"]], ["open_council_hj", 3, "hands", ["court", "morning"]], ["open_kitchen_milk", 3, "hands", []], ["open_maid_strapon", 3, "pegging", []], ["open_guard_strapon", 4, "pegging", ["guests", "tourney", "court"]], ["open_throne_ride", 4, "vaginal", ["court", "guests"]]];
   const ops = pest && def.public && lvl >= 2 ? OPEN.filter(([k, min, cl, tasks]) => lvl >= min && has(S, pest, cl) && hasPic(pest, k) && (!tasks.length || tasks.includes(def.id)) && (k !== "open_kitchen_laugh" || hero.size === 0)) : [];
   if (pest && ops.length && ctx.rng.chance(0.15 + 0.1 * lvl)) {
     const k = ctx.rng.pick(ops)[0];
@@ -127,6 +127,7 @@ export function taskAftermath(ctx: Ctx, def: TaskDef, pested = false): Line[] {
     // D-05: did he keep his face?
     const kept = (S.effects.silence ?? 0) > S.now || !ctx.rng.chance(clamp((hero.arousal - 30) / 100, 0.05, 0.8)); // sheet row 34: his "silence" spell
     hero.name = clamp(hero.name + (kept ? 0.5 : -3), 0, 100);
+    if (!kept && pest && openLevel(S) >= 2) S.flags.seen = (S.flags.seen ?? 0) + 1; // castle-142: the people already suspect - his flush before them with her beside him counts as seen
     lines.push(kept ? { key: "face.kept" } : { key: "face.lost", params: { n: 3 } }); // 07.12 (#32): the loss is named in numbers - the scale moves by as much
   }
   return lines;

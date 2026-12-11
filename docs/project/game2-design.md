@@ -799,3 +799,8 @@
 - Spanking is fine (Alexey: "я не против шлепков") - she may ask for it again; feet stay his hand only.
 - A free-night visitor comes with 40% (was 50).
 - The work moments got their own frames, made locally on his RTX 4050 (round l6, tools/castle-pics/cards_n56.py, go140.ps1; 18 frames in 3 minutes, 2 kept per key): ingrid_spar_pin (the drill - she pins him in the dust of the yard), lissa_dust_tease (the cleaning - the feather duster), veda_vial_press (the vials - she presses close at the table). duties.ts uses them first for duo_ingrid / duo_lissa / duo_veda; the clothed frames do not need him hard.
+
+### castle-142 (11.12 evening) - the Contract opens slower
+- Alexey after playtest 139: "it opened when the run had only begun; where I am now is level 2 - only suspicions; more lines per step". contract.openLevel: the lines alone give at most 2 (1 at 18 lines, 2 at 32); 3 needs 4 sightings, 4 needs 10 sightings and 45 lines. His save (35 lines, 0 sightings) is level 2 now; flags.openKnown steps back quietly.
+- Sightings (flags.seen) also from his flush before people with her beside him at a public task (face lost) and from coming in his breeches at court, and from the hypnotic "stand" at a public task - each only from level 2. The scenes before people (open_*) start at level 3 (council under the table and the kitchen laughter were level 2).
+- Texts: level 2 is suspicion ("шёпот стал догадками"), level 3 is "вас видели".

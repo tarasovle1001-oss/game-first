@@ -8,7 +8,7 @@ import { neighbours, ROOMS } from "../content/rooms";
 import { HEROINE_DEFS } from "../content/heroines";
 import { TASKS } from "../content/tasks";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, minuteOf, rival, STRETCH_CM, type Line, cmStr, setMoment , type HeroineId } from "../state";
-import { has, nextWish, ruleHolder, slip, write } from "./contract";
+import { has, nextWish, openLevel, ruleHolder, slip, write } from "./contract";
 import { startScene } from "./scene";
 import { walkedIn } from "./side";
 import { taskAftermath, taskPester } from "./duties";
@@ -221,7 +221,7 @@ export function registerHero(api: ModApi): void {
     if (hero.arousal >= 100 && S.flags.inScene !== 1 && S.flags.inSolo !== 1) {
       // H-21: came untouched from sheer arousal, anywhere
       const inPublic = hero.task?.id === "court";
-      if (inPublic) hero.name = clamp(hero.name - 2, 0, 100);
+      if (inPublic) (hero.name = clamp(hero.name - 2, 0, 100)), openLevel(S) >= 2 && (S.flags.seen = (S.flags.seen ?? 0) + 1); // castle-142: seen
       const at = S.missed.length; // 07.12 night: "the term is broken" came before "you came" - the event first, then what follows from it
       S.missed.splice(at, 0, ...orgasm(ctx, "handsfree").map((l) => ({ ...l, key: l.key + (inPublic ? ".public" : "") })));
       // 07.12 (#74 "came untouched with her in the same room - let her react"): whoever is beside him sees it

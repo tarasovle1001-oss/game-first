@@ -125,7 +125,7 @@ export function registerHypno(api: ModApi): void {
     S.flags.anchorAt = S.now; seen(k);
     setMoment(S, [her], pic, k === "sleep_snap" ? 30 : 15);
     say(vary(ctx, k === "snap_hard" && busy && openLevel(S) >= 2 ? "hypno.snap_hard.council.1" : `hypno.${k}.1`));
-    if (k === "snap_hard") hero.arousal = Math.max(hero.arousal, 70);
+    if (k === "snap_hard") (hero.arousal = Math.max(hero.arousal, 70)), busy && openLevel(S) >= 2 && (S.flags.seen = (S.flags.seen ?? 0) + 1); // castle-142: standing up before the council counts as seen
     else if (k === "sleep_snap") (hero.arousal = clamp(hero.arousal + 15, 0, 100)), (h.desire = clamp(h.desire - 20, 0, 100)), say(vary(ctx, "hypno.sleep_snap.after.1"));
     else if (k === "phantom") { hero.arousal = clamp(hero.arousal + 35, 0, 100); if (hero.arousal >= 100 && spillOk(S, her)) S.missed.push(...orgasm(ctx, "handsfree")), say(vary(ctx, "hypno.phantom.cum.1")); else if (hero.arousal >= 100) hero.arousal = 97; }
     else if (k === "sug_tiny") S.effects.sug_tiny = S.now + 12 * 60;
