@@ -25,6 +25,8 @@ export const askCost = (id: string) => (clauseDef(id).w < 0 ? 30 : 0);
 
 /** 07.12 (A1): "ask first" - the one who holds it may give him leave for the rest of the day; then the others may let him come too. */
 export const permitOK = (S: CastleState) => S.flags.permitDay === Math.floor(S.now / DAY);
+/** castle-143 (playtest 142 #79 "Marta's permission will break every scene with the others"): with another she lets it pass while she is not cross with him - the rule bites in her own scenes, when she is angry, and while he is punished */
+export const permitOthers = (S: CastleState, holder: string) => permitOK(S) || (S.her[holder as "marta"].mood >= 0 && !S.flags.punishing && !S.flags[`punish_${holder}`]);
 
 /** K-4: the next thing she will try to get written in, or null when her list is done. */
 export function nextWish(S: CastleState, her: HeroineId): string | null {

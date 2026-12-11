@@ -57,6 +57,9 @@ export function taskPester(ctx: Ctx, def: TaskDef): Line[] {
   const her = def.duo as HeroineId | undefined;
   const along = def.id === "hunt" && S.her.ingrid.doing !== "sleep" ? ("ingrid" as HeroineId) : def.id === "rounds" && S.her.isolde.mood >= 0 && ctx.rng.chance(0.3) ? ("isolde" as HeroineId) : undefined;
   const pest = her ?? along ?? (def.public ? HEROINES.find((h) => ctx.state.where[h] === ctx.state.where[HERO] && S.her[h].doing !== "sleep" && S.her[h].desire >= 50 && ctx.rng.chance(0.35)) : undefined);
+  // castle-143 (playtest 142 #74 "no frames of the drill with her"): the work with her is drawn from its first minute - her own frame of it, if there is one
+  const WORK_PIC: Record<string, string> = { duo_lissa: "dust_tease", duo_ingrid: "spar_pin", duo_veda: "vial_press" };
+  if (her && WORK_PIC[def.id] && hasPic(her, WORK_PIC[def.id]!) && !(S.moment && S.moment.until > S.now)) setMoment(S, [her], WORK_PIC[def.id]!, 30);
   // castle-136 (Alexey 11.12: "with almost the whole Contract it is all in the open - she decides for him at the council while he moves in her still hand"; only what is sex itself):
   // before people she no longer hides - the scene by the level of openness, her clause and her frame; the castle sees, and that pushes the level further
   const lvl = openLevel(S);
@@ -86,9 +89,12 @@ export function taskPester(ctx: Ctx, def: TaskDef): Line[] {
     const ev = pickEvent(ctx, "pester", pest, { task: def.id });
     if (ev) {
       hero.arousal += Math.round((ev.arousal ?? 0) * 0.6);
-      lines.push(evLine(ev, pest));
       // 07.12 (#76 "she was to sit on my face - and nothing happened"): the loser's debt is a real visit - she comes for it in the evening and begins with it
-      if (ev.n === 18 && S.her.ingrid.intent === "none") (S.flags.ingridDebt = 1), (S.her.ingrid.intent = "evening"), schedule(ctx, Math.max(S.now + 60, Math.floor(S.now / 1440) * 1440 + 20 * 60), "approach", "ingrid");
+      // castle-143 (playtest 142 #73 "I already gave a fix for this line"): when she was coming in the evening anyway, that visit begins with the debt; if she cannot come, she does not promise the evening
+      const debtOk = ev.n === 18 && (S.her.ingrid.intent === "none" || S.her.ingrid.intent === "evening");
+      lines.push(ev.n === 18 && !debtOk ? { key: "ev.18.later", params: { name: "name.ingrid" } } : evLine(ev, pest));
+      if (ev.n === 129) setMoment(S, ["veda"], "exam", 25); // castle-143 (playtest 142 #70 "she examines me at the open door - no picture for it"): her exam, drawn
+      if (debtOk) { S.flags.ingridDebt = 1; if (S.her.ingrid.intent === "none") (S.her.ingrid.intent = "evening"), schedule(ctx, Math.max(S.now + 60, Math.floor(S.now / 1440) * 1440 + 20 * 60), "approach", "ingrid"); }
       if (ev.cum && spillOk(S, pest)) lines.push(...orgasm(ctx, "handsfree")), def.public && (hero.name = clamp(hero.name - 2, 0, 100));
     } else if (her && !under && ctx.rng.chance(0.75) && voice(ctx, her, "duo")) lines.push(voice(ctx, her, "duo")!);
     else lines.push({ key: second ? "pester.under_table_two" : under ? "pester.under_table" : flash ? `pester.flash.${pest}` : pest === "isolde" && !hasFeet(S, "isolde") ? "pester.isolde.hand" : `pester.${pest}`, params: { name: `name.${pest}`, other: `name.${second ?? pest}` } });
@@ -101,7 +107,7 @@ export function taskPester(ctx: Ctx, def: TaskDef): Line[] {
     const OWN: Record<string, string> = { duo_lissa: "dust_tease", duo_ingrid: "spar_pin", duo_veda: "vial_press" }; // castle-140: frames of the work itself (local round l6)
     const standPic = OWN[def.id] && hasPic(pest, OWN[def.id]!) ? OWN[def.id]! : def.id === "duo_lissa" ? "lap_sit" : def.id === "duo_ingrid" || def.id === "duo_veda" || def.id === "herbs" || def.id === "rounds" ? (ctx.rng.chance(0.5) ? "grope_front" : "grope_ass") : null;
     const desk = AT_DESK.has(def.id) && hero.arousal >= 40; // her hand on him under the table is a handjob frame - only when he is up; the clothed frames at any time
-    if (!under && !second && !flash && !ev && (desk || (!AT_DESK.has(def.id) && standPic && hasPic(pest, standPic)))) { setMoment(S, [pest], desk ? "hand_under_table" : standPic!, 20); const p = cameInPants(ctx, pest, "table"); if (p) lines.push(...p); } // castle-130: frames for all now; on the brim her hand is enough
+    if (!under && !second && !flash && (desk || (!ev && !AT_DESK.has(def.id) && standPic && hasPic(pest, standPic)))) { /* castle-142 (#51): at the desk her hand is the picture of the hour, whatever was said */ setMoment(S, [pest], desk ? "hand_under_table" : standPic!, 20); const p = cameInPants(ctx, pest, "table"); if (p) lines.push(...p); } // castle-130: frames for all now; on the brim her hand is enough
     if (S.her[pest].desire >= 60 && S.her[pest].intent === "none" && ctx.rng.chance(0.35)) (S.her[pest].intent = "coming"), schedule(ctx, S.now + 5, "approach", pest);
   }
   if (lines.length) S.flags.taskPest = 1;

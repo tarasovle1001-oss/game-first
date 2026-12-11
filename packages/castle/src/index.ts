@@ -36,6 +36,7 @@ export { seasonOf, weatherOf } from "./systems/weather";
 export { birthdayToday, busyHere } from "./systems/life";
 export { MOVED, ROOMS, roomOpen, neighbours, SECRET, stepToward } from "./content/rooms";
 export { TASKS } from "./content/tasks";
+export { clothedFrame } from "./content/dress";
 export { advance, schedule } from "./clock";
 export { steps, workQuality } from "./systems/hero";
 export { CLAUSES, clauseDef, PRESETS, WISHES } from "./content/clauses";

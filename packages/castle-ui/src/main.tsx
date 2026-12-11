@@ -1,7 +1,7 @@
 // Castle screen, step 1. Reads the state, sends actions; keeps nothing of the game itself.
 // Layout (B-25, B-29): heroines are the pictures - one big and three smaller; he is never the main picture. Map is a plan from above (R-1).
 import { createEngine, createTranslator, loadGame, saveGame, setSaveBuild, type Action, type GameState } from "@tc/core";
-import { addressOf, applyAddress, lineOwner, tyOf, busyHere, rulesView, toyMax, POTIONS, potionLevel, recipe, seasonOf, weatherOf, neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, cmStr, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, diaryWeek, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
+import { addressOf, applyAddress, lineOwner, tyOf, busyHere, rulesView, toyMax, POTIONS, potionLevel, recipe, seasonOf, weatherOf, neighbours, roomOpen, SECRET, BUILDINGS, CHAMBERS, CHEATS, RED_BLOCKS, SHEET_ID, STRETCH_CM, cmStr, outfit, pictureKeys, pictureMoment, keyHolder, ruleHolder, tonight, castleMod, castleRu, clauseDef, cs, diaryWeek, ecoView, JOBS, TITLES, UPGRADES, desireWord, favorWord, focusOrder, clothedFrame, HERO, HEROINES, moodWord, ROOMS, type HeroineId } from "@tc/castle";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-142";
+export const BUILD = "castle-143";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -352,12 +352,14 @@ function ZoomImg({ src, file, onBad, onNext, count }: { src: string; file?: stri
 /** 07.12 (#65): whose line it is - her colour at the edge, as on her card. */
 const whoCls = (l: { params?: Record<string, unknown> }) => { const n = l.params?.name; return typeof n === "string" && /^name\.(marta|ingrid|lissa|isolde|veda)$/.test(n) ? `who who-${n.slice(5)}` : undefined; };
 
-function Pic({ keys, tick = 0, cum = false, hot = false }: { keys: string[]; tick?: number; cum?: boolean; hot?: boolean }) {
+function Pic({ keys, tick = 0, cum = false, hot = false, nude = false }: { keys: string[]; tick?: number; cum?: boolean; hot?: boolean; nude?: boolean }) {
   const [, bump] = useState(0);
   const [shift, setShift] = useState(0);
   const asked = keys, sig = keys.join("|");
   useEffect(() => setShift(0), [sig]); // a new moment starts from the frame the game picks
-  const good = (l: string[]) => l.filter((n) => !BAD.has(n));
+  // castle-142: once undressed, frames where she is dressed are left out - unless nothing else is left for this moment
+  const dressOk = (l: string[]) => l.filter((n) => !BAD.has(n) && !(nude && clothedFrame(n)));
+  const good = (l: string[]) => { const d = dressOk(l); return d.length || !nude ? d : l.filter((n) => !BAD.has(n)); };
   const clean = (f: { main: string[]; cum: string[]; hot: string[] } | null | undefined) => { if (!f) return null; const g = { main: good(f.main), cum: good(f.cum), hot: good(f.hot) }; return g.main.length || g.cum.length || g.hot.length ? g : null; };
   let pool: string[] = [], lead = 0; // pool: every frame the scene could show here; the first `lead` are the ones it picks from by itself
   // a key marked "!" is a finish picture of its own (cum_cup, flood_mouth, night_sleep_cleanup): when it has frames, they are shown as they are

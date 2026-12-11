@@ -129,6 +129,7 @@ export function registerHeroines(api: ModApi): void {
     if (promised && (S.scene || HEROINES.some((x) => x !== who && S.her[x].intent === "waiting"))) return void schedule(ctx, Math.max(S.now + 30, Math.min(S.flags.calmUntil ?? 0, Math.floor(S.now / DAY) * DAY + 22 * 60 + 45)), "approach", who);
     // and not the minute after he finished with another: she gives him the calm hour too, if the evening allows
     if (promised && (S.flags.calmUntil ?? 0) > S.now && (S.flags.calmUntil ?? 0) < Math.floor(S.now / DAY) * DAY + 23 * 60) return void schedule(ctx, S.flags.calmUntil!, "approach", who);
+    const wasHere = ctx.state.where[who] === ctx.state.where[HERO]; // castle-142 (#52 "she was in the room with me - why 'at the door'?")
     ctx.state.where[who] = ctx.state.where[HERO]!;
     h.doing = "withHim";
     if (!S.scene) first(ctx, "approach"); // 06.12 night: the hint about visits came up in the middle of a scene with another
@@ -139,7 +140,7 @@ export function registerHeroines(api: ModApi): void {
       // castle-130 (Alexey: "she came on to him in the corridor while he was on the brim - and he came in his breeches"): then there is no scene - only her answer
       const pants = cameInPants(ctx, who, "door");
       if (pants) { h.intent = "none"; h.doing = "rest"; S.flags[`last_${who}`] = S.now; return void report(ctx, pants); }
-      return void (S.prompt = { kind: "approach", who, during: null, line: comeLine(ctx, who), ...noticeOr(ctx, who) });
+      return void (S.prompt = { kind: "approach", who, during: null, line: wasHere && `approach.here.${who}.1` in castleRu ? vary(ctx, `approach.here.${who}.1`) : comeLine(ctx, who), ...(wasHere ? {} : noticeOr(ctx, who)) });
     }
     // castle-129 (playtest 128 #9 "why did Lissa 'come up' - she was with me at the work already"): the one who works beside him does not wait for the end -
     // she drops the rag (the ledger, the herbs) right there, and the work stays half done

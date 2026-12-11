@@ -194,6 +194,7 @@ export function registerChambers(api: ModApi): void {
         bump(S, "isolde", has(S, "isolde", "serve") ? 3 : 1, 4);
         hero.arousal += 10;
         lines.push({ key: evening ? "room.dress.undress" : "room.dress.dress" });
+        if (!evening) lines.unshift({ key: vary(ctx, `room.dress.naked.${h.power >= 40 ? "hi" : h.power >= 15 ? "mid" : "lo"}.1`) }); // castle-142 (#59 "why do I lace her dress naked?"): her reason, by her power - a ladder
         if (cool(S, "isolde") && (h.desire >= 50 || (evening && ctx.rng.chance(0.4)))) return startScene(ctx, "isolde", true, firstOk(S, "isolde", ["worship", "oral_her", "kneel_serve"]), [...lines, { key: "room.dress.stay" }]);
         return report(ctx, lines);
       }

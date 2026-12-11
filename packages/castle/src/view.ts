@@ -1,6 +1,7 @@
 // What the screen shows, derived from state every time (B-25, B-26, S-14). Nothing here changes the game.
 import type { GameState } from "@tc/core";
 import { PIC_HAVE } from "./content/pics";
+import { CLOTHED_SCENES } from "./content/dress";
 import { hasFeet } from "./systems/fit";
 import { cs, HERO, HEROINES, hourOf as _hour, type CastleState, type HeroineId, type SceneState } from "./state";
 
@@ -9,7 +10,7 @@ export function focusOrder(state: GameState): HeroineId[] {
   const S = cs(state);
   const score = (id: HeroineId) => {
     const h = S.her[id];
-    return (S.moment && S.moment.until > S.now && S.moment.who.includes(id) ? 900 : 0) + (S.prompt?.kind === "approach" && S.prompt.who === id ? 1000 : 0) + (S.side.some((x) => x.who.includes(id)) ? 800 : 0) + (S.hero.task && TASK_DUO[S.hero.task.id] === id ? 850 : 0) /* castle-125 (#70): the one he works with */ + (h.intent === "coming" ? 300 : 0) + (state.where[id] === state.where[HERO] && h.doing !== "sleep" ? 600 : 0) /* castle-125 (#65): next to him beats on her way */ + h.desire;
+    return (S.moment && S.moment.until > S.now && S.moment.who.includes(id) ? 900 : 0) + (S.prompt && (S.prompt as { who?: string }).who === id ? 1000 : 0) /* castle-142 (#58 "I talk to Isolde - the main frame is Lissa"): whoever he is answering */ + (S.side.some((x) => x.who.includes(id)) ? 800 : 0) + (S.hero.task && TASK_DUO[S.hero.task.id] === id ? 850 : 0) /* castle-125 (#70): the one he works with */ + (h.intent === "coming" ? 300 : 0) + (state.where[id] === state.where[HERO] && h.doing !== "sleep" ? 600 : 0) /* castle-125 (#65): next to him beats on her way */ + h.desire;
   };
   return [...HEROINES].sort((a, b) => score(b) - score(a));
 }
@@ -22,11 +23,13 @@ export const desireWord = (v: number) => (v < 25 ? "calm" : v < 50 ? "thinking" 
 export const favorWord = (v: number) => (v <= -20 ? "owed" : v < -5 ? "cool" : v < 15 ? "even" : v < 50 ? "warm" : "fond");
 
 /** W-1, W-6: what she has on right now. Derived, never stored: nude in a scene, home clothes when she rests, the dress he gave her when she is in a good mood (every other day), work clothes otherwise. */
+/** castle-142: the days she wears the dress he gave her (when in a good mood, every other day) - the same rule as her portrait */
+export const giftDay = (S: CastleState, id: HeroineId) => !!S.her[id].gown && S.her[id].mood >= 8 && (Math.floor(S.now / 1440) + id.length) % 2 === 0;
 export function outfit(state: GameState, id: HeroineId): "nude" | "home" | "gift" | "work" {
   const S = cs(state), h = S.her[id], sc = S.scene;
   if ((sc && (sc.who === id || sc.others.includes(id)) && sc.act !== "talk") || S.side.some((x) => x.who.includes(id))) return "nude";
   if (["sleep", "rest", "evening", "toilette"].includes(h.doing)) return "home";
-  if (h.gown && h.mood >= 8 && (Math.floor(S.now / 1440) + id.length) % 2 === 0) return "gift";
+  if (giftDay(S, id)) return "gift";
   return "work";
 }
 
@@ -71,8 +74,14 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
   if (sc && (sc.who === id || sc.others.includes(id)) && sc.act !== "talk") {
     const base = sheetId(sc.act), came = sc.phase === "after" && ["full", "early", "handsfree", "own", "ruined"].includes(sc.end ?? "");
     // 09.12 night: after he came the finish frame she chose goes first; while it goes on - the act's variant for this place and state
-    const fin = sc.phase === "after" && sc.cuddled ? "after_cuddle" : came ? finishPic(S, sc, base) : sc.openPic && sc.beats <= 1 ? sc.openPic : undefined, v = sc.watch ? undefined : sc.pv && sc.pv.act === sc.act ? sc.pv.key : undefined; // castle-121: the variant chosen with its line, not a new guess
-    return [...(fin ? [`!${sc.who}_${fin}`] : []), ...(sc.watch ? [...nightExtra(S, sc, base).map((k) => `${sc.who}_${k}`), ...sleepKeys(sc, base).map((k) => `${sc.who}_${k}`), `${sc.who}_night_${NIGHT_NAME[base] ?? base}`, ...(base === "riding" ? [`${sc.who}_night_ride`] : []), ] : []), ...(v ? [`${sc.who}_${v}`] : []), `${sc.who}_${base}`, ...(SIMILAR[base] ? [`${sc.who}_${SIMILAR[base]}`] : []), ...(came ? finFallback(sc).map((k) => `${sc.who}_${k}`) : []), `${id}_nude`, `${id}_work`];
+    const gift = !sc.watch && giftDay(S, sc.who), open0 = sc.openPic && sc.beats <= 1 ? (gift && hasPic(sc.who, `${sc.openPic}_gift`) ? `${sc.openPic}_gift` : sc.openPic) : undefined;
+    const fin = sc.phase === "after" && sc.cuddled ? "after_cuddle" : came ? finishPic(S, sc, base) : open0, v = sc.watch ? undefined : sc.pv && sc.pv.act === sc.act ? sc.pv.key : undefined; // castle-121: the variant chosen with its line, not a new guess
+    // castle-142: once they are undressed, the naked version of a frame drawn with her dressed goes first (<key>_n, generated 12.12)
+    const nv = (k: string) => (sc.undressed ? (hasPic(sc.who, `${k}_n`) ? [`${sc.who}_${k}_n`] : []) : gift && hasPic(sc.who, `${k}_gift`) ? [`${sc.who}_${k}_gift`] : []); // castle-142: still dressed and in his gift - the gift frame
+    // castle-143 (playtest 142 #76 "it says on her face, the frames show only the edge"): when the act has no finish frames of its own, the frame of where he came goes before it
+    const ownCum = (k?: string) => !!k && hasPic(sc.who, `${k}~cum`);
+    const earlyFin = came && !sc.watch && !TOY_FIN.has(sc.act) && !fin && !ownCum(v) && !ownCum(base) && sc.end !== "ruined";
+    return [...(fin ? [`!${sc.who}_${fin}`] : []), ...(sc.watch ? [...nightExtra(S, sc, base).map((k) => `${sc.who}_${k}`), ...sleepKeys(sc, base).map((k) => `${sc.who}_${k}`), `${sc.who}_night_${NIGHT_NAME[base] ?? base}`, ...(base === "riding" ? [`${sc.who}_night_ride`] : []), ] : []), ...(v ? [...nv(v), `${sc.who}_${v}`] : []), ...(earlyFin ? finFallback(sc).map((k) => `${sc.who}_${k}`) : []), ...nv(base), `${sc.who}_${base}`, ...(SIMILAR[base] ? [`${sc.who}_${SIMILAR[base]}`] : []), ...(came && !TOY_FIN.has(sc.act) && !earlyFin ? finFallback(sc).map((k) => `${sc.who}_${k}`) : []), `${id}_nude`, `${id}_work`];
   }
   // castle-140 (#14 "Lissa is in the village already - and the frame still has her at the table with me"): a moment with her is shown while she is still with him (what she does from afar keeps its frame)
   if (S.moment && S.moment.until > S.now && S.moment.who.includes(id) && (state.where[id] === state.where[HERO] || FAR_MOMENT.test(S.moment.key))) return [S.moment.key, `${id}_work`];
@@ -87,12 +96,12 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
 }
 
 /** B-7: which frame of a key to show. `tick` grows while the scene goes on (a new frame every 3 moments, another set on each round); `cum` - the scene resolved with him coming, the finish frames go first. */
-export function pictureMoment(state: GameState, id: HeroineId): { tick: number; cum: boolean; hot: boolean } {
+export function pictureMoment(state: GameState, id: HeroineId): { tick: number; cum: boolean; hot: boolean; nude: boolean } {
   const S = cs(state), sc = S.scene;
-  if (!sc || (sc.who !== id && !sc.others.includes(id))) return { tick: Math.floor(S.now / 30), cum: false, hot: false }; // castle-125 (#70)
+  if (!sc || (sc.who !== id && !sc.others.includes(id))) return { tick: Math.floor(S.now / 30), cum: false, hot: false, nude: false }; // castle-125 (#70)
   const came = sc.phase === "after" && ["full", "early", "handsfree", "own", "ruined"].includes(sc.end ?? "");
   // 05.12 (Alexey: "c3 - precum and strings, cum only on his orgasms"): the peak frames `~hot` while he is close (80+) and has not come yet
-  return { tick: Math.floor(sc.beats / 4) + (sc.round - 1) * 2, cum: came, hot: !came && sc.phase !== "after" && S.hero.arousal >= 80 };
+  return { tick: Math.floor(sc.beats / 4) + (sc.round - 1) * 2, cum: came, hot: !came && sc.phase !== "after" && S.hero.arousal >= 80, nude: !!sc.undressed };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -130,33 +139,34 @@ export const PICVAR: Record<string, PV[]> = {
   blowjob: [["servant_kneel_lap", R("salon", "study", "hall", "gallery")], ["breakfast_bj", and(R("kitchen", "salon"), MORN)], ["desk_order_bj", R("study")], ["wall_hole_bj", R("storeroom", "servants")], ["stocks_bj", LEFT], ["hall_pillar_bj", LEFT], ["hall_bench_bj", LEFT], ["hall_para_bj", FROZEN], ["paralyzed_chair_bj", FROZEN], ["chained_wall_bj", and(TIED, DUNGEON)], ["huge_bj", BIG], ["tiny_bj", SMALL], ["huge_kiss_tip", BIG], ["huge_cant_fit", BIG], ["bath_bj", R("bath")], ["freeze_bj", FROZEN], ["tied_bed_bj", and(TIED, BEDS_)]],
   deepthroat: [["chained_wall_bj", and(TIED, DUNGEON)]],
   riding: [["amazon"], ["reverse_ride"], ["lotus"], ["ride_face_hold"], ["ride_pin", TIED], ["blind_ride", TIED], ["apron_ride", R("kitchen")], ["corset_ride", R("bedchamber", "isolde_rooms")], ["garter_ride", R("bedchamber", "salon")], ["robe_ride", and(R("bedchamber"), MORN)], ["tub_ride", R("bath")], ["fireplace_ride", and(R("salon", "hall", "bedchamber"), EVE)], ["throne_ride", R("hall", "gallery")], ["stairs_ride", R("stairs")], ["chained_wall_ride", and(TIED, DUNGEON)], ["hall_pillar_ride", LEFT], ["hall_bench_ride", LEFT], ["hall_para_ride", FROZEN], ["para_ride", FROZEN], ["tiny_ride", SMALL], ["sleep_mask_ride", TIED], ["tiny_ride_bored", SMALL], ["tiny_slip_out", SMALL], ["huge_ride", BIG], ["huge_ride_bliss", BIG], ["sauna_ride", R("bath")], ["freeze_backride", FROZEN], ["tied_bed_ride", and(TIED, BEDS_)], ["reward_praise_ride", (_S, sc) => sc.mode === "reward"]],
-  sex: [["doggy"], ["spoon_sex"], ["prone_bone"], ["missionary_lock"], ["legs_shoulders"], ["stand_carry", NOTTIED], ["table_sex", R("kitchen", "salon", "study")], ["counter_sex", R("kitchen")], ["desk_sex_her", R("study")], ["library_table", R("library")], ["window_doggy", NIGHT], ["wall_pin_her", and(NOTTIED, R("stairs", "gallery", "storeroom"))]],
+  sex: [["bath_sex", R("bath")], ["doggy"], ["spoon_sex"], ["prone_bone"], ["missionary_lock"], ["legs_shoulders"], ["stand_carry", NOTTIED], ["table_sex", R("kitchen", "salon", "study")], ["counter_sex", R("kitchen")], ["desk_sex_her", R("study")], ["library_table", R("library")], ["window_doggy", NIGHT], ["wall_pin_her", and(NOTTIED, R("stairs", "gallery", "storeroom"))]],
   sixty_nine: [["sixty_nine_side"]],
+  // castle-142 (#61-63): the bath drawn for the acts that had no bath frame (round q21)
   footjob: [["stocking_fj"], ["dinner_fj", and(R("kitchen", "salon"), EVE)], ["huge_fj", BIG], ["tiny_fj", SMALL]],
   lazy_hump: [],
-  titfuck: [["huge_tj", BIG], ["bloom_titfuck", BLOOM]],
+  titfuck: [["bath_titfuck", R("bath")], ["huge_tj", BIG], ["bloom_titfuck", BLOOM]],
   breast_play: [["breast_tease"]],
   breast_hug: [],
-  cunnilingus: [["limp_mouth_duty", FX("limp")], ["throne_cunni", R("hall", "isolde_rooms", "gallery")], ["standing_cunni", NOTTIED], ["cunni_lying"], ["under_skirt", and(NOTTIED, (S, sc) => !NIGHT(S, sc))]],
+  cunnilingus: [["bath_cunni", R("bath")], ["limp_mouth_duty", FX("limp")], ["throne_cunni", R("hall", "isolde_rooms", "gallery")], ["standing_cunni", NOTTIED], ["cunni_lying"], ["under_skirt", and(NOTTIED, (S, sc) => !NIGHT(S, sc))]],
   facesitting: [["face_chair_read", R("library", "study", "salon")]],
   rimming_her: [["ass_worship"]],
   foot_worship: [["foot_wash", R("bath")], ["boot_lace", MORN], ["shoe_kiss"]],
   kneel_serve: [["hair_brush"], ["kneel_present"], ["kneel_beg", (S) => S.hero.arousal >= 70], ["human_chair"], ["human_table", R("salon", "hall", "study")], ["footrest_throne", R("hall", "isolde_rooms", "gallery")], ["boot_lace", MORN], ["kiss_hand"], ["beg_legs", (S) => S.hero.arousal >= 70]],
   serve_table: [["human_table"]],
-  prostate: [["oil_prostate", R("infirmary", "bath", "bedchamber")], ["stocks_prostate", LEFT], ["hall_pillar_prostate", LEFT], ["hall_bench_prostate", LEFT], ["hall_para_prostate", FROZEN], ["potion_keen_back", FX("keen_back")], ["birch_prostate", and(NOTTIED, BEDS_)]],
+  prostate: [["bath_prostate", R("bath")], ["oil_prostate", R("infirmary", "bath", "bedchamber")], ["stocks_prostate", LEFT], ["hall_pillar_prostate", LEFT], ["hall_bench_prostate", LEFT], ["hall_para_prostate", FROZEN], ["potion_keen_back", FX("keen_back")], ["birch_prostate", and(NOTTIED, BEDS_)]],
   prostate_stroke: [["oil_prostate", R("infirmary", "bath", "bedchamber")], ["stocks_prostate", LEFT], ["hall_bench_prostate", LEFT], ["hall_para_prostate", FROZEN]],
   cage_milk: [["table_milk", R("kitchen", "infirmary")]],
   milking_couch: [["table_milk", R("kitchen", "infirmary")], ["oil_prostate"], ["milk_stand", R("laboratory", "infirmary", "kitchen")], ["milk_journal"]],
   pegging: [["stocks_peg", LEFT], ["peg_face"]],
   dildo_him: [["stocks_peg", LEFT], ["front_ignored", SMALL], ["front_ignored"], ["cast_three"], ["cast_in_small", and(CAST, SMALL)], ["cast_in_mid", and(CAST, MID)], ["cast_in_big", and(CAST, or(BIG, MID))]],
-  edging: [["potion_feather", KEEN], ["edge_ice"], ["feather_tease", TIED], ["blindfold_tease", TIED], ["post_tease", and(TIED, POSTS)], ["wrists_bed", and(TIED, R("bedchamber", "isolde_rooms"))], ["potion_dry", FX("dry_lock")], ["huge_thighs", BIG]],
-  tease_denial: [["potion_feather", KEEN], ["sph_compare_lover", SMALL], ["para_statue", FROZEN], ["sheer_robe_tease"], ["chair_tease_lap"], ["breast_tease"], ["feather_tease", TIED], ["blindfold_tease", TIED], ["spread_bed_fingers", and(TIED, BEDS_)], ["tied_chair_lap", and(TIED, CHAIRS)], ["tiny_ruler", SMALL], ["sph_note", SMALL], ["tiny_contempt", SCORN], ["tiny_laugh_point", MOCK], ["tiny_pity_pat", PITY], ["tiny_pinch_gesture", MOCK], ["tiny_toy_compare", SMALL], ["tiny_palm_hide", SMALL], ["magic_ropes", TIED]],
+  edging: [["bath_tease", R("bath")], ["potion_feather", KEEN], ["edge_ice"], ["feather_tease", TIED], ["blindfold_tease", TIED], ["post_tease", and(TIED, POSTS)], ["wrists_bed", and(TIED, R("bedchamber", "isolde_rooms"))], ["potion_dry", FX("dry_lock")], ["huge_thighs", BIG]],
+  tease_denial: [["bath_tease", R("bath")], ["potion_feather", KEEN], ["sph_compare_lover", SMALL], ["para_statue", FROZEN], ["sheer_robe_tease"], ["chair_tease_lap"], ["breast_tease"], ["feather_tease", TIED], ["blindfold_tease", TIED], ["spread_bed_fingers", and(TIED, BEDS_)], ["tied_chair_lap", and(TIED, CHAIRS)], ["tiny_ruler", SMALL], ["sph_note", SMALL], ["tiny_contempt", SCORN], ["tiny_laugh_point", MOCK], ["tiny_pity_pat", PITY], ["tiny_pinch_gesture", MOCK], ["tiny_toy_compare", SMALL], ["tiny_palm_hide", SMALL], ["magic_ropes", TIED]],
   masturbate_show: [["tied_watch_dildo", TIED], ["toy_watch"]],
   striptease: [["towel_drop", R("bath", "bedchamber")], ["sheer_robe_tease"], ["garter_tease"]],
   lap_sit: [["cockwarm_read", R("library", "study")], ["lap_grind"], ["chair_tease_lap"], ["tied_chair_lap", and(TIED, CHAIRS)]],
   grinding: [["lap_grind"], ["chair_tease_lap"]],
   thigh_ride: [],
-  kissing: [["bed_warm", R("bedchamber")], ["library_shelf_pin", R("library")]],
+  kissing: [["bath_kiss", R("bath")], ["bed_warm", R("bedchamber")], ["library_shelf_pin", R("library")]],
   him_touch: [["massage_her", R("bath", "bedchamber", "infirmary")], ["wash_her", R("bath")]],
   mutual_touching: [],
   cage_check: [["potion_glow", KEEN], ["chastity_unlock"], ["inspect_stand"], ["tiny_cage", SMALL], ["ruler_measure", SMALL]],
@@ -194,6 +204,7 @@ export const PICVAR: Record<string, PV[]> = {
 export const SIMILAR: Record<string, string> = { fist_hump: "ignore_handjob", giant_play: "potion_giant_her", massage_hump: "massage_her", oil_prostate: "prostate", stretch_1: "stretch_course", stretch_2: "stretch_course", stretch_3: "stretch_course" };
 const SETUP = /^(servant_kneel_lap|cockwarm_read|table_milk|wall_hole|stocks|hall_|xcross|chained_wall|breakfast_bj|desk_order|desk_under|dinner_fj|library_ladder|throne_|footrest_throne|human_|time_stop|paralyzed_chair|para_|apron_|corset_|garter_|robe_|towel_|lace_dress|sheer_robe|gloves_|stocking_fj|g_two_towel|g_two_apron|g_tea_hj|g_stocks|g_hall|g_two_lingerie|sleep_mask|blind_ride|tied_chair|g_tied_chair|g_milk_table)/;
 const CLOTHED_PIC = /^(under_skirt|freeze_undress|lap_grind|chair_tease_lap|bulge_|corridor_pin|grope_|reading_hj|servant_kneel_lap)/;
+const BATH_PIC = /^(bath_|towel_|sauna_|tub_|wash_|hair_wash|paralyzed_bath)/;
 const FOOT_PIC = /(^|_)(fj|foot|feet)(_|$)|stocking_fj|boot_lace|shoe_kiss|footrest|wash_feet/;
 const DRESS_PIC = /^(corset_|garter_|sheer_robe|gloves_|lace_dress)/;
 const LETTER: Record<string, string> = { marta: "m", ingrid: "i", lissa: "l", isolde: "z", veda: "v" };
@@ -216,11 +227,12 @@ export function picVariant(S: CastleState, sc: SceneState, sheet: string): strin
   const first = (sc.seen ?? []).find((x) => x.startsWith("act:")), atStart = !first || first === `act:${sc.act}`;
   for (const [k, when] of list) {
     if (!atStart && SETUP.test(k)) continue;
-    if ((sc.undressed || !atStart) && CLOTHED_PIC.test(k)) continue; // castle-140 (#16 #20 #31): a frame in clothes (under her skirt, undressing him, a grind on his lap) only while they are still dressed
+    if ((sc.undressed || !atStart) && CLOTHED_PIC.test(k)) continue;
+    if (sc.undressed && CLOTHED_SCENES.has(k) && !hasPic(sc.who, `${k}_n`)) continue; // castle-142: a variant drawn with her dressed, and no naked version of it - the act's own frame instead // castle-140 (#16 #20 #31): a frame in clothes (under her skirt, undressing him, a grind on his lap) only while they are still dressed
     if (FOOT_PIC.test(k) && !hasFeet(S, sc.who)) continue; // Alexey 09.12: feet only when written in her contract
     if (DRESS_PIC.test(k) && !S.her[sc.who].gown) continue; // lingerie and corsets only once he has bought her something to wear (playtest 120 #23)
     if (!hasPic(sc.who, k)) continue; // no frame of hers - no variant (and no line about a picture that is not there)
-    if (!when) opts.push({ k, w: 1 }); else if (when(S, sc)) opts.push({ k, w: 2 }); }
+    if (!when) opts.push({ k, w: 1 }); else if (when(S, sc)) opts.push({ k, w: sc.room === "bath" && BATH_PIC.test(k) ? 6 : 2 }); } // castle-142 (#61-63): in the bath its own frames come first
   // a tied or frozen body has no place in a free pose, and a free one is not drawn in stocks
   const total = opts.reduce((a, o) => a + o.w, 0);
   let r = (h32(`${sc.started}:${sheet}:${sc.who}:${sc.round}`) % 10000) / 10000 * total;
@@ -229,6 +241,8 @@ export function picVariant(S: CastleState, sc: SceneState, sheet: string): strin
 }
 /** After he came: what the finish is drawn as - the cum-as-a-thing frame she chose, the flood of the "full cup" potion, the cleanup while he slept. */
 /** castle-126 (#98 #99): an act without its own finish frames still shows him coming - the frame of where he came (her hand, mouth, breasts, inside; hands-free - the prostate frames). */
+/** castle-143 (playtest 142 #69 "it was not fingers - show the toy"): a toy in him ends on the toy's own frame, never the fingers' finish */
+const TOY_FIN = new Set(["toy_in", "stretch_course", "dildo_him", "tied_toy", "linked_toy"]);
 const FIN_FALLBACK: Record<string, string[]> = {
   fin_self_face: ["handjob"], fin_hand: ["handjob"], fin_switch_hand: ["handjob"], collect_jar: ["handjob"], fin_self: ["handjob"], fin_feet: ["footjob", "handjob"], fin_face: ["blowjob", "handjob"], fin_mouth: ["blowjob", "deepthroat"],
   fin_chest: ["titfuck", "handjob"], fin_inside: ["sex", "riding"], fin_back: ["massage_hump", "sex"], fin_thighs: ["thigh_ride", "handjob"], prostate_cum: ["prostate", "prostate_stroke"], fin_ass: ["anal", "sex"],

@@ -432,7 +432,7 @@ export function registerAlchemy(api: ModApi): void {
     // castle-136: the casts - Veda takes a cast of him once; later any of them plays with the copy in front of him (laughs at the tiny one, uses or sucks the big one)
     if (hour === 11 && !S.flags.cast && awake("veda") && hasPic("veda", "cast_make") && ctx.rng.chance(0.15)) (S.flags.cast = 1), (hero.arousal += 8), setMoment(S, ["veda"], "cast_make", 15), say(vary(ctx, "cast.make.1"), "veda");
     else if (hour === 20 && S.flags.cast && !S.scene) {
-      const h = HEROINES.find((x) => awake(x) && S.her[x].desire >= 40 && ctx.rng.chance(0.08));
+      const h = S.flags.activity || S.hero.task ? undefined : HEROINES.find((x) => awake(x) && ctx.state.where[x] === ctx.state.where[HERO] && S.her[x].intent === "none" && S.her[x].desire >= 40 && ctx.rng.chance(0.08)); // castle-142 (#60 "Lissa plays with my copy while I play chess with Isolde"): only the one in his room, not during a game or work
       const k = ctx.rng.pick(hero.size === 0 ? ["cast_show", "cast_show", "cast_two_compare", "cast_ride_big"] : ["cast_suck", "cast_self", "cast_two_compare", "cast_ride_big"]); // castle-138: the two copies side by side; she rides the big one in front of him
       if (h && hasPic(h, k)) (hero.arousal += 14), (S.her[h].desire = clamp(S.her[h].desire + 8, 0, 100)), setMoment(S, [h], k, 15), say(vary(ctx, `cast.${k}.1`), h);
     }
