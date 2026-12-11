@@ -212,6 +212,7 @@ const LETTER: Record<string, string> = { marta: "m", ingrid: "i", lissa: "l", is
 export const hasPic = (who: string, key: string) => (PIC_HAVE[key] ?? "").includes(LETTER[who] ?? "?");
 const h32 = (s: string) => { let x = 2166136261; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return x >>> 0; };
 /** The variant of the act now on screen (or undefined - the act's own frame). Pure: the same scene, act and moment give the same answer. */
+const STAND_PIC = new Set(["inspect_stand", "stand_carry", "wall_pin_her", "window_doggy", "standing_cunni", "corridor_pin", "milk_stand", "counter_sex", "table_sex", "desk_sex_her", "library_shelf_pin", "stairs_ride"]);
 export function picVariant(S: CastleState, sc: SceneState, sheet: string): string | undefined {
   // Veda's stretching course is drawn by the step of the ladder (stretch_1..3, only Veda)
   // the giantess: the frame changes every two moments
@@ -224,11 +225,13 @@ export function picVariant(S: CastleState, sc: SceneState, sheet: string): strin
   const opts: { k?: string; w: number }[] = [{ w: 1.5 }];
   // a variant that sets the scene up (a hole in the wall, the stocks, under the table, her dress) only for the act the scene began with -
   // mid-scene it would be a jump from his bed into the stocks
+  const inBed = sc.room === "bedchamber" && (NIGHT(S, sc) || S.hero.asleep || !!sc.watch);
   const first = (sc.seen ?? []).find((x) => x.startsWith("act:")), atStart = !first || first === `act:${sc.act}`;
   for (const [k, when] of list) {
     if (!atStart && SETUP.test(k)) continue;
     if ((sc.undressed || !atStart) && CLOTHED_PIC.test(k)) continue;
     if (sc.undressed && CLOTHED_SCENES.has(k) && !hasPic(sc.who, `${k}_n`)) continue; // castle-142: a variant drawn with her dressed, and no naked version of it - the act's own frame instead // castle-140 (#16 #20 #31): a frame in clothes (under her skirt, undressing him, a grind on his lap) only while they are still dressed
+    if (inBed && STAND_PIC.has(k)) continue; // castle-147 (night run: the night belt check said "stand straight" to him lying in bed): at night in his bed no standing variant
     if (FOOT_PIC.test(k) && !hasFeet(S, sc.who)) continue; // Alexey 09.12: feet only when written in her contract
     if (DRESS_PIC.test(k) && !S.her[sc.who].gown) continue; // lingerie and corsets only once he has bought her something to wear (playtest 120 #23)
     if (!hasPic(sc.who, k)) continue; // no frame of hers - no variant (and no line about a picture that is not there)

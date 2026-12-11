@@ -835,3 +835,15 @@
 - Variant lines with bed words (bed, pillow, blanket, sheets) are dropped where there is no bed (pv lines go through bedOk).
 - Limp potion (from iteration 1): penis acts other than soft_play are not offered; hard-erection lines filtered.
 - Checked: vitest 15/15, leaks 0, audit 6x6: FALLBACK/DRESSED as in 145, CAME_NO_CUM 3 (Veda toy_in/stretch - no cum frames drawn), CUM_BEFORE 1.
+
+## castle-147 (12.12 night, iteration 3: frozen, bound, heat, two heroines, reward)
+
+- Test-only scene forcing: `globalThis.__castleForce` (set by test/scen.ts from env FORCE=frozen|bound|heat|two); never set in the game. New scenario `two` (gives two_on_one to all).
+- Night in his bed: no standing variants (inspect_stand "stand straight", wall/table/window...) when the scene is in his bedroom at night or he is asleep.
+- Frozen: no lines where he moves (clenches fists, arches, reaches, grabs) - in the act pool and in the common flow; no "Kiss" button while frozen.
+- Striptease ("look, no touching"): no "Kiss" button.
+- Bound: her "cool down" line no longer "takes your hand off yourself" - its own line (sc.coolher.bound).
+- Heat ("she broke loose") while he is in the belt: she takes her own pleasure (oral_her, facesit, grinding, thighs, 69) instead of a game with the cage.
+- He leads (reward, take): her-leading lines filtered ("she corrects your knee", "you breathe in her rhythm", "don't hurry", "allows you"); after his reward no post-orgasm overstimulation.
+- Two heroines: group acts had 1-2 lines each, then the text fell back to solo flow and the second heroine vanished. New group flow sc.gflow.1-12 ({name} and {other}), 80% of flow beats in g_ acts.
+- Checked: vitest 15/15, leaks 0, audit 6x6 same as 146.

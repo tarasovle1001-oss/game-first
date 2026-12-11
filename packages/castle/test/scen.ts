@@ -3,6 +3,7 @@
 // every click with its label, then the text on screen (scene lines, report, her line, who is here). For reading the game as text, not for numbers.
 import { createEngine, createTranslator, makeRng, type Action, type GameState } from "@tc/core";
 import { addressOf, applyAddress, tyOf, busyHere, castleMod, castleRu, cs, HERO, HEROINES, lineOwner, stepToward, pictureKeys, pictureMoment, SHEET_ID } from "../src/index";
+const FORCE = process.env.FORCE; if (FORCE) (globalThis as { __castleForce?: string }).__castleForce = FORCE;
 const engine = createEngine([castleMod]);
 const R = castleRu as Record<string, string>;
 const tr = createTranslator({ ru: [castleRu] }, "ru", "ru");
@@ -13,7 +14,7 @@ const t = (key: string, params?: Record<string, unknown>) => { const x = plural(
 const scen = process.argv[2] ?? "none", days = +(process.argv[3] ?? 2), seed = +(process.argv[4] ?? 1), contract = process.argv[5] ?? "open";
 const FX: Record<string, Record<string, unknown>[]> = {
   none: [], small: [{ do: "size", v: 0 }], big: [{ do: "size", v: 2 }], limp: [{ do: "fx", id: "limp" }], keen: [{ do: "fx", id: "keen_back" }], fullcup: [{ do: "fx", id: "full_cup" }],
-  seal: [{ do: "fx", id: "seal_zone" }], take: ["marta", "ingrid", "lissa", "isolde", "veda"].map((her) => ({ do: "clause", her, id: "take_her" })), reward: [{ do: "rewards", v: 3 }], sealfull: [{ do: "fx", id: "seal" }], heat: [{ do: "desire", v: 95 }], dry: [{ do: "dry3" }],
+  seal: [{ do: "fx", id: "seal_zone" }], take: ["marta", "ingrid", "lissa", "isolde", "veda"].map((her) => ({ do: "clause", her, id: "take_her" })), reward: [{ do: "rewards", v: 3 }], two: ["marta", "ingrid", "lissa", "isolde", "veda"].map((her) => ({ do: "clause", her, id: "two_on_one" })), sealfull: [{ do: "fx", id: "seal" }], heat: [{ do: "desire", v: 95 }], dry: [{ do: "dry3" }],
 };
 const label = (a: Action) => { const d = engine.actionDef(a.type)!; const g = d.describe?.(a); return g ? t(g.key, g.params as Record<string, unknown>) : t(d.labelKey); };
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
