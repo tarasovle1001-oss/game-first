@@ -826,3 +826,12 @@
 - He no longer moves in his sleep: fist_hump, lazy_hump, exam are not picked while he sleeps.
 - Frames generated locally (cards_n61.py): serve_table_n, whisper_hj~cum, potion_keen_back~cum, edge_ice~cum, ride_face_hold~cum, tease_denial_n~cum, dildo_him_stroke_n~cum (rimming_him_n~cum rejected - no rimming on the frames).
 - Read the game as text (play.ts, 3 runs) and fixed: two "collects" in one finish (vial + goblet); "her lazy palm under the table" while dusting (own line at work without a table); a hypnosis session in the kitchen with others there (only without other eyes now); "27 minutes you served her with your mouth" after her titfuck (own "left" ending); "you grab her - and you come to her yourself" (one opener); through the hole in the wall no lines about her face, smile or sitting; Lissa's edging opener that told its ending; "she kneels and takes you in her mouth" twice in a row; Veda frowning at her own wish ("this is not in the contract"); her remark on his behind not twice in a scene.
+
+## castle-146 (12.12 night, iteration 2: scene chains by state)
+
+- test/scen.ts: new scenarios `take` (gives every heroine the "take her" clause) and `reward` (3 rewards); env PREFER now also walks the bot to a heroine's room. Hidden test cheats `clause` and `rewards` in meta.ts.
+- Bot finding: the "take her" and "reward" flows never showed up in normal runs simply because no preset contract has `take_her` and rewards start at 0 - not a bug, but the test needed the cheat.
+- Take flow read through: standing variants (wall_pin_her, stand_carry, window_doggy, counter/table/desk, shelf, stairs, corridor) no longer get lying lines ("you on top", "into the pillow", "on your back"); her retake on a standing variant has its own line (sc.retake.stand).
+- Variant lines with bed words (bed, pillow, blanket, sheets) are dropped where there is no bed (pv lines go through bedOk).
+- Limp potion (from iteration 1): penis acts other than soft_play are not offered; hard-erection lines filtered.
+- Checked: vitest 15/15, leaks 0, audit 6x6: FALLBACK/DRESSED as in 145, CAME_NO_CUM 3 (Veda toy_in/stretch - no cum frames drawn), CUM_BEFORE 1.

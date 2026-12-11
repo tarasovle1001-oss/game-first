@@ -33,13 +33,18 @@ export function registerMeta(api: ModApi): void {
     id: "castle/cheat",
     labelKey: "act.cheat",
     enumerate: () => [],
-    accepts: (_s, a) => (CHEATS as readonly string[]).includes(String(a.payload?.do)) || (a.payload?.do === "call" && HEROINES.includes(a.payload.who as HeroineId)),
+    accepts: (_s, a) => (CHEATS as readonly string[]).includes(String(a.payload?.do)) || a.payload?.do === "fx" || a.payload?.do === "size" || a.payload?.do === "desire" || a.payload?.do === "clause" || a.payload?.do === "rewards" || (a.payload?.do === "call" && HEROINES.includes(a.payload.who as HeroineId)),
     apply(ctx, a) {
       const S = cs(ctx.state), what = a.payload!.do as string;
       S.flags.cheated = 1;
       if (what === "coin") S.hero.coin += 500;
       else if (what === "favor") for (const h of HEROINES) S.her[h].favor = clamp(S.her[h].favor + 20, -100, 100);
       else if (what === "mood") for (const h of HEROINES) S.her[h].mood = clamp(S.her[h].mood + 20, -100, 100);
+      else if (what === "fx") S.effects[String(a.payload!.id)] = S.now + Number(a.payload!.minutes ?? 600); // castle-145: for test scenarios (test/scen.ts) - a potion or seal held on
+      else if (what === "clause") { const her = a.payload!.her as HeroineId, id = String(a.payload!.id); if (!S.contract.clauses.some((c) => c.her === her && c.id === id)) S.contract.clauses.push({ id, her, mode: "always", since: S.now, until: 0 }); }
+      else if (what === "rewards") S.contract.rewards = Math.max(S.contract.rewards, Number(a.payload!.v ?? 3));
+      else if (what === "size") S.hero.size = Math.max(0, Math.min(2, Number(a.payload!.v)));
+      else if (what === "desire") for (const h of HEROINES) S.her[h].desire = Number(a.payload!.v);
       else if (what === "arousal0") S.hero.arousal = 0;
       else if (what === "arousal80") S.hero.arousal = 80;
       else if (what === "dry3") S.hero.daysDry += 3;

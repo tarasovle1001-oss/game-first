@@ -50,6 +50,8 @@ function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
   if (a.cond === "soft" && sc.soft <= 0 && !fx(S, "limp")) return false; // castle-136: the potion of limpness - soft all day
   if (a.cond === "passage" && sc.room !== "gallery" && sc.room !== "stairs") return false;
   if (a.hard && sc.soft > 0) return false;
+  // castle-146 (night scenarios: under the limpness potion she kept edging him and he humped her fist): limp all day - on the front only her play with the soft one (stroke, mouth, trying to put it in), then his behind or her own pleasure
+  if (fx(S, "limp") && a.zone === "penis" && a.id !== "soft_play") return false;
   if ((a.id === "giant_play") !== fx(S, `giant_${sc.who}`)) return false; // a giantess does nothing else, and nobody else does this
   if (a.id === "massage_hump" && !(sc.seen ?? []).includes("act:massage_her")) return false; // 09.12 night: only after he oiled her back
   // 06.12 (Alexey: "lines about the near orgasm and the next wave at arousal 20 - these must go together"): the acts about the edge only when he is near it
@@ -293,6 +295,9 @@ const actLimit = (id: string) => (SHORT.has(id) ? 2 : 4);
 const AWAKE_RX = /смотр|взгляд|глаза|командует|приказ|смена позиции|не дёргайся|не шевелись|держись|кусает тебя за губу|мочку|пленн|ты отвечаешь|ты пытаешься|ты стискиваешь|ты сжимаешь|ты двигаешься|ты толкаешься|просишь|спрашивает|скажи|\?\"/i;
 /** castle-145: what he cannot see through a hole in the wall */
 const HIDDEN_RX = /смотр|взгляд|глаз|садится|сидит|лицо|лице|улыба|ухмыл|конторк|отстраня|кивает|губ|подмигива|краснеет|прикусывает/i;
+/** castle-146: the variants drawn standing - lines of lying down and "you on top" do not fit them */
+const STANDING = new Set(["wall_pin_her", "stand_carry", "window_doggy", "counter_sex", "table_sex", "library_shelf_pin", "stairs_ride", "standing_cunni", "desk_sex_her", "corridor_pin"]);
+const LYING_RX = /ты сверху|на спину|в постель|постел|подушк|лёжа|ложится|опрокидыва|обнимает тебя ногами|перевора/i;
 const AWAKE_ONLY = /^(fist_hump|lazy_hump|exam|serve|kneel|worship|foot_|feet|massage_her|rimming_her|beg|boot|stroke_for_her|masturbate|self_|talk$|chess|spank_her)/;
 function pickAct(ctx: Ctx, quiet = false): void {
   const S = cs(ctx.state), sc = S.scene!, who = sc.who, h = S.her[who];
@@ -377,6 +382,8 @@ function beat(ctx: Ctx): void {
     const caged = a.id === "feet" && !!ruleHolder(S, "cage"); // 06.12 night: feet are allowed on the belt - and then they play with the belt
     const pool = caged ? [1, 2, 3].map((n) => `sc.feet.cage.${n}`) : mine.length ? mine : [...(ctx.rng.chance(0.7) ? own : []), ...common, ...own];
     { const ok = pool.filter((k) => fitsAct(k, a.id, !!ruleHolder(S, "cage"))); if (ok.length) pool.splice(0, pool.length, ...ok); } // castle-126 (#90): the act's own lines pass the same checks as the rest
+    { const sv = sc.pv && sc.pv.act === a.id ? sc.pv.key ?? "" : ""; if (STANDING.has(sv)) { const ok = pool.filter((k) => !LYING_RX.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } }
+    if (fx(S, "limp")) { const ok = pool.filter((k) => !/твердее|встаёт|встал|стоит колом|каменн|налил|упругий/i.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); }
     if (returning || (!changed && seen.some((k) => START_RX.test(castleRu[k] ?? "")))) { const ok = pool.filter((k) => !START_RX.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // castle-145 (night read): "kneels and takes you in her mouth" twice in a row - one start per act
     if (who === "isolde") { const ok = pool.filter((k) => k.includes(".isolde") || !/хихика|смеётся|хохоч|краснеет|визжит|пищит|ахает|стонет|рычит/i.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // 07.12 night: Isolde keeps her face - no "moans loudly on purpose"
     if (ruleHolder(S, "cage")) { const ok = pool.filter((k) => fitsAct(k, a.id, true)); if (ok.length) pool.splice(0, pool.length, ...ok); }
@@ -395,7 +402,9 @@ function beat(ctx: Ctx): void {
     const hr = Math.floor((S.now % 1440) / 60), day = hr >= 8 && hr < 18;
     // 08.12 night: "the candle burned down a finger" at 08:39; "she squeezes your hand" while invisible bonds hold his wrists
     const timeOk = (k: string) => (!day || !/свеч[аиуе]? оплыл|свеча|свечи|лампа|темнот|ночь/i.test(castleRu[k] ?? "")) && (!sc.bound || !/твою руку|твои руки|твоей руке|твоих рук|за руку|руку тебе на/i.test(castleRu[k] ?? ""));
-    const placeOk = (k: string) => timeOk(k) && (bedOk || !/кроват|подушк|одеял|простын/i.test(castleRu[k] ?? "")) && (!sc.watch || (!/кресл|письм|страниц|перелист|за стол|конторк|книг|стража|с утренних учений/i.test(castleRu[k] ?? "") && !AWAKE_RX.test(castleRu[k] ?? "")));
+    const standOk = (k: string) => !STANDING.has(sc.pv && sc.pv.act === a.id ? sc.pv.key ?? "" : "") || !LYING_RX.test(castleRu[k] ?? ""); // castle-146 (night scenarios: "against the wall" - then "you are on top, she wraps her legs around you")
+    const softOk = (k: string) => standOk(k) && !fx(S, "limp") || !/твердее|встаёт|встал|стоит колом|каменн|налил|упругий/i.test(castleRu[k] ?? ""); // castle-146: limp all day - no "he hardens in her fingers"
+    const placeOk = (k: string) => timeOk(k) && softOk(k) && (bedOk || !/кроват|подушк|одеял|простын/i.test(castleRu[k] ?? "")) && (!sc.watch || (!/кресл|письм|страниц|перелист|за стол|конторк|книг|стража|с утренних учений/i.test(castleRu[k] ?? "") && !AWAKE_RX.test(castleRu[k] ?? "")));
     // castle-125 (#71): when the act gives her nothing (she teases, denies, watches him), no "her fingers dig into the armrest" out of nowhere
     const herOk = (k: string) => a.hers >= 6 || sc.her >= 60 || !/впива|дышит чаще|дыхание .{0,20}сбива|дрож|стонет|прикусывает губу|выгибается|мокр|её трясёт|кончает/i.test(castleRu[k] ?? "");
     herFlow.splice(0, herFlow.length, ...herFlow.filter((k) => placeOk(k) && hidden(k) && herOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
@@ -409,7 +418,7 @@ function beat(ctx: Ctx): void {
     if (changed && !sc.watch) { const shown = sc.pv?.key ?? SHEET_ID[a.id] ?? a.id; if (hasPic(who, shown) && !CLOTHED_SCENES.has(shown)) sc.undressed = true; }
     const pv = changed ? sc.pv?.key : undefined;
     if (pv && `pvin.${pv}.1` in castleRu) sc.lines.push({ key: vary(ctx, `pvin.${pv}.1`), params: name(who) }); // castle-142 (#53 "how did he end up in the hole in the wall?"): a set-up variant says how they got there
-    const pvOk = (k: string) => k in castleRu && !seen.includes(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage")) && (!sc.bound || !/твою руку|твои руки|твоей руке|твоих рук|за руку/i.test(castleRu[k] ?? "")); // 09.12 night: in the belt no variant line takes him in hand
+    const pvOk = (k: string) => k in castleRu && !seen.includes(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage")) && (bedOk || !/кроват|подушк|одеял|простын|постел/i.test(castleRu[k] ?? "")) /* castle-146: no "into the bed, face in the pillow" in Marta's storeroom - such a variant is dropped there */ && (!sc.bound || !/твою руку|твои руки|твоей руке|твоих рук|за руку/i.test(castleRu[k] ?? "")); // 09.12 night: in the belt no variant line takes him in hand
     const pvOwn = pv ? [1, 2, 3].map((n) => `pv.${pv}.${who}.${n}`).filter(pvOk) : [];
     const pvKeys = pvOwn.length && ctx.rng.chance(0.6) ? pvOwn : pv ? [1, 2, 3, 4].map((n) => `pv.${pv}.${n}`).filter((k) => pvOk(k) && (who !== "isolde" || !/хихика|смеётся|смеяться|хохоч|краснеет|ахает|стонет|постанывает/i.test(castleRu[k] ?? ""))) : [];
     if (pv && !pvKeys.length && sc.pv) sc.pv.key = undefined;
@@ -976,7 +985,7 @@ export function registerScene(api: ModApi): void {
         sc.hisAct = sc.act;
         beat(ctx);
         // she takes the lead back when her power is high
-        if ((sc.phase as string) !== "after" && ctx.rng.chance(sc.mode === "reward" ? 0 : sc.mode === "taken" ? 0.025 : h.power / 200)) (sc.lead = "her"), (sc.retook = true), sc.lines.push({ key: "sc.retake", params: name(who) }); // 07.12 (A4): taken by the contract she lets him stay on top about nine times in ten
+        if ((sc.phase as string) !== "after" && ctx.rng.chance(sc.mode === "reward" ? 0 : sc.mode === "taken" ? 0.025 : h.power / 200)) (sc.lead = "her"), (sc.retook = true), sc.lines.push({ key: STANDING.has(sc.pv?.key ?? "") ? "sc.retake.stand" : "sc.retake", params: name(who) }); // castle-146: standing at the wall she does not "throw him on his back"; 07.12 (A4): taken by the contract she lets him stay on top about nine times in ten
         return;
       }
       if (what === "go") return hers();
