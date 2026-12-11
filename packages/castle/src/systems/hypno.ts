@@ -66,7 +66,9 @@ export function registerHypno(api: ModApi): void {
       const able = (h: HeroineId) => (S.her[h].power >= 10 || h === "isolde" || h === "veda") && hasPic(h, "hypno_pendulum");
       const out = ctx.state.where[HERO] === "village"; // castle-140 (#28 "Isolde walked all the way to the village to hypnotise me"): only in the castle she comes for it
       const near = here.filter(able), far = near.length || busy || out ? [] : HEROINES.filter((h) => free(h) && able(h) && ctx.state.where[h] !== "village"); // at his work only she who is already beside him
-      const who = near.length && ctx.rng.chance(busy ? 0.15 : 0.4) ? ctx.rng.pick(near) : far.length && ctx.rng.chance(0.12) ? ctx.rng.pick(far) : undefined;
+      const who0 = near.length && ctx.rng.chance(busy ? 0.15 : 0.4) ? ctx.rng.pick(near) : far.length && ctx.rng.chance(0.12) ? ctx.rng.pick(far) : undefined;
+      // castle-145 (night read: "Veda comes into the kitchen - 'sit, a session today' - with Marta and Lissa right there"): a session only without other eyes
+      const who = who0 && !HEROINES.some((h) => h !== who0 && ctx.state.where[h] === ctx.state.where[HERO] && S.her[h].doing !== "sleep") ? who0 : undefined;
       if (who) {
         S.flags.remoteAt = S.now;
         if (!near.length) (ctx.state.where[who] = ctx.state.where[HERO]!), S.missed.push({ key: vary(ctx, "hypno.come.1"), params: { name: `name.${who}` } });

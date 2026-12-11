@@ -229,7 +229,7 @@ export function registerSide(api: ModApi): void {
       // castle-131 (Alexey 10.12: "he gropes her - that is 'Пристать к ней'"): his move is its own moment with its picture - his hands on her, her answer; the act begins on the next click
       const grope = !take && hasPic(her, "grope_her");
       if (grope) S.flags.foreAt = S.now; // no second foreplay inside the scene
-      startScene(ctx, her, true, undefined, [...(grope ? [{ key: vary(ctx, "visit.grope.1"), params: { name: `name.${her}` } }] : []), ...(veiled ? [{ key: vary(ctx, `visit.veiled.${her}.1`), params: { name: `name.${her}` } }] : []), { key: take ? vary(ctx, "visit.take") : `visit.come.${her}.2` in castleRu ? vary(ctx, `visit.come.${her}.1`) : "visit.come", params: { name: `name.${her}` } }, ...thanks], take ? "taken" : undefined); // 06.12 night: each meets him her own way; 07.12 (A4): taken - he leads
+      startScene(ctx, her, true, undefined, [...(grope ? [{ key: vary(ctx, "visit.grope.1"), params: { name: `name.${her}` } }] : []), ...(veiled ? [{ key: vary(ctx, `visit.veiled.${her}.1`), params: { name: `name.${her}` } }] : []), ...(grope && !take ? [] : [{ key: take ? vary(ctx, "visit.take") : `visit.come.${her}.2` in castleRu ? vary(ctx, `visit.come.${her}.1`) : "visit.come", params: { name: `name.${her}` } }]), ...thanks] /* castle-145 (night read): his hands on her already said how he came to her - no second "you come to her yourself" */, take ? "taken" : undefined); // 06.12 night: each meets him her own way; 07.12 (A4): taken - he leads
       const sc = S.scene;
       if (grope && sc && sc.who === her && !sc.openPic) {
         sc.openPic = "grope_her";

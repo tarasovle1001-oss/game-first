@@ -6,12 +6,14 @@ const CLOTHED_FRAMES = new Set<string>(["marta_dildo_him~3", "ingrid_dildo_him~3
 const NUDE_FRAMES = new Set<string>(["veda_fisting_him"]);
 const WHO = /^(marta|ingrid|lissa|isolde|veda)_/;
 /** Is she dressed on this frame (file name without .png, e.g. "lissa_dildo_him~3", "marta_prostate~cum")? */
+/** castle-145 (night audit): drawn in her robe or dress by their nature - Veda's exam and bed rest, a striptease, the new night frames on his face (12.12) - never "dressed again" */
+const DRESS_FREE = new Set<string>(["exam", "bedrest", "striptease", "night_sleep_facesit", "stretch_1", "stretch_2", "stretch_3", "stretch_course", "milking_couch", "cage_milk", "precum_collect"]);
 export function clothedFrame(name: string): boolean {
   if (CLOTHED_FRAMES.has(name)) return true;
   if (NUDE_FRAMES.has(name)) return false;
   const [key, suf = ""] = name.split("~");
   const m = WHO.exec(key ?? ""); if (!m) return false;
   const scene = key!.slice(m[0].length);
-  if (scene.endsWith("_n")) return false;
+  if (scene.endsWith("_n") || DRESS_FREE.has(scene)) return false;
   return suf.startsWith("cum") ? CLOTHED_CUM.has(scene) : CLOTHED_SCENES.has(scene);
 }

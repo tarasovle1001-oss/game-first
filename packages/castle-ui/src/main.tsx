@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-144";
+export const BUILD = "castle-145";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -359,7 +359,9 @@ function Pic({ keys, tick = 0, cum = false, hot = false, nude = false }: { keys:
   useEffect(() => setShift(0), [sig]); // a new moment starts from the frame the game picks
   // castle-142: once undressed, frames where she is dressed are left out - unless nothing else is left for this moment
   const dressOk = (l: string[]) => l.filter((n) => !BAD.has(n) && !(nude && clothedFrame(n)));
-  const good = (l: string[]) => { const d = dressOk(l); return d.length || !nude ? d : l.filter((n) => !BAD.has(n)); };
+  // castle-145 (night audit 12.12: "undressed - and the act's only frames show her dressed"): first every key strictly by dress; the dressed frames only when no key of this moment has a fitting one
+  let lax = false;
+  const good = (l: string[]) => (lax ? l.filter((n) => !BAD.has(n)) : dressOk(l));
   const clean = (f: { main: string[]; cum: string[]; hot: string[] } | null | undefined) => { if (!f) return null; const g = { main: good(f.main), cum: good(f.cum), hot: good(f.hot) }; return g.main.length || g.cum.length || g.hot.length ? g : null; };
   let pool: string[] = [], lead = 0; // pool: every frame the scene could show here; the first `lead` are the ones it picks from by itself
   // a key marked "!" is a finish picture of its own (cum_cup, flood_mouth, night_sleep_cleanup): when it has frames, they are shown as they are
@@ -368,11 +370,16 @@ function Pic({ keys, tick = 0, cum = false, hot = false, nude = false }: { keys:
   for (const k of keys) probeKey(k, () => bump((x) => x + 1));
   if (!pool.length && keys.some((k) => !FRAMES.has(k))) { for (const k of keys) { if (!FRAMES.has(k)) return null; if (clean(FRAMES.get(k))) break; } } // still probing a more specific key
   // castle-140 (playtest 128 #2 "it says oil massage, the frame shows him coming"): a key that has only finish frames is not shown before he comes
-  const found = keys.map((k) => clean(FRAMES.get(k))).filter((f): f is NonNullable<typeof f> => !!f && (cum || f.main.length > 0 || f.hot.length > 0));
+  const pick = () => keys.map((k) => ({ k, f: clean(FRAMES.get(k)) })).filter((x): x is { k: string; f: NonNullable<ReturnType<typeof clean>> } => !!x.f && (cum || x.f.main.length > 0 || x.f.hot.length > 0));
+  let fk = pick();
+  if (nude && !fk.some((x) => !/_(nude|work)$/.test(x.k))) (lax = true), (fk = pick()); // castle-145: her act dressed beats a standing portrait
+  const found = fk.map((x) => x.f);
+  // castle-145 (night audit: "her fist, the peak frame shows her plain handjob"): the peak frames only of this same act (with or without "_n"), never of the next key in line
+  const act0 = fk[0] ? fk[0].k.replace(/_(n|gift)$/, "") : "";
   if (!pool.length) {
     if (!found.length) return null;
     // 09.12 night: after he came (or near the peak) the first key that has finish (peak) frames wins - a variant without its own ~cum gives way to the act's frame
-    const f = (cum && found.find((x) => x.cum.length)) || (hot && found.find((x) => x.hot.length)) || found[0]!;
+    const f = (cum && found.find((x) => x.cum.length)) || (hot && fk.find((x) => x.f.hot.length && x.k.replace(/_(n|gift)$/, "") === act0)?.f) || found[0]!;
     const list = cum && f.cum.length ? f.cum : hot && f.hot.length ? f.hot : f.main.length ? f.main : f.hot.length ? f.hot : f.cum;
     pool = [...list]; lead = list.length;
   }

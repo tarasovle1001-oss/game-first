@@ -77,7 +77,7 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
     const gift = !sc.watch && giftDay(S, sc.who), open0 = sc.openPic && sc.beats <= 1 ? (gift && hasPic(sc.who, `${sc.openPic}_gift`) ? `${sc.openPic}_gift` : sc.openPic) : undefined;
     const fin = sc.phase === "after" && sc.cuddled ? "after_cuddle" : came ? finishPic(S, sc, base) : open0, v = sc.watch ? undefined : sc.pv && sc.pv.act === sc.act ? sc.pv.key : undefined; // castle-121: the variant chosen with its line, not a new guess
     // castle-142: once they are undressed, the naked version of a frame drawn with her dressed goes first (<key>_n, generated 12.12)
-    const nv = (k: string) => (sc.undressed ? (hasPic(sc.who, `${k}_n`) ? [`${sc.who}_${k}_n`] : []) : gift && hasPic(sc.who, `${k}_gift`) ? [`${sc.who}_${k}_gift`] : []); // castle-142: still dressed and in his gift - the gift frame
+    const nv = (k: string) => (sc.undressed ? (hasPic(sc.who, `${k}_n`) || hasPic(sc.who, `${k}_n~cum`) ? [`${sc.who}_${k}_n`] : []) : gift && hasPic(sc.who, `${k}_gift`) ? [`${sc.who}_${k}_gift`] : []); // castle-142: still dressed and in his gift - the gift frame
     // castle-143 (playtest 142 #76 "it says on her face, the frames show only the edge"): when the act has no finish frames of its own, the frame of where he came goes before it
     const ownCum = (k?: string) => !!k && hasPic(sc.who, `${k}~cum`);
     const earlyFin = came && !sc.watch && !TOY_FIN.has(sc.act) && !fin && !ownCum(v) && !ownCum(base) && sc.end !== "ruined";
@@ -101,7 +101,7 @@ export function pictureMoment(state: GameState, id: HeroineId): { tick: number; 
   if (!sc || (sc.who !== id && !sc.others.includes(id))) return { tick: Math.floor(S.now / 30), cum: false, hot: false, nude: false }; // castle-125 (#70)
   const came = sc.phase === "after" && ["full", "early", "handsfree", "own", "ruined"].includes(sc.end ?? "");
   // 05.12 (Alexey: "c3 - precum and strings, cum only on his orgasms"): the peak frames `~hot` while he is close (80+) and has not come yet
-  return { tick: Math.floor(sc.beats / 4) + (sc.round - 1) * 2, cum: came, hot: !came && sc.phase !== "after" && S.hero.arousal >= 80, nude: !!sc.undressed };
+  return { tick: Math.floor(sc.beats / 4) + (sc.round - 1) * 2, cum: came, hot: !came && sc.phase !== "after" && S.hero.arousal >= 80, nude: !!sc.undressed && !sc.watch }; // castle-145: a night frame is what she wore to his bed - no dress filter while he sleeps
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------

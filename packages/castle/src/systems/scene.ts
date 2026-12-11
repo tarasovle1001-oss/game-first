@@ -291,7 +291,9 @@ const actLimit = (id: string) => (SHORT.has(id) ? 2 : 4);
 /** B-22: she picks the next act by her taste; a bad mood pulls towards what puts him in his place (S-5). */
 /** castle-143 (playtest 142 #80 "he is asleep - strange remarks"): lines that need him awake - her eyes on his, her orders, his answers */
 const AWAKE_RX = /смотр|взгляд|глаза|командует|приказ|смена позиции|не дёргайся|не шевелись|держись|кусает тебя за губу|мочку|пленн|ты отвечаешь|ты пытаешься|ты стискиваешь|ты сжимаешь|ты двигаешься|ты толкаешься|просишь|спрашивает|скажи|\?\"/i;
-const AWAKE_ONLY = /^(serve|kneel|worship|foot_|feet|massage_her|rimming_her|beg|boot|stroke_for_her|masturbate|self_|talk$|chess|spank_her)/;
+/** castle-145: what he cannot see through a hole in the wall */
+const HIDDEN_RX = /смотр|взгляд|глаз|садится|сидит|лицо|лице|улыба|ухмыл|конторк|отстраня|кивает|губ|подмигива|краснеет|прикусывает/i;
+const AWAKE_ONLY = /^(fist_hump|lazy_hump|exam|serve|kneel|worship|foot_|feet|massage_her|rimming_her|beg|boot|stroke_for_her|masturbate|self_|talk$|chess|spank_her)/;
 function pickAct(ctx: Ctx, quiet = false): void {
   const S = cs(ctx.state), sc = S.scene!, who = sc.who, h = S.her[who];
   sc.herPick = true; // 06.12 night: she chose the next act - the turn gets her word
@@ -375,10 +377,12 @@ function beat(ctx: Ctx): void {
     const caged = a.id === "feet" && !!ruleHolder(S, "cage"); // 06.12 night: feet are allowed on the belt - and then they play with the belt
     const pool = caged ? [1, 2, 3].map((n) => `sc.feet.cage.${n}`) : mine.length ? mine : [...(ctx.rng.chance(0.7) ? own : []), ...common, ...own];
     { const ok = pool.filter((k) => fitsAct(k, a.id, !!ruleHolder(S, "cage"))); if (ok.length) pool.splice(0, pool.length, ...ok); } // castle-126 (#90): the act's own lines pass the same checks as the rest
-    if (returning) { const ok = pool.filter((k) => !START_RX.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); }
+    if (returning || (!changed && seen.some((k) => START_RX.test(castleRu[k] ?? "")))) { const ok = pool.filter((k) => !START_RX.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // castle-145 (night read): "kneels and takes you in her mouth" twice in a row - one start per act
     if (who === "isolde") { const ok = pool.filter((k) => k.includes(".isolde") || !/хихика|смеётся|хохоч|краснеет|визжит|пищит|ахает|стонет|рычит/i.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // 07.12 night: Isolde keeps her face - no "moans loudly on purpose"
     if (ruleHolder(S, "cage")) { const ok = pool.filter((k) => fitsAct(k, a.id, true)); if (ok.length) pool.splice(0, pool.length, ...ok); }
     if (sc.watch) { const ok = pool.filter((k) => !/кресл|письм|страниц|перелист|за стол|конторк|книг/i.test(castleRu[k] ?? "") && !AWAKE_RX.test(castleRu[k] ?? "")); pool.splice(0, pool.length, ...(ok.length ? ok : [1, 2, 3, 4].map((n) => `sleep.beat.${who}.${n}`).filter((k) => k in castleRu))); } // 08.12 night: in his bed at night she reads no letters and leans on no armchair
+    const hidden = /^wall_hole/.test(sc.pv?.key ?? "") ? (k: string) => !HIDDEN_RX.test(castleRu[k] ?? "") : () => true; // castle-145 (night read): through the hole in the wall he does not see her sit, smile or look
+    { const ok = pool.filter(hidden); if (ok.length) pool.splice(0, pool.length, ...ok); }
     if (sc.bound) { const ok = pool.filter((k) => !/твою руку|твои руки|твоей руке|твоих рук|за руку|руку тебе на/i.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // 08.12 night: his hands are tied // 08.12 night: her own act lines too - no "takes you in her fist" in the belt
     const fresh = pool.filter((k) => !seen.includes(k));
     // 06.12 night: lines that speak of a long time ("half an hour? an hour?") only when it has been long; half the time her own line of the flow
@@ -394,8 +398,8 @@ function beat(ctx: Ctx): void {
     const placeOk = (k: string) => timeOk(k) && (bedOk || !/кроват|подушк|одеял|простын/i.test(castleRu[k] ?? "")) && (!sc.watch || (!/кресл|письм|страниц|перелист|за стол|конторк|книг|стража|с утренних учений/i.test(castleRu[k] ?? "") && !AWAKE_RX.test(castleRu[k] ?? "")));
     // castle-125 (#71): when the act gives her nothing (she teases, denies, watches him), no "her fingers dig into the armrest" out of nowhere
     const herOk = (k: string) => a.hers >= 6 || sc.her >= 60 || !/впива|дышит чаще|дыхание .{0,20}сбива|дрож|стонет|прикусывает губу|выгибается|мокр|её трясёт|кончает/i.test(castleRu[k] ?? "");
-    herFlow.splice(0, herFlow.length, ...herFlow.filter((k) => placeOk(k) && herOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
-    commonFlow.splice(0, commonFlow.length, ...commonFlow.filter((k) => placeOk(k) && herOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
+    herFlow.splice(0, herFlow.length, ...herFlow.filter((k) => placeOk(k) && hidden(k) && herOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
+    commonFlow.splice(0, commonFlow.length, ...commonFlow.filter((k) => placeOk(k) && hidden(k) && herOk(k) && fitsAct(k, a.id, !!ruleHolder(S, "cage"))));
     const flow = a.id === "giant_play" ? [] : herFlow.length && (ctx.rng.chance(0.5) || !commonFlow.length) ? herFlow : commonFlow; // 09.12 night: a giantess has only her own lines
     const firstKey = changed && !returning && sc.beats <= 2 ? [1, 2, 3, 4].map((n) => `sc.${a.id}.first.${n}`).filter((k) => k in castleRu) : [];
     // 09.12 night: when the act is drawn in another place or pose (towel in the bath, the stocks, the kitchen table), its first line says so
@@ -447,7 +451,7 @@ function beat(ctx: Ctx): void {
       sc.lines.push({ key: "sc.stretch", params: { cm: cmStr(STRETCH_CM[hero.stretch]!) } });
       sc.lines.push({ key: vary(ctx, `stretch.say.${who}.${hero.stretch >= 6 ? "hi" : hero.stretch >= 3 ? "mid" : "lo"}.1`), params: name(who) }); // castle-143 (playtest 142 #65 "her remarks about his behind and the stretching matter a lot"): what she says of it, by how far he has come
       sc.note = true;
-    } else if (INSIDE_ACTS.has(sc.act) && changed === false && ctx.rng.chance(0.18)) sc.lines.push({ key: vary(ctx, `ass.say.${who}.${hero.stretch >= 6 ? "hi" : hero.stretch >= 3 ? "mid" : "lo"}.1`), params: name(who) }); // castle-143 (#65): now and then, while she is in him
+    } else if (INSIDE_ACTS.has(sc.act) && changed === false && ctx.rng.chance(0.18)) { const ak = vary(ctx, `ass.say.${who}.${hero.stretch >= 6 ? "hi" : hero.stretch >= 3 ? "mid" : "lo"}.1`); if (!seen.includes(ak)) seen.push(ak), sc.lines.push({ key: ak, params: name(who) }); } // castle-143 (#65): now and then, while she is in him; castle-145: not the same line twice
     if (sc.soft > 0 && a.zone === "penis" && --sc.soft === 0) {
       sc.lines.push({ key: vary(ctx, "sc.hard_again") });
       // castle-140 (#41 "he stands again - and she still plays with the soft one"): her game with the soft one is over the moment he is hard
@@ -468,7 +472,7 @@ function beat(ctx: Ctx): void {
   if (early && !fed && hero.arousal >= EDGE && (sc.holds ?? 0) < (who === "marta" ? 3 : 2)) {
     sc.holds = (sc.holds ?? 0) + 1;
     hero.arousal = ctx.rng.int(58, 70);
-    const cools = [1, 2, 3, 4, 5].map((n) => `sc.cool.${who}.${n}`).filter((k) => k in castleRu && fitsAct(k, sc.act, !!ruleHolder(S, "cage")) && k !== `sc.cool.${who}.${S.flags[`cool_${who}`] ?? 0}`); // 07.12 (#43): no "she takes her hands away" when her hands were not on him
+    const cools = [1, 2, 3, 4, 5].map((n) => `sc.cool.${who}.${n}`).filter((k) => k in castleRu && fitsAct(k, sc.act, !!ruleHolder(S, "cage")) && k !== `sc.cool.${who}.${S.flags[`cool_${who}`] ?? 0}` && !(/^wall_hole/.test(sc.pv?.key ?? "") && HIDDEN_RX.test(castleRu[k] ?? "")) && !(sc.watch && AWAKE_RX.test(castleRu[k] ?? ""))); // 07.12 (#43): no "she takes her hands away" when her hands were not on him
     const ck = cools.length ? ctx.rng.pick(cools) : `sc.cool.${who}.3`;
     S.flags[`cool_${who}`] = +ck.slice(-1);
     sc.lines.push(actDef(sc.act).zone === "her" ? { key: vary(ctx, "sc.coolher.1"), params: name(who) } : { key: ck, params: name(who) }); // 06.12 night: her hands are not on him while he pleases her
@@ -636,7 +640,7 @@ export function finish(ctx: Ctx, how: string): void {
   else if (how === "ruined") (hero.arousal = hero.arousal / 2), sc.lines.push({ key: `end.${who}.ruined.${ctx.rng.int(1, 2)}`, params: { minutes } });
   else if (how === "deny") sc.lines.push({ key: `end.${who}.deny.${ctx.rng.int(1, 3)}`, params: { minutes } });
   else if (how === "barred") sc.lines.push({ key: vary(ctx, `end.barred.${who}.1`), params: { ...name(who), minutes } }); // 07.12 (#30): the rule said why; she only lets go
-  else if (how === "left") sc.lines.push({ key: `visit.${who}.serve`, params: { minutes } });
+  else if (how === "left") sc.lines.push(["oral_her", "facesit", "rimming_her", "worship", "serve_table"].includes(sc.act) ? { key: `visit.${who}.serve`, params: { minutes } } : { key: vary(ctx, "fin.left.1"), params: { ...name(who), minutes } }); // castle-145 (night read): "27 minutes you served her with your mouth" after her titfuck
   else if (how === "stopped") sc.lines.push({ key: vary(ctx, "fin.stopped"), params: name(who) });
   else if (how === "left_bound") sc.lines.push({ key: "fin.left_bound", params: name(who) });
   else sc.lines.push({ key: how === "own" && ruleHolder(S, "cage") ? "fin.own.cage" : how === "own" && sc.act !== "talk" && actDef(sc.act).zone === "ass" ? "fin.own.ass" : vary(ctx, `fin.${how}`), params: name(who) }, ...orgasm(ctx, how === "handsfree" ? "handsfree" : "her").filter((l) => how === "own" || l.key.endsWith(".long")));
@@ -674,7 +678,7 @@ export function finish(ctx: Ctx, how: string): void {
   // 09.12 night: what becomes of it, drawn (pack_new "сперма как предмет", night_sleep_cleanup): a frame and one line
   if (came) {
     const pick = cumThing(ctx, fin, how);
-    if (pick) (sc.cumPic = pick), sc.lines.push({ key: vary(ctx, `cumfx.${pick}.1`), params: { ...name(who), other: `name.${sc.others[0] ?? who}` } });
+    if (pick) (sc.cumPic = pick), !(pick === "cum_cup" && fin === "collect_jar") && sc.lines.push({ key: vary(ctx, `cumfx.${pick}.1`), params: { ...name(who), other: `name.${sc.others[0] ?? who}` } }); // castle-145 (night read): "she holds out a vial" and then "she holds out a goblet" - one is enough
   }
   if (came && how === "full") {
     // sheet rows 38, 56-58, 81: what she does with it afterwards, by who she is

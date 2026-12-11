@@ -197,3 +197,17 @@ T["act.gift"] = "Купить подарок для {nameG} ({coin} монет)"
 
 # castle-144 (Alexey 12.12: Veda's bought dress "looks like an old nightgown" -> the short teal halter dress with the open back)
 T["outfit.veda"] = "Веде ты привозишь короткое платье тёмной морской зелени: завязка на шее, спина открыта до самой поясницы, бока тоже. Веда краснеет, поворачивается к зеркалу боком - и долго не может отвести взгляд."
+
+# castle-145 (night read): he comes in his breeches at work where there is no table
+T.update({
+"pants.stand.1": "Она стоит вплотную, и её рука на тебе всего пару движений. Ты кончаешь прямо в штаны, посреди дела, и стараешься не меняться в лице.",
+"pants.stand.2": "Ты держишь лицо, но не тело: от её ленивой ладони ты кончаешь прямо в штаны, стоя посреди работы.",
+})
+T.update({
+"fin.left.1": "{name} получает своё - и на этом для неё всё. Тебя она оставляет как есть: {minutes} минут, и ни капли тебе.",
+"fin.left.2": "{name} кончает, переводит дух и встаёт. \"Достаточно\". Ты остаёшься на краю, а она уже поправляет одежду.",
+})
+# castle-145 (night read): her own wish, not his attempt - she does not frown at it
+T["v.veda.offer_act.mid.1"] = "Веда задумчиво смотрит на тебя, как на сложный случай. \"Мне бы хотелось попробовать... {clause}. Впишем? Это для здоровья\"."
+# castle-145 (night read): the opener of her edging scene told its ending ("runs out of the door") - now it is how it begins
+T["ev.32"] = "Лисса загадочно улыбается и показывает тебе ладошку. \"Сегодня игра такая: до края и обратно. Сколько раз - решаю я\"."
