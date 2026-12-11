@@ -275,7 +275,7 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     if (i >= 0 && i < sc.lines.length - 1) (sc.held = sc.lines.slice(i + 1)), (sc.lines = sc.lines.slice(0, i + 1));
   }
 }
-export const NEVER_ASK = new Set(["feet", "spank"]);
+export const NEVER_ASK = new Set(["feet"]); // castle-140: spanking is fine (Alexey 11.12 21:48); feet only by his hand
 const STAY: Record<HeroineId, number> = { marta: 0.35, ingrid: 0.45, lissa: 0.8, isolde: 0.25, veda: 0.75 }; // castle-129: who stays the night after
 const FORE_KEYS = new Set(["kissing", "lap_sit", "corridor_pin", "bulge_palm"]);
 

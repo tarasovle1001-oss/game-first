@@ -98,8 +98,10 @@ export function taskPester(ctx: Ctx, def: TaskDef): Line[] {
     // castle-140 (#14 #27 #39 "a desk with Lissa while we clean; a desk with Ingrid at the drill"; #25 "it says he is soft, the frame shows him hard"): her hand under the table only at a table,
     // only when it is her hand (not her own idea of the hour) and when he is up; at the drill and the cleaning - her hands on him where they stand
     const AT_DESK = new Set(["duo_marta", "duo_isolde", "letters", "court", "accounts", "guests", "morning", "read"]);
-    const standPic = def.id === "duo_lissa" ? "lap_sit" : def.id === "duo_ingrid" || def.id === "duo_veda" || def.id === "herbs" || def.id === "rounds" ? (ctx.rng.chance(0.5) ? "grope_front" : "grope_ass") : null;
-    if (!under && !second && !flash && !ev && hero.arousal >= 40 && (AT_DESK.has(def.id) || (standPic && hasPic(pest, standPic)))) { setMoment(S, [pest], AT_DESK.has(def.id) || !standPic ? "hand_under_table" : standPic, 20); const p = cameInPants(ctx, pest, "table"); if (p) lines.push(...p); } // castle-130: frames for all now; on the brim her hand is enough
+    const OWN: Record<string, string> = { duo_lissa: "dust_tease", duo_ingrid: "spar_pin", duo_veda: "vial_press" }; // castle-140: frames of the work itself (local round l6)
+    const standPic = OWN[def.id] && hasPic(pest, OWN[def.id]!) ? OWN[def.id]! : def.id === "duo_lissa" ? "lap_sit" : def.id === "duo_ingrid" || def.id === "duo_veda" || def.id === "herbs" || def.id === "rounds" ? (ctx.rng.chance(0.5) ? "grope_front" : "grope_ass") : null;
+    const desk = AT_DESK.has(def.id) && hero.arousal >= 40; // her hand on him under the table is a handjob frame - only when he is up; the clothed frames at any time
+    if (!under && !second && !flash && !ev && (desk || (!AT_DESK.has(def.id) && standPic && hasPic(pest, standPic)))) { setMoment(S, [pest], desk ? "hand_under_table" : standPic!, 20); const p = cameInPants(ctx, pest, "table"); if (p) lines.push(...p); } // castle-130: frames for all now; on the brim her hand is enough
     if (S.her[pest].desire >= 60 && S.her[pest].intent === "none" && ctx.rng.chance(0.35)) (S.her[pest].intent = "coming"), schedule(ctx, S.now + 5, "approach", pest);
   }
   if (lines.length) S.flags.taskPest = 1;

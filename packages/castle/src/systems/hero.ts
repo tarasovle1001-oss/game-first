@@ -327,7 +327,7 @@ export function registerHero(api: ModApi): void {
       // D-12: on her night she sleeps in his bed (unless she is busy, away or cross with him)
       const host = HEROINES.find((h) => HEROINE_DEFS[h].home === ctx.state.where[HERO] && has(S, h, "sleep_hers")) ?? null; // 07.12 (#31): he came to sleep in her rooms
       // castle-140 (#50 "they stopped coming at night - not one in a week"): a free night is not an empty one - the one who wants him most may come on her own
-      const visitor = host || tonight(S) ? null : (() => { const c = HEROINES.filter((h) => S.her[h].desire >= 65 && S.her[h].mood >= 0 && S.her[h].intent === "none" && S.her[h].awayUntil <= S.now && !S.side.some((x) => x.who.includes(h)) && !(h !== "isolde" && ruleHolder(S, "isolde_exclusive"))); return c.length && ctx.rng.chance(0.5) ? ctx.rng.weighted(c.map((item) => ({ item, weight: S.her[item].desire }))) : null; })();
+      const visitor = host || tonight(S) ? null : (() => { const c = HEROINES.filter((h) => S.her[h].desire >= 65 && S.her[h].mood >= 0 && S.her[h].intent === "none" && S.her[h].awayUntil <= S.now && !S.side.some((x) => x.who.includes(h)) && !(h !== "isolde" && ruleHolder(S, "isolde_exclusive"))); return c.length && ctx.rng.chance(0.4) ? /* Alexey 11.12: "maybe 40" */ ctx.rng.weighted(c.map((item) => ({ item, weight: S.her[item].desire }))) : null; })();
       const mate = host ?? tonight(S) ?? visitor;
       const hers = mate && mate !== visitor && has(S, mate, "sleep_hers") ? HEROINE_DEFS[mate].home : null;
       const extra: Line[] = [];

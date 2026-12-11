@@ -794,3 +794,8 @@
 - No asking for feet or spanking (#4, decisions 09-11.12): nextWish never names spank either, and pickAct never offers an act whose clause is feet/spank.
 - UI: a key with only ~cum frames is not shown before he comes (the old #2).
 - Pack: three frames Alexey disliked in this run moved to game\pack_rejected_1212 (ingrid_deepthroat~cum2, ingrid_blowjob~5, ingrid_sixty_nine_side); pics.ts regenerated 12.12. The other 11 in his dislike list had already been replaced by new files with the same names - "вернуть все" in the notes window unhides the new ones.
+
+### castle-141 (11.12 evening) - Alexey's answers on 140
+- Spanking is fine (Alexey: "я не против шлепков") - she may ask for it again; feet stay his hand only.
+- A free-night visitor comes with 40% (was 50).
+- The work moments got their own frames, made locally on his RTX 4050 (round l6, tools/castle-pics/cards_n56.py, go140.ps1; 18 frames in 3 minutes, 2 kept per key): ingrid_spar_pin (the drill - she pins him in the dust of the yard), lissa_dust_tease (the cleaning - the feather duster), veda_vial_press (the vials - she presses close at the table). duties.ts uses them first for duo_ingrid / duo_lissa / duo_veda; the clothed frames do not need him hard.
