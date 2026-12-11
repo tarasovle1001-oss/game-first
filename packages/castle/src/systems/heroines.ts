@@ -22,6 +22,9 @@ const place = (ctx: Ctx, who: HeroineId) => {
   if (S.scene && (S.scene.who === who || S.scene.others.includes(who))) return; // she is in a scene with him
   if (S.side.some((x) => x.who.includes(who))) return; // or in one without him
   if (S.flags.stayWith === HEROINES.indexOf(who) + 1) return; // castle-129: she sleeps the night in his bed
+  if ((S.flags[`pin_${who}`] ?? 0) > S.now) return; // castle-140 (#21 "she ran off at once while I laced her dress"; #37 chess): she stays for what she is doing with him
+  // castle-140 (#46 #47 "dinner with all - and the map has them everywhere"; "at the council not all are in the hall"): the table and the council keep them in the hall
+  if ((S.prompt?.kind === "council" && S.council) || ((S.flags.dinnerUntil ?? 0) >= S.now && (S.flags.dinnerAt ?? 0) & (1 << HEROINES.indexOf(who)))) { ctx.state.where[who] = "hall"; h.doing = S.prompt?.kind === "council" ? "council" : "meal"; return; }
   if (S.prompt && (S.prompt as { who?: string }).who === who && ctx.state.where[who] === ctx.state.where[HERO]) return; // castle-126 (#89): she does not walk off in the middle of talking to him
   if (S.hero.task && TASKS.find((t) => t.id === S.hero.task!.id)?.duo === who && ctx.state.where[who] === ctx.state.where[HERO]) return; // 08.12 night: busy with him at their task (Marta wandered off mid-accounts and Lissa had him in her storeroom)
   const slot = slotAt(def, hourOf(S.now));

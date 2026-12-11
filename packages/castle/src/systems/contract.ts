@@ -29,7 +29,7 @@ export const permitOK = (S: CastleState) => S.flags.permitDay === Math.floor(S.n
 /** K-4: the next thing she will try to get written in, or null when her list is done. */
 export function nextWish(S: CastleState, her: HeroineId): string | null {
   // castle-129 (playtest 128 #4 "why do they push feet so hard - I don't like feet at all"): feet and what needs them are never asked for; only written by his own hand
-  return WISHES[her].find((id) => id !== "feet" && !(clauseDef(id).needs ?? []).includes("feet") && !blocked(S, id) && !has(S, her, id) && (clauseDef(id).needs ?? []).every((n) => has(S, her, n)) && (clauseDef(id).kind === "act" || !S.contract.clauses.some((c) => c.id === id && active(S, c)))) ?? null;
+  return WISHES[her].find((id) => id !== "feet" && id !== "spank" /* castle-140: no spanking asked for (Alexey: not in the game) */ && !(clauseDef(id).needs ?? []).includes("feet") && !blocked(S, id) && !has(S, her, id) && (clauseDef(id).needs ?? []).every((n) => has(S, her, n)) && (clauseDef(id).kind === "act" || !S.contract.clauses.some((c) => c.id === id && active(S, c)))) ?? null;
 }
 
 export function write(ctx: Ctx, her: HeroineId, id: string, how: "edge" | "act" | "punish" | "favor" | "council", days = 0): void {

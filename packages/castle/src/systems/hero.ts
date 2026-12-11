@@ -18,7 +18,7 @@ import { earn } from "./economy";
 import { joinCaught, report, whenFree } from "./heroines";
 import { vary, voice } from "./voice";
 import { closedBy } from "./weather";
-import { findComponent, fx, toyMax } from "./alchemy";
+import { findComponent, fx, spillOk, toyMax } from "./alchemy";
 import { stat, yesterday } from "./life";
 
 const hhmm = (now: number) => `${String(Math.floor((now % DAY) / 60)).padStart(2, "0")}:${String(now % 60).padStart(2, "0")}`;
@@ -59,7 +59,7 @@ export { reactLine };
 
 export function cameInPants(ctx: Ctx, who: HeroineId, from: string): Line[] | null {
   const S = cs(ctx.state), hero = S.hero;
-  if (hero.arousal < 90 || ruleHolder(S, "cage") || S.scene || hero.asleep) return null;
+  if (hero.arousal < 90 || ruleHolder(S, "cage") || S.scene || hero.asleep || !spillOk(S, who)) return null;
   if (!ctx.rng.chance(Math.min(0.75, (hero.arousal - 88) * 0.05 + hero.daysDry * 0.06))) return null;
   S.flags.cumBy = HEROINES.indexOf(who) + 1;
   const lines: Line[] = [{ key: vary(ctx, `pants.${from}.1` in castleRu ? `pants.${from}.1` : "pants.1"), params: { name: `name.${who}` } }, ...orgasm(ctx, "handsfree").filter((l) => !l.key.startsWith("orgasm.handsfree")), reactLine(ctx, who)];
@@ -212,7 +212,7 @@ export function registerHero(api: ModApi): void {
     // 08.12 night (bots under the heel: "came untouched" 13 times in 14 days): left alone, the body creeps up slowly near the brim - in the corridor it takes hours, not one
     hero.arousal += hero.arousal >= 85 && S.flags.inScene !== 1 ? Math.min(rise, 1.5) * 0.35 : rise;
     hero.sens.penis = clamp(hero.sens.penis + 0.03 + hero.daysDry * 0.005, 0.2, 1 + hero.daysDry * 0.05);
-    if (hero.arousal >= 100 && ((S.effects.dry_lock ?? 0) > S.now || (S.effects.seal ?? 0) > S.now)) hero.arousal = 99; // 06.12 night: the seal held in scenes but not in the corridor
+    if (hero.arousal >= 100 && (!spillOk(S) || (S.effects.seal ?? 0) > S.now)) hero.arousal = 99; // castle-140 (#36 #38): nor against Marta's "hold till evening", nor through the seal on the zone // 06.12 night: the seal held in scenes but not in the corridor
     // 08.12 night: teasing in the corridor brought him over the brim nearly every day under the heel; now he mostly stays on it, tormented - the longer without, the likelier it spills
     if (hero.arousal >= 100 && S.flags.inScene !== 1 && S.flags.inSolo !== 1 && ((S.flags.brimHeld ?? 0) > S.now || !ctx.rng.chance(Math.min(0.6, 0.15 + hero.daysDry * 0.07)))) {
       if ((S.flags.brimHeld ?? 0) <= S.now) (S.flags.brimHeld = S.now + 12 * 60), S.missed.push({ key: vary(ctx, "hero.brim.1") }); // held once - holds for half a day
@@ -326,8 +326,10 @@ export function registerHero(api: ModApi): void {
       const wake = (minuteOf(S.now) < 7 * 60 ? 0 : DAY) + Math.floor(S.now / DAY) * DAY + 7 * 60;
       // D-12: on her night she sleeps in his bed (unless she is busy, away or cross with him)
       const host = HEROINES.find((h) => HEROINE_DEFS[h].home === ctx.state.where[HERO] && has(S, h, "sleep_hers")) ?? null; // 07.12 (#31): he came to sleep in her rooms
-      const mate = host ?? tonight(S);
-      const hers = mate && has(S, mate, "sleep_hers") ? HEROINE_DEFS[mate].home : null;
+      // castle-140 (#50 "they stopped coming at night - not one in a week"): a free night is not an empty one - the one who wants him most may come on her own
+      const visitor = host || tonight(S) ? null : (() => { const c = HEROINES.filter((h) => S.her[h].desire >= 65 && S.her[h].mood >= 0 && S.her[h].intent === "none" && S.her[h].awayUntil <= S.now && !S.side.some((x) => x.who.includes(h)) && !(h !== "isolde" && ruleHolder(S, "isolde_exclusive"))); return c.length && ctx.rng.chance(0.5) ? ctx.rng.weighted(c.map((item) => ({ item, weight: S.her[item].desire }))) : null; })();
+      const mate = host ?? tonight(S) ?? visitor;
+      const hers = mate && mate !== visitor && has(S, mate, "sleep_hers") ? HEROINE_DEFS[mate].home : null;
       const extra: Line[] = [];
       if (hers && ctx.state.where[HERO] !== hers) (S.her[mate!].mood = clamp(S.her[mate!].mood - 6, -100, 100)), extra.push({ key: "night.sleep_hers.missed", params: { name: `name.${mate}` } });
       else if (hers) (S.her[mate!].mood = clamp(S.her[mate!].mood + 3, -100, 100)), extra.push({ key: `night.sleep_hers.${mate}` });

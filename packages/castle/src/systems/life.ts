@@ -85,6 +85,9 @@ export function registerLife(api: ModApi): void {
       const S = cs(ctx.state);
       S.flags.dinnerDay = Math.floor(S.now / DAY);
       const at = HEROINES.filter((h) => S.her[h].doing !== "sleep" && S.her[h].awayUntil <= S.now && S.her[h].intent === "none" && !["withHim", "self", "together", "errand"].includes(S.her[h].doing));
+      // castle-140 (#46): who sits at the table is at the table on the map too
+      for (const h of at) (ctx.state.where[h] = "hall"), (S.her[h].doing = "meal");
+      S.flags.dinnerAt = at.reduce((m, h) => m | (1 << HEROINES.indexOf(h)), 0); S.flags.dinnerUntil = S.now + 30;
       advance(ctx, 30);
       if (S.prompt) return;
       const lines: { key: string; params?: Record<string, string> }[] = [{ key: at.length >= 3 ? "dinner.full" : at.length ? "dinner.few" : "dinner.alone" }];

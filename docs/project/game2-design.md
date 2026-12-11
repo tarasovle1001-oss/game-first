@@ -772,3 +772,25 @@
 - Bots (63 days each): all three reach depth 5 (was: plain 0 sessions). trance_ride and phantom still not seen by bots (they need him free of work and her clauses).
 - alchemy.ts: bloom and truth are level 2 (were 3), her own evening bloom from laboratory 1 - bloom_show is now seen ~6 per 100 days; truth still not drunk by bots.
 - hero.ts: if he was let out of the cage for a while (effects.unlocked) she may lock him back in his sleep (night.sleep_cage_on with its frame).
+
+### castle-140 (12.12) - playtest 139: notes 14-50 (1-13 were castle-128 and fixed in 129-131)
+- Scene start (#15 #19 #40): the first moments' frame (grope_her, kissing, lap_sit, bulge_palm, potion_feed_kiss) lasts one click (openPic is cleared on any action), and while it shows the scene bar names it ("Ты пристаёшь к ней", "Поцелуи", "У тебя на коленях", locale ui.fore.*) instead of the act that comes next.
+- Dressed / undressed (#16 #20 #31): SceneState.undressed - after the first act that is not kiss / talk / lap_sit / grinding / corridor_pin / flash / kneel_serve, and from a second round on. Then lap_sit, grinding, corridor_pin are not usable, and the clothed variants (under_skirt, freeze_undress, lap_grind, chair_tease_lap, bulge_*, grope_*, reading_hj, servant_kneel_lap) are not picked; they are only for the act the scene began with. under_skirt not at night.
+- Frozen (#30): no oral_her, facesit, worship, rimming_her, foot_worship, kneel_serve, stroke_for_her (mouth, hands, knees).
+- Candle pose finish (#17): an act drawn as birch_* / self_candle / candle_hj ends as fin_self_face (his own face), whatever her pick was.
+- Seals (#22 #23 #24 #33): sealHolds() caps his arousal at 97 in every beat (it held only in her decision before - an early finish by "next" went through); no "Кончить" for him under a seal, and a long lead of his under a seal gives the lead back like the cage. The texts say "печать Изольды", not "по контракту", when it is the zone seal (sc.behind.seal, rule.zone.*).
+- Involuntary orgasms (#36 #38): alchemy.spillOk(S, by) - no coming in his breeches, under the table, from a spell, a puppet hand, a phantom or a snap while a "hold till evening" request is open (unless the one who asked does it), nor through the seals, the belt, the dry or limp potion. The corridor brim holds at 99 then.
+- Soft play (#41): when he is hard again her game with the soft one ends on that beat (sc.soft.over line, a new act).
+- Lead (#44): if she took the lead back in a taken/reward scene, the next round stays hers (sc.retook).
+- After a scene (#49 and the old #8): she leaves to her own room on the map (the summary said she leaves; talk was still offered); in her own room it is he who goes (sc.summary.home.*). A night guest who stayed is up when he wakes (doing toilette), not asleep in his bed till eight (#18 #19).
+- Nights (#50 "not one night visit in a week"): on a free night the one who wants him most (desire 65+, mood 0+) comes with 50% - the usual night scene (woken or sleeping on).
+- Moments by task (#14 #27 #39 #25): her hand under the table only at a table task (letters, court, guests, accounts, audience, morning, reading), only with no event of her own that hour and with him at 40+; at the drill / herbs / rounds - grope_front / grope_ass, at the cleaning - lap_sit. A moment with her is shown only while she is in his room (except things done from afar: linked_toy, unseen_touch, tied_left, puppet_hands, night_*, morning_*).
+- Hypnosis (#28 #42): nobody walks to the village for a session; one thing from afar per hour (S.flags.remoteAt shared by hypno.ts and the spells in alchemy.ts) and none during a game with her.
+- Council (#47 #48): place() keeps everyone in the hall while the council prompt is up; the council takes 40 minutes, and a task he left for it is dropped (task.council.cut). Dinner (#46): who sits at the table is in the hall on the map.
+- Isolde's dress (#21): she stays at the mirror while he laces (flags.pin_<her>, honoured by place()), frame morning_mirror_dress. Chess (#37): an hour (the line says an hour), her start line at its own time, she stays.
+- Garden (#29): the one-click "garden" is no longer offered - the herbs task in the yard (15-minute steps) is the same thing.
+- Wishes (#45): castle/unseal - a wish (one she owes, or a contract reward) spent on lifting Isolde's seals.
+- Texts (zz_zz18.py): her hints on a missing line are her own words per clause (talk.hint.<clause>, #26), not "в контракте не хватает: X"; gifts describe the frames as drawn (#32 #34 #35); why the Contract went public (open.why.*, #43).
+- No asking for feet or spanking (#4, decisions 09-11.12): nextWish never names spank either, and pickAct never offers an act whose clause is feet/spank.
+- UI: a key with only ~cum frames is not shown before he comes (the old #2).
+- Pack: three frames Alexey disliked in this run moved to game\pack_rejected_1212 (ingrid_deepthroat~cum2, ingrid_blowjob~5, ingrid_sixty_nine_side); pics.ts regenerated 12.12. The other 11 in his dislike list had already been replaced by new files with the same names - "вернуть все" in the notes window unhides the new ones.

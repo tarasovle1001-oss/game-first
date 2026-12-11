@@ -4,7 +4,7 @@ import { has, openLevel, ruleHolder } from "./contract";
 import { orgasm } from "./hero";
 import { hasPic } from "../view";
 import { vary } from "./voice";
-import { dryLocked } from "./alchemy";
+import { dryLocked, spillOk } from "./alchemy";
 import { startScene } from "./scene";
 import { report } from "./heroines";
 
@@ -54,18 +54,21 @@ export function registerHypno(api: ModApi): void {
   api.events.on("castle:hour", (ctx) => {
     const S = cs(ctx.state), hero = S.hero, hour = hourOf(S.now);
     if (S.scene || S.prompt || hero.asleep || hour < 9 || hour > 21) return;
+    if ((S.flags.remoteAt ?? -1e9) > S.now - 50 || S.flags.activity) return; // castle-140 (#42 "a mess of text"): one such thing in an hour - not her session, a phantom mouth and a snap at once; and not in the middle of a game with her
     if (S.flags.wordBy && !dryLocked(S)) { delete S.flags.wordBy; S.missed.push({ key: "hypno.word.fade" }); }
     const free = (h: HeroineId) => S.her[h].doing !== "sleep" && S.her[h].intent === "none" && S.her[h].awayUntil <= S.now && S.her[h].mood > -10 && !S.side.some((x) => x.who.includes(h));
     const here = HEROINES.filter((h) => free(h) && ctx.state.where[h] === ctx.state.where[HERO]);
     const depth = tranceDepth(S), cage = !!ruleHolder(S, "cage"), limp = (S.effects.limp ?? 0) > S.now, busy = !!hero.task;
-    const seen = (k: string) => ((S.seen ??= {})[`hypno:${k}`] = (S.seen[`hypno:${k}`] ?? 0) + 1);
+    const seen = (k: string) => ((S.flags.remoteAt = S.now), ((S.seen ??= {})[`hypno:${k}`] = (S.seen[`hypno:${k}`] ?? 0) + 1));
 
     // a session: about once a day, by one who has the power (or the craft: Isolde's eyes, Veda's pendulum); if no one is near, she comes for it herself
     if (depth < 5 && (S.flags.tranceAt ?? -99999) < S.now - 1200) {
       const able = (h: HeroineId) => (S.her[h].power >= 10 || h === "isolde" || h === "veda") && hasPic(h, "hypno_pendulum");
-      const near = here.filter(able), far = near.length || busy ? [] : HEROINES.filter((h) => free(h) && able(h)); // at his work only she who is already beside him
+      const out = ctx.state.where[HERO] === "village"; // castle-140 (#28 "Isolde walked all the way to the village to hypnotise me"): only in the castle she comes for it
+      const near = here.filter(able), far = near.length || busy || out ? [] : HEROINES.filter((h) => free(h) && able(h) && ctx.state.where[h] !== "village"); // at his work only she who is already beside him
       const who = near.length && ctx.rng.chance(busy ? 0.15 : 0.4) ? ctx.rng.pick(near) : far.length && ctx.rng.chance(0.12) ? ctx.rng.pick(far) : undefined;
       if (who) {
+        S.flags.remoteAt = S.now;
         if (!near.length) (ctx.state.where[who] = ctx.state.where[HERO]!), S.missed.push({ key: vary(ctx, "hypno.come.1"), params: { name: `name.${who}` } });
         if (depth < 3) { S.prompt = { kind: "hypno", who }; return; }
         S.missed.push(...session(ctx, who, false));
@@ -97,7 +100,7 @@ export function registerHypno(api: ModApi): void {
     if (S.flags.wordBy === HEROINES.indexOf(her) + 1 && dryLocked(S) && ctx.rng.chance(0.25)) {
       delete S.flags.wordBy; delete S.effects.dry_lock; seen("word_free"); S.flags.anchorAt = S.now;
       say(vary(ctx, "hypno.word.free.1"));
-      if (hero.arousal >= 70 && !cage && !limp) S.missed.push(...orgasm(ctx, "handsfree")), setMoment(S, [her], "hypno_snap_hard", 15), say(vary(ctx, "hypno.word.free.cum.1"));
+      if (hero.arousal >= 70 && spillOk(S, her)) S.missed.push(...orgasm(ctx, "handsfree")), setMoment(S, [her], "hypno_snap_hard", 15), say(vary(ctx, "hypno.word.free.cum.1"));
       return;
     }
 
@@ -113,7 +116,7 @@ export function registerHypno(api: ModApi): void {
       ["trance_stroke", depth >= 4 && !busy && !cage && !limp, "hypno_trance_stroke"],
       ["trance_ride", depth >= 4 && !busy && !cage && !limp && has(S, her, "vaginal"), "hypno_trance_ride"],
       ["word", depth >= 4 && !busy && !cage && !dryLocked(S), "hypno_pendulum"],
-      ["snap_cum", depth >= 5 && !cage && !limp && !dryLocked(S) && hero.arousal >= 40 && !ruleHolder(S, "ask_to_cum"), "hypno_snap_hard"],
+      ["snap_cum", depth >= 5 && spillOk(S, her) && hero.arousal >= 40 && !ruleHolder(S, "ask_to_cum"), "hypno_snap_hard"],
     ];
     const can = opts.filter(([, ok, pic]) => ok && hasPic(her, pic));
     if (!can.length) return;
@@ -124,7 +127,7 @@ export function registerHypno(api: ModApi): void {
     say(vary(ctx, k === "snap_hard" && busy && openLevel(S) >= 2 ? "hypno.snap_hard.council.1" : `hypno.${k}.1`));
     if (k === "snap_hard") hero.arousal = Math.max(hero.arousal, 70);
     else if (k === "sleep_snap") (hero.arousal = clamp(hero.arousal + 15, 0, 100)), (h.desire = clamp(h.desire - 20, 0, 100)), say(vary(ctx, "hypno.sleep_snap.after.1"));
-    else if (k === "phantom") { hero.arousal = clamp(hero.arousal + 35, 0, 100); if (hero.arousal >= 100 && !dryLocked(S)) S.missed.push(...orgasm(ctx, "handsfree")), say(vary(ctx, "hypno.phantom.cum.1")); }
+    else if (k === "phantom") { hero.arousal = clamp(hero.arousal + 35, 0, 100); if (hero.arousal >= 100 && spillOk(S, her)) S.missed.push(...orgasm(ctx, "handsfree")), say(vary(ctx, "hypno.phantom.cum.1")); else if (hero.arousal >= 100) hero.arousal = 97; }
     else if (k === "sug_tiny") S.effects.sug_tiny = S.now + 12 * 60;
     else if (k === "sug_lick") S.effects.sug_lick = S.now + 12 * 60;
     else if (k === "trance_lick") (h.desire = 0), (h.mood = clamp(h.mood + 2, -100, 100)), (hero.arousal = clamp(hero.arousal + 10, 0, 100));

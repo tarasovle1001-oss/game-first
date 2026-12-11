@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-139";
+export const BUILD = "castle-140";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -365,7 +365,8 @@ function Pic({ keys, tick = 0, cum = false, hot = false }: { keys: string[]; tic
   if (pin) { probeKey(pin, () => bump((x) => x + 1)); if (!FRAMES.has(pin)) return null; const pf = clean(FRAMES.get(pin)); if (pf) { const l = pf.cum.length ? pf.cum : pf.main.length ? pf.main : pf.hot; pool = [...l]; lead = l.length; } keys = keys.slice(1); }
   for (const k of keys) probeKey(k, () => bump((x) => x + 1));
   if (!pool.length && keys.some((k) => !FRAMES.has(k))) { for (const k of keys) { if (!FRAMES.has(k)) return null; if (clean(FRAMES.get(k))) break; } } // still probing a more specific key
-  const found = keys.map((k) => clean(FRAMES.get(k))).filter((f): f is NonNullable<typeof f> => !!f);
+  // castle-140 (playtest 128 #2 "it says oil massage, the frame shows him coming"): a key that has only finish frames is not shown before he comes
+  const found = keys.map((k) => clean(FRAMES.get(k))).filter((f): f is NonNullable<typeof f> => !!f && (cum || f.main.length > 0 || f.hot.length > 0));
   if (!pool.length) {
     if (!found.length) return null;
     // 09.12 night: after he came (or near the peak) the first key that has finish (peak) frames wins - a variant without its own ~cum gives way to the act's frame
@@ -797,7 +798,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
           {sc ? <div className="him short">{t("ui.him")}{S.scene?.frozen ? ` (${t("ui.him.frozen")})` : S.scene?.watch ? ` (${t("ui.him.sleepy")})` : S.scene?.bound ? ` (${t("ui.wear.bound")})` : ""}: {t(`ui.hard.${hardness(S)}`).replace(/[()]/g, "")}, {t("ui.him.dry", { days: S.hero.daysDry })}{S.hero.stretch > 0 ? `, ${t("ui.wear.stretch", { cm: cmStr(STRETCH_CM[S.hero.stretch]!) })}` : ""}</div> : <HimPanel S={S} sc={false} />}
           {sc && (
             <div className="scenebar">
-              <b>{sc.act === "talk" ? "..." : t(`act.${sc.act}`)}</b>
+              <b>{sc.openPic ? t(`ui.fore.${sc.openPic}` in castleRu ? `ui.fore.${sc.openPic}` : "ui.fore") : sc.act === "talk" ? "..." : t(`act.${sc.act}`)}</b>{/* castle-140 (#15 #19 "it says 69 already, the frame shows him groping her"): the first moments are named as what they are */}
               <span>{t(`ui.scene.lead.${sc.lead}`)}</span>
               <span>{t("ui.scene.time", { minutes: S.now - sc.started })}</span>
               <span className="bar wide">{t("ui.arousal")} <em><i style={{ width: `${Math.min(100, S.hero.arousal)}%` }} className={S.hero.arousal >= 85 ? "hot" : ""} /><u /></em>{sc.phase === "edge" ? ` ${t("ui.scene.edge")}!` : ""} <small>{t(`ui.hard.${hardness(S)}`)}</small></span>

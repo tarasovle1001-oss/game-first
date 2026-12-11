@@ -122,6 +122,9 @@ export interface SceneState {
   forceMore: boolean; // an "after" idea: she does not let go and goes for another round
   willing: boolean;
   started: number;
+  undressed?: boolean; // castle-140: they are out of their clothes - no more acts or frames in clothes
+  undressedNext?: boolean;
+  retook?: boolean; // castle-140 (#44): she took the lead back in this scene - a next round stays hers
   openPic?: string; // 09.12 night: the frame of the first moments (potion_feed_kiss)
   pv?: { act: string; key?: string }; // 09.12 day (castle-121): the picture variant fixed when the act began - the picture and the lines agree on it
   finAt?: string; // castle-126: where he came (fin_hand, fin_mouth...) - for the finish frame of acts that have none

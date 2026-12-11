@@ -71,6 +71,14 @@ export const keyHolder = (S: CastleState): HeroineId | null => (ruleHolder(S, "c
 export const sealedKey = (S: CastleState) => ruleHolder(S, "cage") === "marta" && S.her.isolde.mood >= 0 && S.her.marta.power >= 50;
 /** May he not finish at all right now, whoever tries (a potion or a seal)? */
 export const dryLocked = (S: CastleState) => fx(S, "dry_lock");
+/** castle-140 (playtest 139 #36 #38 "it goes against Marta's request, and I had no choice"; #22 the seals): may he spill without anyone deciding it -
+ * in the corridor, under the table, from a spell or a snap. Not in the belt, not under the dry potion or the limp one, not through Isolde's seals,
+ * and not while one of them asked him to hold out till the evening (unless it is she who does it). */
+export const spillOk = (S: CastleState, by?: HeroineId): boolean => {
+  if (dryLocked(S) || fx(S, "limp") || fx(S, "seal_zone") || (fx(S, "seal") && by !== "isolde") || ruleHolder(S, "cage")) return false;
+  const r = S.request;
+  return !(r && r.id === "hold" && !r.done && r.until > S.now && r.who !== by);
+};
 
 /** He drinks it (or it is slipped to him). */
 export function drink(ctx: Ctx, id: string): void {
@@ -390,9 +398,11 @@ export function registerAlchemy(api: ModApi): void {
     // castle-127 (#104 "spells - only Isolde's now and then"): Lissa sends a dream at night, and lends him her mouth from afar
     if (hour === 6 && awake("lissa") && S.her.lissa.desire >= 50 && ctx.rng.chance(0.12)) (hero.arousal += 20), S.missed.push({ key: vary(ctx, "spell.dream.1"), params: { name: "name.lissa" } });
     // --- magic of Lissa and Isolde from afar (sheet rows 23-31) ---
+    const remoteOk = !((S.flags.remoteAt ?? -1e9) > S.now - 50 || S.flags.activity), n0 = S.missed.length; // castle-140 (#42 "a mess of text"): one thing from afar in an hour, none while he plays a game with her
     const mage = (["lissa", "isolde"] as HeroineId[]).find((h) => awake(h) && S.her[h].desire >= 45 && S.her[h].intent === "none");
     const near = (["lissa", "isolde"] as HeroineId[]).find((h) => awake(h) && ctx.state.where[h] === ctx.state.where[HERO]);
-    if (mage && hero.task && ctx.rng.chance(0.15)) (hero.arousal += 8), say(mage === "lissa" && ctx.rng.chance(0.4) ? "spell.phantom" : "spell.whisper", mage); // row 24: a voice in his head while he works; castle-127: Lissa's phantom mouth
+    if (!remoteOk) { /* the hour has had its moment already */ }
+    else if (mage && hero.task && ctx.rng.chance(0.15)) (hero.arousal += 8), say(mage === "lissa" && ctx.rng.chance(0.4) ? "spell.phantom" : "spell.whisper", mage); // row 24: a voice in his head while he works; castle-127: Lissa's phantom mouth
     else if (awake("lissa") && hero.task && ["court", "guests", "duo_isolde"].includes(hero.task.id) && ctx.rng.chance(0.1)) {
       // row 23: an unseen hand before people - with a check of his face
       hero.arousal += 12;
@@ -403,7 +413,7 @@ export function registerAlchemy(api: ModApi): void {
       say(kept ? "face.kept" : "face.lost", undefined, { n: 3 });
     } else if (S.side.some((x) => x.kind === "solo" && (x.who[0] === "lissa" || x.who[0] === "isolde")) && ctx.rng.chance(0.5)) {
       (hero.arousal += 20), say("spell.echo", S.side.find((x) => x.kind === "solo")!.who[0]); // row 25: he feels what she feels
-    } else if (near && hero.arousal >= 80 && !dryLocked(S) && ctx.rng.chance(0.1)) {
+    } else if (near && hero.arousal >= 80 && spillOk(S, near) && ctx.rng.chance(0.1)) {
       say("spell.pass", near); // row 31: pushed over the top without a touch
       S.missed.push(...orgasm(ctx, "handsfree"));
       if (hasPic(near, "fin_handsfree")) setMoment(S, [near], "fin_handsfree", 8);
@@ -412,11 +422,13 @@ export function registerAlchemy(api: ModApi): void {
       (hero.arousal += 25), say("spell.word", HEROINES.find((h) => awake(h) && ctx.state.where[h] === ctx.state.where[HERO])); // row 27
     }
     // castle-136 (Alexey 11.12): the linked toy - she strokes a rune toy somewhere, he feels it on himself; puppet hands - his own hands move by her will
-    if (mage && hero.task && hasPic(mage, "linked_toy") && ctx.rng.chance(0.03)) (hero.arousal += 15), setMoment(S, [mage], "linked_toy", 15), say(vary(ctx, "spell.linked_toy.1"), mage);
+    if (!remoteOk || S.missed.length > n0) { /* one at a time */ }
+    else if (mage && hero.task && hasPic(mage, "linked_toy") && ctx.rng.chance(0.03)) (hero.arousal += 15), setMoment(S, [mage], "linked_toy", 15), say(vary(ctx, "spell.linked_toy.1"), mage);
     else if (near && !hero.task && !S.scene && hasPic(near, "puppet_hands") && S.her[near].desire >= 40 && ctx.rng.chance(0.1)) {
       (hero.arousal += 25), setMoment(S, [near], "puppet_hands", 15), say(vary(ctx, "spell.puppet_hands.1"), near);
-      if (hero.arousal >= 100 && !dryLocked(S) && !fx(S, "limp")) S.missed.push(...orgasm(ctx, "handsfree")), hasPic(near, "fin_handsfree") && setMoment(S, [near], "fin_handsfree", 8);
+      if (hero.arousal >= 100 && spillOk(S, near)) S.missed.push(...orgasm(ctx, "handsfree")), hasPic(near, "fin_handsfree") && setMoment(S, [near], "fin_handsfree", 8);
     }
+    if (S.missed.length > n0) S.flags.remoteAt = S.now;
     // castle-136: the casts - Veda takes a cast of him once; later any of them plays with the copy in front of him (laughs at the tiny one, uses or sucks the big one)
     if (hour === 11 && !S.flags.cast && awake("veda") && hasPic("veda", "cast_make") && ctx.rng.chance(0.15)) (S.flags.cast = 1), (hero.arousal += 8), setMoment(S, ["veda"], "cast_make", 15), say(vary(ctx, "cast.make.1"), "veda");
     else if (hour === 20 && S.flags.cast && !S.scene) {
@@ -429,7 +441,7 @@ export function registerAlchemy(api: ModApi): void {
     if (fh && ctx.rng.chance(0.5)) (hero.arousal += 12), setMoment(S, [fh], "futa_compare", 12), say(vary(ctx, "futa.compare.1"), fh);
     if (hour === 12 && awake("veda") && !S.scene && hasPic("veda", "ledger_measure") && (S.flags.ledgerAt ?? -9999) < S.now - 4 * 1440 && ctx.rng.chance(0.2)) (S.flags.ledgerAt = S.now), (hero.arousal += 8), setMoment(S, ["veda"], "ledger_measure", 12), S.missed.push({ key: vary(ctx, "ledger.measure.1"), params: { name: "name.veda", cm: [9, 14, 21][hero.size] ?? 14, days: hero.daysDry } });
     // castle-136: the Contract is lived more openly - one line when the castle learns more
-    if (hour === 8 && openLevel(S) > (S.flags.openKnown ?? 0)) (S.flags.openKnown = openLevel(S)), say(`open.level.${openLevel(S)}`);
+    if (hour === 8 && openLevel(S) > (S.flags.openKnown ?? 0)) (S.flags.openKnown = openLevel(S)), say(`open.level.${openLevel(S)}`), S.missed.push({ key: (S.flags.seen ?? 0) >= 4 ? "open.why.seen" : "open.why.lines", params: { n: S.contract.clauses.length, seen: S.flags.seen ?? 0 } }); // castle-140 (#43 "why did the contract open?")
     // row 32: the enchanted toy works by itself and listens to its mistress from afar
     const toy = ruleHolder(S, "wear_toy");
     if (toy && (toy === "marta" || toy === "ingrid") && ctx.rng.chance(0.12)) (hero.arousal += 10), say("item.toy", toy);

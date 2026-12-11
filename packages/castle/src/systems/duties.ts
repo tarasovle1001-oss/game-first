@@ -15,6 +15,7 @@ import { stat } from "./life";
 import { startScene } from "./scene";
 import { evLine, pickEvent } from "./events";
 import { cameInPants, orgasm } from "./hero";
+import { spillOk } from "./alchemy";
 import { rememberCase } from "./world";
 
 /** A-2: suits of the peasants - short forks; each way moves the lord's name, the treasury and somebody's mood. [name, coin, heroine, her mood] */
@@ -88,13 +89,17 @@ export function taskPester(ctx: Ctx, def: TaskDef): Line[] {
       lines.push(evLine(ev, pest));
       // 07.12 (#76 "she was to sit on my face - and nothing happened"): the loser's debt is a real visit - she comes for it in the evening and begins with it
       if (ev.n === 18 && S.her.ingrid.intent === "none") (S.flags.ingridDebt = 1), (S.her.ingrid.intent = "evening"), schedule(ctx, Math.max(S.now + 60, Math.floor(S.now / 1440) * 1440 + 20 * 60), "approach", "ingrid");
-      if (ev.cum) lines.push(...orgasm(ctx, "handsfree")), def.public && (hero.name = clamp(hero.name - 2, 0, 100));
+      if (ev.cum && spillOk(S, pest)) lines.push(...orgasm(ctx, "handsfree")), def.public && (hero.name = clamp(hero.name - 2, 0, 100));
     } else if (her && !under && ctx.rng.chance(0.75) && voice(ctx, her, "duo")) lines.push(voice(ctx, her, "duo")!);
     else lines.push({ key: second ? "pester.under_table_two" : under ? "pester.under_table" : flash ? `pester.flash.${pest}` : pest === "isolde" && !hasFeet(S, "isolde") ? "pester.isolde.hand" : `pester.${pest}`, params: { name: `name.${pest}`, other: `name.${second ?? pest}` } });
     S.her[pest].desire = clamp(S.her[pest].desire + 5, 0, 100);
     // castle-125 (#84 "no scenes at work, though they pester me"): her hand under the table is drawn (her lazy hand), and a keen one takes him after the work
     // castle-126 (#88 #95): her lazy-hand frame is not "a hand under the table" - the key is asked for and drawn only when that frame exists (P-04)
-    if (!under && !second && !flash) { setMoment(S, [pest], "hand_under_table", 20); const p = cameInPants(ctx, pest, "table"); if (p) lines.push(...p); } // castle-130: frames for all now; on the brim her hand is enough
+    // castle-140 (#14 #27 #39 "a desk with Lissa while we clean; a desk with Ingrid at the drill"; #25 "it says he is soft, the frame shows him hard"): her hand under the table only at a table,
+    // only when it is her hand (not her own idea of the hour) and when he is up; at the drill and the cleaning - her hands on him where they stand
+    const AT_DESK = new Set(["duo_marta", "duo_isolde", "letters", "court", "accounts", "guests", "morning", "read"]);
+    const standPic = def.id === "duo_lissa" ? "lap_sit" : def.id === "duo_ingrid" || def.id === "duo_veda" || def.id === "herbs" || def.id === "rounds" ? (ctx.rng.chance(0.5) ? "grope_front" : "grope_ass") : null;
+    if (!under && !second && !flash && !ev && hero.arousal >= 40 && (AT_DESK.has(def.id) || (standPic && hasPic(pest, standPic)))) { setMoment(S, [pest], AT_DESK.has(def.id) || !standPic ? "hand_under_table" : standPic, 20); const p = cameInPants(ctx, pest, "table"); if (p) lines.push(...p); } // castle-130: frames for all now; on the brim her hand is enough
     if (S.her[pest].desire >= 60 && S.her[pest].intent === "none" && ctx.rng.chance(0.35)) (S.her[pest].intent = "coming"), schedule(ctx, S.now + 5, "approach", pest);
   }
   if (lines.length) S.flags.taskPest = 1;

@@ -2,7 +2,7 @@
 // Votes weigh as much as power (C-3); he has a vote and one veto paid in favor; camps vote together (C-4);
 // when their power in sum is high he no longer votes and only listens (C-5); when he is not there they decide without him (C-6).
 import type { Ctx, ModApi } from "@tc/core";
-import { schedule } from "../clock";
+import { advance, schedule } from "../clock";
 import { clauseDef } from "../content/clauses";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, rivalLead, type CastleState, type HeroineId, type Line } from "../state";
 import { has, nextWish, powerOf, ruleHolder, write } from "./contract";
@@ -118,8 +118,12 @@ function decide(ctx: Ctx, his: number, vetoed = false, bought: HeroineId | null 
   // C-8: the outcome is the calendar of the week
   layCalendar(S);
   const lines: Line[] = [...c.lines, { key: "council.calendar", params: { week: S.calendar.nights.map((h) => (h ? `name.${h}` : "-")).join(",") } }];
+  // castle-140 (#48 "accounts with Marta, then the council, then the accounts went on as if nothing happened"): the council takes its hour, and the work he left is left
+  const sat = S.prompt?.kind === "council" && !c.quiet;
+  if (sat && S.hero.task && !S.hero.task.away) lines.push({ key: "task.council.cut" }), (S.hero.task = null);
   S.council = null;
   if (S.prompt?.kind === "council") S.prompt = null;
+  if (sat) advance(ctx, 40, false);
   if (c.quiet === "away") {
     // C-6: he was not there - in the morning only the new lines of the contract; the whole story is Lissa's to tell
     S.lastCouncil = { lines: c.lines.slice(1), day: Math.floor(S.now / DAY), told: false };

@@ -13,6 +13,8 @@ export function focusOrder(state: GameState): HeroineId[] {
   };
   return [...HEROINES].sort((a, b) => score(b) - score(a));
 }
+/** castle-140: moments she makes from somewhere else - their frame stays though she is not in his room */
+const FAR_MOMENT = /(^|_)(linked_toy|unseen_touch|tied_left|puppet_hands|hypno_phantom|potion_sleep|night_|morning_|apron_breakfast)/;
 const TASK_DUO: Record<string, string> = { duo_marta: "marta", duo_ingrid: "ingrid", duo_lissa: "lissa", duo_isolde: "isolde", duo_veda: "veda" };
 // S-14: her mood and desire are shown in words, favor by steps without the number
 export const moodWord = (v: number) => (v <= -30 ? "angry" : v <= -8 ? "cold" : v < 8 ? "even" : v < 30 ? "warm" : "glad");
@@ -72,7 +74,8 @@ export function pictureKeys(state: GameState, id: HeroineId, sheetId: (act: stri
     const fin = sc.phase === "after" && sc.cuddled ? "after_cuddle" : came ? finishPic(S, sc, base) : sc.openPic && sc.beats <= 1 ? sc.openPic : undefined, v = sc.watch ? undefined : sc.pv && sc.pv.act === sc.act ? sc.pv.key : undefined; // castle-121: the variant chosen with its line, not a new guess
     return [...(fin ? [`!${sc.who}_${fin}`] : []), ...(sc.watch ? [...nightExtra(S, sc, base).map((k) => `${sc.who}_${k}`), ...sleepKeys(sc, base).map((k) => `${sc.who}_${k}`), `${sc.who}_night_${NIGHT_NAME[base] ?? base}`, ...(base === "riding" ? [`${sc.who}_night_ride`] : []), ] : []), ...(v ? [`${sc.who}_${v}`] : []), `${sc.who}_${base}`, ...(SIMILAR[base] ? [`${sc.who}_${SIMILAR[base]}`] : []), ...(came ? finFallback(sc).map((k) => `${sc.who}_${k}`) : []), `${id}_nude`, `${id}_work`];
   }
-  if (S.moment && S.moment.until > S.now && S.moment.who.includes(id)) return [S.moment.key, `${id}_work`];
+  // castle-140 (#14 "Lissa is in the village already - and the frame still has her at the table with me"): a moment with her is shown while she is still with him (what she does from afar keeps its frame)
+  if (S.moment && S.moment.until > S.now && S.moment.who.includes(id) && (state.where[id] === state.where[HERO] || FAR_MOMENT.test(S.moment.key))) return [S.moment.key, `${id}_work`];
   const side = S.side.find((x) => x.who.includes(id));
   if (side) return side.who.length > 1 ? [`y_${side.kind}`, `${id}_nude`, `${id}_work`] : [`${id}_her_solo`, `${id}_nude`, `${id}_work`];
   // castle-121 (playtest 120 #13): asleep is not "resting" - her own sleep frame (P-01: not drawn yet), beside him in his bed the night frames, then home clothes
@@ -134,7 +137,7 @@ export const PICVAR: Record<string, PV[]> = {
   titfuck: [["huge_tj", BIG], ["bloom_titfuck", BLOOM]],
   breast_play: [["breast_tease"]],
   breast_hug: [],
-  cunnilingus: [["limp_mouth_duty", FX("limp")], ["throne_cunni", R("hall", "isolde_rooms", "gallery")], ["standing_cunni", NOTTIED], ["cunni_lying"], ["under_skirt", NOTTIED]],
+  cunnilingus: [["limp_mouth_duty", FX("limp")], ["throne_cunni", R("hall", "isolde_rooms", "gallery")], ["standing_cunni", NOTTIED], ["cunni_lying"], ["under_skirt", and(NOTTIED, (S, sc) => !NIGHT(S, sc))]],
   facesitting: [["face_chair_read", R("library", "study", "salon")]],
   rimming_her: [["ass_worship"]],
   foot_worship: [["foot_wash", R("bath")], ["boot_lace", MORN], ["shoe_kiss"]],
@@ -190,6 +193,7 @@ export const PICVAR: Record<string, PV[]> = {
 /** For acts whose frames a heroine may lack (pics-for-core-0912, "похожие акты"): show her frame of the near act. */
 export const SIMILAR: Record<string, string> = { fist_hump: "ignore_handjob", giant_play: "potion_giant_her", massage_hump: "massage_her", oil_prostate: "prostate", stretch_1: "stretch_course", stretch_2: "stretch_course", stretch_3: "stretch_course" };
 const SETUP = /^(servant_kneel_lap|cockwarm_read|table_milk|wall_hole|stocks|hall_|xcross|chained_wall|breakfast_bj|desk_order|desk_under|dinner_fj|library_ladder|throne_|footrest_throne|human_|time_stop|paralyzed_chair|para_|apron_|corset_|garter_|robe_|towel_|lace_dress|sheer_robe|gloves_|stocking_fj|g_two_towel|g_two_apron|g_tea_hj|g_stocks|g_hall|g_two_lingerie|sleep_mask|blind_ride|tied_chair|g_tied_chair|g_milk_table)/;
+const CLOTHED_PIC = /^(under_skirt|freeze_undress|lap_grind|chair_tease_lap|bulge_|corridor_pin|grope_|reading_hj|servant_kneel_lap)/;
 const FOOT_PIC = /(^|_)(fj|foot|feet)(_|$)|stocking_fj|boot_lace|shoe_kiss|footrest|wash_feet/;
 const DRESS_PIC = /^(corset_|garter_|sheer_robe|gloves_|lace_dress)/;
 const LETTER: Record<string, string> = { marta: "m", ingrid: "i", lissa: "l", isolde: "z", veda: "v" };
@@ -212,6 +216,7 @@ export function picVariant(S: CastleState, sc: SceneState, sheet: string): strin
   const first = (sc.seen ?? []).find((x) => x.startsWith("act:")), atStart = !first || first === `act:${sc.act}`;
   for (const [k, when] of list) {
     if (!atStart && SETUP.test(k)) continue;
+    if ((sc.undressed || !atStart) && CLOTHED_PIC.test(k)) continue; // castle-140 (#16 #20 #31): a frame in clothes (under her skirt, undressing him, a grind on his lap) only while they are still dressed
     if (FOOT_PIC.test(k) && !hasFeet(S, sc.who)) continue; // Alexey 09.12: feet only when written in her contract
     if (DRESS_PIC.test(k) && !S.her[sc.who].gown) continue; // lingerie and corsets only once he has bought her something to wear (playtest 120 #23)
     if (!hasPic(sc.who, k)) continue; // no frame of hers - no variant (and no line about a picture that is not there)
@@ -225,7 +230,7 @@ export function picVariant(S: CastleState, sc: SceneState, sheet: string): strin
 /** After he came: what the finish is drawn as - the cum-as-a-thing frame she chose, the flood of the "full cup" potion, the cleanup while he slept. */
 /** castle-126 (#98 #99): an act without its own finish frames still shows him coming - the frame of where he came (her hand, mouth, breasts, inside; hands-free - the prostate frames). */
 const FIN_FALLBACK: Record<string, string[]> = {
-  fin_hand: ["handjob"], fin_switch_hand: ["handjob"], collect_jar: ["handjob"], fin_self: ["handjob"], fin_feet: ["footjob", "handjob"], fin_face: ["blowjob", "handjob"], fin_mouth: ["blowjob", "deepthroat"],
+  fin_self_face: ["handjob"], fin_hand: ["handjob"], fin_switch_hand: ["handjob"], collect_jar: ["handjob"], fin_self: ["handjob"], fin_feet: ["footjob", "handjob"], fin_face: ["blowjob", "handjob"], fin_mouth: ["blowjob", "deepthroat"],
   fin_chest: ["titfuck", "handjob"], fin_inside: ["sex", "riding"], fin_back: ["massage_hump", "sex"], fin_thighs: ["thigh_ride", "handjob"], prostate_cum: ["prostate", "prostate_stroke"], fin_ass: ["anal", "sex"],
 };
 function finFallback(sc: SceneState): string[] {

@@ -158,6 +158,26 @@ export function registerSide(api: ModApi): void {
     },
   });
 
+  // castle-140 (#45 "could I ask Isolde to lift the seals for a wish?"): a wish she owes him (or one of the contract's rewards) may be spent on that
+  api.actions.register({
+    id: "castle/unseal",
+    labelKey: "act.unseal",
+    enumerate: (state) => {
+      const S = cs(state);
+      if (!free(state) || S.contract.rewards <= 0 || !(fx(S, "seal") || fx(S, "seal_zone")) || state.where.isolde !== state.where[HERO] || busy(S, "isolde")) return [];
+      return [A("castle/unseal", {})];
+    },
+    apply(ctx) {
+      const S = cs(ctx.state);
+      S.contract.rewards -= 1;
+      if ((S.flags.rw_isolde ?? 0) > 0) S.flags.rw_isolde = S.flags.rw_isolde! - 1;
+      delete S.effects.seal; delete S.effects.seal_zone;
+      S.her.isolde.mood = clamp(S.her.isolde.mood - 2, -100, 100);
+      advance(ctx, 3);
+      report(ctx, [{ key: vary(ctx, "wish.unseal.1"), params: { name: "name.isolde" } }]);
+    },
+  });
+
   // sheet rows 5-6: his own rights - to come to her when she is off duty, or (a clause he has to win) to take her wherever he finds her
   api.actions.register({
     id: "castle/visit",
@@ -270,7 +290,7 @@ export function registerSide(api: ModApi): void {
         const last = S.flags[`last_${her}`];
         if (fresh && last !== undefined && S.now - last < 1440 && S.now - last >= 120 && ctx.rng.chance(0.6)) lines.push({ key: `talk.after.${her}.${ctx.rng.int(1, 2)}` });
         else if (fresh && S.request && S.request.who === her && !S.request.done && S.request.until > S.now) lines.push({ key: "talk.request", params: { name: `name.${her}` } }, { key: `request.ask.${her}.${S.request.id}` });
-        else if (wish && h.mood >= 0 && S.flags[`wishSaid_${her}_${wish}`] !== Math.floor(S.now / 1440)) (S.flags[`wishSaid_${her}_${wish}`] = Math.floor(S.now / 1440)), lines.push({ key: vary(ctx, "talk.wish"), params: { name: `name.${her}`, clause: `clause.${wish}` } }); // 08.12 night: the same wish - once a day
+        else if (wish && h.mood >= 0 && S.flags[`wishSaid_${her}_${wish}`] !== Math.floor(S.now / 1440)) (S.flags[`wishSaid_${her}_${wish}`] = Math.floor(S.now / 1440)), lines.push(`talk.hint.${wish}.1` in castleRu ? { key: vary(ctx, `talk.hint.${wish}.1`), params: { name: `name.${her}` } } : { key: vary(ctx, "talk.wish"), params: { name: `name.${her}`, clause: `clause.${wish}` } }); // castle-140 (#26 "too plainly - as if the rules of the game were read out"): her own way of hinting // 08.12 night: the same wish - once a day
         // 06.12 night: what he did in front of people today - the castle talks, and so does she
         if (S.now - (S.flags.shameAt ?? -1e9) < 720 && S.flags[`shameSaid_${her}`] !== S.flags.shameAt) (S.flags[`shameSaid_${her}`] = S.flags.shameAt!), lines.push({ key: `talk.shame.${her}` });
         for (const l of lines) ctx.log(l.key, l.params);

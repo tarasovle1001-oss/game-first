@@ -3,6 +3,8 @@ import { vary } from "./voice";
 import type { Action, Ctx, GameState, ModApi } from "@tc/core";
 import { advance } from "../clock";
 import { ru as castleRu } from "../locale/ru";
+import { setMoment } from "../state";
+import { hasPic } from "../view";
 import { clamp, cs, HERO, HEROINES, STRETCH_CM, type CastleState, type HeroineId, type Line, cmStr, DAY } from "../state";
 import { drink, fairToday, findComponent, fx, keyHolder, toyMax } from "./alchemy";
 import { evLine, pickEvent } from "./events";
@@ -79,7 +81,8 @@ export function registerChambers(api: ModApi): void {
       if (at === "study") out.push(A({ do: "accounts" })); // look over the books: what the household brings
       if (at === "village" && hour(S) >= 6 && hour(S) < 19 && S.weather !== "snow") out.push(A({ do: "fish" })); // the river below the village
       if (at === "village" && (S.flags.fish ?? 0) > 0) out.push(A({ do: "sellfish", n: S.flags.fish! }));
-      if (at === "yard" && hour(S) >= 6 && hour(S) < 20 && S.weather !== "snow") out.push(A({ do: "garden" })); // Veda's garden by the wall
+      // castle-140 (#29 "the garden went by in one click instead of a long task"): weeding is the herbs task now (15 minutes a click); the one-click garden only when the task is closed
+      // (the "garden" action is kept below for old saves and the bots, but no longer offered)
       if (at === "village" && fairToday(S)) for (const h of HEROINES) if (awake(S, h) && S.hero.coin >= 8) out.push(A({ do: "fairwith", her: h })); // take one of them to the fair
       return out;
     },
@@ -183,7 +186,9 @@ export function registerChambers(api: ModApi): void {
         return startScene(ctx, "veda", true, undefined, [{ key: "room.exam" }]);
       }
       if (what === "dress") {
+        S.flags.pin_isolde = S.now + 31; // castle-140 (#21 "no scene of the lacing, and she ran off at once"): she stands at the mirror while he laces her
         busyFor(ctx, 30);
+        if (!interrupted() && hasPic("isolde", "morning_mirror_dress")) setMoment(S, ["isolde"], "morning_mirror_dress", 20);
         if (interrupted()) return void (S.scene || report(ctx, []));
         const h = S.her.isolde, evening = hour(S) >= 18;
         bump(S, "isolde", has(S, "isolde", "serve") ? 3 : 1, 4);

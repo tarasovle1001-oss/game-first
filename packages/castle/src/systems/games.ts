@@ -35,7 +35,11 @@ export function registerGames(api: ModApi): void {
         return;
       }
       S.prompt = null;
-      advance(ctx, id === "chess" ? 45 : 30);
+      // castle-140 (#37 "events went in reverse order, a muddle"): the game begins with its own line at its own hour; she sits with him to the end; chess takes the hour its line speaks of
+      if (id !== "dice") { const w = id === "chess" ? "isolde" : "lissa"; S.flags[`pin_${w}`] = S.now + 61; if (id === "chess") S.missed.push({ key: "game.chess.start", params: { name: `name.${w}` }, at: S.now }); }
+      S.flags.activity = 1;
+      advance(ctx, id === "chess" ? 60 : 30);
+      S.flags.activity = 0;
       const lines: Line[] = [];
       if (id === "dice") {
         // carefully: often wins a little; boldly: rarely wins a lot
