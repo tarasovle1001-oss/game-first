@@ -194,3 +194,6 @@ T["sc.soft.over.2"] = "\"О, ожил\", - {name} с усмешкой смотр
 # castle-143 (#83 "the hint lies - no present for Marta here"): say where the button is
 T["bday.hint"] = "(Подсказка: в деревне - \"Купить подарок\" для неё, потом вручить лично; или угощение твоими руками на кухне. Платье - тоже подарок, если ещё не дарил.)"
 T["act.gift"] = "Купить подарок для {nameG} ({coin} монет)"
+
+# castle-144 (Alexey 12.12: Veda's bought dress "looks like an old nightgown" -> the short teal halter dress with the open back)
+T["outfit.veda"] = "Веде ты привозишь короткое платье тёмной морской зелени: завязка на шее, спина открыта до самой поясницы, бока тоже. Веда краснеет, поворачивается к зеркалу боком - и долго не может отвести взгляд."

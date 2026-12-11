@@ -814,3 +814,8 @@
 - Remarks: her word on how he came (plain / from behind or hands-free / ruined / denied), on his stretching when it grows and now and then while she is in him (by stage), taken right after she denied him. A toy in him ends on the toy's frame and line, not the fingers'.
 - Work frames: the work with her (drill, dusting, vials) is drawn from its first minute; Veda's exam at the open door shows the exam frame. Ingrid's spar debt: if she was coming in the evening anyway, that visit begins with the debt; if she cannot come, she does not promise.
 - Also: cleaning by her face only with "cleanup" written, and nothing after it; cast events only in his room and not during a game; Isolde lacing a naked lord - the reason by her power; bath openers; bigger toy bought quietly (size learned when it is in him); "О, ожил".
+
+### castle-144 (12.12 night) - night frames redrawn, Veda's gift dress
+- night_sleep_facesit (all five) redrawn: she really sits on his face, he sleeps (old frames had her kneeling over his chest, a hand on his face). night_sleep_hj for Ingrid and Lissa: he lies asleep (old: he sat up awake). Old frames in game\pack_rejected_1212. Cards: tools/castle-pics/cards_n60.py.
+- Veda's bought dress: Alexey picked #12 of 14 candidates (mk_veda.py) in the colour of #3/#5 - a short dark teal halter dress, open back to the hips, open sides. All her _gift frames redrawn (3 per key + 4 portraits, 2 picked per key), the line outfit.veda rewritten.
+- Disk cleanup 12.12: everything moved to C:\to_delete\from_1212 (old raw rounds, pack1-12/probes, pack backups, pack_rejected_1208, old builds, ComfyUI output, unused LoRAs and training epochs, test-city lora_c and the unpacked release copy), nothing deleted.

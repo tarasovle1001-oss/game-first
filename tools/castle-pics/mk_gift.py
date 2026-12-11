@@ -7,7 +7,7 @@ GIFT = {
  'ingrid': ("a tight white lingerie bodysuit with thin straps, bare legs", "white leotard, lingerie, bare legs"),
  'lissa': ("a short sheer white babydoll nightie with lace trim and white thigh-high stockings with bows", "white babydoll, see-through, lace trim, white thighhighs"),
  'isolde': ("a sleeveless burgundy ribbed turtleneck top and a long black skirt with a high thigh slit", "red sleeveless turtleneck, black long skirt, side slit"),
- 'veda': ("a short white linen off-shoulder dress with puffy short sleeves", "white dress, off-shoulder, short dress"),
+ 'veda': ("a short dark teal-green halter dress tied behind her neck, completely open back down to the hips and open sides so the side of her breasts shows", "dark green halter dress, teal dress, backless dress, sideboob, short dress, bare back"),  # castle-143: Alexey 12.12 - "#12, in the colour of #3/#5" (was a white linen off-shoulder dress - "an old nightgown")
 }
 for h, (o, t) in GIFT.items(): cards.H[h]['outfit'] = o; cards.H[h]['ctags'] = t
 import re
@@ -31,7 +31,7 @@ for key in plan:
     ru, tags, text, neg = build_key(key)
     for i in range(frames):
         s = seed0 + len(jobs); p = f"tcstyle, {tags} | {text}"
-        jobs.append(dict(name=key, scene=key, seed=s, ru=ru, prompt=p)); lines.append(f"{p} --n {neg} --w 832 --h 1216 --d {s} --s 10 --l 1")
+        jobs.append(dict(name=key, scene=key, seed=s, ru=ru, prompt=p, neg=neg)); lines.append(f"{p} --n {neg} --w 832 --h 1216 --d {s} --s 10 --l 1")
 json.dump(jobs, open(os.path.join(d, 'jobs.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 open(os.path.join(d, 'prompts.txt'), 'w', encoding='utf-8', newline='\n').write('\n'.join(lines) + '\n')
 names = []
