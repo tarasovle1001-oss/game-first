@@ -46,7 +46,7 @@ function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
   if (a.room && sc.room !== a.room) return false;
   if (a.futa && !fx(S, `futa_${sc.who}`)) return false;
   if (a.cond === "cage" && !ruleHolder(S, "cage")) return false;
-  if (a.cond === "soft" && sc.soft <= 0) return false;
+  if (a.cond === "soft" && sc.soft <= 0 && !fx(S, "limp")) return false; // castle-136: the potion of limpness - soft all day
   if (a.cond === "passage" && sc.room !== "gallery" && sc.room !== "stairs") return false;
   if (a.hard && sc.soft > 0) return false;
   if ((a.id === "giant_play") !== fx(S, `giant_${sc.who}`)) return false; // a giantess does nothing else, and nobody else does this
@@ -276,7 +276,7 @@ function pickAct(ctx: Ctx, quiet = false): void {
   sc.herPick = true; // 06.12 night: she chose the next act - the turn gets her word
   // with a second heroine in the room the acts for two come first; an act of her potion-grown body is a rare treat she will not miss
   const tone = 1 + 0.4 * (S.settings.tone ?? 0); // the player's "softer - stricter": femdom acts weigh more or less
-  const weight = (a: ActDef) => (a.stretch !== undefined && S.hero.stretch < toyMax(S) ? 2.5 : 1) /* castle-127 (#93 "almost nobody stretches him") */ * (sc.soft > 0 && a.id === "soft_play" ? 4 : 1) /* castle-121 (#42): soft after he came - her play with the soft one first */ * (a.femdom ? tone : 1) * (a.group ? 3 : a.futa ? 6 : a.only ? TASTE[who][a.id] ?? 3 : TASTE[who][a.id] ?? 0.3) * (h.mood < -8 && a.femdom ? 2.5 : 1) * (a.id === sc.act ? (SHORT.has(a.id) ? 0 : 0.4) : 1) * (SHORT.has(a.id) && sc.seen?.includes(`act:${a.id}`) ? 0.1 : 1) * (sc.hisAct ? (a.id === sc.hisAct ? 6 : actDef(sc.hisAct).zone === a.zone && a.zone !== "none" ? 2.5 : 1) : 1); // 07.12 (#24): what he started, she goes on with
+  const weight = (a: ActDef) => (a.stretch !== undefined && S.hero.stretch < toyMax(S) ? 2.5 : 1) /* castle-127 (#93 "almost nobody stretches him") */ * ((sc.soft > 0 || fx(S, "limp")) && a.id === "soft_play" ? (fx(S, "limp") ? 12 : 4) : 1) /* castle-121 (#42): soft after he came - her play with the soft one first */ * (a.femdom ? tone : 1) * (a.group ? 3 : a.futa ? 6 : a.only ? TASTE[who][a.id] ?? 3 : TASTE[who][a.id] ?? 0.3) * (h.mood < -8 && a.femdom ? 2.5 : 1) * (a.id === sc.act ? (SHORT.has(a.id) ? 0 : 0.4) : 1) * (SHORT.has(a.id) && sc.seen?.includes(`act:${a.id}`) ? 0.1 : 1) * (sc.hisAct ? (a.id === sc.hisAct ? 6 : actDef(sc.hisAct).zone === a.zone && a.zone !== "none" ? 2.5 : 1) : 1); // 07.12 (#24): what he started, she goes on with
   const pool = ACTS.filter((a) => usable(S, sc, a));
   if (sc.heat) { const hp = pool.filter((a) => HEAT_ACTS.includes(a.id)); if (hp.length) pool.splice(0, pool.length, ...hp); } // 08.12: she came to have him - plain acts, no games
   const want = ctx.rng.weighted(pool.map((item) => ({ item, weight: weight(item) })));
@@ -599,6 +599,12 @@ export function finish(ctx: Ctx, how: string): void {
   else if (how === "stopped") sc.lines.push({ key: vary(ctx, "fin.stopped"), params: name(who) });
   else if (how === "left_bound") sc.lines.push({ key: "fin.left_bound", params: name(who) });
   else sc.lines.push({ key: how === "own" && ruleHolder(S, "cage") ? "fin.own.cage" : how === "own" && sc.act !== "talk" && actDef(sc.act).zone === "ass" ? "fin.own.ass" : vary(ctx, `fin.${how}`), params: name(who) }, ...orgasm(ctx, how === "handsfree" ? "handsfree" : "her").filter((l) => how === "own" || l.key.endsWith(".long")));
+  // castle-136: endings with a frame of their own - limp (a trickle with no pleasure), untouched (she never used her hands), in front of her toy
+  if (came && !sc.cumPic) {
+    const pvk = sc.pv && sc.pv.act === sc.act ? sc.pv.key : undefined;
+    const fk = fx(S, "limp") ? "limp_dribble" : pvk === "front_ignored" ? "front_ignored_cum" : pvk === "toy_watch" ? "toy_watch_handsfree" : how === "handsfree" ? "fin_handsfree" : undefined;
+    if (fk && hasPic(who, fk)) (sc.cumPic = fk), sc.lines.push({ key: vary(ctx, `finpic.${fk}.1`), params: name(who) });
+  }
   S.flags.councilScene = 0;
   if (S.flags.punishing) (S.flags.punishing = 0), came && sc.lines.push({ key: "punish.spoiled", params: name(who) }); // he came anyway: that is the next slip
   // 07.12 (A1 #80 "slips rain from other hands: 'broken, and Isolde did it'"): one line, and the blame where it belongs - his slip only when he chose it

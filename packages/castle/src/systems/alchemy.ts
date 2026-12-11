@@ -12,6 +12,7 @@ import { earn } from "./economy";
 import { orgasm } from "./hero";
 import { report } from "./heroines";
 import { hasPic } from "../view";
+import { openLevel } from "./contract";
 import { vary } from "./voice";
 
 /** `her`: given to a heroine instead of drunk by him. Hours 0 = works at once. */
@@ -20,7 +21,7 @@ export const POTIONS: { id: string; level: number; hours: number; her?: boolean 
   { id: "keen_back", level: 1, hours: 24 }, { id: "numb_back", level: 2, hours: 24 }, { id: "dry_lock", level: 2, hours: 6 }, { id: "hair_trigger", level: 2, hours: 6 }, { id: "second_wave", level: 3, hours: 12 },
   { id: "full_cup", level: 2, hours: 24 }, { id: "pliant", level: 1, hours: 12 }, { id: "tighten", level: 1, hours: 0 }, { id: "size_down", level: 2, hours: 0 }, { id: "size_up", level: 2, hours: 0 },
   { id: "passion", level: 1, hours: 0, her: true }, { id: "peace", level: 2, hours: 0, her: true }, { id: "futa", level: 3, hours: 12, her: true }, { id: "bloom", level: 3, hours: 24, her: true },
-  { id: "dream", level: 2, hours: 12 }, { id: "truth", level: 3, hours: 24, her: true },
+  { id: "dream", level: 2, hours: 12 }, { id: "limp", level: 2, hours: 10 }, { id: "truth", level: 3, hours: 24, her: true },
 ];
 /** The weekly fair in the village (05.12): every 7th day from day 4, 10:00-18:00 - gifts and dresses cheaper, all five components. */
 export const fairToday = (S: CastleState) => { const d = Math.floor(S.now / DAY), h = Math.floor((S.now % DAY) / 60); return d % 7 === 3 && h >= 8 && h < 18; }; // castle-126 (#100): it is announced in the morning - it is open from the morning
@@ -361,7 +362,7 @@ export function registerAlchemy(api: ModApi): void {
     if (hero.asleep || S.scene || hero.bound) return;
     // --- potions slipped to him (sheet column "Кто применяет"): with the clause "dose" by anyone, without it only Lissa's prank with heat-grass ---
     if (hour === 9) {
-      const SLIP: Record<HeroineId, string[]> = { marta: ["dry_lock", "numb_front"], ingrid: ["hair_trigger", "keen_back", "heat"], lissa: ["heat", "keen_front", "hair_trigger"], isolde: ["dry_lock", "numb_front", "dream"], veda: ["heat", "full_cup", "pliant", "keen_back"] };
+      const SLIP: Record<HeroineId, string[]> = { marta: ["dry_lock", "numb_front", "limp"], ingrid: ["hair_trigger", "keen_back", "heat", "limp"], lissa: ["heat", "keen_front", "hair_trigger"], isolde: ["dry_lock", "numb_front", "dream", "limp"], veda: ["heat", "full_cup", "pliant", "keen_back"] };
       for (const h of HEROINES) {
         const allowed = has(S, h, "dose");
         if (!awake(h) || !ctx.rng.chance(allowed || has(S, h, "size") ? 0.3 : h === "lissa" ? 0.04 : 0)) continue; // castle-127: twice as often
@@ -404,10 +405,26 @@ export function registerAlchemy(api: ModApi): void {
     } else if (near && hero.arousal >= 80 && !dryLocked(S) && ctx.rng.chance(0.1)) {
       say("spell.pass", near); // row 31: pushed over the top without a touch
       S.missed.push(...orgasm(ctx, "handsfree"));
+      if (hasPic(near, "fin_handsfree")) setMoment(S, [near], "fin_handsfree", 8);
       S.flags.notice = 1;
     } else if (fx(S, "word") && HEROINES.some((h) => awake(h) && ctx.state.where[h] === ctx.state.where[HERO]) && ctx.rng.chance(0.08)) {
       (hero.arousal += 25), say("spell.word", HEROINES.find((h) => awake(h) && ctx.state.where[h] === ctx.state.where[HERO])); // row 27
     }
+    // castle-136 (Alexey 11.12): the linked toy - she strokes a rune toy somewhere, he feels it on himself; puppet hands - his own hands move by her will
+    if (mage && hero.task && hasPic(mage, "linked_toy") && ctx.rng.chance(0.03)) (hero.arousal += 15), setMoment(S, [mage], "linked_toy", 15), say(vary(ctx, "spell.linked_toy.1"), mage);
+    else if (near && !hero.task && !S.scene && hasPic(near, "puppet_hands") && S.her[near].desire >= 40 && ctx.rng.chance(0.1)) {
+      (hero.arousal += 25), setMoment(S, [near], "puppet_hands", 15), say(vary(ctx, "spell.puppet_hands.1"), near);
+      if (hero.arousal >= 100 && !dryLocked(S) && !fx(S, "limp")) S.missed.push(...orgasm(ctx, "handsfree")), hasPic(near, "fin_handsfree") && setMoment(S, [near], "fin_handsfree", 8);
+    }
+    // castle-136: the casts - Veda takes a cast of him once; later any of them plays with the copy in front of him (laughs at the tiny one, uses or sucks the big one)
+    if (hour === 11 && !S.flags.cast && awake("veda") && hasPic("veda", "cast_make") && ctx.rng.chance(0.15)) (S.flags.cast = 1), (hero.arousal += 8), setMoment(S, ["veda"], "cast_make", 15), say(vary(ctx, "cast.make.1"), "veda");
+    else if (hour === 20 && S.flags.cast && !S.scene) {
+      const h = HEROINES.find((x) => awake(x) && S.her[x].desire >= 40 && ctx.rng.chance(0.08));
+      const k = hero.size === 0 ? "cast_show" : ctx.rng.pick(["cast_suck", "cast_self"]);
+      if (h && hasPic(h, k)) (hero.arousal += 14), (S.her[h].desire = clamp(S.her[h].desire + 8, 0, 100)), setMoment(S, [h], k, 15), say(vary(ctx, `cast.${k}.1`), h);
+    }
+    // castle-136: the Contract is lived more openly - one line when the castle learns more
+    if (hour === 8 && openLevel(S) > (S.flags.openKnown ?? 0)) (S.flags.openKnown = openLevel(S)), say(`open.level.${openLevel(S)}`);
     // row 32: the enchanted toy works by itself and listens to its mistress from afar
     const toy = ruleHolder(S, "wear_toy");
     if (toy && (toy === "marta" || toy === "ingrid") && ctx.rng.chance(0.12)) (hero.arousal += 10), say("item.toy", toy);

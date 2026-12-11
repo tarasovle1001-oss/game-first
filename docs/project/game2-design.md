@@ -740,3 +740,11 @@
 
 ### castle-135 (11.12 night, alone) - pictures only
 - Third rented box (q7, 292 frames, $0.25): 49 heroine+key pairs that were missing for keys most heroines already had (night_*, potion_*, robe_*, oil_*, birch / candle, size_compare, tiny_ruler, xcross_hj, stocks_prostate ...), and "in the open" with sex itself: open_council_under, open_throne_ride (not Isolde), open_kitchen_milk, open_guard_strapon. Pack 11456 -> 11592. Not done: sheath_ride for Ingrid and Lissa (twice the harness came out on her), lissa_oil_prostate (reversed), ingrid_night_prostate, group keys g_*.
+
+### castle-136 (11.12 morning; Alexey: "автономно внедряй всё, откатить проще")
+- The Contract in the open: openLevel(S) 0..4 = clauses / 7 + what people saw / 4 (contract.ts). At a public task (court, morning, guests, tourney) from level 2 the heroine beside him takes him before people - by level, her clause and her frame: open_council_under (2, oral_her), open_kitchen_laugh (2, names, small size), open_council_fist / open_council_hj / open_kitchen_milk / open_maid_strapon (3), open_guard_strapon / open_throne_ride (4). Each raises "seen" and costs a point of his name. One line when the level rises (open.level.N).
+- New potion "limp" (Вялый корень, level 2, 10 h; Marta, Ingrid, Isolde slip it): soft_play is open and 12x heavier, the ending is limp_dribble.
+- Spells from afar: linked toy (mage strokes a rune toy while he works - moment linked_toy), puppet hands (she beside him, his hands move by her will - moment, may end untouched with fin_handsfree).
+- Casts: Veda takes a cast once (cast_make, flag cast); later in the evening one of them plays with the copy: cast_show on the small size, cast_suck / cast_self otherwise; cast_three already in dildo_him.
+- Endings with their own frame: limp_dribble, front_ignored_cum, toy_watch_handsfree, fin_handsfree (lines finpic.*).
+- Texts: tools/castle-texts/zz_zz15.py. Bots (189 days): open_* 7 per 100 days in all, casts 19, puppet_hands 4, limp 3.

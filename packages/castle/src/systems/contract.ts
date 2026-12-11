@@ -235,3 +235,6 @@ export function slip(ctx: Ctx, lines?: Line[]): void {
   h.doing = "coming";
   schedule(ctx, S.now + ctx.rng.int(30, 100), "approach", holder);
 }
+
+/** castle-136 (Alexey 11.12 "a progression: from the heroines' power, from what people saw, from the lines of the Contract"): how openly the Contract is lived, 0 secret .. 4 in the open. */
+export const openLevel = (S: CastleState): number => Math.min(4, Math.floor(S.contract.clauses.length / 7 + (S.flags.seen ?? 0) / 4));

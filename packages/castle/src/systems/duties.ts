@@ -5,9 +5,10 @@ import type { Ctx, ModApi } from "@tc/core";
 import { schedule } from "../clock";
 import type { TaskDef } from "../content/tasks";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, setMoment, type HeroineId, type Line } from "../state";
-import { has } from "./contract";
+import { has, openLevel } from "./contract";
+import { hasPic } from "../view";
 import { blocked } from "./meta";
-import { voice } from "./voice";
+import { vary, voice } from "./voice";
 import { hasFeet } from "./fit";
 import { did } from "./requests";
 import { stat } from "./life";
@@ -54,6 +55,21 @@ export function taskPester(ctx: Ctx, def: TaskDef): Line[] {
   const her = def.duo as HeroineId | undefined;
   const along = def.id === "hunt" && S.her.ingrid.doing !== "sleep" ? ("ingrid" as HeroineId) : def.id === "rounds" && S.her.isolde.mood >= 0 && ctx.rng.chance(0.3) ? ("isolde" as HeroineId) : undefined;
   const pest = her ?? along ?? (def.public ? HEROINES.find((h) => ctx.state.where[h] === ctx.state.where[HERO] && S.her[h].doing !== "sleep" && S.her[h].desire >= 50 && ctx.rng.chance(0.35)) : undefined);
+  // castle-136 (Alexey 11.12: "with almost the whole Contract it is all in the open - she decides for him at the council while he moves in her still hand"; only what is sex itself):
+  // before people she no longer hides - the scene by the level of openness, her clause and her frame; the castle sees, and that pushes the level further
+  const lvl = openLevel(S);
+  const OPEN: [string, number, string, string[]][] = [["open_council_under", 2, "oral_her", ["court", "morning"]], ["open_kitchen_laugh", 2, "names", []], ["open_council_fist", 3, "hands", ["court", "morning"]], ["open_council_hj", 3, "hands", ["court", "morning"]], ["open_kitchen_milk", 3, "hands", []], ["open_maid_strapon", 3, "pegging", []], ["open_guard_strapon", 4, "pegging", ["guests", "tourney", "court"]], ["open_throne_ride", 4, "vaginal", ["court", "guests"]]];
+  const ops = pest && def.public && lvl >= 2 ? OPEN.filter(([k, min, cl, tasks]) => lvl >= min && has(S, pest, cl) && hasPic(pest, k) && (!tasks.length || tasks.includes(def.id)) && (k !== "open_kitchen_laugh" || hero.size === 0)) : [];
+  if (pest && ops.length && ctx.rng.chance(0.15 + 0.1 * lvl)) {
+    const k = ctx.rng.pick(ops)[0];
+    hero.arousal += 18; S.flags.seen = (S.flags.seen ?? 0) + 1; hero.name = clamp(hero.name - 1, 0, 100);
+    S.her[pest].desire = clamp(S.her[pest].desire + 8, 0, 100);
+    setMoment(S, [pest], k, 25);
+    lines.push({ key: vary(ctx, `open.${k}.1`), params: { name: `name.${pest}` } });
+    const p = cameInPants(ctx, pest, "table"); if (p) lines.push(...p);
+    S.flags.taskPest = 1;
+    return lines;
+  }
   if (pest) {
     hero.arousal += 6 + ctx.rng.int(0, 8); // 06.12 night: was 12-24 plus the event - every task with her ended with him at the edge before anything began
     // sheet row 45: under the table while he sits before people
