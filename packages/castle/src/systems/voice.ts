@@ -53,7 +53,7 @@ export function voice(ctx: Ctx, who: HeroineId, topic: string, params: Record<st
 export function vary(ctx: Ctx, key: string): string {
   // "x.1" means the numbered set x.1 ... x.8; any other key - itself plus key.2 ... key.6
   const base = key.endsWith(".1") ? key.slice(0, -2) : null;
-  const S = cs(ctx.state), keys = (base ? [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `${base}.${n}`) : [key, ...[2, 3, 4, 5, 6].map((n) => `${key}.${n}`)]).filter((k) => has(k));
+  const S = cs(ctx.state), keys = (base ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `${base}.${n}`) : [key, ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `${key}.${n}`)]) /* castle-148: up to 12 / 10 variants (night run: the solo and dirty-talk lines repeated 5-10 times in three days) */.filter((k) => has(k));
   if (keys.length < 2) return key;
   const last = S.flags[`vary_${key}`] ?? -1;
   let i = ctx.rng.int(0, keys.length - 1);
