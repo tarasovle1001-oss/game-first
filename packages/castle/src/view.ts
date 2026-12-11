@@ -106,7 +106,7 @@ const EVE: When = (S) => { const h = _hour(S.now); return h >= 18; };
 const TIED: When = (S, sc) => !!S.hero.bound || (!!sc.bound && !sc.frozen);
 const LEFT: When = (S) => !!S.hero.bound; // K-17: he was left tied, she came to him (the "hall" frames)
 const FROZEN: When = (_S, sc) => !!sc.frozen;
-const SMALL: When = (S) => S.hero.size === 0;
+const SMALL: When = (S) => S.hero.size === 0 || (S.effects.sug_tiny ?? 0) > S.now; // castle-139: under her suggestion he SEES it tiny
 const BIG: When = (S) => S.hero.size === 2;
 const and = (...w: When[]): When => (S, sc) => w.every((f) => f(S, sc));
 const DUNGEON = R("quiet", "storeroom", "guardroom", "armory"), BEDS_ = R("bedchamber", "isolde_rooms"), CHAIRS = R("study", "salon", "library", "kitchen", "quiet"), POSTS = R("quiet", "yard", "guardroom", "hall");

@@ -137,6 +137,8 @@ function nightWith(ctx: Ctx, her: "marta" | "ingrid" | "lissa" | "isolde" | "ved
     [!cage && h.mood >= 0 && hasPic(her, "night_sleep_left_hard"), () => ((hero.arousal = Math.max(hero.arousal, 60)), [{ key: vary(ctx, "night.sleep_left_hard.1"), params: p }])],
     [h.desire >= 40 && hasPic(her, "night_sleep_hand_use"), () => ((h.desire = 0), (hero.arousal += 8), [{ key: vary(ctx, "night.sleep_hand_use.1"), params: p }])],
     [h.desire >= 40 && hasPic(her, "night_sleep_use_toy"), () => ((h.desire = 0), (hero.arousal += 8), [{ key: vary(ctx, "night.sleep_use_toy.1"), params: p }])],
+    // castle-139 (Alexey: "the cage may be put on at night"): he was let out for a while - she locks him back while he sleeps
+    [(S.effects.unlocked ?? 0) > S.now && S.contract.clauses.some((c) => c.id === "cage") && hasPic(her, "night_sleep_cage_on"), () => (delete S.effects.unlocked, [{ key: vary(ctx, "night.sleep_cage_on.1"), params: p }])],
     [!cage && h.desire >= 30 && h.mood >= 0 && hasPic(her, "night_sleep_thighs"), () => ((hero.arousal += 18), [{ key: vary(ctx, "night.sleep_thighs.1"), params: p }])],
   ];
   const pickOwn = own.filter(([ok]) => ok);

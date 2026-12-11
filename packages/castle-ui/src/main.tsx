@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-138";
+export const BUILD = "castle-139";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -756,7 +756,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const order = focusOrder(state);
   // a question from a heroine always takes the big picture; otherwise the one the player clicked, otherwise the focus order
   const sc = S.scene;
-  const first = sc ? sc.who : S.prompt?.kind === "approach" || S.prompt?.kind === "offer" ? S.prompt.who : pick ?? order[0]!;
+  const first = sc ? sc.who : S.prompt?.kind === "approach" || S.prompt?.kind === "offer" || S.prompt?.kind === "hypno" ? S.prompt.who : pick ?? order[0]!;
   const herWord = (v: number) => (v < 30 ? "cool" : v < 60 ? "warm" : v < 85 ? "hot" : "peak");
   const rest = order.filter((id) => id !== first);
   const goTo = (room: string) => { const a = actions.find((x) => x.type === "castle/go" && x.payload!.to === room); if (a) act(a); };
@@ -810,6 +810,7 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
           <div className="say">
             {sc && !p && sc.lines.map((l, i) => <p key={`s${i}`} className={whoCls(l)}>{t(l.key, l.params)}</p>)}
             {sc && p?.kind === "offer" && sc.lines.map((l, i) => <p key={`o${i}`} className="dim">{t(l.key, l.params)}</p>)}
+            {p?.kind === "hypno" && <p className="her">{t("prompt.hypno", { name: `name.${p.who}` })}</p>}
             {p?.kind === "approach" && p.caught && <p>{t("prompt.caught", { name: `name.${p.who}` })}</p>}
             {p?.kind === "approach" && p.waited && !p.caught && <p className="dim">{t("prompt.waited", { name: `name.${p.who}` })}</p>}
             {p?.kind === "approach" && p.from && <p className="dim">{t(p.from, { name: `name.${p.who}`, other: `name.${p.fromOther ?? p.who}` })}</p>}

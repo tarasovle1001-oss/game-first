@@ -20,8 +20,8 @@ export const POTIONS: { id: string; level: number; hours: number; her?: boolean 
   { id: "heat", level: 1, hours: 12 }, { id: "cold", level: 1, hours: 0 }, { id: "clarity", level: 3, hours: 24 }, { id: "keen_front", level: 1, hours: 24 }, { id: "numb_front", level: 2, hours: 48 },
   { id: "keen_back", level: 1, hours: 24 }, { id: "numb_back", level: 2, hours: 24 }, { id: "dry_lock", level: 2, hours: 6 }, { id: "hair_trigger", level: 2, hours: 6 }, { id: "second_wave", level: 3, hours: 12 },
   { id: "full_cup", level: 2, hours: 24 }, { id: "pliant", level: 1, hours: 12 }, { id: "tighten", level: 1, hours: 0 }, { id: "size_down", level: 2, hours: 0 }, { id: "size_up", level: 2, hours: 0 },
-  { id: "passion", level: 1, hours: 0, her: true }, { id: "peace", level: 2, hours: 0, her: true }, { id: "futa", level: 3, hours: 12, her: true }, { id: "bloom", level: 3, hours: 24, her: true },
-  { id: "dream", level: 2, hours: 12 }, { id: "limp", level: 2, hours: 10 }, { id: "truth", level: 3, hours: 24, her: true },
+  { id: "passion", level: 1, hours: 0, her: true }, { id: "peace", level: 2, hours: 0, her: true }, { id: "futa", level: 3, hours: 12, her: true }, { id: "bloom", level: 2, hours: 24, her: true },
+  { id: "dream", level: 2, hours: 12 }, { id: "limp", level: 2, hours: 10 }, { id: "truth", level: 2, hours: 24, her: true },
 ];
 /** The weekly fair in the village (05.12): every 7th day from day 4, 10:00-18:00 - gifts and dresses cheaper, all five components. */
 export const fairToday = (S: CastleState) => { const d = Math.floor(S.now / DAY), h = Math.floor((S.now % DAY) / 60); return d % 7 === 3 && h >= 8 && h < 18; }; // castle-126 (#100): it is announced in the morning - it is open from the morning
@@ -330,7 +330,7 @@ export function registerAlchemy(api: ModApi): void {
       const pick = ctx.rng.pick([
         "passion",
         ...(!fx(S, `futa_${h}`) && !blocked(S, "futa") && has(S, h, "futa") ? ["futa"] : []), // castle-134: her clause is enough, no laboratory needed
-        ...(lv >= 2 && !fx(S, `bloom_${h}`) ? ["bloom"] : []),
+        ...(lv >= 1 && !fx(S, `bloom_${h}`) ? ["bloom"] : []), // castle-139: bots never reached it at 2
         ...(lv >= 2 && !fx(S, `giant_${h}`) ? ["giant"] : []), // 09.12 (Alexey: "пусть сама пьёт"): the giant potion is only hers - for two hours, and she comes for him
       ]);
       if (pick === "passion") her.desire = clamp(her.desire + 30, 0, 100);

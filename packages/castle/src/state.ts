@@ -51,6 +51,7 @@ export type Prompt =
   | { kind: "offer"; who: HeroineId; clause: string; why: "edge" | "act"; line?: string } // K-5, B-17: she proposes to write something in
   | { kind: "walkin"; who: HeroineId[] } // he walked in on a scene of theirs
   | { kind: "case"; id: string } // A-2: a suit before the lord's court, two ways to rule
+  | { kind: "hypno"; who: HeroineId } // castle-139: she lifts the pendulum - he looks or resists (only while the trance is shallow)
   | { kind: "council" } // C-1: the weekly council asks for his vote on the question at hand
   | { kind: "game"; id: "chess" | "cards" | "dice"; who?: HeroineId } // a game with one of them or in the tavern: how he plays
   | { kind: "solo"; how: string; beats: number; lines: Line[] } // 05.12: "by himself" as a little scene of its own - pace, edge, finish
