@@ -45,10 +45,10 @@ export function registerHeroines(api: ModApi): void {
     const hour = hourOf(S.now);
     for (const who of HEROINES) {
       const def = HEROINE_DEFS[who], h = S.her[who];
-      h.mood -= Math.sign(h.mood) * Math.min(Math.abs(h.mood), 1); // S-5: fades in a day or two
+      if (hour % 2 === 0) h.mood -= Math.sign(h.mood) * Math.min(Math.abs(h.mood), 1); // S-5: fades in a day or two; castle-161 (#107 "I keep running to them to hold their mood"): half as fast
       place(ctx, who);
       const asleep = h.doing === "sleep";
-      h.desire = clamp(h.desire + def.desireRate * (asleep ? 0.3 : 1) + (ctx.state.where[who] === ctx.state.where[HERO] ? 2 : 0), 0, 100);
+      h.desire = clamp(h.desire + def.desireRate * (asleep ? 0.3 : 1) + (ctx.state.where[who] === ctx.state.where[HERO] ? 1 : 0), 0, 100);
       if (asleep || h.awayUntil > S.now || h.intent !== "none" || S.side.some((x) => x.who.includes(who)) || (S.scene && (S.scene.who === who || S.scene.others.includes(who)))) continue;
       if (hour >= 8 && hour < 20 && ctx.rng.chance(def.errand)) {
         h.awayUntil = S.now + ctx.rng.int(10, 40);
@@ -117,6 +117,9 @@ export function registerHeroines(api: ModApi): void {
       place(ctx, who);
     };
     if (S.hero.asleep || S.hero.task?.away || S.hero.bound || (S.effects.veil ?? 0) > S.now) {
+      // castle-161 (#93 "why did Isolde wait for me - it was Ingrid's night"): he spent the evening with another and fell asleep after - she knows, no waiting and no anger
+      const other = HEROINES.some((x) => x !== who && (S.flags[`last_${x}`] ?? -1e9) > S.now - 5 * 60 && hourOf(S.flags[`last_${x}`]!) >= 19 || hourOf(S.flags[`last_${x}`] ?? 0) < 5 && (S.flags[`last_${x}`] ?? -1e9) > S.now - 5 * 60);
+      if (S.hero.asleep && other) { h.intent = "none"; place(ctx, who); return; }
       if (h.intent === "evening") h.mood = clamp(h.mood - 6, -100, 100); // S-5: he skipped her evening
       return giveUp(`missed.${who}.absent`);
     }

@@ -28,7 +28,7 @@ export const ACTS: ActDef[] = [
   { id: "pegging", zone: "ass", gain: 14, hers: 8, femdom: true, stretch: 3 }, { id: "fisting", zone: "ass", gain: 15, hers: 6, femdom: true, stretch: 10 },
   // --- synced with the sheet "Акты и сцены" (04.12): the acts of one heroine with him, rows 2-47 ---
   { id: "deepthroat", clause: "oral_him", zone: "penis", gain: 17, hers: 3 }, { id: "sixty_nine", clause: "sixty_nine", zone: "penis", gain: 12, hers: 12, his: true },
-  { id: "titfuck", clause: "titfuck", zone: "penis", gain: 12, hers: 3 }, { id: "thigh_ride", clause: "thighs", zone: "penis", gain: 10, hers: 4 }, { id: "grinding", clause: "thighs", zone: "penis", gain: 9, hers: 8 },
+  { id: "titfuck", clause: "titfuck", zone: "penis", gain: 12, hers: 3 }, { id: "thigh_ride", clause: "thighs", zone: "penis", gain: 10, hers: 4, hard: true /* castle-161 (#89 "no thighs while he is soft") */ }, { id: "grinding", clause: "thighs", zone: "penis", gain: 9, hers: 8 },
   { id: "mutual_touching", clause: "hands", zone: "penis", gain: 9, hers: 9, his: true }, { id: "breast_play", clause: "kiss", zone: "her", gain: 4, hers: 7, his: true }, { id: "fingering", clause: "hands", zone: "her", gain: 4, hers: 12, his: true },
   { id: "sex", clause: "vaginal", zone: "penis", gain: 15, hers: 10, hard: true, his: true }, { id: "anal_her", sheet: "anal", clause: "anal_her", zone: "penis", gain: 16, hers: 7, hard: true, his: true },
   { id: "rimming_her", clause: "rim_her", zone: "her", gain: 5, hers: 12, femdom: true }, { id: "lap_sit", clause: "kiss", zone: "penis", gain: 8, hers: 4 },

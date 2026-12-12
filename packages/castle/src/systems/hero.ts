@@ -265,9 +265,9 @@ export function registerHero(api: ModApi): void {
       const hour = hourOf(cs(state).now);
       const S = cs(state), day = Math.floor(S.now / DAY) + 1;
       // a task with a heroine is offered where she is, while she is at work (A-5)
-      const duoOk = (her: string) => state.where[her] === state.where[HERO] && !["sleep", "self", "together", "coming", "errand"].includes(S.her[her as "marta"].doing) && S.her[her as "marta"].intent === "none";
+      const duoOk = (her: string) => state.where[her] === state.where[HERO] && !["sleep", "self", "together", "coming", "errand"].includes(S.her[her as "marta"].doing) && ["none", "evening"].includes(S.her[her as "marta"].intent); // castle-161 (#103): her evening plan does not stop the accounts
       const closed = closedBy(S.weather ?? "clear");
-      return TASKS.filter((t) => !closed.includes(t.id) && (!t.room || t.room === state.where[HERO]) && (!t.hours || (hour >= t.hours[0] && hour < t.hours[1])) && (!t.every || day % t.every === 0) && (!t.duo || duoOk(t.duo))).map((t) => ({ type: "castle/work", payload: { task: t.id } }));
+      return TASKS.filter((t) => !closed.includes(t.id) && (!t.room || t.room === state.where[HERO]) && (!t.hours || (hour >= t.hours[0] && hour < t.hours[1])) && (!t.every || day % t.every === 0) && (!t.duo || duoOk(t.duo)) && !(t.id === "duo_ingrid" && state.where[HERO] === "armory" && S.eco.chambers.includes("armory")) /* castle-161 (#105 "two trainings with Ingrid"): in the armory its own training is the one */).map((t) => ({ type: "castle/work", payload: { task: t.id } }));
     },
     apply(ctx, action) {
       const def = TASKS.find((t) => t.id === action.payload!.task)!;

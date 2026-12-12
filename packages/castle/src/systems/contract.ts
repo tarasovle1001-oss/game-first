@@ -31,12 +31,13 @@ export const permitOthers = (S: CastleState, holder: string) => permitOK(S) || (
 /** K-4: the next thing she will try to get written in, or null when her list is done. */
 export function nextWish(S: CastleState, her: HeroineId): string | null {
   // castle-129 (playtest 128 #4 "why do they push feet so hard - I don't like feet at all"): feet and what needs them are never asked for; only written by his own hand
-  return WISHES[her].find((id) => id !== "feet" && !(clauseDef(id).needs ?? []).includes("feet") && !blocked(S, id) && !has(S, her, id) && (clauseDef(id).needs ?? []).every((n) => has(S, her, n)) && (clauseDef(id).kind === "act" || !S.contract.clauses.some((c) => c.id === id && active(S, c)))) ?? null;
+  return WISHES[her].find((id) => id !== "feet" && !BASIC_CLAUSES.has(id) /* castle-161 (playtest 160 #99 #100 "she struck kisses out herself and writes them back", "again she wants to write kisses"): a basic act she refused is not asked back */ && !(clauseDef(id).needs ?? []).includes("feet") && !blocked(S, id) && !has(S, her, id) && (clauseDef(id).needs ?? []).every((n) => has(S, her, n)) && (clauseDef(id).kind === "act" || !S.contract.clauses.some((c) => c.id === id && active(S, c)))) ?? null;
 }
 
 export function write(ctx: Ctx, her: HeroineId, id: string, how: "edge" | "act" | "punish" | "favor" | "council", days = 0): void {
   const S = cs(ctx.state);
   if (has(S, her, id)) return;
+  if (BASIC_CLAUSES.has(id)) { S.contract.refuse = (S.contract.refuse ?? []).filter((r) => !(r.her === her && r.id === id)); return; } // castle-161: a basic act is given back by lifting her refusal, not by a new line
   const until = days ? S.now + days * DAY : 0;
   S.contract.clauses.push({ id, her, mode: how === "punish" ? "punish" : "always", since: S.now, until });
   S.contract.notes.push({ at: S.now, key: `note.${how}`, params: { name: `name.${her}`, clause: `clause.${id}`, days } });

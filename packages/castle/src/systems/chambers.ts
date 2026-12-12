@@ -195,7 +195,12 @@ export function registerChambers(api: ModApi): void {
         hero.arousal += 10;
         lines.push({ key: evening ? "room.dress.undress" : "room.dress.dress" });
         if (!evening) lines.unshift({ key: vary(ctx, `room.dress.naked.${h.power >= 40 ? "hi" : h.power >= 15 ? "mid" : "lo"}.1`) }); // castle-142 (#59 "why do I lace her dress naked?"): her reason, by her power - a ladder
+        // castle-161 (#101 "no scene of the dressing in between; she is pleased before I laced anything"): her "flawless" comes after the lacing, and a scene after it starts with him already naked
+        const done = S.missed.findIndex((l) => l.key === "request.done.isolde.dress");
+        if (done >= 0) lines.push(...S.missed.splice(done, 1));
+        if (!evening) S.flags.nakedStart = 1;
         if (cool(S, "isolde") && (h.desire >= 50 || (evening && ctx.rng.chance(0.4)))) return startScene(ctx, "isolde", true, firstOk(S, "isolde", ["worship", "oral_her", "kneel_serve"]), [...lines, { key: "room.dress.stay" }]);
+        delete S.flags.nakedStart;
         return report(ctx, lines);
       }
       if (what === "fish") {

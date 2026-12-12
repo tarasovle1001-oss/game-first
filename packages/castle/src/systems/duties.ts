@@ -84,9 +84,10 @@ export function taskPester(ctx: Ctx, def: TaskDef): Line[] {
     const second = under ? (["ingrid", "lissa"] as HeroineId[]).find((h) => h !== pest && S.her[h].doing !== "sleep" && S.her[h].desire >= 45 && has(S, h, "oral_him") && (has(S, pest, "two_on_one") || has(S, h, "two_on_one")) && ctx.rng.chance(0.35)) : undefined;
     if (second) (hero.arousal += 15), (S.her[second].desire = clamp(S.her[second].desire - 20, 0, 100)), setMoment(S, [pest, second], "g_under_table_two", 20);
     // sheet row 92: a flash of what is under her dress, just for him
-    const flash = !under && (pest === "lissa" || pest === "ingrid" || pest === "isolde") && ctx.rng.chance(0.25);
-    if (flash) { hero.arousal += 8; setMoment(S, [pest], "flash", 6); const p = cameInPants(ctx, pest, "flash"); if (p) lines.push(...p); }
+    // castle-161 (#97 "why was her flash shown?"): the event comes first; a flash only when no event took the moment, and then with its own line
     const ev = pickEvent(ctx, "pester", pest, { task: def.id });
+    const flash = !ev && !under && (pest === "lissa" || pest === "ingrid" || pest === "isolde") && ctx.rng.chance(0.25);
+    if (flash) { hero.arousal += 8; setMoment(S, [pest], "flash", 6); lines.push({ key: `flash.${pest}` }); const p = cameInPants(ctx, pest, "flash"); if (p) lines.push(...p); }
     if (ev) {
       hero.arousal += Math.round((ev.arousal ?? 0) * 0.6);
       // 07.12 (#76 "she was to sit on my face - and nothing happened"): the loser's debt is a real visit - she comes for it in the evening and begins with it

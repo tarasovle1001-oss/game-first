@@ -199,7 +199,7 @@ export function registerSide(api: ModApi): void {
         if (h.desire < 20 && h.mood < 0) return advance(ctx, 2), report(ctx, [{ key: vary(ctx, `ask.no.${her}.1`) }]);
         did(ctx, `visit_${her}`);
         askScript(id);
-        const room = SCRIPTS.find((x) => x.id === id)?.room;
+        const room0 = SCRIPTS.find((x) => x.id === id)?.room, room = room0 === "armory" && !S.eco.chambers.includes("armory") ? undefined : room0; // castle-161: no armory yet - she takes him somewhere quiet herself
         if (room) (ctx.state.where[HERO] = room), (ctx.state.where[her] = room), (S.flags.stayHere = 1), advance(ctx, 5);
         return startScene(ctx, her, true, undefined, [{ key: vary(ctx, `ask.${id}.1`), params: { name: `name.${her}` } }]);
       }

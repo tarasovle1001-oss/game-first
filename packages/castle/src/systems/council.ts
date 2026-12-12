@@ -182,6 +182,7 @@ export function registerCouncil(api: ModApi): void {
     if (S.hero.asleep || S.hero.bound || S.hero.task?.away) return;
     const by = (["marta", "isolde", "lissa", "veda", "ingrid"] as HeroineId[]).find((h) => S.her[h].doing !== "sleep" && !(S.scene && (S.scene.who === h || S.scene.others.includes(h)))) ?? "marta";
     if (S.scene) S.missed.push({ key: "council.call.scene", params: { name: `name.${by}`, other: `name.${S.scene.who}` }, at: S.now });
+    else if (ctx.state.where[HERO] === "village") report(ctx, [{ key: vary(ctx, "council.call.far.1"), params: { name: `name.${by}` } }]); // castle-161 (#91 "she could not tell me that, I am in the village - let her send a servant")
     else report(ctx, [{ key: vary(ctx, "council.call.1"), params: { name: `name.${by}` } }]);
   });
   api.events.on("castle:due:council:late", (ctx) => {

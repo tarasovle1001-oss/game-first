@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key0: string, params?: Record<string, string | number>) => { const who0 = lineOwner(key0, params), key = who0 && `${key0}.${who0}` in castleRu ? `${key0}.${who0}` : key0; /* castle-157: a common line may carry her own version (<key>.<who>) - Marta and Isolde do not giggle */ const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-160";
+export const BUILD = "castle-161";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -280,7 +280,7 @@ function CastleMap({ state, go }: { state: GameState; go: (room: string) => void
         const here = at === r.id;
         const cls = `room ${r.cls}${here ? " here" : near.has(r.id) ? " near" : " far"}`;
         return (
-          <g key={r.id} className={cls} onClick={() => near.has(r.id) && go(r.id)}>
+          <g key={r.id} className={cls} onClick={() => !here && go(r.id)}>
             <rect x={x * CELL} y={y * CELL} width={w * CELL} height={h * CELL} rx={3} />
             {w === 1 ? <text x={x * CELL + 12} y={y * CELL + 6} className="rname" transform={`rotate(90 ${x * CELL + 12} ${y * CELL + 6})`}>{t(`room.${r.id}`)}</text> : <text x={x * CELL + 5} y={y * CELL + 13} className="rname">{t(`room.${r.id}`)}</text>}
             {ROOMS[S.flags.cat ?? -1]?.id === r.id && <text x={(x + w) * CELL - 6} y={y * CELL + 13} textAnchor="end" className="cat">🐈</text>}
@@ -770,7 +770,36 @@ function Game({ state, setState }: { state: GameState; setState: (f: GameState |
   const first = sc ? sc.who : S.prompt?.kind === "approach" || S.prompt?.kind === "offer" || S.prompt?.kind === "hypno" ? S.prompt.who : pick ?? order[0]!;
   const herWord = (v: number) => (v < 30 ? "cool" : v < 60 ? "warm" : v < 85 ? "hot" : "peak");
   const rest = order.filter((id) => id !== first);
-  const goTo = (room: string) => { const a = actions.find((x) => x.type === "castle/go" && x.payload!.to === room); if (a) act(a); };
+  // castle-161 (playtest 160 #104 "click the room I want - he walks there by the shortest way, secret passages included"): the cheapest path by minutes, walked door by door until something stops him
+  const goTo = (room: string) => {
+    const chambers = S.eco.chambers, from = state.where[HERO]!;
+    const dist = new Map<string, number>([[from, 0]]), prev = new Map<string, string>(), todo = [from];
+    while (todo.length) {
+      todo.sort((p, q) => dist.get(p)! - dist.get(q)!);
+      const cur = todo.shift()!;
+      for (const n of neighbours(chambers, cur)) { const d = dist.get(cur)! + n.minutes; if (d < (dist.get(n.to) ?? Infinity)) dist.set(n.to, d), prev.set(n.to, cur), todo.push(n.to); }
+    }
+    if (!prev.has(room)) return;
+    const path: string[] = []; for (let r: string | undefined = room; r && r !== from; r = prev.get(r)) path.unshift(r);
+    let st = state, done = 0, last: Action | null = null;
+    causes = {}; frames.length = 0;
+    for (const step of path) {
+      const a = engine.listActions(st).find((x) => x.type === "castle/go" && x.payload!.to === step);
+      if (!a) break;
+      const next = engine.dispatch(st, a);
+      if (journal.current) journal.current.actions.push(a);
+      st = next; done += 1; last = a;
+      const N = cs(next);
+      if (N.prompt || N.scene || next.where[HERO] !== step) break; // someone stopped him on the way
+    }
+    if (!done) return;
+    if (journal.current) keep(JOURNAL, journal.current);
+    setPick(null);
+    setDiff(diffOf(state, st));
+    setWhy(causeLines(causes, `"${label(last!)}"`));
+    past.current = [...past.current.slice(-99), state];
+    setState(st);
+  };
   const main = actions.filter((a) => !["castle/go", "castle/strike", "castle/ask", "castle/breather", "castle/eco", "castle/brew", "castle/drink", "castle/cast", "castle/gift", "castle/reward", "castle/night"].includes(a.type));
   const p = S.prompt;
   keysRef.current = { main, act, blocked: showMenu || showContract || showEco || showBag || showApo };

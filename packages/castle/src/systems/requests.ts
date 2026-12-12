@@ -15,7 +15,7 @@ export const REQUESTS: Record<HeroineId, Record<string, string>> = {
   isolde: { letters: "letters", dress: "dress", tea: "tea_any" },
   veda: { herbs: "herbs", exam: "exam", rest: "nap" },
 };
-const ALIAS: Record<string, string> = { spar: "spar_any", duo_ingrid: "spar_any", tea: "tea_any", visit_isolde: "tea_any", salon: "tea_any" };
+const ALIAS: Record<string, string> = { accounts: "duo_marta" /* castle-161 (#103 "her wish could not be done - I did the accounts, nothing") */, spar: "spar_any", duo_ingrid: "spar_any", tea: "tea_any", visit_isolde: "tea_any", salon: "tea_any" };
 
 /** Called by any action that might fulfil a request. */
 export function did(ctx: Ctx, key: string): void {
