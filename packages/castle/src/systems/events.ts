@@ -10,7 +10,7 @@ import { ru as castleRu } from "../locale/ru";
 export function pickEvent(ctx: Ctx, kind: EvDef["kind"], who: HeroineId, at: { task?: string; room?: string; other?: HeroineId } = {}): EvDef | null {
   const S = cs(ctx.state), room = at.room ?? ctx.state.where[HERO]!, hour = hourOf(S.now);
   const fits = (e: EvDef) =>
-    e.kind === kind && (e.who === who || e.who === "any") && (e.needs ?? []).every((c) => has(S, who, c)) && (!e.cage || !!ruleHolder(S, "cage")) && (!e.rooms || e.rooms.includes(room)) &&
+    e.kind === kind && (e.who === who || e.who === "any") && (e.needs ?? []).every((c) => has(S, who, c)) && (!e.cage || !!ruleHolder(S, "cage")) && (!e.act || !ruleHolder(S, "cage") || e.cage || actDef(e.act).zone !== "penis") /* castle-154 (night run: locked in the belt - "she gives herself right against the wall"): an act on him that the belt forbids does not start */ && (!e.rooms || e.rooms.includes(room)) &&
     (!e.tasks || (!!at.task && e.tasks.includes(at.task))) && (!e.chamber || S.eco.chambers.includes(e.chamber)) && (!e.hours || (hour >= e.hours[0] && hour < e.hours[1])) &&
     (!e.afterHer || (S.now - (S.flags[`last_${e.afterHer}`] ?? -1e9) < 180 && HEROINES.every((h) => (S.flags[`last_${h}`] ?? -1e9) <= (S.flags[`last_${e.afterHer}`] ?? -1e9)))) &&
     (!e.with || (kind === "group" ? at.other === e.with : ctx.state.where[e.with] === room)) && !(e.cum && (!!ruleHolder(S, "cage") || !!ruleHolder(S, "ask_to_cum") || !!ruleHolder(S, "anal_only") || (!!S.contract.term && S.contract.term.until > S.now && who !== "ingrid")) && kind !== "reward"); // 06.12 night: no stray orgasm against "only from behind" or a running term

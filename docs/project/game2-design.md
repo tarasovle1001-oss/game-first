@@ -895,3 +895,9 @@
 - Local round l15: Veda's night breast_hug (3 frames) and its finish (2), cards tools/castle-pics/cards_n65.py - the night scene used to show her day frame.
 - Isolde's "left" line said "67 minutes you serve her with your mouth" using the whole scene's length (the act was 13 of them) - the number is gone.
 - Checked: vitest 15/15, leaks 0.
+
+## castle-154 (12.12 night, iteration 11)
+
+- Events whose act is on him (zone penis) do not start while he is in the belt unless the event is written for the belt (ev.cage) - "she gives herself right against the wall" (ev 33) fired with him locked.
+- "N minutes you served her" (visit.<who>.serve, the "left" ending) counts the last act (about six minutes a beat), not the whole scene.
+- Checked: vitest 15/15, leaks 0, audit 6x6: FALLBACK 1, SLEEP_NOT_NIGHT 0, DRESSED 23 (feet frames, by rule), CAME_NO_CUM 1, CUM_BEFORE 1.
