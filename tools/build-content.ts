@@ -260,6 +260,11 @@ if (play) {
     if (!rooms.some((r) => r.id === g.shop)) errors.push(`play.yaml: "${g.id}" is sold in unknown room "${g.shop}"`);
   }
   for (const [pool, n] of [["thought.phone.plain", play.phone.plain], ["thought.phone.cheat", play.phone.cheat], ["log.phone.aloud", play.phone.aloud]] as const) for (let i = 1; i <= n; i++) need(`${pool}.${i}`);
+  for (const why of ["came", "served", "quiet"]) for (const k of [`log.reward.why.${why}`, `log.morning.reward.promise.${why}`]) need(k);
+  need("log.reward.why.gift");
+  for (let i = 1; i <= play.dilators.steps; i++) need(`log.dilator.step.${i}`);
+  for (const id of play.reward.served) if (!play.kinds.some((k) => k.id === id)) errors.push(`play.yaml: reward.served names unknown game "${id}"`);
+  for (const g of play.goods.filter((x) => x.who !== "him")) need(`log.her.buys.item.${g.id}`);
   for (const t of play.together) for (const k of [`action.together.${t.id}`, `log.together.${t.id}`]) need(k);
 }
 // the trait registry: the five the code reads by name must be there; each trait needs its name, and a text for each row it adds

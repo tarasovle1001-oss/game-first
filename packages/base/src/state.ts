@@ -76,6 +76,7 @@ export interface Husband {
   confidence?: number; // 0..100, how sure of himself he is in bed; absent = the starting value
   dry?: number; // nights in a row without his own release
   spentDay?: number; // the day he came from a touch alone: nothing more from him that day
+  dilator?: number; // [13.12] sessions of her dilator course he has had (play.yaml dilators)
   sprayDay?: number; // the day he used the delay spray: he lasts longer until the morning
   pumped?: { day: number; cm: number }; // the pump: this much more of him until the morning (already added to size)
   pumpSeen?: number; // the day she last had something to say about the pump
@@ -321,7 +322,7 @@ export interface BaseState {
   secretKnows: boolean; // he found out and she does not know that he knows
   caught: { patron: string; act: string } | null; // he has just walked in on them and has to choose
   secretActsToday: number;
-  night: { scene: string; sceneKey?: string; sceneAt?: number; her?: { kind: string; at: number; said: number }; starts?: string; asked: boolean; asks?: number; up?: { room: string; patron: string; leaveAt: number; stage: number; decideAt?: number; backAt?: number; far?: boolean; act?: string; hours?: number; seen?: boolean; sent?: { tells: string; stays: boolean }; heard?: boolean; knocked?: boolean }; sex: BedScene | null; why?: "need" | "guest" | "punish" | "reward" | "play"; rounds?: number; here?: "here" | "public"; third?: string; invited?: string[]; wants?: boolean; selfAsked?: boolean; counter?: string; kissed?: boolean; minute?: number; herAsleep?: number; woken?: boolean; refused?: string; pressed?: boolean; after?: string; fin?: string; lock?: boolean; rest?: { his: boolean; hers: boolean; act: string; wants?: string; hersAt: number; age?: number }; watch?: { toy?: string; step: number; awake: boolean }; had?: number; noes?: number; smallAt?: number; smallDone?: boolean; himAsleep?: boolean; slept?: number; herCame?: boolean; play?: { at?: number; rolled?: boolean; sleepAt?: number; sleepDone?: boolean; drugged?: boolean; drowsy?: boolean; chatAt?: number; together?: string[]; quiet?: string } } | null; // what is going on in the bedroom tonight (play: her games, herplay.ts)
+  night: { scene: string; sceneKey?: string; sceneAt?: number; her?: { kind: string; at: number; said: number }; starts?: string; asked: boolean; asks?: number; up?: { room: string; patron: string; leaveAt: number; stage: number; decideAt?: number; backAt?: number; far?: boolean; act?: string; hours?: number; seen?: boolean; sent?: { tells: string; stays: boolean }; heard?: boolean; knocked?: boolean }; sex: BedScene | null; why?: "need" | "guest" | "punish" | "reward" | "play"; rounds?: number; here?: "here" | "public"; third?: string; invited?: string[]; wants?: boolean; selfAsked?: boolean; counter?: string; kissed?: boolean; minute?: number; herAsleep?: number; woken?: boolean; refused?: string; pressed?: boolean; after?: string; fin?: string; lock?: boolean; rest?: { his: boolean; hers: boolean; act: string; wants?: string; hersAt: number; age?: number }; watch?: { toy?: string; step: number; awake: boolean }; had?: number; noes?: number; smallAt?: number; smallDone?: boolean; himAsleep?: boolean; slept?: number; herCame?: boolean; play?: { at?: number; sure?: boolean; rolled?: boolean; sleepAt?: number; sleepDone?: boolean; drugged?: boolean; drowsy?: boolean; chatAt?: number; together?: string[]; quiet?: string } } | null; // what is going on in the bedroom tonight (play: her games, herplay.ts)
   phone: import("./systems/phone").PhoneState;
   directive: Directive; // how he asked her to behave tonight
   expect: Record<string, number>; // act id -> what she thinks he allows, -100..100; absent = no idea
@@ -398,6 +399,8 @@ export interface BaseState {
   hole?: { queue: string[]; done: string[]; scene: string; with?: string; his?: "asked" | "done"; hisFirst?: boolean; invited?: boolean; watching?: boolean }; // she is in the last cabin of the cafe toilet (hole.ts): who is waiting, who has been, what is on the picture
   holeToday?: { day: number; n: number }; // how many times she has gone there today
   hugeSaid?: { day: number; list: string[] }; // which lines about a big guest have been said today
+  merit?: { why: string; day: number }; // [13.12] what he has earned a reward for: he made her come, served her, a quiet day (herplay.ts)
+  rewardDue?: number; // the day she promised a reward for, over breakfast
   playLast?: string[]; // her last games with him, newest last: not the same one every night
   playDay?: number; // the day of her last evening game
   eveSaid?: string[]; // what she has said lately on a quiet evening

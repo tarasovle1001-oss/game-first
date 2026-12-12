@@ -101,7 +101,7 @@ const bigToy = (state: GameState) => {
 const meets = (state: GameState, k: Kind) => {
   const b = bs(state);
   return k.needs.every((n) =>
-    n === "free" ? !b.husband.caged : n === "hard" ? b.husband.spentDay !== state.time.day && (b.night?.had ?? 0) === 0 : n === "guest" ? !!guestOf(state) : n === "cameIn" ? !!cameIn(state, false) : n === "cameInside" ? !!cameIn(state, true) : n === "told" ? b.mode === "open" : n === "secret" ? b.mode !== "open" : n === "toy" ? !!bigToy(state) : n === "gel" ? hasItem(state, "enhancer_gel") : n === "loving" ? b.heroine.marriage.desire >= 50 : n === "anytoy" ? b.toys.length > 0 && !flagOff(state, "toy_buy") : n === "cageable" ? !flagOff(state, "cage") && !b.husband.caged : n === "tieable" ? !playOff(state, "tied") && !b.husband.tied : true,
+    n === "free" ? !b.husband.caged : n === "hard" ? b.husband.spentDay !== state.time.day && (b.night?.had ?? 0) === 0 : n === "guest" ? !!guestOf(state) : n === "cameIn" ? !!cameIn(state, false) : n === "cameInside" ? !!cameIn(state, true) : n === "told" ? b.mode === "open" : n === "secret" ? b.mode !== "open" : n === "toy" ? !!bigToy(state) : n === "gel" ? hasItem(state, "enhancer_gel") : n === "loving" ? b.heroine.marriage.desire >= 50 : n === "anytoy" ? b.toys.length > 0 && !flagOff(state, "toy_buy") : n === "cageable" ? !flagOff(state, "cage") && !b.husband.caged : n === "tieable" ? !playOff(state, "tied") && !b.husband.tied : n === "sauna" ? b.upgrades.includes("sauna") : n === "dilators" ? hasItem(state, "dilator_set") && (b.husband.dilator ?? 0) < P.dilators.steps : true,
   );
 };
 /** A game she could play now: her lead is on, the switch is on, she has the say for it, and what it needs is there. */
@@ -132,6 +132,32 @@ const quiet = (state: GameState) => {
   const n = b.night;
   return state.time.phase === "night" && !!n && !n.sex && !n.her && !n.watch && !n.up && !n.rest?.wants && n.herAsleep === undefined && !n.himAsleep && !b.complaint && !b.approach && !b.caught && state.where[HUSBAND] === state.where[WIFE];
 };
+
+// --- what he earns (13.12, Alexey: "rewards as in the castle") ---------------------------------------
+const rewardsOn = (state: GameState) => !flagOff(state, "her_lead") && bs(state).power >= P.reward.power && P.kinds.some((k) => k.when === "reward" && !playOff(state, k.id) && !(k.act && actOff(state, k.act)));
+/** He has earned one: she remembers it until she pays (the last reason is the one she names). */
+function earn(ctx: Ctx, why: "came" | "served" | "quiet") {
+  if (!rewardsOn(ctx.state)) return;
+  bs(ctx.state).merit = { why, day: ctx.state.time.day };
+}
+/** Why she rewards him tonight, if she does: what he earned (certain if she promised it over breakfast), or now and then a gift. */
+function rewardWhy(ctx: Ctx): string | null {
+  const b = bs(ctx.state);
+  const R = P.reward;
+  if (!rewardsOn(ctx.state) || (b.owes ?? 0) > 0) return null; // what he owes her comes first
+  const mood = b.heroine.mood;
+  if (b.merit) return b.rewardDue === ctx.state.time.day || (mood >= R.mood && ctx.rng.chance(R.chance)) ? b.merit.why : null;
+  return mood >= R.giftMood && ctx.rng.chance(R.giftChance) ? "gift" : null;
+}
+/** What a game's opening line is told with: a guest's name, a toy, the session of her course. */
+function paramsOf(state: GameState, k: Kind): Record<string, string | number> | undefined {
+  const g = k.id.startsWith("cum_") ? cameIn(state, false) : guestOf(state);
+  const toy = bigToy(state);
+  if ((k.id === "sph_compare_guest" || k.id.startsWith("cum_")) && g) return { name: nameOf(state, g.id) };
+  if (k.id === "sph_toy_compare" && toy) return { toy: `toy.${toy.id}` };
+  if (k.id === "dilator_course") return { n: (bs(state).husband.dilator ?? 0) + 1, of: P.dilators.steps };
+  return undefined;
+}
 
 /** She starts one of her games: from here secrecy.ts plays its beats by the night's clock. */
 function startGame(ctx: Ctx, kind: string, params?: Record<string, string | number>) {
@@ -195,6 +221,7 @@ export function registerHerPlay(api: ModApi) {
     const wants = [
       !flagOff(ctx.state, "her_lead") && (b.power >= H.sleeping_pills.power || (upstairs && h.traits.fidelity < 50)) ? "sleeping_pills" : null,
       !flagOff(ctx.state, "her_lead") && b.power >= H.enhancer_gel.power ? "enhancer_gel" : null,
+      !flagOff(ctx.state, "her_lead") && b.power >= H.dilator_set.power && !actOff(ctx.state, "dildo_him") ? "dilator_set" : null,
       h.traits.openness >= H.arousal_drops.openness ? "arousal_drops" : null,
     ].filter((id): id is string => !!id && !playOff(ctx.state, id) && !hasItem(ctx.state, id) && b.purse >= goodById.get(id)!.price);
     const id = wants[0];
@@ -280,7 +307,7 @@ export function registerHerPlay(api: ModApi) {
       const n = b.night;
       if (e.payload!.phase !== "night" || !n) return;
       const E = P.evening;
-      n.play = { at: ctx.rng.int(E.from, E.to) };
+      n.play = { at: ctx.rng.int(E.from, E.to), ...(n.play?.sure ? { sure: true } : {}) }; // sure: a night she would have led the old way, left to these games (secrecy.ts)
       // the pills: on a night she has plans of her own he gets one in his tea
       const U = P.use.pills;
       const upstairs = Object.values(b.lodgers).some((l) => (b.patrons[l.patron]?.memory.tier ?? 0) >= content.balance.hotel.nightVisitTier);
@@ -332,8 +359,18 @@ export function registerHerPlay(api: ModApi) {
             return void startGame(ctx, ck.id, { name: nameOf(ctx.state, g.id) });
           }
         }
+        // what he has earned (or a gift): he is allowed to come tonight
+        const why = did ? null : rewardWhy(ctx);
+        const rk = why ? pickKind(ctx, "reward") : undefined;
+        if (why && rk) {
+          b.playDay = ctx.state.time.day;
+          b.merit = undefined;
+          b.rewardDue = undefined;
+          ctx.log(`log.reward.why.${why}`);
+          return void startGame(ctx, rk.id);
+        }
         const again = b.playDay !== undefined && ctx.state.time.day - b.playDay <= 1 ? E.again : 1;
-        if (!did && ctx.rng.chance(Math.min(E.max, E.chanceBase + b.power * E.chancePerPower) * again)) {
+        if (!did && (pl.sure || ctx.rng.chance(Math.min(E.max, E.chanceBase + b.power * E.chancePerPower) * again))) {
           let k = pickKind(ctx, "evening");
           const gel = kindById.get("one_stroke_gel");
           if (k?.touch && gel && openKind(ctx.state, gel) && ctx.rng.chance(P.use.gel.chance)) {
@@ -341,10 +378,8 @@ export function registerHerPlay(api: ModApi) {
             useDose(ctx, "enhancer_gel");
           }
           if (k) {
-            const g = k.id.startsWith("cum_") ? cameIn(ctx.state, false) : guestOf(ctx.state);
-            const toy = bigToy(ctx.state);
             b.playDay = ctx.state.time.day;
-            startGame(ctx, k.id, (k.id === "sph_compare_guest" || k.id.startsWith("cum_")) && g ? { name: nameOf(ctx.state, g.id) } : k.id === "sph_toy_compare" && toy ? { toy: `toy.${toy.id}` } : undefined);
+            startGame(ctx, k.id, paramsOf(ctx.state, k));
             return;
           }
         }
@@ -485,6 +520,14 @@ export function registerHerPlay(api: ModApi) {
       h.satisfied = Math.max(h.satisfied, 80);
       h.frustration = clamp(h.frustration - 20);
     }
+    if (P.reward.served.includes(k.id)) earn(ctx, "served");
+    if (k.id === "dilator_course") {
+      // one more session of her course: a size up, and his body takes a little more from now on
+      const hu = b.husband;
+      hu.dilator = Math.min(P.dilators.steps, (hu.dilator ?? 0) + 1);
+      hu.stretch = clamp(hu.stretch + P.dilators.stretch);
+      ctx.log(`log.dilator.step.${hu.dilator}`);
+    }
     if (k.id === "tie_bed") {
       // tied and played with: how it ends, and whether she unties him afterwards
       const how = tiedOutcome(ctx);
@@ -566,6 +609,19 @@ export function registerHerPlay(api: ModApi) {
     ctx.log(`thought.huge.after.${ctx.rng.int(1, 3)}`, undefined, THOUGHT);
   });
 
+  // he made her come himself: that is remembered
+  api.events.on("bed:ended", (ctx, e) => {
+    const { came, alone } = e.payload as { came?: boolean; alone?: boolean };
+    if (came && !alone) earn(ctx, "came");
+  });
+  // a day he did not pester her, while he has gone without for a while
+  api.events.on("phase:exit", (ctx, e) => {
+    const b = bs(ctx.state);
+    const n = b.night;
+    if (e.payload!.phase !== "night" || !n || b.merit) return;
+    if (b.denied >= P.reward.quietDenied && (n.asks ?? 0) === 0 && !n.selfAsked && (n.had ?? 0) === 0) earn(ctx, "quiet");
+  }, 65);
+
   // === her answer when he fails her ====================================================================
   api.events.on(
     "bed:ended",
@@ -633,6 +689,11 @@ export function registerHerPlay(api: ModApi) {
         return;
       }
       if (b.day?.her?.task === "rest") return; // she is still asleep
+      // he has earned something: some mornings she says so, and then the evening is his
+      if (b.merit && rewardsOn(ctx.state) && (b.owes ?? 0) === 0 && !b.husband.caged && b.heroine.mood >= P.reward.mood && ctx.rng.chance(P.reward.morningChance)) {
+        b.rewardDue = ctx.state.time.day;
+        ctx.log(`log.morning.reward.promise.${b.merit.why}`);
+      }
       if (b.husband.caged) {
         if (lead && !playOff(ctx.state, "cage_check") && ctx.rng.chance(M.cageCheck.chance)) {
           ctx.log("log.morning.cage_check");

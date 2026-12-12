@@ -12,6 +12,7 @@ goods:
   - { id: arousal_drops, shop: town.sexshop, price: 40, doses: 4, who: both } # she takes them herself: warmer all evening
   - { id: sleeping_pills, shop: town.shops, price: 25, doses: 6, who: her }   # in his tea: he does not wake that night
   - { id: enhancer_gel, shop: town.sexshop, price: 35, doses: 4, who: her }   # on him: a touch is enough
+  - { id: dilator_set, shop: town.sexshop, price: 60, doses: 0, who: her }    # [13.12] a set of five, smallest to largest: her course for him (dilators below)
 use:
   spray: { startHis: -18, noUnlucky: true }     # how far below the usual he starts; no "bad luck" start that night
   pump: { cm: 2, minutes: 20, power: 0.5, confidence: 2 }
@@ -23,6 +24,7 @@ use:
     sleeping_pills: { power: 30 }               # ...or a man upstairs she goes to at night
     enhancer_gel: { power: 30 }
     arousal_drops: { openness: 45 }
+    dilator_set: { power: 45 }
 
 # --- her games ------------------------------------------------------------------------------------
 # when: evening = she starts it some time after closing (beats: start, b1, b2, end); after = her answer when he goes soft or is gone in a moment;
@@ -41,7 +43,22 @@ evening:
   again: 0.5          # share of that chance the night after a game: not every night
   cum: 0.35           # an evening after a guest finished in her: chance she brings it home to her husband (one of the cum games; no "night after" cut). Alexey 13.12: from a guest it should not be too often
   cumSecretFidelity: 60 # in a hidden marriage: only a wife whose fidelity is below this plays with what he does not know
+  share: 0.5          # [13.12] of the nights she would lead the old way (secrecy.yaml lead: tease, sit on his face, ignore, a session) this share is left to the games here - and that evening a game is certain
+  sharePower: 30      # ...from this power
   remember: 6         # not one of the last ones if she can help it (13.12: was 4 - the list of games is longer now)
+# [13.12 Alexey: "rewards as in the castle"] He earns one: he made her come himself (came), he served her without a word (served: the games listed),
+# a day he did not pester her while he has gone without (quiet). She pays it in the evening - or says so over breakfast and pays in the evening.
+# Now and then, in a very good mood, it is simply a gift. A reward is a game with `when: reward`: he is allowed to come.
+reward:
+  power: 25             # below this there is nothing to reward: she is simply his wife
+  mood: 55              # she has to be in at least this mood...
+  chance: 0.5           # ...and then this often that evening (what he earned keeps until she pays)
+  giftMood: 75          # nothing earned, a very good mood...
+  giftChance: 0.12      # ...this often it is a gift
+  morningChance: 0.3    # with something earned: she tells him over breakfast that tonight he gets it (then the evening is certain)
+  quietDenied: 2        # "a quiet day" counts once he has gone without this many nights
+  served: [feet_rest, feet_massage, kneel_serve, chore_undress, oil_her, bath_serve]
+dilators: { steps: 5, stretch: 6 } # her course for him: sessions in the set; what each adds to what his body takes
 phone: { plain: 4, cheat: 4, aloud: 3, aloudChance: 0.5, tier: 5 } # a game with `phone: true`: lines per pool; how often she says it aloud in an open marriage; how far it has gone with a man for him to be the one writing
 kinds:
   - { id: sph_ruler, when: evening, power: 30, weight: 3, needs: [free], end: { power: 1, confidence: -3, arousal: 12 } }
@@ -69,6 +86,17 @@ kinds:
   - { id: feet_massage, when: evening, power: 40, weight: 1, needs: [], end: { power: 0.5, arousal: 8, mood: 3 } }
   - { id: kneel_serve, when: evening, power: 55, weight: 1, needs: [], end: { power: 1, confidence: -2, mood: 2 } }
   - { id: chore_undress, when: evening, power: 45, weight: 1, needs: [], end: { power: 0.5, arousal: 10, mood: 1 } }
+  # [13.12 Alexey: "sauna, bath - yes; oil massage both ways"] sauna: the cafe has one (an upgrade)
+  - { id: oil_her, when: evening, power: 20, weight: 2, needs: [], end: { power: 0.5, arousal: 15, mood: 3 } }
+  - { id: bath_serve, when: evening, power: 30, weight: 2, needs: [], end: { power: 0.5, arousal: 12, mood: 3 } }
+  - { id: sauna_two, when: evening, power: 25, weight: 2, needs: [sauna], end: { power: 1, confidence: -2, arousal: 12, mood: 2 } }
+  # [13.12 Alexey: "only a course of dilators for him"] five evenings, a size up each time (dilators above); needs the set, which she buys herself
+  - { id: dilator_course, when: evening, power: 45, weight: 3, needs: [dilators], act: dildo_him, end: { power: 1.5, confidence: -2, arousal: 12 } }
+  # [13.12] rewards (the `reward` block): he rubs himself off against her in oil, "as it used to be", her hand to the end, her mouth
+  - { id: reward_oil, when: reward, power: 25, weight: 3, needs: [free, hard], end: { comes: true, mood: 2, confidence: 1 } }
+  - { id: reward_vanilla, when: reward, power: 25, weight: 3, needs: [free, hard], act: sex, end: { power: -1, comes: true, mood: 2, confidence: 2 } }
+  - { id: reward_come, when: reward, power: 25, weight: 3, needs: [free, hard], end: { comes: true, mood: 1, confidence: 1 } }
+  - { id: reward_mouth, when: reward, power: 25, weight: 2, needs: [free, hard], act: blowjob, end: { comes: true, mood: 1, confidence: 2 } }
   # [13.12 Alexey: "very much needed - femdom, NTR and NTS at once"] a guest's cum. cameIn: a guest finished in her mouth or in her today; cameInside: in her.
   # told = nothing is hidden, she says whose it is; secret = a hidden marriage, he does not know what he is tasting (her thought says it)
   # when: cum = not in the evening's general draw: on an evening a guest finished in her she plays one of these with the chance evening.cum

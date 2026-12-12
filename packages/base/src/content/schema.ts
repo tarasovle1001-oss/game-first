@@ -374,7 +374,7 @@ export const kinkItemSchema = z
   .strict();
 /** Her games with him and the things from the shops that go with them (play.yaml). */
 const playEnd = z.object({ power: z.number().optional(), confidence: z.number().optional(), arousal: z.number().optional(), mood: z.number().optional(), contempt: z.number().optional(), pity: z.number().optional(), comes: z.boolean().optional() }).strict();
-const playNeed = z.enum(["guest", "told", "secret", "cameIn", "cameInside", "toy", "gel", "free", "hard", "loving", "anytoy", "cageable", "tieable"]);
+const playNeed = z.enum(["guest", "told", "secret", "cameIn", "cameInside", "toy", "gel", "free", "hard", "loving", "anytoy", "cageable", "tieable", "sauna", "dilators"]);
 export const playSchema = z
   .object({
     goods: z.array(z.object({ id: z.string(), shop: z.string(), price: z.number().positive(), doses: z.number().int().min(0), who: z.enum(["him", "her", "both"]) }).strict()),
@@ -385,12 +385,14 @@ export const playSchema = z
         drops: z.object({ arousal: z.number(), openness: z.number(), shiftChance: z.number(), nightChance: z.number() }).strict(),
         pills: z.object({ power: z.number(), chance: z.number(), drowsyAt: z.number().int(), energy: z.number() }).strict(),
         gel: z.object({ chance: z.number() }).strict(),
-        herBuys: z.object({ chance: z.number(), sleeping_pills: z.object({ power: z.number() }).strict(), enhancer_gel: z.object({ power: z.number() }).strict(), arousal_drops: z.object({ openness: z.number() }).strict() }).strict(),
+        herBuys: z.object({ chance: z.number(), sleeping_pills: z.object({ power: z.number() }).strict(), enhancer_gel: z.object({ power: z.number() }).strict(), arousal_drops: z.object({ openness: z.number() }).strict(), dilator_set: z.object({ power: z.number() }).strict() }).strict(),
       })
       .strict(),
-    evening: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), chancePerPower: z.number(), max: z.number(), again: z.number(), cum: z.number(), cumSecretFidelity: z.number(), remember: z.number().int() }).strict(),
+    evening: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), chancePerPower: z.number(), max: z.number(), again: z.number(), cum: z.number(), cumSecretFidelity: z.number(), remember: z.number().int(), share: z.number(), sharePower: z.number() }).strict(),
+    reward: z.object({ power: z.number(), mood: z.number(), chance: z.number(), giftMood: z.number(), giftChance: z.number(), morningChance: z.number(), quietDenied: z.number(), served: z.array(z.string()) }).strict(),
+    dilators: z.object({ steps: z.number().int(), stretch: z.number() }).strict(),
     phone: z.object({ plain: z.number().int(), cheat: z.number().int(), aloud: z.number().int(), aloudChance: z.number(), tier: z.number() }).strict(),
-    kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep", "cum"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), phone: z.boolean().optional(), herComes: z.boolean().optional(), act: z.string().optional(), wakes: z.enum(["always", "never"]).optional(), end: playEnd }).strict()),
+    kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep", "cum", "reward"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), phone: z.boolean().optional(), herComes: z.boolean().optional(), act: z.string().optional(), wakes: z.enum(["always", "never"]).optional(), end: playEnd }).strict()),
     nightKinds: z.array(z.object({ id: z.string(), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), act: z.string().optional(), wakes: z.enum(["always", "never"]).optional(), end: playEnd }).strict()),
     lodgerNight: z.object({ tier: z.number(), fidelityBelow: z.number(), chance: z.number(), wakes: z.number(), minutes: z.number().int(), rideOpenness: z.number() }).strict(),
     tied: z

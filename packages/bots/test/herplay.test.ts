@@ -102,7 +102,7 @@ describe("her games with him (12.12)", () => {
   it("without the say for it, or with the switches off, she does not", () => {
     for (let seed = 1; seed <= 12; seed++) {
       expect(bs(wait(hers(seed, 10), 5)).night?.her).toBeUndefined();
-      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "phone_ignore", "house_serve"] } });
+      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "phone_ignore", "house_serve", "oil_bath", "rewards"] } });
       s = wait(s, 5);
       expect(bs(s).night?.her).toBeUndefined();
       s = wait(engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["her_lead"] } }), 5);
@@ -112,7 +112,7 @@ describe("her games with him (12.12)", () => {
   it("[13.12] on her phone while he is under her or in her: a line for what is on the screen; before any guest it is only a thought", () => {
     const seen = new Set<string>();
     for (let seed = 1; seed <= 16; seed++) {
-      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "house_serve"] } });
+      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "house_serve", "oil_bath", "rewards"] } });
       const came = bs(s).heroine.orgasms;
       s = wait(s, 5);
       const kind = bs(s).night?.her?.kind;
@@ -133,6 +133,55 @@ describe("her games with him (12.12)", () => {
     const listed = new Set(content.kinks.directions.flatMap((d) => d.items.flatMap((i) => i.play ?? [])));
     // (a kind with an act goes with that act's switch; the gentle things of the night are not a kink)
     for (const k of P.kinds) if (!k.act && !k.needs.includes("loving") && k.id !== "night_sleep_grind") expect(listed.has(k.id), k.id).toBe(true);
+  });
+  it("[13.12] a reward: what he earned is paid on the evening she promised - he is allowed to come; what he owes her comes first", () => {
+    let paid = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const earned = (owes: number) =>
+        hers(seed, 70, (b) => {
+          b.merit = { why: "served", day: 1 };
+          b.rewardDue = 1;
+          b.owes = owes;
+        });
+      let s = earned(0);
+      expect(s.time.day).toBe(1);
+      s = wait(s, 5);
+      const kind = bs(s).night?.her?.kind;
+      expect(kind?.startsWith("reward_")).toBe(true);
+      expect(s.log.some((e) => e.key === "log.reward.why.served")).toBe(true);
+      expect(bs(s).merit).toBeUndefined();
+      for (let i = 0; i < 6 && bs(s).night?.her; i++) s = wait(s, 5);
+      expect(bs(s).husband.spentDay).toBe(1);
+      expect(engine.checkInvariants(s)).toEqual([]);
+      paid++;
+      const owing = wait(earned(2), 5);
+      expect(bs(owing).night?.her?.kind?.startsWith("reward_") ?? false).toBe(false);
+      expect(bs(owing).merit).toBeDefined(); // kept until she pays
+    }
+    expect(paid).toBe(6);
+  });
+  it("[13.12] her dilator course: five evenings with the set she bought, each a size up; then it is over", () => {
+    const only = { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "phone_ignore", "house_serve", "oil_bath", "rewards"] } };
+    let done = 0;
+    for (let seed = 1; seed <= 20 && done < 2; seed++) {
+      let s = engine.dispatch(hers(seed, 70, (b) => void (b.items = { dilator_set: 1 })), only);
+      const stretch = bs(s).husband.stretch;
+      s = wait(s, 5);
+      if (!bs(s).night?.her) continue;
+      done++;
+      expect(bs(s).night!.her!.kind).toBe("dilator_course");
+      expect(s.log.find((e) => e.key === "log.lead.dilator_course.start")!.params).toEqual({ n: 1, of: P.dilators.steps });
+      for (let i = 0; i < 6 && bs(s).night?.her; i++) s = wait(s, 5);
+      expect(bs(s).husband.dilator).toBe(1);
+      expect(bs(s).husband.stretch).toBe(Math.min(100, stretch + P.dilators.stretch));
+      expect(s.log.some((e) => e.key === "log.dilator.step.1")).toBe(true);
+      expect(engine.checkInvariants(s)).toEqual([]);
+    }
+    expect(done).toBeGreaterThan(0);
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = wait(engine.dispatch(hers(seed, 70, (b) => { b.items = { dilator_set: 1 }; b.husband.dilator = P.dilators.steps; }), only), 5);
+      expect(bs(s).night?.her).toBeUndefined();
+    }
   });
   it("next to a guest she compares him aloud only when nothing is hidden", () => {
     const k = P.kinds.find((x) => x.id === "sph_compare_guest")!;
@@ -204,7 +253,7 @@ describe("the long evening and the things from the shops (12.12)", () => {
 describe("the hole in the wall (13.12)", () => {
   it("a bold wife goes to the last cabin some evenings; with the switch off she never does", () => {
     const play = (off: string[]) => {
-      let s: GameState = engine.init(11, { base: { preset: "hungry", mode: "open", traits: { openness: 90, fidelity: 10 }, kinks: off } });
+      let s: GameState = engine.init(12, { base: { preset: "hungry", mode: "open", traits: { openness: 90, fidelity: 10 }, kinks: off } }); // (seed: 10 of 12 seeds go within 8 days; 13.12 the reward rolls moved the dice, 11 became one of the two that do not)
       let went = 0;
       for (let turn = 0; s.time.day <= 8 && turn < 4000; turn++) {
         const acts = engine.listActions(s);

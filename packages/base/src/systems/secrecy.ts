@@ -314,6 +314,10 @@ export function registerSecrecy(api: ModApi) {
       ...(session.length ? [{ item: "session", weight: L.weights.session }] : []),
     ];
     if (!open.length) return;
+    // [13.12] her newer games (play.yaml) share these nights: part of the nights she would lead are left to them - herplay.ts starts one
+    // later in the evening, and on such a night it is certain. (Probe 13.12: at power 60+ her older nights took 17-28 evenings of 30.)
+    const Ev = content.play.evening;
+    if (b.power >= Ev.sharePower && ctx.rng.chance(Ev.share)) return void (b.night.play = { sure: true });
     const kind = ctx.rng.weighted(open);
     // [01.12] something to talk over is already waiting: her night pushes it aside, but not more than two nights running
     if (b.approach?.kind === "retro") {

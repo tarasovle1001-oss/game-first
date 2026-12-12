@@ -269,7 +269,8 @@ describe("open marriage, her lead", () => {
     s = open;
     let led = 0;
     for (let night = 0; night < 12; night++) {
-      { const q = engine.listActions(s).find((a) => a.type === "base/answer-her"); if (q) s = engine.dispatch(s, q); } // she may have a question about tonight first
+      // she may have a question about tonight first, and a complaint after it (13.12: the dice moved and one night has both)
+      for (let i = 0; i < 3; i++) { const q = engine.listActions(s).find((a) => a.type === "base/answer-her" || a.type === "base/hear-her"); if (q) s = engine.dispatch(s, q); }
       s = engine.dispatch(s, { type: CORE_ADVANCE }); // leave this night
       s = toNight(s);
       if (bs(s).night!.scene.startsWith("fd_")) {
