@@ -901,3 +901,9 @@
 - Events whose act is on him (zone penis) do not start while he is in the belt unless the event is written for the belt (ev.cage) - "she gives herself right against the wall" (ev 33) fired with him locked.
 - "N minutes you served her" (visit.<who>.serve, the "left" ending) counts the last act (about six minutes a beat), not the whole scene.
 - Checked: vitest 15/15, leaks 0, audit 6x6: FALLBACK 1, SLEEP_NOT_NIGHT 0, DRESSED 23 (feet frames, by rule), CAME_NO_CUM 1, CUM_BEFORE 1.
+
+## castle-155 (12.12 night, iteration 12)
+
+- test/evcheck.ts: a static check of the event table - events in public rooms whose act is not sex itself. Found one: ev16 (Ingrid pins him in a passage, knee between his legs, servants look at the floor) - left as is, a question for Alexey (is a public pin "only sex"?).
+- Repeated "for the first time" lines made plain (they came every day): Isolde whispering his name, Isolde's breakfast dream, Veda not mentioning his pulse.
+- Checked: vitest 15/15, leaks 0.
