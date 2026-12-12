@@ -889,3 +889,9 @@
 - While he sleeps (watch) she does not start: striptease, masturbate_show, flash, lap_sit, mutual_touching, him_touch, milking_couch, cage_milk (he sees nothing / they need him awake / the couch is in the infirmary).
 - Local round l14: potion_glow~cum and potion_glow_n~cum for all five (20 frames, all laid; cards tools/castle-pics/cards_n64.py).
 - Checked: vitest 15/15, leaks 0. Audit numbers move with the bot's path; remaining kinds: feet frames dressed (rule), breast_hug at night without a night frame, Veda toy_in finish.
+
+## castle-153 (12.12 night, iteration 10)
+
+- Local round l15: Veda's night breast_hug (3 frames) and its finish (2), cards tools/castle-pics/cards_n65.py - the night scene used to show her day frame.
+- Isolde's "left" line said "67 minutes you serve her with your mouth" using the whole scene's length (the act was 13 of them) - the number is gone.
+- Checked: vitest 15/15, leaks 0.
