@@ -35,9 +35,10 @@ use:
 evening:
   from: 20            # minutes after closing, at the earliest...
   to: 100             # ...and at the latest
-  chanceBase: 0.12    # chance per night that she plays one of these...
-  chancePerPower: 0.007 # ...plus this per point of her power (power 30 = 33%, 60 = 54%)
-  max: 0.7
+  chanceBase: 0.15    # chance per night that she plays one of these (a night not taken by her older nights; after sex too, once they have lain a while)...
+  chancePerPower: 0.008 # ...plus this per point of her power (power 30 = 39%, 60 = 63%)
+  max: 0.75
+  again: 0.5          # share of that chance the night after a game: not every night
   remember: 4         # not one of the last ones if she can help it
 kinds:
   - { id: sph_ruler, when: evening, power: 30, weight: 3, needs: [free], end: { power: 1, confidence: -3, arousal: 12 } }
@@ -75,7 +76,7 @@ sleep:
 morning:
   wood: { power: 15, arousal: 30, chance: 0.4, laughPower: 40, laughShare: 0.5, laugh: 0.5, his: 8 }  # he wakes hard: she teases or laughs; what it adds to how much he wants
   cageCheck: { chance: 0.5, power: 0.5 }                                     # locked up: she checks the lock before breakfast
-  report: { chance: 0.5, power: 1, his: 10, confidence: -3 }               # an open marriage, a guest yesterday: she tells him how many times
+  report: { chance: 0.35, power: 1, his: 10, confidence: -3 }               # an open marriage, a guest yesterday: she tells him how many times
 together:               # the evening after closing is long: things to do with her before bed, each once an evening
   - { id: tea, minutes: 25, her: { mood: 3, desire: 1, resent: -1 }, his: { mood: 3 } }
   - { id: series, minutes: 40, her: { mood: 4, desire: 1.5, energy: 3 }, his: { mood: 4 } }

@@ -392,6 +392,7 @@ export interface BaseState {
   talked: string[]; // what he already said or did with her today, repeats included
   items?: Record<string, number>; // things from the pharmacy and the adult shop (play.yaml goods): doses left; a thing that is not used up is 1
   playLast?: string[]; // her last games with him, newest last: not the same one every night
+  playDay?: number; // the day of her last evening game
   eveSaid?: string[]; // what she has said lately on a quiet evening
   usedHint?: { day: number; kind: string }; // she used him asleep and he slept through it: something is off in the morning
   bag?: { kind: "outfit" | "toy"; id: string }[]; // bought without her: not hers until he gives it to her

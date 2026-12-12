@@ -388,7 +388,7 @@ export const playSchema = z
         herBuys: z.object({ chance: z.number(), sleeping_pills: z.object({ power: z.number() }).strict(), enhancer_gel: z.object({ power: z.number() }).strict(), arousal_drops: z.object({ openness: z.number() }).strict() }).strict(),
       })
       .strict(),
-    evening: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), chancePerPower: z.number(), max: z.number(), remember: z.number().int() }).strict(),
+    evening: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), chancePerPower: z.number(), max: z.number(), again: z.number(), remember: z.number().int() }).strict(),
     kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), end: playEnd }).strict()),
     after: z
       .object({ chance: z.number(), laughPower: z.number(), angryFrustration: z.number(), angryResent: z.number(), hjDesire: z.number(), hjWorks: z.number(), laugh: playEnd, angry: playEnd, pity: playEnd, guest: playEnd, uncagedStart: z.number() })

@@ -94,7 +94,7 @@ const bigToy = (state: GameState) => {
 const meets = (state: GameState, k: Kind) => {
   const b = bs(state);
   return k.needs.every((n) =>
-    n === "free" ? !b.husband.caged : n === "hard" ? b.husband.spentDay !== state.time.day : n === "guest" ? !!guestOf(state) : n === "told" ? b.mode === "open" : n === "toy" ? !!bigToy(state) : n === "gel" ? hasItem(state, "enhancer_gel") : true,
+    n === "free" ? !b.husband.caged : n === "hard" ? b.husband.spentDay !== state.time.day && (b.night?.had ?? 0) === 0 : n === "guest" ? !!guestOf(state) : n === "told" ? b.mode === "open" : n === "toy" ? !!bigToy(state) : n === "gel" ? hasItem(state, "enhancer_gel") : true,
   );
 };
 /** A game she could play now: her lead is on, the switch is on, she has the say for it, and what it needs is there. */
@@ -293,14 +293,16 @@ export function registerHerPlay(api: ModApi) {
     }
     // --- a game of hers, some time after closing ---
     if (!pl.rolled && minute >= (pl.at ?? 0)) {
-      const did = n.asked || (n.had ?? 0) > 0 || n.wants || n.herAsleep !== undefined || n.himAsleep; // her night has been, they have been at it, she has something else in mind, or the day is over
-      if (!did && !quiet(ctx.state)) {
-        if (minute > P.evening.to + 60) pl.rolled = true;
-        else pl.at = minute + 10; // not now (a talk, a scene, he is out of the room): a little later
+      const did = n.asked || n.herAsleep !== undefined || n.himAsleep; // her night has been (or he has asked and been answered), or the day is over
+      // not now: a talk, a scene, she wants him, they have just been at it and are still lying there, he is out of the room - a little later
+      if (!did && (!quiet(ctx.state) || n.wants || n.rest)) {
+        if (minute > P.evening.to + 90) pl.rolled = true;
+        else pl.at = minute + 10;
       } else {
         pl.rolled = true;
         const E = P.evening;
-        if (!did && ctx.rng.chance(Math.min(E.max, E.chanceBase + b.power * E.chancePerPower))) {
+        const again = b.playDay !== undefined && ctx.state.time.day - b.playDay <= 1 ? E.again : 1;
+        if (!did && ctx.rng.chance(Math.min(E.max, E.chanceBase + b.power * E.chancePerPower) * again)) {
           let k = pickKind(ctx, "evening");
           const gel = kindById.get("one_stroke_gel");
           if (k?.touch && gel && openKind(ctx.state, gel) && ctx.rng.chance(P.use.gel.chance)) {
@@ -310,6 +312,7 @@ export function registerHerPlay(api: ModApi) {
           if (k) {
             const g = guestOf(ctx.state);
             const toy = bigToy(ctx.state);
+            b.playDay = ctx.state.time.day;
             startGame(ctx, k.id, k.id === "sph_compare_guest" && g ? { name: nameOf(ctx.state, g.id) } : k.id === "sph_toy_compare" && toy ? { toy: `toy.${toy.id}` } : undefined);
             return;
           }

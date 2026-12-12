@@ -54,7 +54,14 @@ for (const [pid, setup] of Object.entries(PRESETS)) for (const mode of ["hidden"
     const a = engine.listActions(s);
     if (!a.length) break;
     const before = s.log.length;
+    const rolled0 = !!(bs(s) as any).night?.play?.rolled;
     s = engine.dispatch(s, husband(a, s, rnd) ?? a[0]!);
+    {
+      // why an evening went without a game of hers: what was in the way at the minute she would have started one
+      const b1 = bs(s) as any;
+      const n1 = b1.night;
+      if (n1?.play?.rolled && !rolled0) add(row, `вечер: ${n1.her ? "игра" : n1.asked ? "ночь уже занята (её ночь / он просил)" : n1.wants ? "она хочет его" : n1.herAsleep !== undefined ? "она уснула" : n1.himAsleep ? "он уснул" : b1.power < 30 ? "власть < 30" : "не выпало"}`);
+    }
     void before;
     for (const l of s.log) if (l.turn === s.turn) {
       const k = l.key.replace(/#\d+$/, "");
