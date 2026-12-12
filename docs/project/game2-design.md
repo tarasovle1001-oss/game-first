@@ -926,3 +926,4 @@
 - UI smoke test in headless Chrome (playwright-core, /tmp/smoke/smoke.mjs - not in the repo): the build opens, a new game starts, ~40-120 random clicks per run. Found: the menu's "Тон" and "Тексты" buttons were refused by the engine ("action not available" - the keys tone/short were missing from SETTINGS) - fixed. After the fix: 0 page errors.
 - Standing variants (standing_cunni and the like): "she spreads her knees", "lies back" filtered too (LYING_RX).
 - Checked: vitest 15/15, leaks 0.
+- (iteration 16, no new build) vitest 15/15 on castle-158 after the LYING_RX change; UI smoke two more seeds (31, 47): 0 page errors; clean contract seed 131 read - nothing new found.
