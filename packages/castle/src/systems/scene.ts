@@ -310,7 +310,7 @@ const STANDING = new Set(["wall_pin_her", "stand_carry", "window_doggy", "counte
 /** castle-149 (night run: "she gives herself right against the wall" - then "you are on top, she wraps her legs around you"): a scene opened standing in a passage stays standing for its first act */
 const standOpen = (sc: SceneState): boolean => !!sc.openPic && STANDING.has(sc.openPic) && (sc.seen ?? []).filter((x) => x.startsWith("act:")).length <= 1;
 const LYING_RX = /разводит колени|ложится на спину|откидывается на спину|лёжа на спине|ты сверху|на спину|в постель|постел|подушк|лёжа|ложится|опрокидыва|обнимает тебя ногами|перевора/i;
-const AWAKE_ONLY = /^(milking_couch|cage_milk|striptease|masturbate_show|flash|lap_sit|mutual_touching|him_touch|fist_hump|lazy_hump|exam|serve|kneel|worship|foot_|feet|massage_her|rimming_her|beg|boot|stroke_for_her|masturbate|self_|talk$|chess|spank_her)/;
+const AWAKE_ONLY = /^(stretch_course|stretch_[123]|milking_couch|cage_milk|striptease|masturbate_show|flash|lap_sit|mutual_touching|him_touch|fist_hump|lazy_hump|exam|serve|kneel|worship|foot_|feet|massage_her|rimming_her|beg|boot|stroke_for_her|masturbate|self_|talk$|chess|spank_her)/;
 function pickAct(ctx: Ctx, quiet = false): void {
   const S = cs(ctx.state), sc = S.scene!, who = sc.who, h = S.her[who];
   sc.herPick = true; // 06.12 night: she chose the next act - the turn gets her word

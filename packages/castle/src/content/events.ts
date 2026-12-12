@@ -74,6 +74,9 @@ export const EVENTS: EvDef[] = [
   // --- Сама ---
   { n: 93, who: "marta", kind: "solo" }, { n: 94, who: "ingrid", kind: "solo" }, { n: 95, who: "lissa", kind: "solo" }, { n: 96, who: "isolde", kind: "solo" }, { n: 97, who: "veda", kind: "solo" },
   { n: 98, who: "lissa", kind: "solo", chamber: "passages" }, { n: 99, who: "isolde", kind: "solo" }, { n: 100, who: "marta", kind: "solo", needs: ["term5"] },
+  // castle-160 (Alexey 12.12): bolder by how open the Contract is - a hand where people pass from level 2, sex itself from level 3 (openNeed in systems/events.ts)
+  { n: 130, who: "ingrid", kind: "roam", rooms: ["hall", "courtyard"], act: "hands", scene: true, arousal: 10 }, { n: 131, who: "marta", kind: "roam", rooms: ["kitchen", "hall"], act: "hands", scene: true, arousal: 10 },
+  { n: 132, who: "isolde", kind: "roam", rooms: ["hall"], act: "oral_her", needs: ["oral_her"], scene: true, arousal: 15 }, { n: 133, who: "lissa", kind: "roam", rooms: ["kitchen", "hall"], act: "hands", scene: true, arousal: 10 },
 ];
 /** Ideas that live in fixed places of the game rather than in the table: 37 (Lissa's ruined ending), 86 (the council over him), 91 (tied in the quiet room), 92 (the feast), 126 and 127 (pestering at guests and court). */
 export const FIXED = [86, 91, 92];

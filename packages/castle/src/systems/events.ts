@@ -3,14 +3,14 @@ import type { Ctx, ModApi } from "@tc/core";
 import { EVENTS, type EvDef } from "../content/events";
 import { actDef, clauseOf } from "../content/acts";
 import { clamp, cs, DAY, HERO, HEROINES, hourOf, type HeroineId, type Line } from "../state";
-import { has, ruleHolder } from "./contract";
+import { has, openLevel, ruleHolder } from "./contract";
 import { ru as castleRu } from "../locale/ru";
 
 /** Picks an idea of this kind that fits the moment, or nothing. Unseen ones weigh four times more. */
 export function pickEvent(ctx: Ctx, kind: EvDef["kind"], who: HeroineId, at: { task?: string; room?: string; other?: HeroineId } = {}): EvDef | null {
   const S = cs(ctx.state), room = at.room ?? ctx.state.where[HERO]!, hour = hourOf(S.now);
   const fits = (e: EvDef) =>
-    e.kind === kind && (e.who === who || e.who === "any") && (e.needs ?? []).every((c) => has(S, who, c)) && (!e.cage || !!ruleHolder(S, "cage")) && (!e.act || !ruleHolder(S, "cage") || e.cage || actDef(e.act).zone !== "penis") /* castle-154 (night run: locked in the belt - "she gives herself right against the wall"): an act on him that the belt forbids does not start */ && (!e.rooms || e.rooms.includes(room)) &&
+    e.kind === kind && (e.who === who || e.who === "any") && (!e.rooms || !e.rooms.every((r) => OPEN_ROOMS.has(r)) || !e.act || openLevel(S) >= openNeed(e.act)) /* castle-160 (Alexey 12.12: "by how open the Contract is they grow bolder - first a little, in the end openly"): a scene of hers in a passage or the hall waits for the Contract to open - a pin or a hand from level 1 (suspicions), by openNeed */ && (e.needs ?? []).every((c) => has(S, who, c)) && (!e.cage || !!ruleHolder(S, "cage")) && (!e.act || !ruleHolder(S, "cage") || e.cage || actDef(e.act).zone !== "penis") /* castle-154 (night run: locked in the belt - "she gives herself right against the wall"): an act on him that the belt forbids does not start */ && (!e.rooms || e.rooms.includes(room)) &&
     (!e.tasks || (!!at.task && e.tasks.includes(at.task))) && (!e.chamber || S.eco.chambers.includes(e.chamber)) && (!e.hours || (hour >= e.hours[0] && hour < e.hours[1])) &&
     (!e.afterHer || (S.now - (S.flags[`last_${e.afterHer}`] ?? -1e9) < 180 && HEROINES.every((h) => (S.flags[`last_${h}`] ?? -1e9) <= (S.flags[`last_${e.afterHer}`] ?? -1e9)))) &&
     (!e.with || (kind === "group" ? at.other === e.with : ctx.state.where[e.with] === room)) && !(e.cum && (!!ruleHolder(S, "cage") || !!ruleHolder(S, "ask_to_cum") || !!ruleHolder(S, "anal_only") || (!!S.contract.term && S.contract.term.until > S.now && who !== "ingrid")) && kind !== "reward"); // 06.12 night: no stray orgasm against "only from behind" or a running term
@@ -33,7 +33,13 @@ export function pickEvent(ctx: Ctx, kind: EvDef["kind"], who: HeroineId, at: { t
   return ev;
 }
 /** 07.12 (#38 "the key of your belt" - there never was a belt): an idea may have a variant for the cage (ev.N.cage); without the cage the plain one is said. */
-export const evLine = (ev: EvDef, who: HeroineId, other?: HeroineId, caged = false): Line => ({ key: caged && `ev.${ev.n}.cage` in castleRu ? `ev.${ev.n}.cage` : `ev.${ev.n}`, params: { name: `name.${who}`, other: `name.${other ?? who}` } });
+/** castle-160: how open the Contract must be for a scene of hers where people pass: a pin from 1 (suspicions), her hand or a kiss from 2, the rest (sex itself) from 3 */
+const openNeed = (act: string): number => { const d = actDef(act); return d.zone === "none" ? 1 : ["hands", "kiss"].includes(clauseOf(d)) ? 2 : 3; };
+/** castle-160: rooms where people pass by - a scene there is seen */
+export const OPEN_ROOMS = new Set(["hall", "gallery", "stairs", "kitchen", "courtyard"]);
+/** castle-160: the line of an idea by how open the Contract is - "<n>.lvl<N>" (the highest written that is not above the level) */
+const lvlKey = (n: number, lvl: number): string => { for (let l = lvl; l >= 0; l--) if (`ev.${n}.lvl${l}` in castleRu) return `ev.${n}.lvl${l}`; return `ev.${n}`; };
+export const evLine = (ev: EvDef, who: HeroineId, other?: HeroineId, caged = false, lvl = 0): Line => ({ key: caged && `ev.${ev.n}.cage` in castleRu ? `ev.${ev.n}.cage` : lvlKey(ev.n, lvl), params: { name: `name.${who}`, other: `name.${other ?? who}` } });
 
 export function registerEvents(api: ModApi, startScene: (ctx: Ctx, who: HeroineId, willing: boolean, first?: string, lines?: Line[]) => void): void {
   // "roam": she simply happens to be where he is
@@ -48,7 +54,9 @@ export function registerEvents(api: ModApi, startScene: (ctx: Ctx, who: HeroineI
       hero.arousal += ev.arousal ?? 0;
       h.desire = clamp(h.desire + 5, 0, 100);
       if (ev.scene && ev.rooms) S.flags.stayHere = 1;
-      if (ev.scene) startScene(ctx, who, true, ev.act && has(S, who, clauseOf(actDef(ev.act))) ? ev.act : undefined, [evLine(ev, who)]); // 07.12 (#87): an act in the line is an act of the scene
+      const lvl = openLevel(S), seen = !!ev.rooms && ev.rooms.every((r) => OPEN_ROOMS.has(r)) && !!ev.act; // castle-160: in a passage the people see it - and that opens the Contract further
+      if (seen && lvl >= 2) S.flags.seen = (S.flags.seen ?? 0) + 1;
+      if (ev.scene) startScene(ctx, who, true, ev.act && has(S, who, clauseOf(actDef(ev.act))) ? ev.act : undefined, [evLine(ev, who, undefined, false, lvl)]); // 07.12 (#87): an act in the line is an act of the scene
       else S.missed.push(evLine(ev, who));
       S.flags.notice = 1;
       return;

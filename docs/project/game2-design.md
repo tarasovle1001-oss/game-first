@@ -933,3 +933,14 @@
 - test/repeats.ts: bot games; a key said again in a later moment of the same scene is counted. Result: the flow itself hardly repeats (seen-filters work); the repeats are replies to the player's own repeated buttons (give back the lead, slower, dirty talk, kiss) - at most 3-5 per scene.
 - "Give the lead back" now varies (sc.give.2-5); more replies: Lissa/Ingrid/Veda refusing to change pace, Isolde's reply to dirty talk at high power.
 - Checked: vitest 15/15, leaks 0.
+
+## castle-160 (12.12 day, Alexey's answers to the night report)
+
+- Alexey: pestering in public is fine ("about public it was so that there is no leash scene; I just did not like that scene"); "by how open the relations/Contract are, they first grow a little bolder in pestering, and in the end can do it openly".
+  - events.ts: a roam idea that turns into a scene in a room where people pass (hall, gallery, stairs, kitchen, courtyard) waits for openLevel: a pin from 1 (suspicions), her hand or a kiss from 2, sex itself from 3 (openNeed).
+  - The line of such an idea goes by the level: `ev.<n>.lvl<N>` (the highest written not above the level). ev16 Ingrid's pin: level 1 she looks round and lets go at footsteps, 2 servants look at the floor, 3 she does not let go while they pass. ev33 Lissa at the wall: 3 hides her joy, 4 openly, the maid walks round.
+  - New ideas 130-133: Ingrid's hand in the hall/courtyard, Marta's hand in the kitchen under her apron, Isolde on the edge of the hall table (oral_her, level 3), Lissa with a tray. Each has a bolder line for level 3.
+  - Such a scene seen by people from level 2 adds a sighting (S.flags.seen) - which opens the Contract further.
+- Local round l16 (cards_n66): Veda's naked toy finish with the toy visible, 2 frames laid (the night's version was rejected - no toy).
+- Veda's stretching course is not started while he sleeps (AWAKE_ONLY).
+- Checked: vitest 15/15, leaks 0, audit 6x6: FALLBACK 1, SLEEP_NOT_NIGHT 0, CAME_NO_CUM 0, CUM_BEFORE 0, DRESSED 4 (Isolde's feet frames).
