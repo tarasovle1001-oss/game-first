@@ -60,10 +60,35 @@ kinds:
   - { id: cum_cleanup_guest, when: cum, power: 20, weight: 5, needs: [cameInside, told], end: { power: 2, confidence: -4, arousal: 15 } }
   - { id: cum_kiss_secret, when: cum, power: 0, weight: 5, needs: [cameIn, secret], end: { power: 1, arousal: 8 } }          # her secret, not her power over him
   - { id: cum_cleanup_secret, when: cum, power: 0, weight: 5, needs: [cameInside, secret], end: { power: 1.5, arousal: 12 } }
+  # [13.12] tied to the bed (tied.ts): the evening game; how it ends and whether he stays tied for the night is decided at its end
+  - { id: tie_bed, when: evening, power: 35, weight: 4, needs: [free], end: { power: 1.5, arousal: 10 } }
+  # [13.12 Alexey: in the castle the eating is of the hero's own] his own cum, fed to him: he comes in the scene and gets it back
+  - { id: own_glass, when: evening, power: 35, weight: 2, needs: [free, hard], end: { power: 1.5, confidence: -3, comes: true } }
+  - { id: own_palm, when: evening, power: 30, weight: 3, needs: [free, hard], end: { power: 1, confidence: -2, comes: true } }
+  - { id: own_spoon, when: evening, power: 40, weight: 2, needs: [free, hard], end: { power: 1.5, confidence: -3, comes: true } }
+  - { id: own_feet, when: evening, power: 40, weight: 1, needs: [free, hard], end: { power: 1.5, confidence: -3, comes: true } }   # feet: a small weight on purpose
   - { id: one_stroke_gel, when: gel, power: 30, weight: 0, needs: [free, hard, gel], end: { power: 1, confidence: -4, comes: true } } # not picked by itself: a game with `touch` turns into it
   - { id: night_use_ride, when: sleep, power: 25, weight: 2, needs: [free], end: { power: 0.5, arousal: 10 } }
   - { id: night_use_hj, when: sleep, power: 25, weight: 2, needs: [free, hard], end: { power: 0.5, comes: true } }
   - { id: night_edge, when: sleep, power: 40, weight: 3, needs: [free, hard], end: { power: 1, arousal: 35 } }
+tied:                   # [13.12 Alexey] tied to the bed: for the night, for a few hours, or until the doors close - by her power, her mood and chance
+  visitEvery: [50, 110] # minutes between her visits to a tied man
+  visitMinutes: 10      # how long she is gone from the hall for one
+  outcome: { edge: 5, ruined: 2.5, full: 2.5, cruel: 1.5, goodMood: 2 } # weights: left on the edge / ruined / all the way; a cruel streak adds to "ruined", a good mood to "all the way"
+  edgeArousal: 25
+  power: 1
+  nightPower: 45        # from this power the evening game may end with him left tied until the morning...
+  nightChance: 0.4
+  dayPower: 50          # ...and in the morning she may keep him there a few hours more...
+  dayChance: 0.35
+  badMood: 0.15         # ...likelier when she is in a bad mood
+  shiftPower: 65        # from this power "a few hours" may be "until the doors close"...
+  shiftShare: 0.35      # ...this often
+  morningChance: 0.06   # on an ordinary morning (he was not tied at night): chance she ties him for part of the day, from dayPower
+  hours: [2, 4]
+  askEvery: 60          # minutes between his asking to be let go
+  askPower: 35          # below this power she simply unties him when asked
+  askChance: 0.4        # above it: in a good mood, this often
 huge:                   # [13.12 Alexey: "very much needed"] a guest far bigger than her husband: what is said and thought around it (the act itself is the guest's)
   from: 34              # [13.12 Alexey] cm from which a guest is "huge": the last three steps of the ladder, the same edge as the "huge" class of the pictures (about one guest in six)
   afterGap: 8           # cm above her husband from which a man who has been in her gets her "after" thought (nearly every guest)

@@ -14,6 +14,7 @@ import { registerHerNight } from "./systems/hernight";
 import { registerSecrecy } from "./systems/secrecy";
 import { registerHerPlay } from "./systems/herplay";
 import { registerHole } from "./systems/hole";
+import { registerTied } from "./systems/tied";
 import { newPhone, registerPhone } from "./systems/phone";
 import { registerManners } from "./systems/manners";
 import { registerDress } from "./systems/dress";
@@ -176,6 +177,7 @@ export const baseMod: Mod = {
     registerCage(api);
     registerHerPlay(api);
     registerHole(api);
+    registerTied(api);
     registerMind(api);
     registerTerms(api);
     registerFloor(api);
@@ -248,6 +250,7 @@ export { soreOf, slick, wearOf, foreignMarks, visibleMarks, dressShift, moneyDre
 export { isDayOff, dayEndsAt } from "./systems/places";
 export { USE_ITEM, TOGETHER, hasItem, isPlayKind } from "./systems/herplay";
 export { HOLE } from "./systems/hole";
+export { TIED, isTied } from "./systems/tied";
 export { SLEEP, NIGHT_WAIT, WASH, SEND_WASH, WASH_TOGETHER, himOf, tired, worryOf, weekdayOf, fameOf, fameTier } from "./systems/rhythm";
 export { entersZone, permOf, pleasureFor, sizeClass, sizeStage, stepsAbove, takeChance, toyClass } from "./systems/body";
 export { inspect, note, tracer, resetTracer } from "./systems/inspect";

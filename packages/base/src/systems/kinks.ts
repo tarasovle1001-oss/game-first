@@ -64,6 +64,7 @@ export function applyKinks(ctx: Ctx, ids: unknown) {
   if (flagOff(ctx.state, "toy_buy")) b.wantsToy = false;
   // her lead turned off: what he owed her is dropped, nothing is left to collect or forgive
   if (flagOff(ctx.state, "her_lead") && b.owes) b.owes = 0;
+  ctx.emit("kinks:changed", {});
 }
 
 export function registerKinks(api: ModApi) {

@@ -19,6 +19,7 @@ import { changeConfidence } from "./nerve";
 import { inTown, isDayOff } from "./places";
 import { passPrep } from "./day";
 import { changeHim, himOf, onNightMinute, passNight } from "./rhythm";
+import { applyOutcome, stamp, tie, tiedOutcome } from "./tied";
 
 export const USE_ITEM = "base/use-item";
 export const TOGETHER = "base/together";
@@ -426,6 +427,21 @@ export function registerHerPlay(api: ModApi) {
       h.orgasms += 1;
       h.satisfied = Math.max(h.satisfied, 80);
       h.frustration = clamp(h.frustration - 20);
+    }
+    if (k.id === "tie_bed") {
+      // tied and played with: how it ends, and whether she unties him afterwards
+      const how = tiedOutcome(ctx);
+      ctx.log(`log.tied.end.${how}`);
+      applyOutcome(ctx, how);
+      const Tt = P.tied;
+      if (!playOff(ctx.state, "tied") && b.power >= Tt.nightPower && ctx.rng.chance(Tt.nightChance)) {
+        tie(ctx, stamp(ctx.state) + 24 * 60); // until the morning decides (tied.ts)
+        ctx.log("log.tied.left.night");
+        if (n) {
+          n.herAsleep = n.minute ?? 0;
+          n.scene = "sleeping";
+        }
+      } else ctx.log("log.tied.end.untie");
     }
     if (k.id === "one_stroke_gel") {
       const mood = moodAbout(ctx, false) ?? "pity";

@@ -91,15 +91,17 @@
 | `hotel:towels` | act, hours, kind, patron | hotel.ts | - |
 | `husband:act` | act, came, outcome, pleasure, turns | scene.ts, floor.ts | manners.ts, secrecy.ts |
 | `husband:alone` | thought, toy | alone.ts | - |
-| `husband:came_touch` | from | alone.ts, couple.ts, herplay.ts, herside.ts, hole.ts | nerve.ts, pictures.ts, rhythm.ts |
+| `husband:came_touch` | from | alone.ts, couple.ts, herplay.ts, herside.ts, hole.ts, tied.ts | nerve.ts, pictures.ts, rhythm.ts |
 | `husband:caught_alone` | toy | alone.ts | - |
 | `husband:changed` | amount, key, reason | nerve.ts, rhythm.ts | - |
 | `husband:countered` | asked, offer | marriage.ts | - |
 | `husband:joined_alone` | - | alone.ts | - |
 | `husband:refused` | act | marriage.ts | annoy.ts, hernight.ts, rhythm.ts, terms.ts |
+| `husband:untied` | - | tied.ts | - |
 | `husband:wet_dream` | noticed, told, who | nerve.ts | pictures.ts |
 | `join:invited` | patron | marriage.ts | - |
 | `join:start` | act, patron | expectations.ts | marriage.ts |
+| `kinks:changed` | - | kinks.ts | tied.ts |
 | `lead` | act, asleep, kind | herplay.ts, secrecy.ts | - |
 | `lead:ended` | kind | secrecy.ts | herplay.ts |
 | `look:marked` | by, place | look.ts | - |
@@ -113,15 +115,15 @@
 | `patron:forgotten` | id | patrons.ts | - |
 | `patron:left` | id, reason, served | shift.ts | phone.ts |
 | `patron:served` | bill, by, id, tip | shift.ts | rhythm.ts |
-| `phase:enter` | phase | engine.ts | annoy.ts, hisnight.ts, bodystate.ts, cage.ts, couple.ts, day.ts, dress.ts, economy.ts, expectations.ts, hernight.ts, herplay.ts, herside.ts, hotel.ts, loan.ts, look.ts, manners.ts, marriage.ts, mind.ts, nerve.ts, phone.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, terms.ts |
-| `phase:exit` | phase | places.ts, rhythm.ts, shift.ts, engine.ts | alone.ts, hisnight.ts, floor.ts, heroine.ts, herplay.ts, herside.ts, hole.ts, hotel.ts, marriage.ts, nerve.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, terms.ts |
+| `phase:enter` | phase | engine.ts | annoy.ts, hisnight.ts, bodystate.ts, cage.ts, couple.ts, day.ts, dress.ts, economy.ts, expectations.ts, hernight.ts, herplay.ts, herside.ts, hotel.ts, loan.ts, look.ts, manners.ts, marriage.ts, mind.ts, nerve.ts, phone.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, terms.ts, tied.ts |
+| `phase:exit` | phase | places.ts, rhythm.ts, shift.ts, engine.ts | alone.ts, hisnight.ts, floor.ts, heroine.ts, herplay.ts, herside.ts, hole.ts, hotel.ts, marriage.ts, nerve.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, terms.ts, tied.ts |
 | `phone:buttdial` | patron | phone.ts | - |
 | `phone:call` | busy, from | phone.ts | - |
 | `phone:message` | heat, key, other | phone.ts | - |
 | `phone:number` | patron | phone.ts | - |
 | `phone:peeked` | count, worst | phone.ts | - |
 | `place:bought` | - | economy.ts | - |
-| `prep:tick` | left | day.ts | annoy.ts, bodystate.ts, look.ts, manners.ts, mind.ts, solo.ts |
+| `prep:tick` | left | day.ts | annoy.ts, bodystate.ts, look.ts, manners.ts, mind.ts, solo.ts, tied.ts |
 | `presented` | id, kind | day.ts | - |
 | `promise:settled` | kept, kind | terms.ts | - |
 | `reaction` | act, how, patron | expectations.ts | expectations.ts, mind.ts, terms.ts |
@@ -129,10 +131,11 @@
 | `shift:minute` | minute | shift.ts | bodystate.ts, crowd.ts, floor.ts, look.ts, roam.ts |
 | `shift:pass` | minutes | rhythm.ts | shift.ts |
 | `shift:start` | - | shift.ts | expectations.ts, floor.ts, herplay.ts, hotel.ts, loan.ts |
-| `shift:tick` | tick | shift.ts | annoy.ts, body.ts, bodystate.ts, charm.ts, dress.ts, economy.ts, expectations.ts, floor.ts, heroine.ts, herside.ts, hole.ts, hotel.ts, loan.ts, manners.ts, mind.ts, phone.ts, rhythm.ts, terms.ts |
+| `shift:tick` | tick | shift.ts | annoy.ts, body.ts, bodystate.ts, charm.ts, dress.ts, economy.ts, expectations.ts, floor.ts, heroine.ts, herside.ts, hole.ts, hotel.ts, loan.ts, manners.ts, mind.ts, phone.ts, rhythm.ts, terms.ts, tied.ts |
 | `solo:did` | cut, heard, size, toy, zone | solo.ts | - |
 | `solo:end` | - | day.ts | solo.ts |
 | `solo:minute` | - | day.ts | solo.ts |
+| `tied:visit` | how | tied.ts | - |
 | `trouble:breakdown` | cost, what | economy.ts | - |
 | `trouble:theft` | taken | economy.ts | - |
 | `watch:skip` | - | rhythm.ts | hisnight.ts |

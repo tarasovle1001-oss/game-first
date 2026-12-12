@@ -102,7 +102,7 @@ describe("her games with him (12.12)", () => {
   it("without the say for it, or with the switches off, she does not", () => {
     for (let seed = 1; seed <= 12; seed++) {
       expect(bs(wait(hers(seed, 10), 5)).night?.her).toBeUndefined();
-      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke"] } });
+      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage"] } });
       s = wait(s, 5);
       expect(bs(s).night?.her).toBeUndefined();
       s = wait(engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["her_lead"] } }), 5);

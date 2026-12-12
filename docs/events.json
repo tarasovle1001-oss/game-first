@@ -1061,7 +1061,8 @@
    "base/src/systems/couple.ts",
    "base/src/systems/herplay.ts",
    "base/src/systems/herside.ts",
-   "base/src/systems/hole.ts"
+   "base/src/systems/hole.ts",
+   "base/src/systems/tied.ts"
   ],
   "listenedIn": [
    "base/src/systems/nerve.ts",
@@ -1124,6 +1125,13 @@
    "act"
   ]
  },
+ "husband:untied": {
+  "emittedIn": [
+   "base/src/systems/tied.ts"
+  ],
+  "listenedIn": [],
+  "payload": []
+ },
  "husband:wet_dream": {
   "emittedIn": [
    "base/src/systems/nerve.ts"
@@ -1157,6 +1165,15 @@
    "act",
    "patron"
   ]
+ },
+ "kinks:changed": {
+  "emittedIn": [
+   "base/src/systems/kinks.ts"
+  ],
+  "listenedIn": [
+   "base/src/systems/tied.ts"
+  ],
+  "payload": []
  },
  "lead": {
   "emittedIn": [
@@ -1336,7 +1353,8 @@
    "base/src/systems/secrecy.ts",
    "base/src/systems/shift.ts",
    "base/src/systems/solo.ts",
-   "base/src/systems/terms.ts"
+   "base/src/systems/terms.ts",
+   "base/src/systems/tied.ts"
   ],
   "payload": [
    "phase"
@@ -1364,7 +1382,8 @@
    "base/src/systems/secrecy.ts",
    "base/src/systems/shift.ts",
    "base/src/systems/solo.ts",
-   "base/src/systems/terms.ts"
+   "base/src/systems/terms.ts",
+   "base/src/systems/tied.ts"
   ],
   "payload": [
    "phase"
@@ -1436,7 +1455,8 @@
    "base/src/systems/look.ts",
    "base/src/systems/manners.ts",
    "base/src/systems/mind.ts",
-   "base/src/systems/solo.ts"
+   "base/src/systems/solo.ts",
+   "base/src/systems/tied.ts"
   ],
   "payload": [
    "left"
@@ -1555,7 +1575,8 @@
    "base/src/systems/mind.ts",
    "base/src/systems/phone.ts",
    "base/src/systems/rhythm.ts",
-   "base/src/systems/terms.ts"
+   "base/src/systems/terms.ts",
+   "base/src/systems/tied.ts"
   ],
   "payload": [
    "tick"
@@ -1591,6 +1612,15 @@
    "base/src/systems/solo.ts"
   ],
   "payload": []
+ },
+ "tied:visit": {
+  "emittedIn": [
+   "base/src/systems/tied.ts"
+  ],
+  "listenedIn": [],
+  "payload": [
+   "how"
+  ]
  },
  "trouble:breakdown": {
   "emittedIn": [

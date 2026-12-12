@@ -79,6 +79,7 @@ export interface Husband {
   sprayDay?: number; // the day he used the delay spray: he lasts longer until the morning
   pumped?: { day: number; cm: number }; // the pump: this much more of him until the morning (already added to size)
   pumpSeen?: number; // the day she last had something to say about the pump
+  tied?: { since: number; until: number; nextAt: number; visits: number; askedAt?: number }; // tied to the bed (tied.ts), on the never-back clock (day * 1440 + minute): since when, until when, when she next comes up
   uncagedDay?: number; // the day the cage came off: that day a touch is enough
 }
 

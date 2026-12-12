@@ -128,7 +128,8 @@ export type Invariant = (state: GameState, engine: EngineView) => string | null;
 
 export interface ModApi {
   modId: string;
-  actions: { register(def: ActionDef): void };
+  /** gate: a check every action passes before it is listed or accepted (a state in which the actor can do next to nothing: tied up, say). */
+  actions: { register(def: ActionDef): void; gate(check: (state: GameState, action: Action) => boolean): void };
   phases: { register(def: PhaseDef): void };
   locations: { register(def: LocationDef): void; guard(check: (state: GameState, actor: string, from: string, to: string) => boolean): void };
   formulas: { addFactor<I = any>(formula: string, def: FactorDef<I>): void };

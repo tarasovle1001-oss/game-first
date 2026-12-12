@@ -54,6 +54,7 @@ export function createEngine(modList: Mod[]): Engine {
   const phases = new Map<string, PhaseDef>();
   const locations = new Map<string, LocationDef>();
   const moveGuards: ((state: GameState, actor: string, from: string, to: string) => boolean)[] = [];
+  const actionGates: ((state: GameState, action: Action) => boolean)[] = [];
   const factors = new Map<string, FactorDef[]>();
   const scenes: SceneDef[] = [];
   const handlers = new Map<string, { handler: EventHandler; priority: number; seq: number }[]>();
@@ -69,7 +70,7 @@ export function createEngine(modList: Mod[]): Engine {
 
   const apiFor = (modId: string): ModApi => ({
     modId,
-    actions: { register: (def) => unique(actions, "action", def.id, def) },
+    actions: { register: (def) => unique(actions, "action", def.id, def), gate: (check) => void actionGates.push(check) },
     phases: { register: (def) => unique(phases, "phase", def.id, def) },
     locations: { register: (def) => unique(locations, "location", def.id, def), guard: (check) => void moveGuards.push(check) },
     formulas: {
@@ -111,7 +112,7 @@ export function createEngine(modList: Mod[]): Engine {
     listActions(state) {
       const out: Action[] = [];
       for (const def of actions.values()) out.push(...def.enumerate(state, view));
-      return out;
+      return actionGates.length ? out.filter((a) => actionGates.every((ok) => ok(state, a))) : out;
     },
     evaluate(formula, state, input): FormulaResult {
       const rows = [];
@@ -239,7 +240,7 @@ export function createEngine(modList: Mod[]): Engine {
       const def = actions.get(action.type);
       if (!def) throw new EngineError(`unknown action "${action.type}"`);
       const allowed = def.accepts ? def.accepts(state, action, view) : def.enumerate(state, view).some((a) => sameAction(a, action));
-      if (!allowed)
+      if (!allowed || !actionGates.every((ok) => ok(state, action)))
         throw new EngineError(`action not available: ${JSON.stringify(action)}`);
       return run(state, (ctx) => {
         ctx.state.turn += 1;

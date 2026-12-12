@@ -390,6 +390,13 @@ export const playSchema = z
       .strict(),
     evening: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), chancePerPower: z.number(), max: z.number(), again: z.number(), cum: z.number(), cumSecretFidelity: z.number(), remember: z.number().int() }).strict(),
     kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep", "cum"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), end: playEnd }).strict()),
+    tied: z
+      .object({
+        visitEvery: z.tuple([z.number().int(), z.number().int()]), visitMinutes: z.number().int(), outcome: z.object({ edge: z.number(), ruined: z.number(), full: z.number(), cruel: z.number(), goodMood: z.number() }).strict(),
+        edgeArousal: z.number(), power: z.number(), nightPower: z.number(), nightChance: z.number(), dayPower: z.number(), dayChance: z.number(), badMood: z.number(), shiftPower: z.number(), shiftShare: z.number(),
+        morningChance: z.number(), hours: z.tuple([z.number().int(), z.number().int()]), askEvery: z.number().int(), askPower: z.number(), askChance: z.number(),
+      })
+      .strict(),
     hole: z
       .object({
         openness: z.number(), fidelityBelow: z.number(), fromTier: z.number(), chancePerTick: z.number(), perDay: z.number().int(), interest: z.number(), queue: z.tuple([z.number().int(), z.number().int()]), nextChance: z.number(),

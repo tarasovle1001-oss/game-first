@@ -617,3 +617,14 @@
 - { id: hole_hj, like: patron_handjob }
 - { id: hole_sex, like: patron_standing_sex }
 - { id: hole_his, like: blowjob }
+# [13.12] tied to the bed (tied.ts) and his own cum (play.yaml)
+- id: tied_left
+  figures:
+    - { role: husband, pose: lie_back, x: 0, y: 0, flip: false, penis: { angle: 80, len: 7 }, armR: [150, 190], armL: [160, 200], legR: [4, -6], legL: [0, -2] }
+- { id: tie_bed, like: edging }
+- { id: tied_visit, like: edging }
+- { id: tied_visit_cum, like: edging }
+- { id: own_glass, like: edging }
+- { id: own_palm, like: edging }
+- { id: own_spoon, like: edging }
+- { id: own_feet, like: footjob }
