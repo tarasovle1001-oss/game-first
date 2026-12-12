@@ -109,7 +109,7 @@
 | `mode:changed` | mode, reason | secrecy.ts | - |
 | `money:changed` | amount, reason | economy.ts | - |
 | `night:self` | noticed, toy | hisnight.ts | hisnight.ts |
-| `night:slipped_out` | came, noticed, patron | hisnight.ts | hisnight.ts, memories.ts |
+| `night:slipped_out` | came, noticed, patron | hisnight.ts, herplay.ts | hisnight.ts, memories.ts |
 | `outfit:changed` | by, to | manners.ts | - |
 | `patron:arrived` | id, returning | shift.ts | dress.ts, gossip.ts, manners.ts |
 | `patron:forgotten` | id | patrons.ts | - |

@@ -1252,7 +1252,8 @@
  },
  "night:slipped_out": {
   "emittedIn": [
-   "base/src/systems/bed/hisnight.ts"
+   "base/src/systems/bed/hisnight.ts",
+   "base/src/systems/herplay.ts"
   ],
   "listenedIn": [
    "base/src/systems/bed/hisnight.ts",

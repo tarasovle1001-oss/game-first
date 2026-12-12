@@ -13,12 +13,13 @@ import { addMoney } from "./economy";
 import { glance } from "./glance";
 import { changeHeroine } from "./heroine";
 import { cruelNow } from "./hernight";
-import { flagOff, playOff } from "./kinks";
+import { actOff, flagOff, playOff } from "./kinks";
 import { feel } from "./mind";
 import { changeConfidence } from "./nerve";
 import { inTown, isDayOff } from "./places";
 import { passPrep } from "./day";
 import { changeHim, himOf, onNightMinute, passNight } from "./rhythm";
+import { resolveSized } from "./taking";
 import { applyOutcome, stamp, tie, tiedOutcome } from "./tied";
 
 export const USE_ITEM = "base/use-item";
@@ -100,11 +101,11 @@ const bigToy = (state: GameState) => {
 const meets = (state: GameState, k: Kind) => {
   const b = bs(state);
   return k.needs.every((n) =>
-    n === "free" ? !b.husband.caged : n === "hard" ? b.husband.spentDay !== state.time.day && (b.night?.had ?? 0) === 0 : n === "guest" ? !!guestOf(state) : n === "cameIn" ? !!cameIn(state, false) : n === "cameInside" ? !!cameIn(state, true) : n === "told" ? b.mode === "open" : n === "secret" ? b.mode !== "open" : n === "toy" ? !!bigToy(state) : n === "gel" ? hasItem(state, "enhancer_gel") : true,
+    n === "free" ? !b.husband.caged : n === "hard" ? b.husband.spentDay !== state.time.day && (b.night?.had ?? 0) === 0 : n === "guest" ? !!guestOf(state) : n === "cameIn" ? !!cameIn(state, false) : n === "cameInside" ? !!cameIn(state, true) : n === "told" ? b.mode === "open" : n === "secret" ? b.mode !== "open" : n === "toy" ? !!bigToy(state) : n === "gel" ? hasItem(state, "enhancer_gel") : n === "loving" ? b.heroine.marriage.desire >= 50 : n === "anytoy" ? b.toys.length > 0 && !flagOff(state, "toy_buy") : n === "cageable" ? !flagOff(state, "cage") && !b.husband.caged : n === "tieable" ? !playOff(state, "tied") && !b.husband.tied : true,
   );
 };
 /** A game she could play now: her lead is on, the switch is on, she has the say for it, and what it needs is there. */
-const openKind = (state: GameState, k: Kind) => (k.needs.includes("secret") || !flagOff(state, "her_lead")) && !playOff(state, k.id) && bs(state).power >= k.power && meets(state, k); // (what she keeps secret is not "her lead")
+const openKind = (state: GameState, k: Kind) => (k.needs.includes("secret") || k.needs.includes("loving") || !flagOff(state, "her_lead")) && !(k.act && actOff(state, k.act)) && !bs(state).husband.tied && !playOff(state, k.id) && bs(state).power >= k.power && meets(state, k); // (what she keeps secret is not "her lead")
 
 /** What a game (or her answer) comes to. */
 function applyEnd(ctx: Ctx, end: End, reason: string) {
@@ -381,11 +382,16 @@ export function registerHerPlay(api: ModApi) {
     const h = b.heroine;
     const S = P.sleep;
     if (ctx.state.where[HUSBAND] !== BEDROOM || (h.spent ?? 0) >= content.intimacy.fatigue.enoughAt) return;
-    if (!ctx.rng.chance(Math.min(S.max, S.chanceBase + h.frustration * S.perFrustration + b.power * S.perPower + (pl.drugged ? 0.25 : 0)))) return;
-    const through = late || pl.drugged || !ctx.rng.chance(S.wakes); // he sleeps through it
-    const options = P.kinds.filter((k) => k.when === "sleep" && openKind(ctx.state, k) && !(through && k.id === "night_edge"));
+    // a man with a room upstairs, asleep: some nights it is his door she opens
+    if (lodgerNight(ctx, late)) return;
+    if (!ctx.rng.chance(Math.min(S.max, S.chanceBase + h.frustration * S.perFrustration + b.power * S.perPower + Math.max(0, h.marriage.desire - 50) * S.perDesire + (pl.drugged ? 0.25 : 0)))) return;
+    const canWake = !late && !pl.drugged; // otherwise he sleeps through whatever it is
+    const options = P.kinds.filter((k) => k.when === "sleep" && openKind(ctx.state, k) && !(!canWake && k.wakes === "always"));
     if (options.length === 0) return;
-    const k = ctx.rng.weighted(options.map((x) => ({ item: x, weight: x.weight })));
+    const last = b.playLast ?? [];
+    const fresh = options.filter((k) => !last.includes(k.id));
+    const k = ctx.rng.weighted((fresh.length > 0 ? fresh : options).map((x) => ({ item: x, weight: x.weight })));
+    const through = k.wakes === "never" || (k.wakes !== "always" && (!canWake || !ctx.rng.chance(S.wakes)));
     if (through) {
       // nobody but her knows: the player who watches everything reads it, and in the morning something is a little off
       ctx.log(`log.sleepuse.${k.id}`, undefined, ["unseen"]);
@@ -393,13 +399,50 @@ export function registerHerPlay(api: ModApi) {
       const { confidence: _c, arousal: _a, ...rest } = k.end; // what he does not know does nothing to him
       void _c, void _a;
       applyEnd(ctx, rest, k.id);
-      if (k.id === "night_use_ride") rideRelief(ctx);
+      if (k.id === "night_use_ride" || k.id === "night_sleep_grind") rideRelief(ctx);
+      if (k.id === "night_sleep_cage_on") b.husband.caged = { day: ctx.state.time.day };
+      if (k.id === "night_sleep_tie") tie(ctx, stamp(ctx.state) + 24 * 60); // the morning decides how long (tied.ts)
       b.usedHint = { day: ctx.state.time.day, kind: k.id };
       b.playLast = [...(b.playLast ?? []), k.id].slice(-P.evening.remember);
       ctx.emit("lead", { kind: k.id, asleep: true });
       return;
     }
     startGame(ctx, k.id);
+  };
+  /** She lets herself into a lodger's room while her husband sleeps: her mouth, her hand, or she climbs on. He sleeps on, or wakes. */
+  const lodgerNight = (ctx: Ctx, late: boolean): boolean => {
+    const b = bs(ctx.state);
+    const h = b.heroine;
+    const L = P.lodgerNight;
+    if (playOff(ctx.state, "lodger_night") || (b.mode !== "open" && h.traits.fidelity >= L.fidelityBelow)) return false;
+    const rooms = Object.entries(b.lodgers)
+      .filter(([, l]) => (b.patrons[l.patron]?.memory.tier ?? 0) >= L.tier)
+      .sort((x, y) => (b.patrons[y[1].patron]!.memory.affinity - b.patrons[x[1].patron]!.memory.affinity) || x[0].localeCompare(y[0]));
+    if (rooms.length === 0 || !ctx.rng.chance(L.chance)) return false;
+    const [room, l] = rooms[0]!;
+    const p = b.patrons[l.patron]!;
+    const how = h.traits.openness >= L.rideOpenness && !actOff(ctx.state, "riding") && ctx.rng.chance(0.4) ? "ride" : actOff(ctx.state, "blowjob") || ctx.rng.chance(0.3) ? "hj" : "bj";
+    const wakes = ctx.rng.chance(L.wakes);
+    const name = { name: nameOf(ctx.state, p.id) };
+    const out = resolveSized(ctx, actOf(how === "ride" ? "riding" : how === "bj" ? "blowjob" : "handjob")!, { size: p.size, minutes: L.minutes }, p.name);
+    const done = how === "ride" && out.act.id !== "riding" ? "bj" : how;
+    const actId = done === "ride" ? "riding" : done === "bj" ? "blowjob" : "handjob";
+    p.memory.sizeKnown = true;
+    p.memory.tier = Math.max(p.memory.tier, actOf(actId)!.tier);
+    p.memory.acts[actId] = (p.memory.acts[actId] ?? 0) + 1;
+    p.memory.interest = clamp(p.memory.interest + 6);
+    p.memory.affinity = clamp(p.memory.affinity + (wakes ? 5 : 2), -100, 100);
+    if (out.came) p.memory.orgasms += 1;
+    if (done !== "hj") b.guestCum = { day: ctx.state.time.day, patron: p.id, ...(done === "bj" ? { mouth: true } : { inside: true }) };
+    h.marriage.desire = clamp(h.marriage.desire - 1);
+    if (b.mode !== "open") b.secretActsToday += 1;
+    ctx.log(`log.lodger.sleep.${done}.${wakes ? "wakes" : "sleeps"}`, name, b.mode === "open" ? undefined : ["unseen"]);
+    ctx.log(`thought.lodger.sleep.${ctx.rng.int(1, 3)}`, name, THOUGHT);
+    if (!late) glance(ctx, `lodger_sleep_${done}`, room, [{ id: WIFE, role: "wife" }, { id: p.id, role: "patron" }]);
+    b.nightHint = { day: ctx.state.time.day, kind: "out" };
+    b.playLast = [...(b.playLast ?? []), "lodger_night"].slice(-P.evening.remember);
+    ctx.emit("night:slipped_out", { patron: p.id, came: out.came, noticed: b.mode === "open" });
+    return true;
   };
   const rideRelief = (ctx: Ctx) => {
     const h = bs(ctx.state).heroine;
@@ -420,8 +463,8 @@ export function registerHerPlay(api: ModApi) {
     const k = kindById.get(e.payload!.kind as string);
     if (!k) return;
     applyEnd(ctx, k.end, k.id);
-    if (k.id === "night_use_ride") rideRelief(ctx);
-    if (k.id.startsWith("cum_cleanup")) {
+    if (k.id === "night_use_ride" || k.id === "night_sleep_grind" || k.id === "night_wake_ride") rideRelief(ctx);
+    if (k.id.startsWith("cum_cleanup") || k.id === "night_sleep_facesit") {
       // she came on his face: the evening has given her what she wanted
       const h = b.heroine;
       h.orgasms += 1;
@@ -561,7 +604,8 @@ export function registerHerPlay(api: ModApi) {
       const M = P.morning;
       const hint = b.usedHint;
       b.usedHint = undefined;
-      if (hint && ctx.state.time.day - hint.day <= 1) ctx.log(`log.morning.hint.used.${ctx.rng.int(1, 2)}`);
+      const OWN_HINT: Record<string, string> = { night_sleep_cage_on: "log.morning.found.cage", night_sleep_mark: "log.morning.found.mark", night_sleep_left_hard: "log.morning.found.hard" };
+      if (hint && ctx.state.time.day - hint.day <= 1 && hint.kind !== "night_sleep_tie") ctx.log(OWN_HINT[hint.kind] ?? `log.morning.hint.used.${ctx.rng.int(1, 2)}`);
       const lead = !flagOff(ctx.state, "her_lead");
       const who = [{ id: WIFE, role: "wife" }, { id: HUSBAND, role: "husband" }];
       // an open marriage, a guest yesterday: over breakfast she tells him how many times

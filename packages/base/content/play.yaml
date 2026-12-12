@@ -70,7 +70,7 @@ kinds:
   - { id: one_stroke_gel, when: gel, power: 30, weight: 0, needs: [free, hard, gel], end: { power: 1, confidence: -4, comes: true } } # not picked by itself: a game with `touch` turns into it
   - { id: night_use_ride, when: sleep, power: 25, weight: 2, needs: [free], end: { power: 0.5, arousal: 10 } }
   - { id: night_use_hj, when: sleep, power: 25, weight: 2, needs: [free, hard], end: { power: 0.5, comes: true } }
-  - { id: night_edge, when: sleep, power: 40, weight: 3, needs: [free, hard], end: { power: 1, arousal: 35 } }
+  - { id: night_edge, when: sleep, power: 40, weight: 3, needs: [free, hard], wakes: always, end: { power: 1, arousal: 35 } }
 tied:                   # [13.12 Alexey] tied to the bed: for the night, for a few hours, or until the doors close - by her power, her mood and chance
   visitEvery: [50, 110] # minutes between her visits to a tied man
   visitMinutes: 10      # how long she is gone from the hall for one
@@ -118,6 +118,34 @@ hole:
   suspicion: 2          # hidden, he is in the cafe and she is gone that long
   his: { power: 1, arousal: -100 }
   watch: { power: 1.5, arousal: 15 }
+# [13.12 Alexey: "the whole night can be taken"] more of what she does with him asleep. wakes: always = he cannot sleep through it;
+# never = he finds out in the morning; otherwise either (sleep.wakes). act: gone with that act's kink switch. loving = she wants him (desire 50+): no power needed.
+nightKinds:
+  - { id: night_sleep_bj, power: 0, weight: 3, needs: [free, hard, loving], act: blowjob, end: { comes: true, mood: 1 } }
+  - { id: night_sleep_tj, power: 0, weight: 2, needs: [free, hard, loving], act: titfuck, end: { comes: true } }
+  - { id: night_sleep_cuddle_hj, power: 0, weight: 3, needs: [free, hard, loving], end: { comes: true, mood: 1 } }
+  - { id: night_sleep_kiss_body, power: 0, weight: 2, needs: [loving], end: { arousal: 10, mood: 2 } }
+  - { id: night_wake_mouth, power: 0, weight: 3, needs: [free, hard, loving], act: blowjob, wakes: always, end: { comes: true, mood: 2 } }
+  - { id: night_wake_ride, power: 0, weight: 3, needs: [free, hard, loving], act: riding, wakes: always, end: { comes: true, mood: 1 } }
+  - { id: night_sleep_grind, power: 0, weight: 3, needs: [], end: { arousal: 12 } }
+  - { id: night_sleep_thighs, power: 20, weight: 2, needs: [free, hard], end: { power: 0.5, arousal: 18 } }
+  - { id: night_sleep_left_hard, power: 30, weight: 2, needs: [free, hard], end: { power: 0.5, arousal: 25 } }
+  - { id: night_sleep_measure, power: 30, weight: 2, needs: [free], end: { power: 0.5, confidence: -1 } }
+  - { id: night_sleep_mark, power: 35, weight: 2, needs: [], end: { power: 1, confidence: -1 } }
+  - { id: night_sleep_facesit, power: 40, weight: 3, needs: [], act: facesitting, wakes: always, end: { power: 1, arousal: 12 } }
+  - { id: night_sleep_69, power: 20, weight: 2, needs: [free, hard, loving], act: sixty_nine, wakes: always, end: { comes: true } }
+  - { id: night_sleep_prostate, power: 45, weight: 2, needs: [free, hard], act: prostate, wakes: always, end: { power: 1, comes: true } }
+  - { id: night_sleep_toy_in, power: 50, weight: 2, needs: [anytoy], act: dildo_him, wakes: always, end: { power: 1.5, arousal: 10 } }
+  - { id: night_sleep_cage_on, power: 50, weight: 2, needs: [cageable], wakes: never, end: { power: 1 } }
+  - { id: night_sleep_tie, power: 45, weight: 2, needs: [free, tieable], wakes: never, end: { power: 1 } }
+# [13.12 Alexey] the same at night with a lodger: she goes up to a man who has a room while her husband sleeps. He sleeps on, or wakes.
+lodgerNight:
+  tier: 5               # how far it has gone with that lodger before she lets herself into his room
+  fidelityBelow: 50     # a hidden marriage: only below this
+  chance: 0.3           # per night with such a man upstairs (instead of a game with her husband asleep)
+  wakes: 0.5            # how often the lodger wakes to it
+  minutes: 25
+  rideOpenness: 60      # from here she may climb onto him; below it her mouth or her hand
 after:
   chance: 0.75          # how often she has something to say about it at all
   laughPower: 40        # from this power (or with a cruel streak) she may laugh
@@ -133,11 +161,12 @@ after:
 sleep:
   from: 30              # minutes after she is asleep (or he is), at the earliest
   to: 200
-  chanceBase: 0.1       # chance per night once he is asleep...
+  chanceBase: 0.22      # chance per night once he is asleep (13.12: was 0.1 - with the whole night taken in there is more to happen)...
   perFrustration: 0.004 # ...plus what the evening left her with...
   perPower: 0.004       # ...and how much he is hers to use
   max: 0.6
   wakes: 0.6            # without the pills: how often he wakes to it
+  perDesire: 0.004      # per point of her wanting him above 50: the gentle things (her mouth, her hand, a kiss down his body)
   ride: { relief: 6, satisfied: 20 }   # what a ride on a sleeping man does for her: not much
 morning:
   wood: { power: 15, arousal: 30, chance: 0.4, laughPower: 40, laughShare: 0.5, laugh: 0.5, his: 8 }  # he wakes hard: she teases or laughs; what it adds to how much he wants

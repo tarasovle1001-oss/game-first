@@ -71,7 +71,7 @@ for (const [pid, setup] of Object.entries(PRESETS)) for (const mode of ["hidden"
       const k = l.key.replace(/#\d+$/, "");
       const m = /^log\.lead\.((?:sph|one_stroke|night|cum|own|tie)_\w+)\.(start|end)$/.exec(k);
       if (m) add(row, `${m[2] === "start" ? "игра" : "конец"}:${m[1]}`);
-      else if (/^log\.(limp|one_stroke|sleepuse|pills|drops|pump|use|together|buy\.item|her\.buys\.item)\./.test(k) || /^log\.morning\.(wood|cage_check|report|hint\.used)/.test(k) || k.startsWith("log.dayoff") || k.startsWith("log.huge.") || k.startsWith("log.hole.") || k.startsWith("log.tied.")) add(row, k.replace(/^log\./, "").replace(/\.\d+$/, ""));
+      else if (/^log\.(limp|one_stroke|sleepuse|pills|drops|pump|use|together|buy\.item|her\.buys\.item)\./.test(k) || /^log\.morning\.(wood|cage_check|report|hint\.used)/.test(k) || k.startsWith("log.dayoff") || k.startsWith("log.huge.") || k.startsWith("log.hole.") || k.startsWith("log.tied.") || k.startsWith("log.lodger.") || k.startsWith("log.morning.found")) add(row, k.replace(/^log\./, "").replace(/\.\d+$/, ""));
       else if (k.startsWith("log.eve.")) add(row, `eve.${k.split(".")[2]}${k.includes(".thought.") ? ".thought" : ""}`);
     }
     const inv = moves % 40 === 0 ? engine.checkInvariants(s) : [];

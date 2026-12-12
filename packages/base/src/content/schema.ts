@@ -374,7 +374,7 @@ export const kinkItemSchema = z
   .strict();
 /** Her games with him and the things from the shops that go with them (play.yaml). */
 const playEnd = z.object({ power: z.number().optional(), confidence: z.number().optional(), arousal: z.number().optional(), mood: z.number().optional(), contempt: z.number().optional(), pity: z.number().optional(), comes: z.boolean().optional() }).strict();
-const playNeed = z.enum(["guest", "told", "secret", "cameIn", "cameInside", "toy", "gel", "free", "hard"]);
+const playNeed = z.enum(["guest", "told", "secret", "cameIn", "cameInside", "toy", "gel", "free", "hard", "loving", "anytoy", "cageable", "tieable"]);
 export const playSchema = z
   .object({
     goods: z.array(z.object({ id: z.string(), shop: z.string(), price: z.number().positive(), doses: z.number().int().min(0), who: z.enum(["him", "her", "both"]) }).strict()),
@@ -389,7 +389,9 @@ export const playSchema = z
       })
       .strict(),
     evening: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), chancePerPower: z.number(), max: z.number(), again: z.number(), cum: z.number(), cumSecretFidelity: z.number(), remember: z.number().int() }).strict(),
-    kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep", "cum"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), end: playEnd }).strict()),
+    kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep", "cum"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), act: z.string().optional(), wakes: z.enum(["always", "never"]).optional(), end: playEnd }).strict()),
+    nightKinds: z.array(z.object({ id: z.string(), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), act: z.string().optional(), wakes: z.enum(["always", "never"]).optional(), end: playEnd }).strict()),
+    lodgerNight: z.object({ tier: z.number(), fidelityBelow: z.number(), chance: z.number(), wakes: z.number(), minutes: z.number().int(), rideOpenness: z.number() }).strict(),
     tied: z
       .object({
         visitEvery: z.tuple([z.number().int(), z.number().int()]), visitMinutes: z.number().int(), outcome: z.object({ edge: z.number(), ruined: z.number(), full: z.number(), cruel: z.number(), goodMood: z.number() }).strict(),
@@ -408,7 +410,7 @@ export const playSchema = z
     after: z
       .object({ chance: z.number(), laughPower: z.number(), angryFrustration: z.number(), angryResent: z.number(), hjDesire: z.number(), hjWorks: z.number(), laugh: playEnd, angry: playEnd, pity: playEnd, guest: playEnd, uncagedStart: z.number() })
       .strict(),
-    sleep: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), perFrustration: z.number(), perPower: z.number(), max: z.number(), wakes: z.number(), ride: z.object({ relief: z.number(), satisfied: z.number() }).strict() }).strict(),
+    sleep: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), perFrustration: z.number(), perPower: z.number(), max: z.number(), wakes: z.number(), perDesire: z.number(), ride: z.object({ relief: z.number(), satisfied: z.number() }).strict() }).strict(),
     morning: z
       .object({
         wood: z.object({ power: z.number(), arousal: z.number(), chance: z.number(), laughPower: z.number(), laughShare: z.number(), laugh: z.number(), his: z.number() }).strict(),

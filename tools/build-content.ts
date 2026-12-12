@@ -92,6 +92,11 @@ const body = load(join(base, "content/body.yaml"), bodySchema);
 const secrecy = load(join(base, "content/secrecy.yaml"), secrecySchema);
 const kinks = load(join(base, "content/kinks.yaml"), kinksSchema);
 const play = load(join(base, "content/play.yaml"), playSchema);
+// the night's kinds are written in their own list (all "sleep"): for the game they are kinds like the rest
+if (play) {
+  play.kinds.push(...play.nightKinds.map((k) => ({ ...k, when: "sleep" as const })));
+  play.nightKinds = [];
+}
 const traits = load(join(base, "content/traits.yaml"), z.object({ traits: traitSchema.array().min(1) }).strict())?.traits ?? [];
 const allOutfits = load(join(base, "content/outfits.yaml"), outfitSchema.array().min(1)) ?? [];
 // outfits taken out of the game stay in the file; the game gets only the rest, and a table of what replaces each in old saves
@@ -225,7 +230,7 @@ if (kinks) {
   const actIds = new Set(acts.map((a) => a.id));
   const dareIds = new Set(terms?.dares.list.map((d) => d.id) ?? []);
   const seen = new Set<string>();
-  const playIds = new Set<string>([...(play?.kinds.map((k) => k.id) ?? []), ...(play?.goods.map((g) => g.id) ?? []), "after_laugh", "after_angry", "after_pity", "after_hj", "after_guest", "morning_wood", "cage_check", "morning_report", "hole", "tied"]);
+  const playIds = new Set<string>([...(play?.kinds.map((k) => k.id) ?? []), ...(play?.goods.map((g) => g.id) ?? []), "after_laugh", "after_angry", "after_pity", "after_hj", "after_guest", "morning_wood", "cage_check", "morning_report", "hole", "tied", "lodger_night"]);
   for (const d of kinks.directions) {
     if (seen.has(d.id)) errors.push(`kinks.yaml: "${d.id}" twice`);
     seen.add(d.id);
@@ -245,7 +250,10 @@ if (kinks) {
 if (play) {
   for (const k of play.kinds) {
     if (!sceneIds.has(k.id)) errors.push(`play.yaml: kind "${k.id}" has no picture layout in scenes.yaml`);
-    for (const beat of ["start", "b1", "b2", "end"]) need(`log.lead.${k.id}.${beat}`);
+    if (k.wakes !== "never") for (const beat of ["start", "b1", "b2", "end"]) need(`log.lead.${k.id}.${beat}`);
+    if (k.when === "sleep" && k.wakes !== "always") need(`log.sleepuse.${k.id}`);
+    need(`thought.play.${k.id}`);
+    if (k.act && !acts.some((a) => a.id === k.act)) errors.push(`play.yaml: kind "${k.id}" names unknown act "${k.act}"`);
   }
   for (const g of play.goods) {
     need(`item.${g.id}`);
