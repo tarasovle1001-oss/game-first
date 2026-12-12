@@ -10,7 +10,7 @@ export const RED_BLOCKS: Record<string, string[]> = {
   humiliation: ["kneel", "no_refuse"] /* 08.12: "names" stays - with the switch off the names are soft (systems/address.ts) */, feet: ["feet", "worship"], facesit: ["facesit"],
 };
 export const blocked = (S: CastleState, clause: string) => S.settings.red.some((b) => RED_BLOCKS[b]?.includes(clause));
-export const SETTINGS = { pester: [0.5, 1, 2], ecoSpeed: [1, 2, 4], yuri: [0, 1] } as const;
+export const SETTINGS = { pester: [0.5, 1, 2], ecoSpeed: [1, 2, 4], yuri: [0, 1], tone: [-1, 0, 1], short: [0, 1] } as const; // castle-158 (UI smoke test): "tone" and "short" buttons were refused - the keys were missing here
 export const CHEATS = ["coin", "favor", "mood", "arousal0", "arousal80", "dry3", "prestige", "goods", "stretch", "hour", "chambers"] as const;
 
 export function registerMeta(api: ModApi): void {

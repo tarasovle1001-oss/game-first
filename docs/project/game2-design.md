@@ -920,3 +920,9 @@
 - UI t(): a common line takes the heroine's own version when it exists (<key>.<who>). Written for Marta and Isolde (they do not giggle or laugh aloud): sc.take.no.2, sc.take.ok.3, pv.stand_carry.2, pv.huge_tj.2, sc.fore.mutual_touching.2, react.cum.glad.2, visit.refuse_laugh.1/2, fin.post_orgasm, sc.size.down, pv.self_suck_try.2, pv.wall_hole_hj.2. (play.ts/scen.ts still print the common line - their t() is separate.)
 - SceneState.bed: a scene that starts in his bed (woken from a day nap, woken at night/morning) keeps to lying variants - no "you froze against the wall" (hall_para_* added to the standing variants).
 - Checked: vitest 15/15, leaks 0, audit 6x6: FALLBACK 1, CAME_NO_CUM 0, CUM_BEFORE 0, SLEEP_NOT_NIGHT 0, DRESSED 24 (feet frames + Veda's toy finish).
+
+## castle-158 (12.12 night, iteration 15: UI smoke test)
+
+- UI smoke test in headless Chrome (playwright-core, /tmp/smoke/smoke.mjs - not in the repo): the build opens, a new game starts, ~40-120 random clicks per run. Found: the menu's "Тон" and "Тексты" buttons were refused by the engine ("action not available" - the keys tone/short were missing from SETTINGS) - fixed. After the fix: 0 page errors.
+- Standing variants (standing_cunni and the like): "she spreads her knees", "lies back" filtered too (LYING_RX).
+- Checked: vitest 15/15, leaks 0.

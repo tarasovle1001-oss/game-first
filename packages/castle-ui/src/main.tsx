@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key0: string, params?: Record<string, string | number>) => { const who0 = lineOwner(key0, params), key = who0 && `${key0}.${who0}` in castleRu ? `${key0}.${who0}` : key0; /* castle-157: a common line may carry her own version (<key>.<who>) - Marta and Isolde do not giggle */ const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-157";
+export const BUILD = "castle-158";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
