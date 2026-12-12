@@ -71,7 +71,7 @@ export function registerHypno(api: ModApi): void {
       const who = who0 && !HEROINES.some((h) => h !== who0 && ctx.state.where[h] === ctx.state.where[HERO] && S.her[h].doing !== "sleep") ? who0 : undefined;
       if (who) {
         S.flags.remoteAt = S.now;
-        if (!near.length) (ctx.state.where[who] = ctx.state.where[HERO]!), S.missed.push({ key: vary(ctx, "hypno.come.1"), params: { name: `name.${who}` } });
+        if (!near.length) (ctx.state.where[who] = ctx.state.where[HERO]!), S.missed.push({ key: ["bedchamber", "isolde_rooms", "infirmary", "servants", "storeroom", "quiet", "study", "library", "laboratory"].includes(ctx.state.where[HERO]!) ? vary(ctx, "hypno.come.1") : "hypno.come.1", params: { name: `name.${who}` } }); // castle-151: "comes in without knocking and shuts the door" only where there is a door of a room
         if (depth < 3) { S.prompt = { kind: "hypno", who }; return; }
         S.missed.push(...session(ctx, who, false));
         return;

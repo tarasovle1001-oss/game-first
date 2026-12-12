@@ -212,7 +212,8 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     // castle-142 (#61 "in the bath she pins me to the wall 'right in the passage'"): the opening fits the place - pinned to a wall only in a passage, in the bath its own
     const room0 = ctx.state.where[HERO]!, inBath = room0 === "bath";
     const FORE = (inBath ? ["bath_kiss", "bath_undress"] : ["kissing", "corridor_pin", "bulge_palm"]).filter((k) => hasPic(who, k) && `sc.fore.${k}.1` in castleRu && (k !== "corridor_pin" || room0 === "gallery" || room0 === "stairs"));
-    if (FORE.length && !["lazy_hump", "fist_hump", "worship", "feet", "kneel_serve", "serve_table", "under_table", "g_under_table_two", "g_council_under", "exam", "bedrest"].includes(sc.act)) { const k = ctx.rng.pick(FORE); /* castle-149 (night run: "you rub against her shoe under the table" - then "she kisses you and palms the bulge"): no face-to-face opener when the scene starts at her feet */ sc.openPic = k; sc.lines.push({ key: vary(ctx, `sc.fore.${k}.1`), params: name(who) }); S.hero.arousal = Math.min(97, S.hero.arousal + 8); }
+    const hr0 = Math.floor((S.now % 1440) / 60), nightBed = room0 === "bedchamber" && (hr0 >= 22 || hr0 < 6 || S.hero.asleep); // castle-151 (night run: woken in his bed - "her hand squeezes you through the trousers"): no dressed openers at night in his bed
+    if (FORE.length && !nightBed && !["lazy_hump", "fist_hump", "worship", "feet", "kneel_serve", "serve_table", "under_table", "g_under_table_two", "g_council_under", "exam", "bedrest"].includes(sc.act)) { const k = ctx.rng.pick(FORE); /* castle-149 (night run: "you rub against her shoe under the table" - then "she kisses you and palms the bulge"): no face-to-face opener when the scene starts at her feet */ sc.openPic = k; sc.lines.push({ key: vary(ctx, `sc.fore.${k}.1`), params: name(who) }); S.hero.arousal = Math.min(97, S.hero.arousal + 8); }
   }
   // M-7: "freeze" - Lissa's and Isolde's spell: the whole scene he cannot move; K-17: or plain rope, where it is written in
   const force = (globalThis as { __castleForce?: string }).__castleForce; // castle-147: test-only (test/scen.ts) - force a scene state; never set in the game
@@ -466,7 +467,7 @@ function beat(ctx: Ctx): void {
       else if (changed && sc.beats > 1 && ctx.rng.chance(sc.others.length ? 0.2 : 0.4)) v = voice(ctx, who, "beat");
       if (v && !seen.includes(v.key)) (seen.push(v.key), sc.lines.push(v));
     }
-    if (sc.others.length && !S.settings.short && ctx.rng.chance(0.3)) sc.lines.push({ key: `sc.other.${ctx.rng.int(1, 4)}`, params: { ...name(who), other: `name.${sc.others[0]}` } });
+    if (sc.others.length && !S.settings.short && ctx.rng.chance(0.3)) { const o = sc.others[0]!, ok = [1, 2, 3, 4].map((n) => `sc.other.${n}`).filter((k) => !(sc.seen ?? []).includes(k) && (k !== "sc.other.3" || RANK.indexOf(o) < RANK.indexOf(who))); if (ok.length) { const k = ctx.rng.pick(ok); (sc.seen ??= []).push(k); sc.lines.push({ key: k, params: { ...name(who), other: `name.${o}` } }); } } // castle-151 (night run: "Marta kisses your neck" twice in a scene; "Marta tells Isolde what to do, and she obeys"): once per scene, and only the elder instructs
     if (a.stretch !== undefined && (hero.stretchWork += (fx(S, "pliant") ? 3 : 1) * (a.id === "stretch_course" ? 2 : 1)) >= 4 + hero.stretch && hero.stretch < (a.id === "fisting" ? STRETCH_CM.length - 1 : toyMax(S))) {
       hero.stretchWork = 0;
       hero.stretch += 1;

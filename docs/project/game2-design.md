@@ -872,3 +872,12 @@
 - Marta's late line "Уже? - Я не разрешала" -> "Так скоро на краю?" (it read as if he had already come, and doubled with her edge line).
 - Local round l13: para_chair~cum for all five (10 frames laid; cards tools/castle-pics/cards_n63.py).
 - Checked: vitest 15/15, leaks 0, audit 6x6: FALLBACK 1, DRESSED 14 (feet frames), CAME_NO_CUM 1, CUM_BEFORE 1.
+
+## castle-151 (12.12 night, iteration 8: two heroines, nights, hypnosis)
+
+- Scenes for two: the side lines of the second heroine (sc.other.1-4) once per scene each; "{other} tells {name} what to do, and she obeys" only when the other is the elder (RANK) - no Marta instructing Isolde.
+- g_serve_stroke text had "занят {other}" (needed the instrumental case, which names do not have) - rewritten with the dative.
+- Night in his bed (22-6, or he was asleep): no "dressed" heat openers ("squeezes you through the trousers").
+- Hypnosis: "she comes in without knocking and shuts the door" only in rooms with a door; in the hall, gallery, kitchen and so on - "she finds you herself".
+- Not fixed, seen in runs: twice "Смотреть на маятник" printed nothing in play.ts when it came in the middle of a task (the session lines seem to go to the task log and get lost when the task is dropped) - to check in the browser.
+- Checked: vitest 15/15, leaks 0, audit 6x6: FALLBACK 1, DRESSED 8 (feet), CAME_NO_CUM 0, CUM_BEFORE 1.
