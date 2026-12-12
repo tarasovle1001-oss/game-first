@@ -175,3 +175,24 @@ describe("the long evening and the things from the shops (12.12)", () => {
     expect(bs(s).husband.pumped).toBeUndefined();
   });
 });
+
+describe("the hole in the wall (13.12)", () => {
+  it("a bold wife goes to the last cabin some evenings; with the switch off she never does", () => {
+    const play = (off: string[]) => {
+      let s: GameState = engine.init(11, { base: { preset: "hungry", mode: "open", traits: { openness: 90, fidelity: 10 }, kinks: off } });
+      let went = 0;
+      for (let turn = 0; s.time.day <= 8 && turn < 4000; turn++) {
+        const acts = engine.listActions(s);
+        const hole = acts.filter((a) => a.type === "base/hole");
+        s = engine.dispatch(s, hole[0] ?? acts.find((a) => a.type === "base/wait" && a.payload?.minutes === 15) ?? acts.find((a) => a.type === CORE_ADVANCE) ?? acts[0]!);
+        if (bs(s).hole && s.log.at(-1)?.turn === s.turn && s.log.some((e) => e.turn === s.turn && e.key.startsWith("log.hole.goes"))) went++;
+        expect(engine.checkInvariants(s)).toEqual([]);
+      }
+      return { s, went };
+    };
+    const on = play([]);
+    expect(on.went).toBeGreaterThan(0);
+    expect(on.s.log.some((e) => /^log\.hole\.(bj|hj|sex)\./.test(e.key))).toBe(true);
+    expect(play(["glory_hole"]).went).toBe(0);
+  });
+});

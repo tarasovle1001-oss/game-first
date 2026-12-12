@@ -39,6 +39,8 @@ evening:
   chancePerPower: 0.008 # ...plus this per point of her power (power 30 = 39%, 60 = 63%)
   max: 0.75
   again: 0.5          # share of that chance the night after a game: not every night
+  cum: 0.35           # an evening after a guest finished in her: chance she brings it home to her husband (one of the cum games; no "night after" cut). Alexey 13.12: from a guest it should not be too often
+  cumSecretFidelity: 60 # in a hidden marriage: only a wife whose fidelity is below this plays with what he does not know
   remember: 4         # not one of the last ones if she can help it
 kinds:
   - { id: sph_ruler, when: evening, power: 30, weight: 3, needs: [free], end: { power: 1, confidence: -3, arousal: 12 } }
@@ -50,24 +52,47 @@ kinds:
   - { id: sph_toy_compare, when: evening, power: 30, weight: 3, needs: [free, toy], end: { power: 1, confidence: -3, arousal: 12 } }
   # [13.12 Alexey: "very much needed - femdom, NTR and NTS at once"] a guest's cum. cameIn: a guest finished in her mouth or in her today; cameInside: in her.
   # told = nothing is hidden, she says whose it is; secret = a hidden marriage, he does not know what he is tasting (her thought says it)
-  - { id: cum_glass, when: evening, power: 40, weight: 4, needs: [cameIn, told], end: { power: 2, confidence: -4, arousal: 12, contempt: 2 } }
-  - { id: cum_palm, when: evening, power: 35, weight: 4, needs: [cameInside, told], end: { power: 2, confidence: -3, arousal: 12 } }
-  - { id: cum_kiss, when: evening, power: 30, weight: 4, needs: [cameIn, told], end: { power: 1.5, confidence: -3, arousal: 10 } }
-  - { id: cum_cleanup_guest, when: evening, power: 35, weight: 5, needs: [cameInside, told], end: { power: 2, confidence: -4, arousal: 15 } }
-  - { id: cum_kiss_secret, when: evening, power: 10, weight: 5, needs: [cameIn, secret], end: { power: 1, arousal: 8 } }
-  - { id: cum_cleanup_secret, when: evening, power: 15, weight: 5, needs: [cameInside, secret], end: { power: 1.5, arousal: 12 } }
+  # when: cum = not in the evening's general draw: on an evening a guest finished in her she plays one of these with the chance evening.cum
+  # (13.12: through the general draw they came up 1-4 times a month while a guest came in her nearly every evening)
+  - { id: cum_glass, when: cum, power: 25, weight: 4, needs: [cameIn, told], end: { power: 2, confidence: -4, arousal: 12, contempt: 2 } }
+  - { id: cum_palm, when: cum, power: 20, weight: 4, needs: [cameInside, told], end: { power: 2, confidence: -3, arousal: 12 } }
+  - { id: cum_kiss, when: cum, power: 15, weight: 4, needs: [cameIn, told], end: { power: 1.5, confidence: -3, arousal: 10 } }
+  - { id: cum_cleanup_guest, when: cum, power: 20, weight: 5, needs: [cameInside, told], end: { power: 2, confidence: -4, arousal: 15 } }
+  - { id: cum_kiss_secret, when: cum, power: 0, weight: 5, needs: [cameIn, secret], end: { power: 1, arousal: 8 } }          # her secret, not her power over him
+  - { id: cum_cleanup_secret, when: cum, power: 0, weight: 5, needs: [cameInside, secret], end: { power: 1.5, arousal: 12 } }
   - { id: one_stroke_gel, when: gel, power: 30, weight: 0, needs: [free, hard, gel], end: { power: 1, confidence: -4, comes: true } } # not picked by itself: a game with `touch` turns into it
   - { id: night_use_ride, when: sleep, power: 25, weight: 2, needs: [free], end: { power: 0.5, arousal: 10 } }
   - { id: night_use_hj, when: sleep, power: 25, weight: 2, needs: [free, hard], end: { power: 0.5, comes: true } }
   - { id: night_edge, when: sleep, power: 40, weight: 3, needs: [free, hard], end: { power: 1, arousal: 35 } }
 huge:                   # [13.12 Alexey: "very much needed"] a guest far bigger than her husband: what is said and thought around it (the act itself is the guest's)
-  gap: 8                # cm above her husband from which a man is "big" to her
-  recordStep: 3         # the first look ("is that real?") is for a man this much bigger than the biggest she has stared at before
+  from: 34              # [13.12 Alexey] cm from which a guest is "huge": the last three steps of the ladder, the same edge as the "huge" class of the pictures (about one guest in six)
+  afterGap: 8           # cm above her husband from which a man who has been in her gets her "after" thought (nearly every guest)
   measureTaste: 40      # with this taste for size she measures him against her forearm the next time
   measureChance: 0.5
   actChance: 0.3        # how often an act with such a man gets a line of its own (two hands, only the tip, lost between her breasts)
   afterChance: 0.5      # after he has been in her: what she thinks of her husband now
-  taste: 1              # what the first sight adds to her taste for size
+  taste: 1              # what the first sight adds to her taste for size (the first look: once per such guest)
+# [13.12 Alexey] The hole in the wall of the last cabin of the cafe toilet. She is in the cabin, guests come to the other side one at a time;
+# a man who has been may nod the next one toward the door. Open marriage: she may call her husband in to watch. Hidden marriage: she may
+# tell him it is a game for him alone and take him through the hole too - a guest was there five minutes before, or comes right after.
+hole:
+  openness: 55          # from this openness...
+  fidelityBelow: 50     # ...and below this fidelity (a hidden marriage; with nothing hidden only openness counts)...
+  fromTier: 6           # ...once she has had a guest in her mouth at all
+  chancePerTick: 0.035  # per ten minutes of the evening with a man in the hall who wants her
+  perDay: 2
+  interest: 35          # how much a guest has to want her to go when she looks at him
+  queue: [1, 3]         # how many men a visit to the cabin is, at most
+  nextChance: 0.5       # a man who has been nods the next one over (each further one)
+  minutes: 10           # per man
+  sexOpenness: 75       # from here she may back up to the wall instead of kneeling at it
+  sexChance: 0.4
+  handBelow: 62         # below this openness it is mostly her hand
+  tip: [10, 30]
+  inviteHim: 0.5        # hidden: chance she tells her husband it is for him (he has to be at home); open: chance she calls him to watch
+  suspicion: 2          # hidden, he is in the cafe and she is gone that long
+  his: { power: 1, arousal: -100 }
+  watch: { power: 1.5, arousal: 15 }
 after:
   chance: 0.75          # how often she has something to say about it at all
   laughPower: 40        # from this power (or with a cruel streak) she may laugh

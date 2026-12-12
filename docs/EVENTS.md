@@ -84,11 +84,14 @@
 | `her:turned_down` | weight | scene.ts | hernight.ts, mind.ts |
 | `her:woken` | - | rhythm.ts | mind.ts |
 | `heroine:changed` | amount, key, reason | heroine.ts | mind.ts |
+| `hole:ended` | his, men | hole.ts | - |
+| `hole:served` | came, how, patron | hole.ts | - |
+| `hole:started` | invite, men | hole.ts | - |
 | `hotel:sent-up` | act, brief, patron, stays | hotel.ts | - |
 | `hotel:towels` | act, hours, kind, patron | hotel.ts | - |
 | `husband:act` | act, came, outcome, pleasure, turns | scene.ts, floor.ts | manners.ts, secrecy.ts |
 | `husband:alone` | thought, toy | alone.ts | - |
-| `husband:came_touch` | from | alone.ts, couple.ts, herplay.ts, herside.ts | nerve.ts, pictures.ts, rhythm.ts |
+| `husband:came_touch` | from | alone.ts, couple.ts, herplay.ts, herside.ts, hole.ts | nerve.ts, pictures.ts, rhythm.ts |
 | `husband:caught_alone` | toy | alone.ts | - |
 | `husband:changed` | amount, key, reason | nerve.ts, rhythm.ts | - |
 | `husband:countered` | asked, offer | marriage.ts | - |
@@ -111,7 +114,7 @@
 | `patron:left` | id, reason, served | shift.ts | phone.ts |
 | `patron:served` | bill, by, id, tip | shift.ts | rhythm.ts |
 | `phase:enter` | phase | engine.ts | annoy.ts, hisnight.ts, bodystate.ts, cage.ts, couple.ts, day.ts, dress.ts, economy.ts, expectations.ts, hernight.ts, herplay.ts, herside.ts, hotel.ts, loan.ts, look.ts, manners.ts, marriage.ts, mind.ts, nerve.ts, phone.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, terms.ts |
-| `phase:exit` | phase | places.ts, rhythm.ts, shift.ts, engine.ts | alone.ts, hisnight.ts, floor.ts, heroine.ts, herplay.ts, herside.ts, hotel.ts, marriage.ts, nerve.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, terms.ts |
+| `phase:exit` | phase | places.ts, rhythm.ts, shift.ts, engine.ts | alone.ts, hisnight.ts, floor.ts, heroine.ts, herplay.ts, herside.ts, hole.ts, hotel.ts, marriage.ts, nerve.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, terms.ts |
 | `phone:buttdial` | patron | phone.ts | - |
 | `phone:call` | busy, from | phone.ts | - |
 | `phone:message` | heat, key, other | phone.ts | - |
@@ -126,7 +129,7 @@
 | `shift:minute` | minute | shift.ts | bodystate.ts, crowd.ts, floor.ts, look.ts, roam.ts |
 | `shift:pass` | minutes | rhythm.ts | shift.ts |
 | `shift:start` | - | shift.ts | expectations.ts, floor.ts, herplay.ts, hotel.ts, loan.ts |
-| `shift:tick` | tick | shift.ts | annoy.ts, body.ts, bodystate.ts, charm.ts, dress.ts, economy.ts, expectations.ts, floor.ts, heroine.ts, herside.ts, hotel.ts, loan.ts, manners.ts, mind.ts, phone.ts, rhythm.ts, terms.ts |
+| `shift:tick` | tick | shift.ts | annoy.ts, body.ts, bodystate.ts, charm.ts, dress.ts, economy.ts, expectations.ts, floor.ts, heroine.ts, herside.ts, hole.ts, hotel.ts, loan.ts, manners.ts, mind.ts, phone.ts, rhythm.ts, terms.ts |
 | `solo:did` | cut, heard, size, toy, zone | solo.ts | - |
 | `solo:end` | - | day.ts | solo.ts |
 | `solo:minute` | - | day.ts | solo.ts |

@@ -973,6 +973,37 @@
    "reason"
   ]
  },
+ "hole:ended": {
+  "emittedIn": [
+   "base/src/systems/hole.ts"
+  ],
+  "listenedIn": [],
+  "payload": [
+   "his",
+   "men"
+  ]
+ },
+ "hole:served": {
+  "emittedIn": [
+   "base/src/systems/hole.ts"
+  ],
+  "listenedIn": [],
+  "payload": [
+   "came",
+   "how",
+   "patron"
+  ]
+ },
+ "hole:started": {
+  "emittedIn": [
+   "base/src/systems/hole.ts"
+  ],
+  "listenedIn": [],
+  "payload": [
+   "invite",
+   "men"
+  ]
+ },
  "hotel:sent-up": {
   "emittedIn": [
    "base/src/systems/hotel.ts"
@@ -1029,7 +1060,8 @@
    "base/src/systems/alone.ts",
    "base/src/systems/couple.ts",
    "base/src/systems/herplay.ts",
-   "base/src/systems/herside.ts"
+   "base/src/systems/herside.ts",
+   "base/src/systems/hole.ts"
   ],
   "listenedIn": [
    "base/src/systems/nerve.ts",
@@ -1324,6 +1356,7 @@
    "base/src/systems/heroine.ts",
    "base/src/systems/herplay.ts",
    "base/src/systems/herside.ts",
+   "base/src/systems/hole.ts",
    "base/src/systems/hotel.ts",
    "base/src/systems/marriage.ts",
    "base/src/systems/nerve.ts",
@@ -1515,6 +1548,7 @@
    "base/src/systems/floor.ts",
    "base/src/systems/heroine.ts",
    "base/src/systems/herside.ts",
+   "base/src/systems/hole.ts",
    "base/src/systems/hotel.ts",
    "base/src/systems/loan.ts",
    "base/src/systems/manners.ts",

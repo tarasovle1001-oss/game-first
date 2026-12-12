@@ -41,6 +41,7 @@ directions:
     items:
       - { id: husband_joins, acts: [join_dp, join_two_mouths, join_hold, join_after], flags: [husband_join] }
       - { id: guests_join, flags: [crowd_join] }
+      - { id: glory_hole, play: [hole] }   # [13.12] the hole in the wall of the cafe toilet: guests one after another
   - id: cum
     items:
       - { id: facial, finish: [face] }

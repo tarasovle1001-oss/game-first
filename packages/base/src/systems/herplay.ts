@@ -103,7 +103,7 @@ const meets = (state: GameState, k: Kind) => {
   );
 };
 /** A game she could play now: her lead is on, the switch is on, she has the say for it, and what it needs is there. */
-const openKind = (state: GameState, k: Kind) => !flagOff(state, "her_lead") && !playOff(state, k.id) && bs(state).power >= k.power && meets(state, k);
+const openKind = (state: GameState, k: Kind) => (k.needs.includes("secret") || !flagOff(state, "her_lead")) && !playOff(state, k.id) && bs(state).power >= k.power && meets(state, k); // (what she keeps secret is not "her lead")
 
 /** What a game (or her answer) comes to. */
 function applyEnd(ctx: Ctx, end: End, reason: string) {
@@ -306,6 +306,16 @@ export function registerHerPlay(api: ModApi) {
       } else {
         pl.rolled = true;
         const E = P.evening;
+        // a guest finished in her today: first of all she may bring that home (its own chance, no "night after" cut)
+        const secretOk = b.mode === "open" || b.heroine.traits.fidelity < E.cumSecretFidelity;
+        if (!did && secretOk && cameIn(ctx.state, false) && ctx.rng.chance(E.cum)) {
+          const ck = pickKind(ctx, "cum");
+          const g = cameIn(ctx.state, false);
+          if (ck && g) {
+            b.playDay = ctx.state.time.day;
+            return void startGame(ctx, ck.id, { name: nameOf(ctx.state, g.id) });
+          }
+        }
         const again = b.playDay !== undefined && ctx.state.time.day - b.playDay <= 1 ? E.again : 1;
         if (!did && ctx.rng.chance(Math.min(E.max, E.chanceBase + b.power * E.chancePerPower) * again)) {
           let k = pickKind(ctx, "evening");
@@ -437,20 +447,19 @@ export function registerHerPlay(api: ModApi) {
     const { patron, act, intimate, witnessed } = e.payload as { patron: string; act: string; intimate: boolean; witnessed: boolean };
     const p = b.patrons[patron];
     const H = P.huge;
-    if (!p || !intimate || !p.memory.sizeKnown || p.size - b.husband.size < H.gap) return;
+    if (!p || !intimate || !p.memory.sizeKnown || p.size < H.from) return;
     const tags = witnessed || b.mode === "open" ? undefined : ["unseen"];
     const name = { name: `@name:${p.name}` };
-    // the first look is for a man bigger than any she has seen: after a few of them an ordinary big one is no news
-    const record = p.size >= (h.awedSize ?? 0) + H.recordStep;
-    if (!p.memory.awed && record) {
-      h.awedSize = p.size;
+    // the first look: once for every such man (about one guest in six is one)
+    if (!p.memory.awed) {
+      h.awedSize = Math.max(h.awedSize ?? 0, p.size);
       p.memory.awed = 1;
       h.sizeTaste = clamp(h.sizeTaste + H.taste);
-      ctx.log(`log.huge.awe.${ctx.rng.int(1, 3)}`, name, tags);
+      ctx.log(`log.huge.awe.${ctx.rng.int(1, 6)}`, name, tags);
       ctx.log(`thought.huge.awe.${ctx.rng.int(1, 2)}`, undefined, THOUGHT);
       return;
     }
-    if (p.memory.awed === 1 && p.size >= (h.awedSize ?? 0) && h.sizeTaste >= H.measureTaste && ctx.rng.chance(H.measureChance)) {
+    if (p.memory.awed === 1 && h.sizeTaste >= H.measureTaste && ctx.rng.chance(H.measureChance)) {
       p.memory.awed = 2;
       ctx.log(`log.huge.measure.${ctx.rng.int(1, 2)}`, name, tags);
       ctx.log("thought.huge.measure", undefined, THOUGHT);
@@ -480,7 +489,7 @@ export function registerHerPlay(api: ModApi) {
     const b = bs(ctx.state);
     const { patron, act } = e.payload as { patron: string; act: string };
     const p = b.patrons[patron];
-    if (!p || (actOf(act)?.tier ?? 0) < 7 || p.size - b.husband.size < P.huge.gap || !ctx.rng.chance(P.huge.afterChance)) return;
+    if (!p || (actOf(act)?.tier ?? 0) < 7 || p.size - b.husband.size < P.huge.afterGap || !ctx.rng.chance(P.huge.afterChance)) return;
     ctx.log(`thought.huge.after.${ctx.rng.int(1, 3)}`, undefined, THOUGHT);
   });
 

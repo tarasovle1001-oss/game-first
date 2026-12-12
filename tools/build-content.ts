@@ -225,7 +225,7 @@ if (kinks) {
   const actIds = new Set(acts.map((a) => a.id));
   const dareIds = new Set(terms?.dares.list.map((d) => d.id) ?? []);
   const seen = new Set<string>();
-  const playIds = new Set<string>([...(play?.kinds.map((k) => k.id) ?? []), ...(play?.goods.map((g) => g.id) ?? []), "after_laugh", "after_angry", "after_pity", "after_hj", "after_guest", "morning_wood", "cage_check", "morning_report"]);
+  const playIds = new Set<string>([...(play?.kinds.map((k) => k.id) ?? []), ...(play?.goods.map((g) => g.id) ?? []), "after_laugh", "after_angry", "after_pity", "after_hj", "after_guest", "morning_wood", "cage_check", "morning_report", "hole"]);
   for (const d of kinks.directions) {
     if (seen.has(d.id)) errors.push(`kinks.yaml: "${d.id}" twice`);
     seen.add(d.id);

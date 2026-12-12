@@ -394,6 +394,8 @@ export interface BaseState {
   talked: string[]; // what he already said or did with her today, repeats included
   items?: Record<string, number>; // things from the pharmacy and the adult shop (play.yaml goods): doses left; a thing that is not used up is 1
   guestCum?: { day: number; patron: string; mouth?: boolean; inside?: boolean }; // the last guest who finished in her mouth or in her, and the day (herplay.ts: what her husband gets of it)
+  hole?: { queue: string[]; done: string[]; scene: string; with?: string; his?: "asked" | "done"; hisFirst?: boolean; invited?: boolean; watching?: boolean }; // she is in the last cabin of the cafe toilet (hole.ts): who is waiting, who has been, what is on the picture
+  holeToday?: { day: number; n: number }; // how many times she has gone there today
   hugeSaid?: { day: number; list: string[] }; // which lines about a big guest have been said today
   playLast?: string[]; // her last games with him, newest last: not the same one every night
   playDay?: number; // the day of her last evening game

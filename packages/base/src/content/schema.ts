@@ -388,9 +388,16 @@ export const playSchema = z
         herBuys: z.object({ chance: z.number(), sleeping_pills: z.object({ power: z.number() }).strict(), enhancer_gel: z.object({ power: z.number() }).strict(), arousal_drops: z.object({ openness: z.number() }).strict() }).strict(),
       })
       .strict(),
-    evening: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), chancePerPower: z.number(), max: z.number(), again: z.number(), remember: z.number().int() }).strict(),
-    kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), end: playEnd }).strict()),
-    huge: z.object({ gap: z.number(), recordStep: z.number(), measureTaste: z.number(), measureChance: z.number(), actChance: z.number(), afterChance: z.number(), taste: z.number() }).strict(),
+    evening: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), chancePerPower: z.number(), max: z.number(), again: z.number(), cum: z.number(), cumSecretFidelity: z.number(), remember: z.number().int() }).strict(),
+    kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep", "cum"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), end: playEnd }).strict()),
+    hole: z
+      .object({
+        openness: z.number(), fidelityBelow: z.number(), fromTier: z.number(), chancePerTick: z.number(), perDay: z.number().int(), interest: z.number(), queue: z.tuple([z.number().int(), z.number().int()]), nextChance: z.number(),
+        minutes: z.number().int(), sexOpenness: z.number(), sexChance: z.number(), handBelow: z.number(), tip: z.tuple([z.number(), z.number()]), inviteHim: z.number(), suspicion: z.number(),
+        his: z.object({ power: z.number(), arousal: z.number() }).strict(), watch: z.object({ power: z.number(), arousal: z.number() }).strict(),
+      })
+      .strict(),
+    huge: z.object({ from: z.number(), afterGap: z.number(), measureTaste: z.number(), measureChance: z.number(), actChance: z.number(), afterChance: z.number(), taste: z.number() }).strict(),
     after: z
       .object({ chance: z.number(), laughPower: z.number(), angryFrustration: z.number(), angryResent: z.number(), hjDesire: z.number(), hjWorks: z.number(), laugh: playEnd, angry: playEnd, pity: playEnd, guest: playEnd, uncagedStart: z.number() })
       .strict(),

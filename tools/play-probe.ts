@@ -30,6 +30,8 @@ const husband = (actions: Action[], s: GameState, r: () => number) => {
     const sl = of(actions, "base/sleep", (p) => p.hours === 1);
     if (sl.length) return sl[0]!;
   }
+  const hole = of(actions, "base/hole");
+  if (hole.length) return r() < 0.7 ? hole[0]! : hole[hole.length - 1]!;
   const buy = of(actions, "base/buy", (p) => p.kind === "item");
   if (buy.length && r() < 0.5) return buy[0]!;
   return lovingStrategy(actions, s, r);
@@ -67,7 +69,7 @@ for (const [pid, setup] of Object.entries(PRESETS)) for (const mode of ["hidden"
       const k = l.key.replace(/#\d+$/, "");
       const m = /^log\.lead\.((?:sph|one_stroke|night|cum)_\w+)\.(start|end)$/.exec(k);
       if (m) add(row, `${m[2] === "start" ? "игра" : "конец"}:${m[1]}`);
-      else if (/^log\.(limp|one_stroke|sleepuse|pills|drops|pump|use|together|buy\.item|her\.buys\.item)\./.test(k) || /^log\.morning\.(wood|cage_check|report|hint\.used)/.test(k) || k.startsWith("log.dayoff") || k.startsWith("log.huge.")) add(row, k.replace(/^log\./, "").replace(/\.\d+$/, ""));
+      else if (/^log\.(limp|one_stroke|sleepuse|pills|drops|pump|use|together|buy\.item|her\.buys\.item)\./.test(k) || /^log\.morning\.(wood|cage_check|report|hint\.used)/.test(k) || k.startsWith("log.dayoff") || k.startsWith("log.huge.") || k.startsWith("log.hole.")) add(row, k.replace(/^log\./, "").replace(/\.\d+$/, ""));
       else if (k.startsWith("log.eve.")) add(row, `eve.${k.split(".")[2]}${k.includes(".thought.") ? ".thought" : ""}`);
     }
     const inv = moves % 40 === 0 ? engine.checkInvariants(s) : [];
