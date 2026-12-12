@@ -299,7 +299,7 @@ export function registerChambers(api: ModApi): void {
         if (waker && ctx.rng.chance(0.5)) {
           ctx.state.where[waker] = "bedchamber";
           S.flags.stayHere = 1; // 06.12 night: she is already under his blanket - she does not lead him off to her rooms
-          return startScene(ctx, waker, true, firstOk(S, waker, ["oral_him", "hands", "lap_sit"]), [{ key: "room.nap.woken", params: { name: `name.${waker}` } }]);
+          { startScene(ctx, waker, true, firstOk(S, waker, ["oral_him", "hands", "lap_sit"]), [{ key: "room.nap.woken", params: { name: `name.${waker}` } }]); if (S.scene) S.scene.bed = true; return; } // castle-157: woken in bed - no "you froze against the wall"
         }
         return report(ctx, [{ key: "room.nap" }]);
       }

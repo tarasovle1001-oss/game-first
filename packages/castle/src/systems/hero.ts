@@ -353,7 +353,7 @@ export function registerHero(api: ModApi): void {
           ctx.state.where[bedmate] = ctx.state.where[HERO]!;
           // castle-129 (playtest 128 #7 "once he is woken it is the usual scene; only if he slept on - just 'next'"): mostly she wakes him; now and then he only half wakes
           const woke = ctx.rng.chance(0.45); // castle-138 (Alexey 11.12: "50/50 or even a little more where he sleeps on")
-          return startScene(ctx, bedmate, true, habit ? wakeAct : undefined, [{ key: woke ? vary(ctx, `wake.${at < dayStart + 5 * 60 ? "night" : "morning"}.${bedmate}.1`) : vary(ctx, "wake.half.1"), params: { name: `name.${bedmate}` } }], undefined, woke ? undefined : "sleep");
+          S.flags.bedStart = 1; return startScene(ctx, bedmate, true, habit ? wakeAct : undefined, [{ key: woke ? vary(ctx, `wake.${at < dayStart + 5 * 60 ? "night" : "morning"}.${bedmate}.1`) : vary(ctx, "wake.half.1"), params: { name: `name.${bedmate}` } }], undefined, woke ? undefined : "sleep");
         }
         extra.length = 0;
       }

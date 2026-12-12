@@ -129,6 +129,7 @@ export function startScene(ctx: Ctx, who: HeroineId, willing: boolean, first?: s
     lines.push({ key: vary(ctx, "sc.leaves.1"), params: { name: `name.${o}`, other: `name.${who}` } });
   }
   S.scene = { who, others: [], room: ctx.state.where[HERO]!, wanted: null, gag: false, forceMore: false, phase: "acts", act: fx(S, `giant_${who}`) ? "giant_play" : first ?? "kiss", lead: "her", pace: 0, her: clamp(S.her[who].desire / 3, 0, 40), herCame: 0, beats: 0, plan: ctx.rng.int(len.beats[0], len.beats[1]), waves: 0, round: 1, soft: 0, bound: false, willing, started: S.now, offered: false, end: null, more: false, note: false, lines: [...lines, ...(opened ? [] : [{ key: ctx.rng.pick([`sc.enter.${who}`, `sc.enter.${who}.2`, `sc.enter.${who}.3`]) }])] };
+  if (S.flags.bedStart) { S.scene.bed = true; delete S.flags.bedStart; } // castle-157: started in his bed (woken at night or in the morning)
   const sc = S.scene;
   firstTime(ctx, mode ? "scene_his" : "scene"); // 08.12 night: taken by him - "she leads" would be a wrong hint
   // 08.12 (Alexey 02:40, "unbreakable scenarios"): now and then she comes for one particular thing - about once in five days, when the hour fits
