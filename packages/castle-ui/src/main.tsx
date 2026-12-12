@@ -18,7 +18,7 @@ let ADDR: Partial<Record<HeroineId, string | null>> = {};
 let TY: Partial<Record<HeroineId, boolean>> = {}; // 08.12: "ты" on the last steps of her names
 const t = (key: string, params?: Record<string, string | number>) => { const txt = plural(tr(key, params && withCases(params))); const who = lineOwner(key, params); return who ? applyAddress(txt, who, ADDR[who] ?? null, TY[who] ?? false) : txt; };
 const SAVE = "castle_save_v18";
-export const BUILD = "castle-155";
+export const BUILD = "castle-156";
 setSaveBuild(BUILD);
 
 // ---- Playtest reports, as in test-city: F2 writes a note about this very moment; the report file carries the notes, the errors,
@@ -366,13 +366,14 @@ function Pic({ keys, tick = 0, cum = false, hot = false, nude = false }: { keys:
   let pool: string[] = [], lead = 0; // pool: every frame the scene could show here; the first `lead` are the ones it picks from by itself
   // a key marked "!" is a finish picture of its own (cum_cup, flood_mouth, night_sleep_cleanup): when it has frames, they are shown as they are
   const pin = keys[0]?.startsWith("!") ? keys[0].slice(1) : undefined;
-  if (pin) { probeKey(pin, () => bump((x) => x + 1)); if (!FRAMES.has(pin)) return null; const pf = clean(FRAMES.get(pin)); if (pf) { const l = pf.cum.length ? pf.cum : pf.main.length ? pf.main : pf.hot; pool = [...l]; lead = l.length; } keys = keys.slice(1); }
+  if (pin) { probeKey(pin, () => bump((x) => x + 1)); if (!FRAMES.has(pin)) return null; const pf = clean(FRAMES.get(pin)); if (pf) { const l = cum && pf.cum.length ? pf.cum : pf.main.length ? pf.main : pf.hot.length ? pf.hot : pf.cum; /* castle-156 (audit CUM_BEFORE): a pinned opening picture (corridor_pin) shows its finish frames only after he came */ pool = [...l]; lead = l.length; } keys = keys.slice(1); }
   for (const k of keys) probeKey(k, () => bump((x) => x + 1));
   if (!pool.length && keys.some((k) => !FRAMES.has(k))) { for (const k of keys) { if (!FRAMES.has(k)) return null; if (clean(FRAMES.get(k))) break; } } // still probing a more specific key
   // castle-140 (playtest 128 #2 "it says oil massage, the frame shows him coming"): a key that has only finish frames is not shown before he comes
   const pick = () => keys.map((k) => ({ k, f: clean(FRAMES.get(k)) })).filter((x): x is { k: string; f: NonNullable<ReturnType<typeof clean>> } => !!x.f && (cum || x.f.main.length > 0 || x.f.hot.length > 0));
   let fk = pick();
   if (nude && !fk.some((x) => !/_(nude|work)$/.test(x.k))) (lax = true), (fk = pick()); // castle-145: her act dressed beats a standing portrait
+  if (cum && nude && !lax && !fk.some((x) => x.f.cum.length) && keys.some((k) => FRAMES.get(k)?.cum.length)) (lax = true), (fk = pick()); // castle-156 (audit: Veda's toy - he came, and no naked finish frame): a dressed finish beats no finish
   const found = fk.map((x) => x.f);
   // castle-145 (night audit: "her fist, the peak frame shows her plain handjob"): the peak frames only of this same act (with or without "_n"), never of the next key in line
   const act0 = fk[0] ? fk[0].k.replace(/_(n|gift)$/, "") : "";

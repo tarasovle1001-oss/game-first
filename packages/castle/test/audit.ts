@@ -12,9 +12,10 @@ function resolve(keys: string[], cum: boolean, hot: boolean, nude: boolean): { k
   let lax = false;
   const good = (l: string[]) => (lax ? l : l.filter((n) => !(nude && clothedFrame(n))));
   const clean = (f?: { main: string[]; cum: string[]; hot: string[] }) => { if (!f) return null; const g = { main: good(f.main), cum: good(f.cum), hot: good(f.hot) }; return g.main.length || g.cum.length || g.hot.length ? g : null; };
-  if (keys[0]?.startsWith("!")) { const k = keys[0].slice(1), f = clean(FR.get(k)); if (f) { const l = f.cum.length ? f.cum : f.main.length ? f.main : f.hot; return { key: k, file: l[0]!, depth: 0 }; } keys = keys.slice(1); }
+  if (keys[0]?.startsWith("!")) { const k = keys[0].slice(1), f = clean(FR.get(k)); if (f) { const l = cum && f.cum.length ? f.cum : f.main.length ? f.main : f.hot.length ? f.hot : f.cum; return { key: k, file: l[0]!, depth: 0 }; } keys = keys.slice(1); }
   const pick = () => keys.map((k, i) => ({ k, i, f: clean(FR.get(k)) })).filter((x) => !!x.f && (cum || x.f!.main.length > 0 || x.f!.hot.length > 0));
   let found = pick(); if (nude && !found.some((x) => !/_(nude|work)$/.test(x.k))) (lax = true), (found = pick());
+  if (cum && nude && !lax && !found.some((y) => y.f!.cum.length) && keys.some((k) => FR.get(k)?.cum.length)) (lax = true), (found = pick()); // same as the UI (castle-156)
   if (!found.length) return null;
   const act0 = found[0]!.k.replace(/_(n|gift)$/, "");
   const x = (cum && found.find((y) => y.f!.cum.length)) || (hot && found.find((y) => y.f!.hot.length && y.k.replace(/_(n|gift)$/, "") === act0)) || found[0]!;

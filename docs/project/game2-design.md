@@ -907,3 +907,10 @@
 - test/evcheck.ts: a static check of the event table - events in public rooms whose act is not sex itself. Found one: ev16 (Ingrid pins him in a passage, knee between his legs, servants look at the floor) - left as is, a question for Alexey (is a public pin "only sex"?).
 - Repeated "for the first time" lines made plain (they came every day): Isolde whispering his name, Isolde's breakfast dream, Veda not mentioning his pulse.
 - Checked: vitest 15/15, leaks 0.
+
+## castle-156 (12.12 night, iteration 13)
+
+- Pic: a pinned opening picture ("!" key, e.g. Lissa's corridor_pin opener) took its finish (~cum) frames first even before he came - now only after (audit CUM_BEFORE 1 -> 0).
+- Pic: when he came while undressed and the act's only finish frames are dressed (Veda's toy: dildo_him~cum), the dressed finish is shown instead of the act's plain frame (audit CAME_NO_CUM 1 -> 0, one more "dressed" beat - the trade).
+- audit.ts mirrors both rules.
+- Checked: vitest 15/15, leaks 0, audit 6x6: FALLBACK 1, CAME_NO_CUM 0, CUM_BEFORE 0, SLEEP_NOT_NIGHT 0, DRESSED 24 (feet frames + Veda's toy finish).
