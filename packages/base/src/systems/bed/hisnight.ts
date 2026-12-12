@@ -134,7 +134,7 @@ export function registerHisNight(api: ModApi) {
       const open = b.mode === "open";
       // lying awake next to her he cannot miss it; asleep, it is a matter of luck
       const awake = ctx.state.time.phase === "night" && !b.night?.himAsleep && ctx.state.where[HUSBAND] === BEDROOM;
-      const wakes = awake || ctx.rng.chance(N.husbandWakesChance);
+      const wakes = awake || (!b.night?.play?.drugged && ctx.rng.chance(N.husbandWakesChance)); // [12.12] with her pill in his tea he does not wake
       const tags = open || wakes ? undefined : ["unseen"];
       const factor = content.secrecy.styleFactor[b.husband.style];
       // a lover: someone she has gone all the way with and can text

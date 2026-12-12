@@ -49,10 +49,15 @@ export function registerMarriage(api: ModApi) {
     const h = b.heroine;
     // being wanted by the man she wants does part of the work
     changeHeroine(ctx, "arousal", h.marriage.desire * H.foreplay, "husband");
-    const unlucky = ctx.rng.chance(H.prematureChance + earlyChance(ctx.state));
+    // [12.12] the spray from the pharmacy: he starts further from the end and there is no bad luck tonight; the day the cage came off, a touch is nearly enough
+    const today = ctx.state.time.day;
+    const sprayed = b.husband.sprayDay === today;
+    const roll = ctx.rng.chance(H.prematureChance + earlyChance(ctx.state));
+    const unlucky = roll && !(sprayed && content.play.use.spray.noUnlucky);
+    const extra = (sprayed ? content.play.use.spray.startHis : 0) + (b.husband.uncagedDay === today ? content.play.after.uncagedStart : 0);
     b.night!.sex = {
       act: actId,
-      his: clamp(B.startHis + Math.max(0, b.denied) * B.deniedStart + (unlucky ? B.unluckyStart : 0) + himOf(ctx.state).arousal * content.day.rhythm.him.arousal.startHis),
+      his: clamp(B.startHis + Math.max(0, b.denied) * B.deniedStart + (unlucky ? B.unluckyStart : 0) + extra + himOf(ctx.state).arousal * content.day.rhythm.him.arousal.startHis),
       hers: clamp(h.arousal * 0.4),
       came: 0,
       turns: 0,

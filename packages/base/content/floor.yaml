@@ -52,7 +52,7 @@ deal:                 # a guest with money goes to the husband first
 groups:               # a company takes the back room
   fromDay: 3
   chancePerDay: 0.16            # playtest 26: "they come too often and call her too often; rarer, but let her stay in there longer"
-  arriveTick: [60, 300]         # minute of the shift
+  arriveTick: [60, 240]         # minute of the shift
   stay: 210                     # minutes
   size: [3, 5]
   kinds: [stag, office, bikers, team]

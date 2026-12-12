@@ -369,8 +369,43 @@ export const kinkItemSchema = z
     dare: z.array(z.string()).optional(),
     detail: z.array(z.string()).optional(),
     flags: z.array(z.enum(["crowd_join", "cage", "toy_buy", "husband_join", "her_lead"])).optional(),
+    play: z.array(z.string()).optional(), // her games and the things that go with them (play.yaml: kinds, goods, "morning_wood", "cage_check", "morning_report", "after")
   })
   .strict();
+/** Her games with him and the things from the shops that go with them (play.yaml). */
+const playEnd = z.object({ power: z.number().optional(), confidence: z.number().optional(), arousal: z.number().optional(), mood: z.number().optional(), contempt: z.number().optional(), pity: z.number().optional(), comes: z.boolean().optional() }).strict();
+const playNeed = z.enum(["guest", "told", "toy", "gel", "free", "hard"]);
+export const playSchema = z
+  .object({
+    goods: z.array(z.object({ id: z.string(), shop: z.string(), price: z.number().positive(), doses: z.number().int().min(0), who: z.enum(["him", "her", "both"]) }).strict()),
+    use: z
+      .object({
+        spray: z.object({ startHis: z.number(), noUnlucky: z.boolean() }).strict(),
+        pump: z.object({ cm: z.number(), minutes: z.number().int(), power: z.number(), confidence: z.number() }).strict(),
+        drops: z.object({ arousal: z.number(), openness: z.number(), shiftChance: z.number(), nightChance: z.number() }).strict(),
+        pills: z.object({ power: z.number(), chance: z.number(), drowsyAt: z.number().int(), energy: z.number() }).strict(),
+        gel: z.object({ chance: z.number() }).strict(),
+        herBuys: z.object({ chance: z.number(), sleeping_pills: z.object({ power: z.number() }).strict(), enhancer_gel: z.object({ power: z.number() }).strict(), arousal_drops: z.object({ openness: z.number() }).strict() }).strict(),
+      })
+      .strict(),
+    evening: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), chancePerPower: z.number(), max: z.number(), remember: z.number().int() }).strict(),
+    kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), end: playEnd }).strict()),
+    after: z
+      .object({ chance: z.number(), laughPower: z.number(), angryFrustration: z.number(), angryResent: z.number(), hjDesire: z.number(), hjWorks: z.number(), laugh: playEnd, angry: playEnd, pity: playEnd, guest: playEnd, uncagedStart: z.number() })
+      .strict(),
+    sleep: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), perFrustration: z.number(), perPower: z.number(), max: z.number(), wakes: z.number(), ride: z.object({ relief: z.number(), satisfied: z.number() }).strict() }).strict(),
+    morning: z
+      .object({
+        wood: z.object({ power: z.number(), arousal: z.number(), chance: z.number(), laughPower: z.number(), laughShare: z.number(), laugh: z.number(), his: z.number() }).strict(),
+        cageCheck: z.object({ chance: z.number(), power: z.number() }).strict(),
+        report: z.object({ chance: z.number(), power: z.number(), his: z.number(), confidence: z.number() }).strict(),
+      })
+      .strict(),
+    together: z.array(z.object({ id: z.string(), minutes: z.number().int().positive(), her: z.record(z.string(), z.number()), his: z.record(z.string(), z.number()) }).strict()),
+    chatter: z.object({ every: z.number().int().positive(), plain: z.number().int(), guest: z.number().int(), power: z.number().int(), dayoff: z.number().int() }).strict(),
+  })
+  .strict();
+export type Play = z.infer<typeof playSchema>;
 export const kinksSchema = z.object({ directions: z.array(z.object({ id: z.string(), items: z.array(kinkItemSchema).min(1) }).strict()).min(1) }).strict();
 export type Kinks = z.infer<typeof kinksSchema>;
 export type KinkItem = z.infer<typeof kinkItemSchema>;
@@ -493,6 +528,7 @@ export const daySchema = z
     world: z
       .object({
         weekdays: z.array(z.number()).length(7),
+        dayOff: z.object({ weekday: z.number().int().min(0).max(6), until: z.number().int().min(12).max(23) }).strict(),
         weather: z.array(z.object({ id, weight: z.number().positive(), arrivals: z.number() }).strict()).min(1),
         famePerRegular: z.number(),
         famePerDay: z.number(),
@@ -855,6 +891,7 @@ export interface Content {
   body: BodyTuning;
   secrecy: SecrecyTuning;
   kinks: Kinks;
+  play: Play;
   traits: TraitDef[];
   phone: PhoneTuning;
   outfits: Outfit[];

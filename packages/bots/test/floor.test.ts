@@ -17,14 +17,14 @@ const evening = (seed: number, setup?: Parameters<typeof engine.init>[1]): GameS
 
 describe("the floor", () => {
   it("small things happen at the tables and leave a line each", () => {
-    let s = evening(4, { base: { preset: "curious" } });
+    let s = evening(5, { base: { preset: "curious" } });
     for (let i = 0; i < 20 && s.time.phase === "shift" && has(s, "base/wait"); i++) s = wait(s, 10);
     const moments = s.log.filter((e) => e.key.startsWith("log.moment."));
     expect(moments.length).toBeGreaterThan(0);
     expect(new Set(bs(s).shift?.momentsSeen ?? []).size).toBe((bs(s).shift?.momentsSeen ?? []).length);
   });
   it("a guest with money waits for the husband's answer; 'not in my place' forbids it and everything past it", () => {
-    const s = structuredClone(evening(4));
+    const s = structuredClone(evening(5));
     const v = bs(s).shift!.visits[0]!;
     bs(s).deal = { patron: v.patron, act: "grope", price: 40, tick: bs(s).shift!.tick };
     expect(has(s, DEAL, (p) => p.say === "tell_her" && p.price === 40)).toBe(true);
@@ -36,7 +36,7 @@ describe("the floor", () => {
     expect(bs(no).expect.flirt).toBeUndefined();
   });
   it("taking the money for her: a willing wife goes, and the money is in the till", () => {
-    const s = structuredClone(evening(4, { base: { preset: "hungry", mode: "open" } }));
+    const s = structuredClone(evening(5, { base: { preset: "hungry", mode: "open" } }));
     const v = bs(s).shift!.visits[0]!;
     bs(s).encounter = null;
     bs(s).deal = { patron: v.patron, act: "kiss", price: 60, tick: bs(s).shift!.tick };
@@ -48,14 +48,14 @@ describe("the floor", () => {
     } else expect(sold.log.some((e) => e.key === "log.deal.she_refuses")).toBe(true);
   });
   it("an unanswered deal runs out and he goes to her himself", () => {
-    let s = structuredClone(evening(4));
+    let s = structuredClone(evening(5));
     const v = bs(s).shift!.visits[0]!;
     bs(s).deal = { patron: v.patron, act: "grope", price: 40, tick: bs(s).shift!.tick };
     s = wait(s, F.deal.expires + 1);
     expect(bs(s).deal).toBeUndefined();
   });
   it("a company in the back room: they call for trays, she can be sent in and is out of sight for a while", () => {
-    let s = structuredClone(evening(4, { base: { preset: "curious" } }));
+    let s = structuredClone(evening(5, { base: { preset: "curious" } }));
     bs(s).shift!.groupAt = bs(s).shift!.tick + 1;
     s = wait(s, 10);
     // they wait in the doorway until he says yes; a company let in is worth a little to the name of the place
@@ -84,7 +84,7 @@ describe("the floor", () => {
     expect(bs(self).shift!.group!.bill).toBeGreaterThan(0);
   });
   it("the company pays when it leaves", () => {
-    let s = structuredClone(evening(4));
+    let s = structuredClone(evening(5));
     bs(s).shift!.groupAt = bs(s).shift!.tick + 1;
     s = wait(s, 10);
     // they wait in the doorway until he says yes; a company let in is worth a little to the name of the place
@@ -99,7 +99,7 @@ describe("the floor", () => {
     expect(bs(s).today.income).toBeGreaterThanOrEqual(income + bill);
   });
   it("sitting down with a guest takes a quarter of an hour, cards move money", () => {
-    const s = structuredClone(evening(4));
+    const s = structuredClone(evening(5));
     bs(s).reaction = null;
     bs(s).encounter = null;
     bs(s).money = 500;
@@ -111,7 +111,7 @@ describe("the floor", () => {
     expect(Math.abs(bs(after).money - 500)).toBeGreaterThan(0);
   });
   it("joining her and a guest is only on the table once it is in the open", () => {
-    const s = structuredClone(evening(4, { base: { preset: "hungry" } }));
+    const s = structuredClone(evening(5, { base: { preset: "hungry" } }));
     const v = bs(s).shift!.visits[0]!;
     bs(s).encounter = { patron: v.patron, act: "sex", loc: "cafe.staff", verdict: "eager", startTick: bs(s).shift!.tick, actTick: bs(s).shift!.tick, nextTry: 999, his: 10, hers: 10, hisRate: 1, pleasure: 50, came: 0, refusals: 0, paid: false };
     s.where.wife = "cafe.staff";

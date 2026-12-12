@@ -15,6 +15,7 @@ import { changeHeroine } from "./heroine";
 import { TIP_FORMULA } from "./shift";
 import type { TipInput } from "./shift";
 import { canDo, himOf } from "./rhythm";
+import { buyGood, goodsToBuy } from "./herplay";
 
 export const DAY_DO = "base/day";
 export const BUY = "base/buy";
@@ -25,12 +26,11 @@ export const DAY_STOP = "base/day-stop";
 const FIRST_OVER = 1.5; // [01.12 playtest 70] a toy she buys is one that does something: clearly above what she already takes
 const D = content.day;
 const bal = content.balance;
-const opening = bal.shift.opensAt * 60;
 const canPay = (state: GameState, cost: number) => bs(state).money >= cost || bs(state).debt < bal.debtLimit;
 const has = (state: GameState, id: string) => bs(state).upgrades.includes(id);
 export const hasUpgrade = has;
 
-import { inTown, nextPhase, TICKS_PER_SHIFT } from "./places";
+import { dayEndsAt, inTown, nextPhase, TICKS_PER_SHIFT } from "./places";
 /** Where an activity can be done: "cafe" = anywhere at home, otherwise one place in town. */
 const isAt = (state: GameState, at: string | undefined) => {
   const here = state.where[HUSBAND];
@@ -129,7 +129,10 @@ function herDone(ctx: Ctx) {
   const t = D.herDay.tasks.find((x) => x.id === day.her?.task);
   if (day.her?.task === "away") {
     day.herOut = false; // she is back
-    if (day.browse) browse(ctx);
+    if (day.browse) {
+      browse(ctx);
+      ctx.emit("her:browsed", {}); // [12.12] herplay.ts: the pharmacy counter and the other shelf
+    }
     day.browse = false;
     ctx.log("log.her.back");
   }
@@ -179,7 +182,7 @@ export function passPrep(ctx: Ctx, minutes: number, all = false) {
   if (!day || ctx.state.time.phase !== "prep") return;
   for (let i = 0; i < minutes && day.left > 0; i++) {
     day.left -= 1;
-    ctx.state.time.minute = Math.max(ctx.state.time.minute, opening - day.left); // never back: see shift.ts
+    ctx.state.time.minute = Math.max(ctx.state.time.minute, dayEndsAt(ctx.state) - day.left); // never back: see shift.ts
     // run dry, either of them simply lies down for an hour
     if (!day.busy && himOf(ctx.state).energy <= 0 && !b.night && !inTown(ctx.state.where[HUSBAND])) {
       day.busy = { id: "nap", left: Math.min(D.rhythm.collapse.minutes, day.left) }; // run into the ground he sleeps for hours, not for one
@@ -347,7 +350,7 @@ function herMorning(ctx: Ctx) {
     if (out.came) lover.memory.orgasms += 1;
     b.day!.herOut = true;
     b.day!.left = Math.max(0, b.day!.left - A.minutes); // she is back late: the afternoon is shorter for both
-    ctx.state.time.minute = Math.max(ctx.state.time.minute, opening - b.day!.left);
+    ctx.state.time.minute = Math.max(ctx.state.time.minute, dayEndsAt(ctx.state) - b.day!.left);
     if (hidden) {
       b.secretActsToday += 1;
       b.suspicion = clamp(b.suspicion + A.suspicion * content.secrecy.styleFactor[b.husband.style]);
@@ -518,9 +521,10 @@ export function registerDay(api: ModApi) {
       const b = bs(ctx.state);
       // the first day starts at noon; after that the day is as long as he made it by getting up
       // (the clock was set for the morning a moment ago: the afternoon is what is left of it until opening)
-      const left = ctx.state.time.day > 1 ? Math.max(60, opening - ctx.state.time.minute) : D.minutes;
+      const ends = dayEndsAt(ctx.state);
+      const left = ctx.state.time.day > 1 ? Math.max(60, ends - ctx.state.time.minute) : D.minutes;
       b.day = { left, done: [], arrivals: 0 };
-      ctx.state.time.minute = Math.max(ctx.state.time.day > 1 ? ctx.state.time.minute : 0, opening - left);
+      ctx.state.time.minute = Math.max(ctx.state.time.day > 1 ? ctx.state.time.minute : 0, ends - left);
       // asleep late, she is still in bed: nothing of her morning happens until she is up
       const lie = Math.round(b.herSleepsIn ?? 0);
       b.herSleepsIn = undefined;
@@ -708,6 +712,7 @@ export function registerDay(api: ModApi) {
         if (!flagOff(state, "toy_buy")) for (const t of D.shop.toys) if (!b.toys.includes(t.id) && !bag.includes(t.id) && b.money >= t.price) out.push({ type: BUY, payload: { kind: "toy", id: t.id, cost: t.price } });
         for (const n of content.outfits) if (n.shop === "adult" && !b.owned.includes(n.id) && !bag.includes(n.id) && b.money >= n.price) out.push({ type: BUY, payload: { kind: "outfit", id: n.id, cost: n.price } });
       }
+      for (const g of goodsToBuy(state)) out.push({ type: BUY, payload: { kind: "item", id: g.id, cost: g.price } }); // [12.12] the pharmacy counter and the shelf next to the toys (play.yaml)
       if (["town.shops", "town.square"].includes(state.where[HUSBAND] ?? "")) // not among the toys or at the market stalls
         for (const u of D.upgrades) if (!b.upgrades.includes(u.id) && canPay(state, u.cost)) out.push({ type: BUY, payload: { kind: "upgrade", id: u.id, cost: u.cost } });
       return out;
@@ -715,6 +720,7 @@ export function registerDay(api: ModApi) {
     apply(ctx, action) {
       const b = bs(ctx.state);
       const { kind, id } = action.payload as { kind: string; id: string };
+      if (kind === "item") return void buyGood(ctx, id);
       if (kind === "outfit" || kind === "toy") {
         const price = kind === "outfit" ? content.outfits.find((x) => x.id === id)!.price : D.shop.toys.find((x) => x.id === id)!.price;
         addMoney(ctx, -price, kind);
@@ -761,7 +767,7 @@ export function registerDay(api: ModApi) {
     const b = bs(s);
     if (b.clean < 0 || b.clean > 100) return `cleanliness out of range: ${b.clean}`;
     if (b.purse < 0) return `her purse is negative: ${b.purse}`;
-    if (b.day && (b.day.left < 0 || b.day.left > opening)) return `afternoon minutes out of range: ${b.day.left}`;
+    if (b.day && (b.day.left < 0 || b.day.left > 1440)) return `afternoon minutes out of range: ${b.day.left}`;
     if (b.day?.busy && !D.activities.some((a) => a.id === b.day!.busy!.id)) return `unknown activity in progress: ${b.day.busy.id}`;
     for (const id of b.owned) if (!content.outfits.some((o) => o.id === id)) return `unknown outfit owned: ${id}`;
     if (!b.owned.includes(b.heroine.outfit)) return `she wears an outfit she does not own: ${b.heroine.outfit}`;

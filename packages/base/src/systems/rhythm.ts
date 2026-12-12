@@ -8,7 +8,7 @@ import { CONSENT_FORMULA } from "./encounters";
 import type { ConsentInput } from "./encounters";
 import { changeHeroine } from "./heroine";
 import { wash } from "./look";
-import { clockText, husbandSees } from "./places";
+import { clockText, husbandSees, isDayOff } from "./places";
 import { passPrep } from "./day";
 
 export const SLEEP = "base/sleep";
@@ -81,7 +81,7 @@ export function passNight(ctx: Ctx, minutes: number) {
     for (const hook of nightHooks) hook(ctx);
     if (!bs(ctx.state).night) return;
   }
-  if (!n.herAsleep && !n.up && !n.sex && !n.rest && !n.wants && !b.complaint && !b.approach && (n.minute ?? 0) >= R.herBedtime) {
+  if (!n.herAsleep && !n.up && !n.sex && !n.her && !n.rest && !n.wants && !b.complaint && !b.approach && (n.minute ?? 0) >= R.herBedtime) {
     n.herAsleep = n.minute;
     if (n.scene === "night_awake") n.scene = "sleeping";
     ctx.log("log.night.her_asleep");
@@ -209,6 +209,7 @@ export function registerRhythm(api: ModApi) {
       if (minutes === Infinity && fresh.some((e) => !e.tags?.includes("minor") && (!e.tags?.includes("unseen") || b.viewAll === true) && e.key !== "log.night.her_asleep")) break;
       if (now.sex || bs(ctx.state).complaint || bs(ctx.state).approach) break;
       if (now.watch) break; // she has started something next to him: the player gets to see it, awake or not
+      if (now.her) break; // [12.12] she has woken him for a game of hers (herplay.ts)
     }
     const n2 = bs(ctx.state).night;
     if (n2) n2.himAsleep = false;
@@ -219,6 +220,7 @@ export function registerRhythm(api: ModApi) {
       return;
     }
     if (n2?.watch && !n2.watch.awake) return; // he sleeps on; what is on the screen is for the player
+    if (n2?.her) return; // [12.12] she woke him herself, and her first line has said so
     ctx.log("log.sleep.woke", { time: clockText(ctx.state.time.minute) });
   };
   api.events.on(
@@ -290,6 +292,7 @@ export function registerRhythm(api: ModApi) {
       b.weather = sky.id;
       if (b.day) b.day.arrivals += Wd.weekdays[weekdayOf(ctx.state)]! + sky.arrivals + fameOf(ctx.state) * Wd.fameArrivals;
       if (ctx.state.time.day > 1) ctx.log("log.morning.day", { weekday: `weekday.${weekdayOf(ctx.state)}`, weather: `weather.${sky.id}` });
+      if (isDayOff(ctx.state)) ctx.log("log.dayoff.morning", { hour: Wd.dayOff.until });
       // his face at breakfast is part of her morning
       changeHeroine(ctx, "mood", Math.round((himOf(ctx.state).mood - R.him.moodRest) * R.him.mood.toHer), "his mood");
     },

@@ -7,7 +7,7 @@ import { addMoney, addReputation } from "./economy";
 import { advanceEncounter, endEncounter, runProposals, warmGuests } from "./encounters";
 import { changeHeroine } from "./heroine";
 import { generatePatron, pickReturning } from "./patrons";
-import { clockText, HALL, husbandSees, inTown, nextPhase, ticks, TICKS_PER_SHIFT, ticksDone } from "./places";
+import { clockText, dayEndsAt, HALL, husbandSees, inTown, isDayOff, nextPhase, ticks, TICKS_PER_SHIFT, ticksDone } from "./places";
 export { HALL };
 
 import { changeHim, tired, wakeMinute } from "./rhythm";
@@ -448,6 +448,22 @@ export function registerShift(api: ModApi) {
     },
     -1000,
   );
+  // [12.12 Alexey] The day off: the doors stay shut. Whatever asks for the evening shift that day (the afternoon running out, "next")
+  // gets the evening at home instead: the phase asked for is swapped before the core acts on it, and the clock stands at the hour that evening begins.
+  api.events.on(
+    "core:setPhase",
+    (ctx, e) => {
+      const p = e.payload as { phase: string; newDay: boolean };
+      if (p.phase !== "shift" || p.newDay || !isDayOff(ctx.state)) return;
+      p.phase = "night";
+      ctx.state.time.minute = Math.max(ctx.state.time.minute, dayEndsAt(ctx.state));
+      const b = bs(ctx.state);
+      if (inTown(ctx.state.where[HUSBAND])) ctx.state.where[HUSBAND] = "cafe.hall"; // the day is over: he is home
+      if (b.day) b.day.busy = undefined;
+      ctx.log("log.dayoff.evening");
+    },
+    2000, // before the core's own handler
+  );
   api.events.on("shift:pass", (ctx, e) => passShift(ctx, e.payload!.minutes as number));
   const clock = content.balance.clock;
   api.events.on("phase:enter", (ctx, e) => {
@@ -681,7 +697,7 @@ export function registerShift(api: ModApi) {
     enumerate(state) {
       const b = bs(state);
       if (state.time.phase !== "prep" || !b.day || b.day.busy || b.day.left <= 0 || b.night?.sex || b.caught) return [];
-      if (state.time.minute < bal.openNowFrom * 60 || inTown(state.where[HUSBAND])) return [];
+      if (state.time.minute < bal.openNowFrom * 60 || inTown(state.where[HUSBAND]) || isDayOff(state)) return [];
       return [{ type: OPEN_EARLY }];
     },
     apply(ctx) {

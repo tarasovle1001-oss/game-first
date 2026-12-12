@@ -131,6 +131,7 @@
    "base/src/systems/bodystate.ts",
    "base/src/systems/cage.ts",
    "base/src/systems/hernight.ts",
+   "base/src/systems/herplay.ts",
    "base/src/systems/look.ts",
    "base/src/systems/memories.ts",
    "base/src/systems/mind.ts",
@@ -199,6 +200,7 @@
   "listenedIn": [
    "base/src/systems/bed/hisnight.ts",
    "base/src/systems/crowd.ts",
+   "base/src/systems/herplay.ts",
    "base/src/systems/herside.ts",
    "base/src/systems/marriage.ts",
    "base/src/systems/mind.ts",
@@ -236,7 +238,8 @@
  },
  "bought": {
   "emittedIn": [
-   "base/src/systems/day.ts"
+   "base/src/systems/day.ts",
+   "base/src/systems/herplay.ts"
   ],
   "listenedIn": [],
   "payload": [
@@ -298,6 +301,15 @@
    "id",
    "ok",
    "patron"
+  ]
+ },
+ "couple:evening": {
+  "emittedIn": [
+   "base/src/systems/herplay.ts"
+  ],
+  "listenedIn": [],
+  "payload": [
+   "do"
   ]
  },
  "couple:guest": {
@@ -832,7 +844,8 @@
  },
  "her:bought": {
   "emittedIn": [
-   "base/src/systems/day.ts"
+   "base/src/systems/day.ts",
+   "base/src/systems/herplay.ts"
   ],
   "listenedIn": [
    "base/src/systems/memories.ts",
@@ -842,6 +855,15 @@
    "id",
    "kind"
   ]
+ },
+ "her:browsed": {
+  "emittedIn": [
+   "base/src/systems/day.ts"
+  ],
+  "listenedIn": [
+   "base/src/systems/herplay.ts"
+  ],
+  "payload": []
  },
  "her:confessed": {
   "emittedIn": [
@@ -1003,6 +1025,7 @@
   "emittedIn": [
    "base/src/systems/alone.ts",
    "base/src/systems/couple.ts",
+   "base/src/systems/herplay.ts",
    "base/src/systems/herside.ts"
   ],
   "listenedIn": [
@@ -1102,11 +1125,24 @@
  },
  "lead": {
   "emittedIn": [
+   "base/src/systems/herplay.ts",
    "base/src/systems/secrecy.ts"
   ],
   "listenedIn": [],
   "payload": [
    "act",
+   "asleep",
+   "kind"
+  ]
+ },
+ "lead:ended": {
+  "emittedIn": [
+   "base/src/systems/secrecy.ts"
+  ],
+  "listenedIn": [
+   "base/src/systems/herplay.ts"
+  ],
+  "payload": [
    "kind"
   ]
  },
@@ -1251,6 +1287,7 @@
    "base/src/systems/economy.ts",
    "base/src/systems/expectations.ts",
    "base/src/systems/hernight.ts",
+   "base/src/systems/herplay.ts",
    "base/src/systems/herside.ts",
    "base/src/systems/hotel.ts",
    "base/src/systems/loan.ts",
@@ -1282,6 +1319,7 @@
    "base/src/systems/bed/hisnight.ts",
    "base/src/systems/floor.ts",
    "base/src/systems/heroine.ts",
+   "base/src/systems/herplay.ts",
    "base/src/systems/herside.ts",
    "base/src/systems/hotel.ts",
    "base/src/systems/marriage.ts",
@@ -1453,6 +1491,7 @@
   "listenedIn": [
    "base/src/systems/expectations.ts",
    "base/src/systems/floor.ts",
+   "base/src/systems/herplay.ts",
    "base/src/systems/hotel.ts",
    "base/src/systems/loan.ts"
   ],

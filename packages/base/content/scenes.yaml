@@ -584,3 +584,24 @@
 - id: her_shop_toy
   figures:
     - { role: wife, pose: stand, x: 0, y: 0, flip: false, torso: 90, head: 92, armR: [-30, -100], armL: [-45, -95] }
+# [12.12] her games with him (play.yaml): layouts borrowed until they get their own; pictures stand in through look.yaml alias
+- { id: sph_ruler, like: fd_tease }
+- { id: sph_pinky, like: fd_tease }
+- { id: sph_laugh, like: went_soft }
+- { id: sph_pity, like: went_soft }
+- { id: sph_bored_hj, like: ignore_handjob }
+- { id: sph_compare_guest, like: fd_tease }
+- { id: sph_toy_compare, like: fd_tease }
+- { id: one_stroke_gel, like: fd_tease }
+- { id: one_stroke, like: came_too_soon_foreplay }
+- { id: limp_pity, like: went_soft }
+- { id: limp_laugh, like: went_soft }
+- { id: limp_angry, like: went_soft }
+- { id: limp_hj, like: went_soft }
+- { id: limp_after_guest, like: went_soft }
+- { id: night_use_ride, like: riding }
+- { id: night_use_hj, like: handjob }
+- { id: night_edge, like: edging }
+- { id: morning_wood, like: fd_tease }
+- { id: cage_check, like: chastity }
+- { id: evening_together, like: night_awake }

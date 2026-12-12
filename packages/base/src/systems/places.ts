@@ -40,6 +40,10 @@ export function nextPhase(ctx: Ctx) {
   ctx.emit("phase:exit", { phase: from });
   ctx.emit("core:setPhase", { phase: PHASES[i + 1]!, newDay: false });
 }
+/** [12.12 Alexey] One day of the week the cafe stays shut (day.yaml world.dayOff): no evening shift, the day runs on into the evening at home. */
+export const isDayOff = (state: { time: { day: number } }) => state.time.day % 7 === content.day.world.dayOff.weekday;
+/** The minute the afternoon ends at: opening time, or on the day off the hour the evening at home begins. */
+export const dayEndsAt = (state: { time: { day: number } }) => (isDayOff(state) ? content.day.world.dayOff.until : sb.opensAt) * 60;
 export const inTown = (loc: string | undefined) => !!loc?.startsWith("town.");
 
 /** Rooms from content, the cast, and the fallback "who is here" scene. */

@@ -2,7 +2,7 @@
 // Root = what the phase offers; "her" = talk, touch, ask, by section; a group = one kind of action with many targets.
 // Items are cards with a hotkey, a title and (where the texts have one) a line of explanation.
 import { useEffect, useRef, useState } from "react";
-import { HEAR, CAUGHT_STOP, CAUGHT_WATCH, REACT_APPROVE, REACT_STOP, REACT, DEAL, WISH, ALLOW, PERMIT, STANCE, DARE, ABOUT, PROMISE, PRESS, ANSWER, BED, TALK, TELL, bs, content, WAIT, PREP_WAIT, NIGHT_WAIT, STRIP, WIFE, HUSBAND, renderLog, toyForHim, shownCm, ALONE_DO, aloneNow } from "@tc/base";
+import { isDayOff, HEAR, CAUGHT_STOP, CAUGHT_WATCH, REACT_APPROVE, REACT_STOP, REACT, DEAL, WISH, ALLOW, PERMIT, STANCE, DARE, ABOUT, PROMISE, PRESS, ANSWER, BED, TALK, TELL, bs, content, WAIT, PREP_WAIT, NIGHT_WAIT, STRIP, WIFE, HUSBAND, renderLog, toyForHim, shownCm, ALONE_DO, aloneNow } from "@tc/base";
 import { CORE_ADVANCE, CORE_MOVE } from "@tc/core";
 import type { Action, GameState } from "@tc/core";
 import { engine } from "./game";
@@ -16,7 +16,7 @@ const SECTION: Record<string, string> = {
   [STRIP]: "ask", "base/ask-outfit": "ask", "base/outfit-back": "ask",
   [TELL]: "allow", [ALLOW]: "allow", "base/directive": "want", "base/order": "ask", [WISH]: "want", [DARE]: "dare",
   "base/give": "ask", "base/cage": "ask", "base/kiss-after": "touch", "base/send-up": "dare", "base/shop-together": "chat",
-  [ABOUT]: "about", [STANCE]: "about", [PROMISE]: "about", [PRESS]: "sex",
+  [ABOUT]: "about", [STANCE]: "about", [PROMISE]: "about", [PRESS]: "sex", "base/together": "chat",
 };
 // things that take the whole column until he answers, and things happening in front of him that he may answer
 const REST = "base/rest";
@@ -471,7 +471,7 @@ export function ActionMenu({ state, t, lang, act, open = false }: { state: GameS
       ))}
       {advance && (
         <button className="primary madvance" onClick={() => act(advance)}>
-          <kbd>↵</kbd> {phase === "night" ? t("action.sleep.default", { hour: content.day.rhythm.wake[0]! }) : phase === "prep" ? t("action.wait.opening", { hour: content.balance.shift.opensAt }) : label(advance)}
+          <kbd>↵</kbd> {phase === "night" ? t("action.sleep.default", { hour: content.day.rhythm.wake[0]! }) : phase === "prep" ? (isDayOff(state) ? t("action.wait.evening", { hour: content.day.world.dayOff.until }) : t("action.wait.opening", { hour: content.balance.shift.opensAt })) : label(advance)}
         </button>
       )}
     </div>

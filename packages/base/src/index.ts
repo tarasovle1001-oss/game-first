@@ -12,6 +12,7 @@ import { registerBody } from "./systems/body";
 import { registerMarriage } from "./systems/marriage";
 import { registerHerNight } from "./systems/hernight";
 import { registerSecrecy } from "./systems/secrecy";
+import { registerHerPlay } from "./systems/herplay";
 import { newPhone, registerPhone } from "./systems/phone";
 import { registerManners } from "./systems/manners";
 import { registerDress } from "./systems/dress";
@@ -166,6 +167,7 @@ export const baseMod: Mod = {
     registerNerve(api);
     registerAlone(api);
     registerCage(api);
+    registerHerPlay(api);
     registerMind(api);
     registerTerms(api);
     registerFloor(api);
@@ -235,6 +237,8 @@ export { WISH, ALLOW, PERMIT, STANCE, DARE, ABOUT, PROMISE, PRESS, wished } from
 export { DEAL, GROUP, TABLE, JOIN, LOUNGE } from "./systems/floor";
 export { CROWD, crowdOf, menOf } from "./systems/crowd";
 export { soreOf, slick, wearOf, foreignMarks, visibleMarks, dressShift, moneyDress } from "./systems/bodystate";
+export { isDayOff, dayEndsAt } from "./systems/places";
+export { USE_ITEM, TOGETHER, hasItem, isPlayKind } from "./systems/herplay";
 export { SLEEP, NIGHT_WAIT, WASH, SEND_WASH, WASH_TOGETHER, himOf, tired, worryOf, weekdayOf, fameOf, fameTier } from "./systems/rhythm";
 export { entersZone, permOf, pleasureFor, sizeClass, sizeStage, stepsAbove, takeChance, toyClass } from "./systems/body";
 export { inspect, note, tracer, resetTracer } from "./systems/inspect";

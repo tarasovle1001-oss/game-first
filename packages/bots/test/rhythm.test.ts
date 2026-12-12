@@ -26,6 +26,7 @@ describe("the day around the clock", () => {
     s = engine.dispatch(s, { type: NIGHT_WAIT, payload: { minutes: 60 } });
     s = engine.dispatch(s, { type: NIGHT_WAIT, payload: { minutes: 15 } });
     expect(bs(s).night!.minute).toBe(75);
+    for (let i = 0; i < 2 && has(s, NIGHT_WAIT); i++) s = engine.dispatch(s, { type: NIGHT_WAIT, payload: { minutes: 60 } }); // the evening is long now: she is asleep some three hours after closing
     if (!bs(s).night!.wants && !bs(s).complaint && !bs(s).approach) expect(bs(s).night!.herAsleep).toBeGreaterThan(0);
   });
   it("waking her counts against him in what she answers", () => {

@@ -108,7 +108,7 @@ describe("night with the husband", () => {
     // if she asks him to go on with his hands, this husband does not
     if (bs(s).night?.sex) s = engine.dispatch(s, { type: BED, payload: { do: "stop" } });
     // he may not even get to the end: with nothing to feel he goes soft, or finishes himself, or she stops it
-    expect(["left_wanting", "finishing_herself", "faking_it", "went_soft", "by_hand", "cold_back", "sleeping"]).toContain(bs(s).night!.scene); // "sleeping": he was not enough, and she kept him at it with his hands and mouth until she got there
+    expect(["left_wanting", "finishing_herself", "faking_it", "went_soft", "by_hand", "cold_back", "sleeping", "limp_hj", "limp_pity", "limp_laugh", "limp_angry", "limp_after_guest"]).toContain(bs(s).night!.scene); // "sleeping": he was not enough, and she kept him at it with his hands and mouth until she got there
     expect(bs(s).heroine.marriage.resent).toBeGreaterThan(stretched.mods.base.heroine.marriage.resent);
   });
 });

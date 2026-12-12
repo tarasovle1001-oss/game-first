@@ -1,0 +1,83 @@
+# Her games with him (12.12, plan: claude/tavern-femdom-plan.md): femdom tied to NTR. Short scenes of her own making - she measures,
+# laughs, pities, uses him asleep - and the things from the pharmacy and the adult shop that go with them.
+# Everything here is under a kink switch (kinks.yaml: `play` lists the scenes an item turns off).
+# No pictures of their own yet: look.yaml alias shows the nearest drawn scene until the new set is made.
+
+# --- things from the shops ------------------------------------------------------------------------
+# who: him = he buys and uses it; her = she buys it from her purse and uses it on him; both = either buys, she takes it
+# doses: 0 = a thing that is not used up
+goods:
+  - { id: delay_spray, shop: town.shops, price: 30, doses: 5, who: him }      # pharmacy counter: he lasts longer tonight
+  - { id: pump, shop: town.sexshop, price: 90, doses: 0, who: him }           # a little more of him until the morning
+  - { id: arousal_drops, shop: town.sexshop, price: 40, doses: 4, who: both } # she takes them herself: warmer all evening
+  - { id: sleeping_pills, shop: town.shops, price: 25, doses: 6, who: her }   # in his tea: he does not wake that night
+  - { id: enhancer_gel, shop: town.sexshop, price: 35, doses: 4, who: her }   # on him: a touch is enough
+use:
+  spray: { startHis: -18, noUnlucky: true }     # how far below the usual he starts; no "bad luck" start that night
+  pump: { cm: 2, minutes: 20, power: 0.5, confidence: 2 }
+  drops: { arousal: 25, openness: 40, shiftChance: 0.45, nightChance: 0.5 } # she takes them before the evening from this openness, or at night when she wants him or leads
+  pills: { power: 30, chance: 0.3, drowsyAt: 40, energy: -30 } # from this power (she means to use him asleep), or with a man upstairs she goes to: chance per night that he gets one; minutes until he feels it
+  gel: { chance: 0.6 }                          # with the gel in the drawer: how often a game with her hand on him becomes "one stroke"
+  herBuys:                                      # what makes her bring one home from a trip to the shops, at most one thing a trip
+    chance: 0.55
+    sleeping_pills: { power: 30 }               # ...or a man upstairs she goes to at night
+    enhancer_gel: { power: 30 }
+    arousal_drops: { openness: 45 }
+
+# --- her games ------------------------------------------------------------------------------------
+# when: evening = she starts it some time after closing (beats: start, b1, b2, end); after = her answer when he goes soft or is gone in a moment;
+#       sleep = while he sleeps; morning = over breakfast
+# power: her power over him it needs. weight: among the games open to her that evening.
+# needs: guest (a man bigger than her husband was in her today), told (he knows about her guests: an open marriage), toy (she owns one bigger than him),
+#        gel (the gel is in the drawer), free (he is not locked up), hard (he has not come today)
+# (power moves in small steps on purpose: tester note I-01, "her power only grows and grows fast")
+# end: what it comes to - power, confidence (his), arousal (his), mood (hers), contempt/pity (hers), comes (he comes: nothing more from him today)
+evening:
+  from: 20            # minutes after closing, at the earliest...
+  to: 100             # ...and at the latest
+  chanceBase: 0.12    # chance per night that she plays one of these...
+  chancePerPower: 0.007 # ...plus this per point of her power (power 30 = 33%, 60 = 54%)
+  max: 0.7
+  remember: 4         # not one of the last ones if she can help it
+kinds:
+  - { id: sph_ruler, when: evening, power: 30, weight: 3, needs: [free], end: { power: 1, confidence: -3, arousal: 12 } }
+  - { id: sph_pinky, when: evening, power: 30, weight: 3, needs: [free], end: { power: 1, confidence: -3, arousal: 10 } }
+  - { id: sph_laugh, when: evening, power: 40, weight: 2, needs: [free], end: { power: 1, confidence: -4, arousal: 10, contempt: 3 } }
+  - { id: sph_pity, when: evening, power: 30, weight: 2, needs: [free], end: { power: 0.5, confidence: -2, arousal: 8, pity: 4, mood: 1 } }
+  - { id: sph_bored_hj, when: evening, power: 35, weight: 3, needs: [free, hard], touch: true, end: { power: 1, confidence: -2, comes: true } }
+  - { id: sph_compare_guest, when: evening, power: 35, weight: 4, needs: [free, guest, told], end: { power: 2, confidence: -5, arousal: 15, contempt: 3 } }
+  - { id: sph_toy_compare, when: evening, power: 30, weight: 3, needs: [free, toy], end: { power: 1, confidence: -3, arousal: 12 } }
+  - { id: one_stroke_gel, when: gel, power: 30, weight: 0, needs: [free, hard, gel], end: { power: 1, confidence: -4, comes: true } } # not picked by itself: a game with `touch` turns into it
+  - { id: night_use_ride, when: sleep, power: 25, weight: 2, needs: [free], end: { power: 0.5, arousal: 10 } }
+  - { id: night_use_hj, when: sleep, power: 25, weight: 2, needs: [free, hard], end: { power: 0.5, comes: true } }
+  - { id: night_edge, when: sleep, power: 40, weight: 3, needs: [free, hard], end: { power: 1, arousal: 35 } }
+after:
+  chance: 0.75          # how often she has something to say about it at all
+  laughPower: 40        # from this power (or with a cruel streak) she may laugh
+  angryFrustration: 40  # left wanting this much, or...
+  angryResent: 30       # ...this sour on him: she may snap
+  hjDesire: 45          # wanting him at least this much she may try to bring it back by hand...
+  hjWorks: 0.4          # ...and this often it works - for one stroke
+  laugh: { power: 1, confidence: -4, contempt: 3 }
+  angry: { power: 0.5, confidence: -3, mood: -3 }
+  pity: { power: 0.5, confidence: -2, pity: 5 }
+  guest: { power: 1.5, confidence: -5, contempt: 4 }   # "a guest would not have": aloud only when he knows
+  uncagedStart: 45      # the cage came off today: he starts this much closer to the end (one touch is enough)
+sleep:
+  from: 30              # minutes after she is asleep (or he is), at the earliest
+  to: 200
+  chanceBase: 0.1       # chance per night once he is asleep...
+  perFrustration: 0.004 # ...plus what the evening left her with...
+  perPower: 0.004       # ...and how much he is hers to use
+  max: 0.6
+  wakes: 0.6            # without the pills: how often he wakes to it
+  ride: { relief: 6, satisfied: 20 }   # what a ride on a sleeping man does for her: not much
+morning:
+  wood: { power: 15, arousal: 30, chance: 0.4, laughPower: 40, laughShare: 0.5, laugh: 0.5, his: 8 }  # he wakes hard: she teases or laughs; what it adds to how much he wants
+  cageCheck: { chance: 0.5, power: 0.5 }                                     # locked up: she checks the lock before breakfast
+  report: { chance: 0.5, power: 1, his: 10, confidence: -3 }               # an open marriage, a guest yesterday: she tells him how many times
+together:               # the evening after closing is long: things to do with her before bed, each once an evening
+  - { id: tea, minutes: 25, her: { mood: 3, desire: 1, resent: -1 }, his: { mood: 3 } }
+  - { id: series, minutes: 40, her: { mood: 4, desire: 1.5, energy: 3 }, his: { mood: 4 } }
+  - { id: listen, minutes: 15, her: { mood: 2, resent: -0.5 }, his: { mood: 1 } }   # "how was your evening": she tells as much as she tells
+chatter: { every: 30, plain: 6, guest: 4, power: 4, dayoff: 3 }  # she says something every so many idle minutes of the evening; lines per pool

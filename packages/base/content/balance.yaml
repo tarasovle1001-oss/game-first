@@ -33,12 +33,12 @@ heroine: # how her state settles during the evening, per 10 minutes
   soberPerTick: 0.6
   ownGlass: { base: 0.04, bad: 0.07, started: 0.03, drunk: 7, upTo: 60, badMood: 45, annoyed: 40 } # with a taste for drink: per ten minutes of the evening she pours herself one
 clock: # minute of the day each phase starts at
-  prep: 720     # 12:00 (the afternoon system counts down from here to opening)
+  prep: 540     # 09:00 (the afternoon system counts down from here to opening)
   night: 30     # 00:30
   summary: 60   # 01:00
 loan: # the debt is paid in instalments; miss one and the lender starts dropping by
   everyDays: 7
-  firstDueDay: 7
+  firstDueDay: 6      # a Saturday: Sunday is the day off, nobody opens the doors to pay or to miss
   share: 0.1          # of what is owed
   min: 500
   lateFee: 0.15       # of the missed instalment, added to the debt
@@ -63,8 +63,8 @@ shift:
   openNowFrom: 12     # from this hour he can open the doors right now: the evening starts at once, the morning stays his
   awayLastMinutes: 90 # he does not set out for town in the last minutes of the evening
   returnByService: [0.6, 0.8] # the chance that a seat goes to a returning guest, times (a + service/100 * b): 0.6 at the bottom, 1.4 at the top
-  opensAt: 17
-  hours: 9             # 17:00 to 02:00; he can shut the door to new guests and close early
+  opensAt: 15          # [12.12 Alexey] opens and closes earlier: the evening after closing is long (the bed, talk, her games)
+  hours: 8             # 15:00 to 23:00; he can shut the door to new guests and close early
   minutesPerTick: 1    # the evening is counted in minutes; slow things still run every 10 (event shift:tick)
   seats: 8
   work: { minutes: [15, 60], takeAfter: 8, cleanPerMinute: 0.2, energyPerHour: 5, choreEvery: 25, chores: 5 } # "work the floor": he takes a table that has waited this long, tidies otherwise
@@ -72,11 +72,11 @@ shift:
   lastArrivalBefore: 60 # nobody new comes in during the last minutes before closing
   arrivalGap: [0.55, 1.45] # the gap to the next guest, as a share of the average one: guests come at a pace, not all at once
   atOnce: [4, 8]       # how many sit in the hall at once at fame 0 and at fame 100: the next one waits for a free table
-  arrivalsPerHour: 0.95 # expected new guests per hour, before the share below
+  arrivalsPerHour: 1.07 # expected new guests per hour, before the share below (was 0.95 over nine hours: the same evening in eight)
   flow: [0.4, 0.9, 1.35] # share of that at fame 0, 50 and 100 (fameOf: regulars, days, a fifth of the service): a quiet place at the start (4-5 guests an evening), a full hall only when it is run really well
   stayMinutes: [50, 130]
-  billFactor: 2.15     # every bill is this much above what the guest type spends: few guests who sit long and order well
-  billFactorFull: 1.5  # the same at service 100: a full hall orders smaller, turnover does the rest (in between it slides from 50 up)
+  billFactor: 2.8      # every bill is this much above what the guest type spends: few guests who sit long and order well (12.12: was 2.15 - an hour less every evening and no Sunday, the week has to earn the same)
+  billFactorFull: 1.95 # (was 1.5) the same at service 100: a full hall orders smaller, turnover does the rest (in between it slides from 50 up)
   orderEveryMinutes: 55 # a guest wants a new order this often
   maxWaitMinutes: 45 # he walks out after waiting this long
   energyPerServe: 2

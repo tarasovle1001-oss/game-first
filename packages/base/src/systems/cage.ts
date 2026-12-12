@@ -46,6 +46,7 @@ export function registerCage(api: ModApi) {
         return;
       }
       b.husband.caged = undefined;
+      b.husband.uncagedDay = ctx.state.time.day; // [12.12] out of it today: a touch is enough (play.yaml after.uncagedStart)
       ctx.log(keeper(ctx.state) ? "log.cage.off.hers" : "log.cage.off");
     },
     15,
@@ -69,6 +70,7 @@ export function registerCage(api: ModApi) {
       const yes = !keeper(ctx.state) || (h.marriage.desire >= Cg.askDesire && h.frustration >= Cg.askFrustration);
       if (yes) {
         b.husband.caged = undefined;
+        b.husband.uncagedDay = ctx.state.time.day;
         ctx.log(keeper(ctx.state) ? "log.cage.ask.yes.hers" : "log.cage.ask.yes");
         return;
       }

@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest";
+import { baseMod, bs, content, isDayOff, isPlayKind, SET_KINKS, TOGETHER, USE_ITEM } from "@tc/base";
+import { CORE_ADVANCE, CORE_MOVE, createEngine } from "@tc/core";
+import type { Action, GameState } from "@tc/core";
+
+// [12.12] The new week (earlier hours, the long evening, Sunday off), her games with him and the things from the shops (play.yaml).
+const engine = createEngine([baseMod]);
+const P = content.play;
+const has = (s: GameState, type: string, where?: (p: Record<string, unknown>) => boolean) => engine.listActions(s).some((a) => a.type === type && (!where || where(a.payload ?? {})));
+const pick = (s: GameState, type: string, where?: (p: Record<string, unknown>) => boolean): Action => engine.listActions(s).find((a) => a.type === type && (!where || where(a.payload ?? {})))!;
+/** Straight to the first night: "next" through the afternoon, the evening an hour at a time, the doors locked at closing. */
+const toNight = (seed: number, setup?: Parameters<typeof engine.init>[1]) => {
+  let s = engine.init(seed, setup);
+  for (let i = 0; i < 400 && s.time.phase !== "night"; i++) {
+    const acts = engine.listActions(s);
+    s = engine.dispatch(s, acts.find((a) => a.type === CORE_ADVANCE) ?? acts.find((a) => a.type === "base/wait" && a.payload?.minutes === 60) ?? acts[0]!);
+  }
+  return s;
+};
+const wait = (s: GameState, minutes: number) => engine.dispatch(s, { type: "base/night-wait", payload: { minutes } });
+/** A night with nothing in the way of her games: she has the say, nothing else is on her mind. */
+const hers = (seed: number, power: number, more?: (b: ReturnType<typeof bs>) => void) => {
+  const s = structuredClone(toNight(seed, { base: { preset: "curious", mode: "open" } }));
+  const b = bs(s);
+  b.power = power;
+  b.night = { scene: "night_awake", asked: false, sex: null, play: { at: 1 } };
+  b.approach = null;
+  b.complaint = undefined as never;
+  more?.(b);
+  return s;
+};
+
+describe("the week (12.12)", () => {
+  it("opens at three, closes at eleven, and the evening after it is long", () => {
+    expect(content.balance.shift.opensAt).toBe(15);
+    expect(content.balance.shift.opensAt + content.balance.shift.hours).toBe(23);
+    const s = toNight(3);
+    expect(s.time.minute).toBeGreaterThanOrEqual(23 * 60);
+    expect(content.day.rhythm.herBedtime).toBeGreaterThanOrEqual(150);
+  });
+  it("Sunday is the day off: no shift, the day runs to the evening at home", () => {
+    let s = engine.init(3);
+    for (let i = 0; i < 4000 && s.time.day < 7; i++) {
+      const acts = engine.listActions(s);
+      s = engine.dispatch(s, acts.find((a) => a.type === CORE_ADVANCE) ?? acts.find((a) => a.type === "base/wait" && a.payload?.minutes === 60) ?? acts[0]!);
+    }
+    expect(s.time.day).toBe(7);
+    expect(isDayOff(s)).toBe(true);
+    expect(s.time.phase).toBe("prep");
+    expect(bs(s).day!.left).toBe((content.day.world.dayOff.until - content.day.rhythm.wake[0]!) * 60);
+    expect(has(s, "base/open-early")).toBe(false);
+    // the whole day by the hour: it ends in the night, never in a shift
+    const phases = new Set<string>();
+    for (let i = 0; i < 40 && s.time.phase === "prep"; i++) {
+      s = engine.dispatch(s, pick(s, "base/prep-wait", (p) => p.minutes === 60) ?? pick(s, "base/prep-wait"));
+      phases.add(s.time.phase);
+    }
+    expect([...phases].sort()).toEqual(["night", "prep"]);
+    expect(s.time.minute).toBe(content.day.world.dayOff.until * 60);
+    expect(bs(s).shift).toBeNull();
+    expect(s.log.some((e) => e.key === "log.dayoff.evening")).toBe(true);
+    expect(engine.checkInvariants(s)).toEqual([]);
+    // and "next" from the morning does the same
+    let t = engine.init(3);
+    for (let i = 0; i < 4000 && t.time.day < 7; i++) {
+      const acts = engine.listActions(t);
+      t = engine.dispatch(t, acts.find((a) => a.type === CORE_ADVANCE) ?? acts.find((a) => a.type === "base/wait" && a.payload?.minutes === 60) ?? acts[0]!);
+    }
+    t = engine.dispatch(t, { type: CORE_ADVANCE });
+    expect(t.time.phase).toBe("night");
+    expect(t.time.minute).toBe(content.day.world.dayOff.until * 60);
+    // the next morning is an ordinary Monday
+    t = engine.dispatch(t, pick(t, "base/sleep", (p) => p.until === content.day.rhythm.wake[1]));
+    expect(t.time.day).toBe(8);
+    expect(isDayOff(t)).toBe(false);
+    expect(engine.checkInvariants(t)).toEqual([]);
+  });
+});
+
+describe("her games with him (12.12)", () => {
+  it("with power over him she starts a game some evenings: four beats, then what it comes to", () => {
+    let started = 0;
+    for (let seed = 1; seed <= 12 && started < 2; seed++) {
+      let s = hers(seed, 70);
+      const power = bs(s).power;
+      s = wait(s, 5);
+      const kind = bs(s).night?.her?.kind;
+      if (!kind) continue;
+      started++;
+      expect(isPlayKind(kind)).toBe(true);
+      expect(P.kinds.find((k) => k.id === kind)!.when).not.toBe("sleep");
+      expect(bs(s).night!.scene).toBe(kind);
+      expect(has(s, "base/sleep")).toBe(false); // not in the middle of it
+      for (let i = 0; i < 6 && bs(s).night?.her; i++) s = wait(s, 5);
+      expect(bs(s).night!.her).toBeUndefined();
+      for (const beat of ["start", "b1", "b2", "end"]) expect(s.log.some((e) => e.key === `log.lead.${kind}.${beat}`)).toBe(true);
+      expect(bs(s).power).toBeGreaterThan(power);
+      expect(engine.checkInvariants(s)).toEqual([]);
+    }
+    expect(started).toBeGreaterThan(0);
+  });
+  it("without the say for it, or with the switches off, she does not", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      expect(bs(wait(hers(seed, 10), 5)).night?.her).toBeUndefined();
+      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke"] } });
+      s = wait(s, 5);
+      expect(bs(s).night?.her).toBeUndefined();
+      s = wait(engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["her_lead"] } }), 5);
+      expect(bs(s).night?.her).toBeUndefined();
+    }
+  });
+  it("next to a guest she compares him aloud only when nothing is hidden", () => {
+    const k = P.kinds.find((x) => x.id === "sph_compare_guest")!;
+    expect(k.needs).toContain("told");
+    expect(k.needs).toContain("guest");
+  });
+  it("while he sleeps she may use him; with her pill in his tea he never wakes, and the morning only hints", () => {
+    let used = 0;
+    for (let seed = 1; seed <= 20 && used < 2; seed++) {
+      let s = hers(seed, 70, (b) => {
+        b.night!.play = { at: 9999, rolled: true, drugged: true };
+        b.heroine.frustration = 60;
+      });
+      s = engine.dispatch(s, pick(s, "base/sleep", (p) => p.until === content.day.rhythm.wake[0]! || p.until === content.day.rhythm.wake[1]));
+      if (!s.log.some((e) => e.key.startsWith("log.sleepuse."))) continue;
+      used++;
+      expect(s.log.filter((e) => e.key.startsWith("log.sleepuse.")).every((e) => e.tags?.includes("unseen"))).toBe(true);
+      expect(s.log.some((e) => e.key.startsWith("log.morning.hint.used."))).toBe(true);
+      expect(engine.checkInvariants(s)).toEqual([]);
+    }
+    expect(used).toBeGreaterThan(0);
+  });
+});
+
+describe("the long evening and the things from the shops (12.12)", () => {
+  it("tea, a series, a talk: each once an evening, each takes its time", () => {
+    let s = hers(4, 0, (b) => void (b.night!.play = { at: 9999, rolled: true }));
+    expect(engine.listActions(s).filter((a) => a.type === TOGETHER).map((a) => a.payload!.do)).toEqual(P.together.map((t) => t.id));
+    const at = bs(s).night!.minute ?? 0;
+    const mood = bs(s).heroine.mood;
+    s = engine.dispatch(s, pick(s, TOGETHER, (p) => p.do === "tea"));
+    expect(bs(s).night!.minute).toBe(at + P.together.find((t) => t.id === "tea")!.minutes);
+    expect(bs(s).heroine.mood).toBeGreaterThan(mood);
+    expect(has(s, TOGETHER, (p) => p.do === "tea")).toBe(false);
+    expect(has(s, TOGETHER, (p) => p.do === "series")).toBe(true);
+  });
+  it("he buys the spray in town and uses it at home: that day he starts further from the end", () => {
+    let s = structuredClone(engine.init(6));
+    bs(s).money = 500;
+    for (const to of ["town.square", "town.shops"]) s = engine.dispatch(s, { type: CORE_MOVE, actor: "husband", payload: { to } });
+    const buy = pick(s, "base/buy", (p) => p.kind === "item" && p.id === "delay_spray");
+    expect(buy).toBeDefined();
+    expect(has(s, "base/buy", (p) => p.kind === "item" && p.id === "sleeping_pills")).toBe(false); // hers to buy, not his
+    s = engine.dispatch(s, buy);
+    expect(bs(s).items!.delay_spray).toBe(P.goods.find((g) => g.id === "delay_spray")!.doses);
+    expect(has(s, USE_ITEM)).toBe(false); // not in the street
+    for (const to of ["town.square", "cafe.hall"]) s = engine.dispatch(s, { type: CORE_MOVE, actor: "husband", payload: { to } });
+    s = engine.dispatch(s, pick(s, USE_ITEM, (p) => p.id === "delay_spray"));
+    expect(bs(s).husband.sprayDay).toBe(s.time.day);
+    expect(bs(s).items!.delay_spray).toBe(P.goods.find((g) => g.id === "delay_spray")!.doses - 1);
+    expect(has(s, USE_ITEM, (p) => p.id === "delay_spray")).toBe(false);
+    expect(engine.checkInvariants(s)).toEqual([]);
+  });
+  it("the pump adds a little until the morning", () => {
+    let s = structuredClone(engine.init(6));
+    bs(s).items = { pump: 1 };
+    const size = bs(s).husband.size;
+    s = engine.dispatch(s, pick(s, USE_ITEM, (p) => p.id === "pump"));
+    expect(bs(s).husband.size).toBe(size + P.use.pump.cm);
+    for (let i = 0; i < 400 && s.time.day < 2; i++) {
+      const acts = engine.listActions(s);
+      s = engine.dispatch(s, acts.find((a) => a.type === CORE_ADVANCE) ?? acts.find((a) => a.type === "base/wait" && a.payload?.minutes === 60) ?? acts[0]!);
+    }
+    expect(bs(s).husband.size).toBe(size);
+    expect(bs(s).husband.pumped).toBeUndefined();
+  });
+});

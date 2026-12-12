@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { baseMod, content } from "@tc/base";
 const OPENS = content.balance.shift.opensAt * 60; // the tests follow the clock in the content, not a fixed hour
 const SHIFT_MINUTES = content.balance.shift.hours * 60;
-const DAY1 = OPENS - 360; // the first afternoon is six hours long
+const DAY1 = OPENS - content.day.minutes; // the first afternoon: day.yaml minutes
 import { exampleMod, EXAMPLE_FORMULA } from "@tc/mod-example";
 import { CORE_ADVANCE, CORE_MOVE, createEngine, createTranslator, loadGame, saveGame, sceneKey, setSaveBuild } from "@tc/core";
 import type { GameState, Mod } from "@tc/core";
@@ -230,12 +230,12 @@ describe("the afternoon", () => {
   const doIt = (s: any, id: string) => engine.dispatch(engine.dispatch(s, { type: "base/day", payload: { do: id } }), { type: "base/prep-wait", payload: { until: "done" } });
   it("is a budget of minutes: an activity takes its time, walking takes time, and the clock moves", () => {
     let s = engine.init(6);
-    expect(s.mods.base.day.left).toBe(360);
+    expect(s.mods.base.day.left).toBe(content.day.minutes);
     const acts = () => engine.listActions(s).filter((a) => a.type === "base/day").map((a) => a.payload!.do);
     expect(acts()).toContain("clean");
     expect(acts()).not.toContain("side_job"); // that one is in town
     s = go(s, "town.square");
-    expect(s.mods.base.day.left).toBe(350);
+    expect(s.mods.base.day.left).toBe(content.day.minutes - 10);
     expect(acts()).toContain("side_job");
     const money = s.mods.base.money;
     s = engine.dispatch(s, { type: "base/day", payload: { do: "side_job" } });
@@ -263,7 +263,7 @@ describe("the afternoon", () => {
     // five o'clock comes while he is in town: the doors open, she is behind the bar
     for (let i = 0; i < 40 && s.time.phase === "prep"; i++) s = engine.dispatch(s, { type: "base/prep-wait", payload: { minutes: 15 } });
     expect(s.time.phase).toBe("shift");
-    expect(s.time.minute).toBe(17 * 60);
+    expect(s.time.minute).toBe(OPENS);
     expect(s.where.husband).toBe("town.square");
     expect(s.where.wife).toBe("cafe.bar");
     expect(s.mods.base.shift.awaySince).toBe(0);
@@ -271,13 +271,13 @@ describe("the afternoon", () => {
     s = go(s, "cafe.hall");
     expect(s.mods.base.shift.awaySince).toBeUndefined();
     expect(engine.listActions(s).some((a) => a.type === CORE_MOVE && String(a.payload?.to).startsWith("town."))).toBe(true);
-    for (let i = 0; i < 9 * 4; i++) s = engine.dispatch(s, { type: "base/wait", payload: { minutes: 15 } });
+    for (let i = 0; i < (SHIFT_MINUTES - 60) / 15; i++) s = engine.dispatch(s, { type: "base/wait", payload: { minutes: 15 } });
     expect(engine.listActions(s).some((a) => a.type === CORE_MOVE && String(a.payload?.to).startsWith("town."))).toBe(false);
   });
   it("open now: from midday the evening starts at the current time, and the clock never jumps back", () => {
     let s = engine.init(6);
     expect(s.time.minute).toBeLessThan(12 * 60 + 1);
-    s = engine.dispatch(s, { type: "base/prep-wait", payload: { minutes: 60 } });
+    for (let i = 0; i < 3; i++) s = engine.dispatch(s, { type: "base/prep-wait", payload: { minutes: 60 } });
     s = engine.dispatch(s, { type: "base/prep-wait", payload: { minutes: 15 } });
     const at = s.time.minute;
     expect(engine.listActions(s).some((a) => a.type === "base/open-early")).toBe(true);
@@ -329,7 +329,7 @@ describe("the loan", () => {
     return s;
   };
   it("a paid instalment lowers the debt and nobody comes", () => {
-    let s = toDay(engine.init(2), 7);
+    let s = toDay(engine.init(2), 6);
     const rich = structuredClone(s);
     rich.mods.base.money = 5000;
     const pay = engine.listActions(rich).find((a) => a.type === "base/loan-pay")!;
@@ -339,10 +339,10 @@ describe("the loan", () => {
     expect(s.mods.base.debt).toBe(debt - (pay.payload!.money as number));
     s = engine.dispatch(s, { type: "core/advance" });
     expect(s.mods.base.loan.missed).toBe(0);
-    expect(s.mods.base.loan.dueDay).toBe(14);
+    expect(s.mods.base.loan.dueDay).toBe(13);
   });
   it("a missed one costs a fee and brings the lender, for whom the debt itself argues", () => {
-    let s = toDay(engine.init(2), 7);
+    let s = toDay(engine.init(2), 6);
     const debt = s.mods.base.debt;
     s = engine.dispatch(s, { type: "core/advance" }); // doors open, nothing was paid
     expect(s.mods.base.debt).toBeGreaterThan(debt);

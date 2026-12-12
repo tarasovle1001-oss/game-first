@@ -40,7 +40,32 @@ group:
   same: {}    # off: Alexey, 25.11 - every group scene is drawn as one whole picture, no stand-ins
   plain: []   # off: and no close-ups in place of the second man
 # 26.11 Alexey: things that look the same share one picture; the game keeps them apart. Scene or close-up type -> the one drawn.
-alias: { patron_moment_sit_on_lap: patron_lap_dance, join_mouth: join_husband, detail_join_ruined: detail_him_ruined }
+# [12.12] her games (play.yaml) have no pictures of their own yet: each shows the nearest drawn scene. Remove a line when its pictures are made.
+alias:
+  patron_moment_sit_on_lap: patron_lap_dance
+  join_mouth: join_husband
+  detail_join_ruined: detail_him_ruined
+  sph_ruler: fd_tease
+  sph_pinky: fd_tease
+  sph_laugh: went_soft
+  sph_pity: went_soft
+  sph_bored_hj: ignore_handjob
+  sph_compare_guest: fd_tease
+  sph_toy_compare: fd_tease
+  one_stroke_gel: came_too_soon_foreplay
+  one_stroke: came_too_soon_foreplay
+  limp_pity: went_soft
+  limp_laugh: went_soft
+  limp_angry: went_soft
+  limp_hj: went_soft
+  limp_after_guest: went_soft
+  night_use_ride: riding
+  night_use_hj: handjob
+  night_edge: edging
+  morning_wood: fd_tease
+  cage_check: chastity
+  evening_together: night_awake
+
 # Choosing a picture when the pack has no exact one: the nearest picture of the same scene with the same people.
 # Each difference costs its weight; the cheapest picture wins. Numbers (a size) cost by how far apart they are.
 match:

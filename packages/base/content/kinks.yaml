@@ -5,6 +5,8 @@
 #   ending:  how she ends it in bed when she leads (ruined, snowball, lick_clean)
 #   dare:    dares on the floor (terms.yaml dares)
 #   detail:  close-ups (picture types detail_*)
+#   play:    her games with him and the things that go with them (play.yaml: a kind, a thing from the shops, or one of
+#            after_laugh, after_angry, after_pity, after_hj, after_guest, morning_wood, cage_check, morning_report)
 #   flags:   whole systems: crowd_join (other guests join a scene), cage (he is kept locked up), toy_buy (she buys toys and uses the ones she has),
 #            husband_join (he joins her and a guest, any way), her_lead (she takes the lead in bed, her nights, what he owes her)
 # An item with nothing left to do still shows: it is the player's word. Texts: kink.<direction>, kink.<direction>.<item>.
@@ -21,12 +23,20 @@ directions:
       - { id: fisting_him, acts: [fisting_him] }
       - { id: facesitting, acts: [facesitting] }
       - { id: spanking, acts: [spank_him] }
-      - { id: denial, acts: [edging, tease_denial, ignore_handjob], ending: [ruined] }
-      - { id: chastity, acts: [chastity], flags: [cage] }
+      - { id: denial, acts: [edging, tease_denial, ignore_handjob], ending: [ruined], play: [morning_wood, night_edge] }
+      - { id: chastity, acts: [chastity], flags: [cage], play: [cage_check] }
       - { id: footjob, acts: [footjob] }
       - { id: cleanup, acts: [cleanup], ending: [lick_clean] }
       - { id: snowball, ending: [snowball] }
       - { id: her_lead, flags: [her_lead] }
+      - { id: limp_react, play: [after_laugh, after_angry, after_pity, after_hj] }     # [12.12] what she says when he goes soft or is gone in a moment
+      - { id: one_stroke, play: [one_stroke_gel, enhancer_gel] }                       # the gel: he comes from one touch
+      - { id: sleep_use, play: [night_use_ride, night_use_hj, sleeping_pills] }        # she uses him while he sleeps; the pills in his tea
+  - id: sph                                                                            # [12.12] his small one and what she thinks of it
+    items:
+      - { id: sph_measure, play: [sph_ruler, sph_pinky, sph_toy_compare] }
+      - { id: sph_mock, play: [sph_laugh, sph_pity, sph_bored_hj] }
+      - { id: sph_compare, play: [sph_compare_guest, after_guest, morning_report] }  # next to a guest: aloud only once he knows
   - id: group
     items:
       - { id: husband_joins, acts: [join_dp, join_two_mouths, join_hold, join_after], flags: [husband_join] }

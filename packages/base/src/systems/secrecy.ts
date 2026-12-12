@@ -377,10 +377,11 @@ export function registerSecrecy(api: ModApi) {
       changeHeroine(ctx, "arousal", -b.heroine.arousal + 8, "her lead");
       changeHeroine(ctx, "mood", 6, "her lead");
     }
-    b.power = clamp(b.power + 1);
+    if (!content.play.kinds.some((k) => k.id === kind)) b.power = clamp(b.power + 1); // (the games of play.yaml say themselves what they come to: herplay.ts)
     ctx.log(`log.lead.${kind}.end`);
     n.her = undefined;
     n.sceneKey = undefined; // the ending is a moment of its own: it stays the picture for its ten minutes
+    ctx.emit("lead:ended", { kind });
   });
   // he gets up and walks out in the middle of it: that is his answer, and she takes it as one
   api.events.on("entity:moved", (ctx, e) => {

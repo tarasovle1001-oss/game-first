@@ -36,6 +36,9 @@ export const detailOff = (state: GameState, type: string) => anyOff(state, (i) =
 /** A whole system: crowd_join, cage, toy_buy, husband_join, her_lead. */
 export const flagOff = (state: GameState, flag: "crowd_join" | "cage" | "toy_buy" | "husband_join" | "her_lead") => anyOff(state, (i) => i.flags, flag);
 
+/** One of her games, or a thing from the shops that goes with one (play.yaml), turned off. */
+export const playOff = (state: GameState, id: string) => anyOff(state, (i) => i.play, id);
+
 /** Finishing places with the switched-off ones taken out; if that leaves nothing, the plainest place still allowed (or "body"). */
 export function allowedPlaces(state: GameState, places: string[]): string[] {
   const left = places.filter((p) => !finishOff(state, p));

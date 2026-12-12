@@ -5,7 +5,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { z, type ZodTypeAny } from "zod";
-import { actSchema, balanceSchema, bodySchema, latentSchema, mannersSchema, daySchema, outfitSchema, presetSchema, phoneSchema, lookSchema, promptSchema, castSchema, heroineSchema, mindSchema, termsSchema, floorSchema, intimacySchema, EMOTIONS, secrecySchema, kinksSchema, traitSchema, consentSchema, nameSchema, patronTypeSchema, sceneSchema, zoneFileSchema } from "../packages/base/src/content/schema";
+import { actSchema, balanceSchema, bodySchema, latentSchema, mannersSchema, daySchema, outfitSchema, presetSchema, phoneSchema, lookSchema, promptSchema, castSchema, heroineSchema, mindSchema, termsSchema, floorSchema, intimacySchema, EMOTIONS, secrecySchema, kinksSchema, playSchema, traitSchema, consentSchema, nameSchema, patronTypeSchema, sceneSchema, zoneFileSchema } from "../packages/base/src/content/schema";
 import type { Content, Room } from "../packages/base/src/content/schema";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -91,6 +91,7 @@ const consent = load(join(base, "content/consent.yaml"), consentSchema);
 const body = load(join(base, "content/body.yaml"), bodySchema);
 const secrecy = load(join(base, "content/secrecy.yaml"), secrecySchema);
 const kinks = load(join(base, "content/kinks.yaml"), kinksSchema);
+const play = load(join(base, "content/play.yaml"), playSchema);
 const traits = load(join(base, "content/traits.yaml"), z.object({ traits: traitSchema.array().min(1) }).strict())?.traits ?? [];
 const outfits = load(join(base, "content/outfits.yaml"), outfitSchema.array().min(1)) ?? [];
 const latents = load(join(base, "content/latents.yaml"), latentSchema.array()) ?? [];
@@ -217,6 +218,7 @@ if (kinks) {
   const actIds = new Set(acts.map((a) => a.id));
   const dareIds = new Set(terms?.dares.list.map((d) => d.id) ?? []);
   const seen = new Set<string>();
+  const playIds = new Set<string>([...(play?.kinds.map((k) => k.id) ?? []), ...(play?.goods.map((g) => g.id) ?? []), "after_laugh", "after_angry", "after_pity", "after_hj", "after_guest", "morning_wood", "cage_check", "morning_report"]);
   for (const d of kinks.directions) {
     if (seen.has(d.id)) errors.push(`kinks.yaml: "${d.id}" twice`);
     seen.add(d.id);
@@ -228,8 +230,21 @@ if (kinks) {
       for (const a of it.acts ?? []) if (!actIds.has(a)) errors.push(`kinks.yaml: ${it.id} names unknown act "${a}"`);
       for (const x of it.dare ?? []) if (!dareIds.has(x)) errors.push(`kinks.yaml: ${it.id} names unknown dare "${x}"`);
       for (const x of it.detail ?? []) if (!x.startsWith("detail_")) errors.push(`kinks.yaml: ${it.id}: close-up "${x}" must be a picture type detail_*`);
+      for (const x of it.play ?? []) if (!playIds.has(x)) errors.push(`kinks.yaml: ${it.id} names unknown game or thing "${x}" (play.yaml)`);
     }
   }
+}
+// her games: every kind is a scene with its four beats, every thing from the shops has a name
+if (play) {
+  for (const k of play.kinds) {
+    if (!sceneIds.has(k.id)) errors.push(`play.yaml: kind "${k.id}" has no picture layout in scenes.yaml`);
+    for (const beat of ["start", "b1", "b2", "end"]) need(`log.lead.${k.id}.${beat}`);
+  }
+  for (const g of play.goods) {
+    need(`item.${g.id}`);
+    if (!rooms.some((r) => r.id === g.shop)) errors.push(`play.yaml: "${g.id}" is sold in unknown room "${g.shop}"`);
+  }
+  for (const t of play.together) for (const k of [`action.together.${t.id}`, `log.together.${t.id}`]) need(k);
 }
 // the trait registry: the five the code reads by name must be there; each trait needs its name, and a text for each row it adds
 {
@@ -255,13 +270,13 @@ if (locales.en)
     else if (!(plain in locales.en)) errors.push(`locale key "${k}": no plain line "${plain}" to fall back to`);
     else if (placeholders(locales.en[k]!) !== placeholders(locales.en[plain]!)) errors.push(`locale key "${k}": placeholders differ from "${plain}"`);
   }
-if (errors.length > 0 || !kinks || !balance || !consent || !body || !secrecy || !phone || !manners || !day || !look || !prompt || !mind || !terms || !floor || !intimacy || !heroine) {
+if (errors.length > 0 || !play || !kinks || !balance || !consent || !body || !secrecy || !phone || !manners || !day || !look || !prompt || !mind || !terms || !floor || !intimacy || !heroine) {
   console.error(`content: ${errors.length} problem(s)`);
   for (const e of errors) console.error(`  ${e}`);
   process.exit(1);
 }
 
-const content: Content = { look, prompt, casts, heroine, mind, terms, floor, intimacy, rooms, patronTypes, names, balance, acts, scenes, consent, body, secrecy, kinks, traits, phone, outfits, latents, manners, day, presets, locales };
+const content: Content = { look, prompt, casts, heroine, mind, terms, floor, intimacy, rooms, patronTypes, names, balance, acts, scenes, consent, body, secrecy, kinks, play, traits, phone, outfits, latents, manners, day, presets, locales };
 const out = join(base, "src/generated/content.json");
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify(content, null, 1));
