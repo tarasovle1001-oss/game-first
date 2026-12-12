@@ -977,7 +977,7 @@ export function registerScene(api: ModApi): void {
         return;
       }
       if (sc.lead === "him") {
-        if (what === "give") return void ((sc.lead = "her"), sc.lines.push({ key: "sc.give", params: name(who) }));
+        if (what === "give") return void ((sc.lead = "her"), sc.lines.push({ key: vary(ctx, "sc.give"), params: name(who) }));
         if (what === "stop") return finish(ctx, "stopped");
         // 08.12 (Alexey: "that she lets him finish - not quite; about 80-90%, by the heroine"): taken by the contract she mostly lets him; now and then she pulls away at the last moment. His earned reward stays certain.
         if (what === "cum" && hero.arousal >= EDGE && sealHolds(S, who, sc.act)) return void (sc.lines.push({ key: vary(ctx, zoneSeal(S) || !fx(S, "seal") ? "seal.zone.blocked.1" : "seal.blocked") }), (hero.arousal = 90), beat(ctx)); // castle-140 (#22)

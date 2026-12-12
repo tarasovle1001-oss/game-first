@@ -927,3 +927,9 @@
 - Standing variants (standing_cunni and the like): "she spreads her knees", "lies back" filtered too (LYING_RX).
 - Checked: vitest 15/15, leaks 0.
 - (iteration 16, no new build) vitest 15/15 on castle-158 after the LYING_RX change; UI smoke two more seeds (31, 47): 0 page errors; clean contract seed 131 read - nothing new found.
+
+## castle-159 (12.12 night, iteration 17: repeats within a scene)
+
+- test/repeats.ts: bot games; a key said again in a later moment of the same scene is counted. Result: the flow itself hardly repeats (seen-filters work); the repeats are replies to the player's own repeated buttons (give back the lead, slower, dirty talk, kiss) - at most 3-5 per scene.
+- "Give the lead back" now varies (sc.give.2-5); more replies: Lissa/Ingrid/Veda refusing to change pace, Isolde's reply to dirty talk at high power.
+- Checked: vitest 15/15, leaks 0.
