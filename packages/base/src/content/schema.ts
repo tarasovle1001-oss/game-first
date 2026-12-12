@@ -389,7 +389,8 @@ export const playSchema = z
       })
       .strict(),
     evening: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), chancePerPower: z.number(), max: z.number(), again: z.number(), cum: z.number(), cumSecretFidelity: z.number(), remember: z.number().int() }).strict(),
-    kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep", "cum"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), act: z.string().optional(), wakes: z.enum(["always", "never"]).optional(), end: playEnd }).strict()),
+    phone: z.object({ plain: z.number().int(), cheat: z.number().int(), aloud: z.number().int(), aloudChance: z.number(), tier: z.number() }).strict(),
+    kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep", "cum"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), phone: z.boolean().optional(), herComes: z.boolean().optional(), act: z.string().optional(), wakes: z.enum(["always", "never"]).optional(), end: playEnd }).strict()),
     nightKinds: z.array(z.object({ id: z.string(), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), act: z.string().optional(), wakes: z.enum(["always", "never"]).optional(), end: playEnd }).strict()),
     lodgerNight: z.object({ tier: z.number(), fidelityBelow: z.number(), chance: z.number(), wakes: z.number(), minutes: z.number().int(), rideOpenness: z.number() }).strict(),
     tied: z

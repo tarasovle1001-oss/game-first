@@ -41,15 +41,34 @@ evening:
   again: 0.5          # share of that chance the night after a game: not every night
   cum: 0.35           # an evening after a guest finished in her: chance she brings it home to her husband (one of the cum games; no "night after" cut). Alexey 13.12: from a guest it should not be too often
   cumSecretFidelity: 60 # in a hidden marriage: only a wife whose fidelity is below this plays with what he does not know
-  remember: 4         # not one of the last ones if she can help it
+  remember: 6         # not one of the last ones if she can help it (13.12: was 4 - the list of games is longer now)
+phone: { plain: 4, cheat: 4, aloud: 3, aloudChance: 0.5, tier: 5 } # a game with `phone: true`: lines per pool; how often she says it aloud in an open marriage; how far it has gone with a man for him to be the one writing
 kinds:
   - { id: sph_ruler, when: evening, power: 30, weight: 3, needs: [free], end: { power: 1, confidence: -3, arousal: 12 } }
   - { id: sph_pinky, when: evening, power: 30, weight: 3, needs: [free], end: { power: 1, confidence: -3, arousal: 10 } }
   - { id: sph_laugh, when: evening, power: 40, weight: 2, needs: [free], end: { power: 1, confidence: -4, arousal: 10, contempt: 3 } }
   - { id: sph_pity, when: evening, power: 30, weight: 2, needs: [free], end: { power: 0.5, confidence: -2, arousal: 8, pity: 4, mood: 1 } }
-  - { id: sph_bored_hj, when: evening, power: 35, weight: 3, needs: [free, hard], touch: true, end: { power: 1, confidence: -2, comes: true } }
+  - { id: sph_bored_hj, when: evening, power: 35, weight: 3, needs: [free, hard], touch: true, phone: true, end: { power: 1, confidence: -2, comes: true } }
   - { id: sph_compare_guest, when: evening, power: 35, weight: 4, needs: [free, guest, told], end: { power: 2, confidence: -5, arousal: 15, contempt: 3 } }
   - { id: sph_toy_compare, when: evening, power: 30, weight: 3, needs: [free, toy], end: { power: 1, confidence: -3, arousal: 12 } }
+  # [13.12 Alexey: "small penis - widely"] the rest of the castle's set that fits a marriage: the look, two fingers, lost in her palm, slips out,
+  # bored on top, the little book, the tailor's tape
+  - { id: sph_look, when: evening, power: 30, weight: 2, needs: [free], end: { power: 0.5, confidence: -3, arousal: 6, contempt: 2 } }
+  - { id: sph_two_fingers, when: evening, power: 30, weight: 2, needs: [free], end: { power: 1, confidence: -3, arousal: 8 } }
+  - { id: sph_hide_palm, when: evening, power: 30, weight: 2, needs: [free], end: { power: 1, confidence: -3, arousal: 12 } }
+  - { id: sph_slip, when: evening, power: 35, weight: 2, needs: [free, hard], act: riding, end: { power: 1, confidence: -4, arousal: 20 } }
+  - { id: sph_bored_top, when: evening, power: 40, weight: 2, needs: [free, hard], act: riding, end: { power: 1, confidence: -4, comes: true } }
+  - { id: sph_notebook, when: evening, power: 40, weight: 2, needs: [free], end: { power: 1, confidence: -3, arousal: 8 } }
+  - { id: sph_tailor, when: evening, power: 35, weight: 2, needs: [free], end: { power: 1, confidence: -3, arousal: 10 } }
+  # [13.12 Alexey: "she reads - but on her phone"] phone: what is on the screen is a line of its own (the `phone` block): other men to look at,
+  # and once she has been with a guest - his messages and photos (aloud only when nothing is hidden)
+  - { id: phone_ride, when: evening, power: 35, weight: 3, needs: [free, hard], act: riding, phone: true, end: { power: 1, confidence: -3, comes: true } }
+  - { id: phone_under, when: evening, power: 45, weight: 3, needs: [], act: facesitting, phone: true, herComes: true, end: { power: 1.5, arousal: 15 } }
+  # [13.12 Alexey: "feet and the everyday of obeying - yes, with a small weight"]
+  - { id: feet_rest, when: evening, power: 50, weight: 1, needs: [], phone: true, end: { power: 1, confidence: -2, arousal: 5 } }
+  - { id: feet_massage, when: evening, power: 40, weight: 1, needs: [], end: { power: 0.5, arousal: 8, mood: 3 } }
+  - { id: kneel_serve, when: evening, power: 55, weight: 1, needs: [], end: { power: 1, confidence: -2, mood: 2 } }
+  - { id: chore_undress, when: evening, power: 45, weight: 1, needs: [], end: { power: 0.5, arousal: 10, mood: 1 } }
   # [13.12 Alexey: "very much needed - femdom, NTR and NTS at once"] a guest's cum. cameIn: a guest finished in her mouth or in her today; cameInside: in her.
   # told = nothing is hidden, she says whose it is; secret = a hidden marriage, he does not know what he is tasting (her thought says it)
   # when: cum = not in the evening's general draw: on an evening a guest finished in her she plays one of these with the chance evening.cum

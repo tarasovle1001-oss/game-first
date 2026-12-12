@@ -33,11 +33,14 @@ directions:
       - { id: one_stroke, play: [one_stroke_gel, enhancer_gel] }                       # the gel: he comes from one touch
       - { id: bondage, play: [tied, tie_bed] }                                           # [13.12] tied to the bed: for an evening, a night, a few hours, a whole shift
       - { id: own_cum, play: [own_glass, own_palm, own_spoon, own_feet] }                # [13.12] his own cum fed back to him
+      - { id: phone_ignore, play: [phone_ride, phone_under] }                           # [13.12] on her phone while he is in her or under her
+      - { id: house_serve, play: [feet_rest, feet_massage, kneel_serve, chore_undress] } # [13.12] the everyday of obeying: her feet, on his knees, undressing her (a small weight)
       - { id: sleep_use, play: [night_use_ride, night_use_hj, sleeping_pills, night_sleep_thighs, night_sleep_left_hard, night_sleep_mark, night_sleep_facesit, night_sleep_prostate, night_sleep_toy_in, night_sleep_cage_on, night_sleep_tie] }        # she uses him while he sleeps; the pills in his tea
   - id: sph                                                                            # [12.12] his small one and what she thinks of it
     items:
-      - { id: sph_measure, play: [sph_ruler, sph_pinky, sph_toy_compare, night_sleep_measure] }
-      - { id: sph_mock, play: [sph_laugh, sph_pity, sph_bored_hj] }
+      - { id: sph_measure, play: [sph_ruler, sph_pinky, sph_toy_compare, night_sleep_measure, sph_notebook, sph_tailor] }
+      - { id: sph_mock, play: [sph_laugh, sph_pity, sph_bored_hj, sph_look, sph_two_fingers, sph_hide_palm] }
+      - { id: sph_in_bed, play: [sph_slip, sph_bored_top] }                              # [13.12] in bed: he slips out, she is bored on top
       - { id: sph_compare, play: [sph_compare_guest, after_guest, morning_report] }  # next to a guest: aloud only once he knows
   - id: group
     items:

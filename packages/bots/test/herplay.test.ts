@@ -102,12 +102,37 @@ describe("her games with him (12.12)", () => {
   it("without the say for it, or with the switches off, she does not", () => {
     for (let seed = 1; seed <= 12; seed++) {
       expect(bs(wait(hers(seed, 10), 5)).night?.her).toBeUndefined();
-      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage"] } });
+      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "phone_ignore", "house_serve"] } });
       s = wait(s, 5);
       expect(bs(s).night?.her).toBeUndefined();
       s = wait(engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["her_lead"] } }), 5);
       expect(bs(s).night?.her).toBeUndefined();
     }
+  });
+  it("[13.12] on her phone while he is under her or in her: a line for what is on the screen; before any guest it is only a thought", () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 16; seed++) {
+      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "house_serve"] } });
+      const came = bs(s).heroine.orgasms;
+      s = wait(s, 5);
+      const kind = bs(s).night?.her?.kind;
+      if (!kind) continue;
+      seen.add(kind);
+      expect(["phone_ride", "phone_under"]).toContain(kind);
+      const line = s.log.filter((e) => /^(thought\.phone\.|log\.phone\.aloud\.)/.test(e.key));
+      expect(line.length).toBe(1);
+      if (!Object.values(bs(s).patrons).some((p) => p.memory.tier >= P.phone.tier)) expect(line[0]!.key.startsWith("thought.phone.plain.")).toBe(true);
+      for (let i = 0; i < 6 && bs(s).night?.her; i++) s = wait(s, 5);
+      if (kind === "phone_under") expect(bs(s).heroine.orgasms).toBe(came + 1);
+      else expect(bs(s).husband.spentDay).toBe(s.time.day);
+      expect(engine.checkInvariants(s)).toEqual([]);
+    }
+    expect(seen.size).toBeGreaterThan(0);
+  });
+  it("[13.12] every game is behind a switch: with all of its directions off none is left", () => {
+    const listed = new Set(content.kinks.directions.flatMap((d) => d.items.flatMap((i) => i.play ?? [])));
+    // (a kind with an act goes with that act's switch; the gentle things of the night are not a kink)
+    for (const k of P.kinds) if (!k.act && !k.needs.includes("loving") && k.id !== "night_sleep_grind") expect(listed.has(k.id), k.id).toBe(true);
   });
   it("next to a guest she compares him aloud only when nothing is hidden", () => {
     const k = P.kinds.find((x) => x.id === "sph_compare_guest")!;

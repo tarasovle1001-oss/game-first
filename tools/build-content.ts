@@ -259,6 +259,7 @@ if (play) {
     need(`item.${g.id}`);
     if (!rooms.some((r) => r.id === g.shop)) errors.push(`play.yaml: "${g.id}" is sold in unknown room "${g.shop}"`);
   }
+  for (const [pool, n] of [["thought.phone.plain", play.phone.plain], ["thought.phone.cheat", play.phone.cheat], ["log.phone.aloud", play.phone.aloud]] as const) for (let i = 1; i <= n; i++) need(`${pool}.${i}`);
   for (const t of play.together) for (const k of [`action.together.${t.id}`, `log.together.${t.id}`]) need(k);
 }
 // the trait registry: the five the code reads by name must be there; each trait needs its name, and a text for each row it adds

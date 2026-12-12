@@ -145,7 +145,21 @@ function startGame(ctx: Ctx, kind: string, params?: Record<string, string | numb
   b.playLast = [...(b.playLast ?? []), kind].slice(-P.evening.remember);
   ctx.log(`log.lead.${kind}.start`, params);
   ctx.log(`thought.play.${kind}`, params, THOUGHT);
+  if (kindById.get(kind)?.phone) phoneLine(ctx);
   ctx.emit("lead", { kind });
+}
+/** [13.12 Alexey] She has her phone in her hand while it goes on: what is on the screen. Before there has been anyone - other men to look at;
+ * once there has been a guest - his messages and photos: aloud when nothing is hidden (some of the time), otherwise her thought. */
+function phoneLine(ctx: Ctx) {
+  const b = bs(ctx.state);
+  const F = P.phone;
+  const man = Object.values(b.patrons)
+    .filter((p) => p.memory.tier >= F.tier)
+    .sort((x, y) => Number(y.memory.hasNumber) - Number(x.memory.hasNumber) || y.memory.tier - x.memory.tier || x.id.localeCompare(y.id))[0];
+  if (!man) return void ctx.log(`thought.phone.plain.${ctx.rng.int(1, F.plain)}`, undefined, THOUGHT);
+  const name = { name: nameOf(ctx.state, man.id) };
+  if (b.mode === "open" && ctx.rng.chance(F.aloudChance)) ctx.log(`log.phone.aloud.${ctx.rng.int(1, F.aloud)}`, name);
+  else ctx.log(`thought.phone.cheat.${ctx.rng.int(1, F.cheat)}`, name, THOUGHT);
 }
 function pickKind(ctx: Ctx, when: Kind["when"]): Kind | undefined {
   const open = P.kinds.filter((k) => k.when === when && k.weight > 0 && openKind(ctx.state, k));
@@ -464,7 +478,7 @@ export function registerHerPlay(api: ModApi) {
     if (!k) return;
     applyEnd(ctx, k.end, k.id);
     if (k.id === "night_use_ride" || k.id === "night_sleep_grind" || k.id === "night_wake_ride") rideRelief(ctx);
-    if (k.id.startsWith("cum_cleanup") || k.id === "night_sleep_facesit") {
+    if (k.herComes || k.id.startsWith("cum_cleanup") || k.id === "night_sleep_facesit") {
       // she came on his face: the evening has given her what she wanted
       const h = b.heroine;
       h.orgasms += 1;
