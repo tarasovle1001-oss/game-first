@@ -296,6 +296,7 @@ const actLimit = (id: string) => (SHORT.has(id) ? 2 : 4);
 /** B-22: she picks the next act by her taste; a bad mood pulls towards what puts him in his place (S-5). */
 /** castle-143 (playtest 142 #80 "he is asleep - strange remarks"): lines that need him awake - her eyes on his, her orders, his answers */
 const HER_LEAD_RX = /поправляет тебя|в её ритме|её ритм|задаёт ритм|как маятник|не торопитесь|по счёту|не даёт тебе|разрешает|позволяет тебе|командует|велит|приказывает|ведёт тебя|она ведёт|под её/i;
+const HEAT_NO_RX = /никуда не торопится|не торопится|тянется, как мёд|хихика|хохоч|смеётся|смеяться|показывает тебе язык|болтает|считает вслух|лениво|не спеша|неторопливо|дразнит/i;
 const DRESSED_RX = /под юбк|задирает юбк|задирая юбк|через ткань|через штаны|сквозь ткань|сквозь штаны|через платье|расшнуровыва|стаскивает с тебя рубашку|одёргивает юбку/i;
 const FROZEN_RX = /сжимаешь|хватаешь|притягиваешь|тянешься|ты двигаешь|подаёшься|выгибаешься|обнимаешь|ёрзаешь|вцепляешься|сжимаешь кулаки|дёргаешься|ты толкаешься|бёдрами навстречу/i;
 const AWAKE_RX = /смотр|взгляд|глаза|командует|приказ|смена позиции|не дёргайся|не шевелись|держись|кусает тебя за губу|мочку|пленн|ты отвечаешь|ты пытаешься|ты стискиваешь|ты сжимаешь|ты двигаешься|ты толкаешься|просишь|спрашивает|скажи|\?\"/i;
@@ -396,6 +397,7 @@ function beat(ctx: Ctx): void {
     if (who === "isolde") { const ok = pool.filter((k) => k.includes(".isolde") || !/хихика|смеётся|хохоч|краснеет|визжит|пищит|ахает|стонет|рычит/i.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // 07.12 night: Isolde keeps her face - no "moans loudly on purpose"
     if (ruleHolder(S, "cage")) { const ok = pool.filter((k) => fitsAct(k, a.id, true)); if (ok.length) pool.splice(0, pool.length, ...ok); }
     if (sc.lead === "him") { const ok = pool.filter((k) => !HER_LEAD_RX.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // castle-147 (night run, reward and take): he leads - no "she corrects your knee", "you breathe in her rhythm"
+    if (sc.heat) { const ok = pool.filter((k) => !HEAT_NO_RX.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // castle-150 (night run: "no games, please" - then "she counts aloud and laughs at herself", "time stretches like honey")
     if (sc.undressed) { const ok = pool.filter((k) => !DRESSED_RX.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // castle-149 (night run: she lies naked and oiled - "your hand goes under her skirt")
     if (sc.frozen) { const ok = pool.filter((k) => !FROZEN_RX.test(castleRu[k] ?? "")); if (ok.length) pool.splice(0, pool.length, ...ok); } // castle-147 (night run, frozen): no "you clench your fists", "you arch" while he cannot move
     if (sc.watch) { const ok = pool.filter((k) => !/кресл|письм|страниц|перелист|за стол|конторк|книг/i.test(castleRu[k] ?? "") && !AWAKE_RX.test(castleRu[k] ?? "")); pool.splice(0, pool.length, ...(ok.length ? ok : [1, 2, 3, 4].map((n) => `sleep.beat.${who}.${n}`).filter((k) => k in castleRu))); } // 08.12 night: in his bed at night she reads no letters and leans on no armchair
@@ -407,7 +409,7 @@ function beat(ctx: Ctx): void {
     const LONG = ["sc.flow.mid.5", "sc.flow.mid.10", "sc.flow.late.7", "sc.flow.mid.2"], long_ = S.now - sc.started >= 30;
     const st = a.zone === "her" ? (sc.her >= 65 ? "late" : "mid") : stage === "late" ? "late" : "mid"; // when he pleases her - by how close she is
     const herFlow = a.zone === "her" ? [] : [1, 2, 3, 4, 5, 6].map((n) => `sc.flowh.${who}.${st}.${n}`).filter((k) => k in castleRu && !seen.includes(k));
-    const commonFlow = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => a.zone === "her" ? `sc.flowher.${st}.${n}` : `sc.flow.${st}.${n}`) /* 06.12 night: when it is him on her, the flow speaks of her */.filter((k) => k in castleRu && !seen.includes(k) && (long_ || !LONG.includes(k)) && (!sc.frozen || !FROZEN_RX.test(castleRu[k] ?? "")) && (sc.lead !== "him" || !HER_LEAD_RX.test(castleRu[k] ?? "")) && (!sc.undressed || !DRESSED_RX.test(castleRu[k] ?? ""))); // castle-147: frozen he clenches nothing; leading he is not led
+    const commonFlow = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => a.zone === "her" ? `sc.flowher.${st}.${n}` : `sc.flow.${st}.${n}`) /* 06.12 night: when it is him on her, the flow speaks of her */.filter((k) => k in castleRu && !seen.includes(k) && (long_ || !LONG.includes(k)) && (!sc.frozen || !FROZEN_RX.test(castleRu[k] ?? "")) && (sc.lead !== "him" || !HER_LEAD_RX.test(castleRu[k] ?? "")) && (!sc.undressed || !DRESSED_RX.test(castleRu[k] ?? "")) && (!sc.heat || !HEAT_NO_RX.test(castleRu[k] ?? ""))); // castle-147: frozen he clenches nothing; leading he is not led
     // 06.12 night: no creaking bed in the storeroom or the yard
     const bedOk = ["bedchamber", "isolde_rooms", "quiet"].includes(sc.room);
     const hr = Math.floor((S.now % 1440) / 60), day = hr >= 8 && hr < 18;
