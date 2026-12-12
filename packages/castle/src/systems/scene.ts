@@ -64,6 +64,7 @@ function usable(S: CastleState, sc: SceneState, a: ActDef): boolean {
   if ((sc.frozen || sc.bound || S.hero.bound) && ["mutual_touching", "fingering", "him_touch", "massage_her", "breast_play", "sex", "anal_her", "sixty_nine", "thigh_ride", "fist_hump", "massage_hump", "lazy_hump"].includes(a.id)) return false; // castle-129 (#10 #12 "why does he hump her thighs if he is frozen"): where his hips move, too // in the cage only what is meant for the cage reaches him
   // castle-140 (playtest 139 #30 "he cannot do her with his mouth - he is frozen"): frozen he cannot move his mouth, his hands, kneel or stroke himself
   if (sc.frozen && FROZEN_NO.has(a.id)) return false;
+  if (a.id === "striptease" && sc.undressed && sc.act !== "striptease") return false; // castle-152 (night run: naked for twenty minutes - then "last of all the shift falls"): a striptease only while she still has something on
   // castle-140 (#16 #20 "they were naked already - and now she climbs on him in her dress again"): once they are undressed, the acts done in clothes are over
   if ((sc.undressed || sc.undressedNext) && DRESSED_ACTS.has(a.id)) return false;
   return true;
@@ -308,7 +309,7 @@ const STANDING = new Set(["wall_pin_her", "stand_carry", "window_doggy", "counte
 /** castle-149 (night run: "she gives herself right against the wall" - then "you are on top, she wraps her legs around you"): a scene opened standing in a passage stays standing for its first act */
 const standOpen = (sc: SceneState): boolean => !!sc.openPic && STANDING.has(sc.openPic) && (sc.seen ?? []).filter((x) => x.startsWith("act:")).length <= 1;
 const LYING_RX = /ты сверху|на спину|в постель|постел|подушк|лёжа|ложится|опрокидыва|обнимает тебя ногами|перевора/i;
-const AWAKE_ONLY = /^(fist_hump|lazy_hump|exam|serve|kneel|worship|foot_|feet|massage_her|rimming_her|beg|boot|stroke_for_her|masturbate|self_|talk$|chess|spank_her)/;
+const AWAKE_ONLY = /^(milking_couch|cage_milk|striptease|masturbate_show|flash|lap_sit|mutual_touching|him_touch|fist_hump|lazy_hump|exam|serve|kneel|worship|foot_|feet|massage_her|rimming_her|beg|boot|stroke_for_her|masturbate|self_|talk$|chess|spank_her)/;
 function pickAct(ctx: Ctx, quiet = false): void {
   const S = cs(ctx.state), sc = S.scene!, who = sc.who, h = S.her[who];
   sc.herPick = true; // 06.12 night: she chose the next act - the turn gets her word

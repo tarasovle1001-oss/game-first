@@ -346,4 +346,4 @@ export function report(ctx: Ctx, lines: Line[]): void {
   if (all.length && (all.length >= 3 || all.some((l) => IMPORTANT.test(l.key)))) S.prompt = { kind: "report", lines: all };
   // (already in the chronicle: nothing waits, nothing stops the next wait)
 }
-const IMPORTANT = /^(hint\.|orgasm|fin\.|face\.lost|rule\.|council|promise|arc\.|news|request|bday|seal|spell|punish|caught|wish\.|title|hidden|first\.|pester|flash\.|show\.|v\.|life\.pair|sc\.|visit|task\.[a-z_]+\.done|task\.mid|case|letter|guest|ask\.)/;
+const IMPORTANT = /^(hypno\.|hint\.|orgasm|fin\.|face\.lost|rule\.|council|promise|arc\.|news|request|bday|seal|spell|punish|caught|wish\.|title|hidden|first\.|pester|flash\.|show\.|v\.|life\.pair|sc\.|visit|task\.[a-z_]+\.done|task\.mid|case|letter|guest|ask\.)/;

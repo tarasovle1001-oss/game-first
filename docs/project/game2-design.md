@@ -881,3 +881,11 @@
 - Hypnosis: "she comes in without knocking and shuts the door" only in rooms with a door; in the hall, gallery, kitchen and so on - "she finds you herself".
 - Not fixed, seen in runs: twice "Смотреть на маятник" printed nothing in play.ts when it came in the middle of a task (the session lines seem to go to the task log and get lost when the task is dropped) - to check in the browser.
 - Checked: vitest 15/15, leaks 0, audit 6x6: FALLBACK 1, DRESSED 8 (feet), CAME_NO_CUM 0, CUM_BEFORE 1.
+
+## castle-152 (12.12 night, iteration 9)
+
+- Hypnosis lines are "important" now (IMPORTANT gets `hypno.`): a session's two lines stop the game with "next" instead of slipping into the chronicle - in runs the session after "look at the pendulum" printed nothing.
+- No striptease once both are undressed (a naked Veda twenty minutes in - "last of all the shift falls").
+- While he sleeps (watch) she does not start: striptease, masturbate_show, flash, lap_sit, mutual_touching, him_touch, milking_couch, cage_milk (he sees nothing / they need him awake / the couch is in the infirmary).
+- Local round l14: potion_glow~cum and potion_glow_n~cum for all five (20 frames, all laid; cards tools/castle-pics/cards_n64.py).
+- Checked: vitest 15/15, leaks 0. Audit numbers move with the bot's path; remaining kinds: feet frames dressed (rule), breast_hug at night without a night frame, Veda toy_in finish.
