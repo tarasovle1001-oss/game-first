@@ -93,7 +93,14 @@ const secrecy = load(join(base, "content/secrecy.yaml"), secrecySchema);
 const kinks = load(join(base, "content/kinks.yaml"), kinksSchema);
 const play = load(join(base, "content/play.yaml"), playSchema);
 const traits = load(join(base, "content/traits.yaml"), z.object({ traits: traitSchema.array().min(1) }).strict())?.traits ?? [];
-const outfits = load(join(base, "content/outfits.yaml"), outfitSchema.array().min(1)) ?? [];
+const allOutfits = load(join(base, "content/outfits.yaml"), outfitSchema.array().min(1)) ?? [];
+// outfits taken out of the game stay in the file; the game gets only the rest, and a table of what replaces each in old saves
+const outfits = allOutfits.filter((o) => !o.retired);
+const retiredOutfits: Record<string, string> = {};
+for (const o of allOutfits.filter((x) => x.retired)) {
+  if (!o.becomes || !outfits.some((x) => x.id === o.becomes)) errors.push(`outfits.yaml: retired "${o.id}" needs "becomes" naming an outfit that is still in the game`);
+  else retiredOutfits[o.id] = o.becomes;
+}
 const latents = load(join(base, "content/latents.yaml"), latentSchema.array()) ?? [];
 const manners = load(join(base, "content/manners.yaml"), mannersSchema);
 const day = load(join(base, "content/day.yaml"), daySchema);
@@ -276,7 +283,7 @@ if (errors.length > 0 || !play || !kinks || !balance || !consent || !body || !se
   process.exit(1);
 }
 
-const content: Content = { look, prompt, casts, heroine, mind, terms, floor, intimacy, rooms, patronTypes, names, balance, acts, scenes, consent, body, secrecy, kinks, play, traits, phone, outfits, latents, manners, day, presets, locales };
+const content: Content = { look, prompt, casts, heroine, mind, terms, floor, intimacy, rooms, patronTypes, names, balance, acts, scenes, consent, body, secrecy, kinks, play, retiredOutfits, traits, phone, outfits, latents, manners, day, presets, locales };
 const out = join(base, "src/generated/content.json");
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify(content, null, 1));

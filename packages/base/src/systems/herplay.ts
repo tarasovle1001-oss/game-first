@@ -65,6 +65,11 @@ export function buyGood(ctx: Ctx, id: string) {
 }
 
 // --- who was there today ------------------------------------------------------------------------------
+/** A guest finished in her today: in her mouth or in her (`inside`: in her only). The man it went furthest with. */
+function cameIn(state: GameState, inside: boolean) {
+  const g = bs(state).guestCum;
+  return g && g.day === state.time.day && bs(state).patrons[g.patron] && (g.inside || (!inside && g.mouth)) ? { id: g.patron } : null;
+}
 /** The guest it went furthest with on that day (her hand on him and further), if any. */
 function guestOf(state: GameState, day = state.time.day) {
   const b = bs(state);
@@ -94,7 +99,7 @@ const bigToy = (state: GameState) => {
 const meets = (state: GameState, k: Kind) => {
   const b = bs(state);
   return k.needs.every((n) =>
-    n === "free" ? !b.husband.caged : n === "hard" ? b.husband.spentDay !== state.time.day && (b.night?.had ?? 0) === 0 : n === "guest" ? !!guestOf(state) : n === "told" ? b.mode === "open" : n === "toy" ? !!bigToy(state) : n === "gel" ? hasItem(state, "enhancer_gel") : true,
+    n === "free" ? !b.husband.caged : n === "hard" ? b.husband.spentDay !== state.time.day && (b.night?.had ?? 0) === 0 : n === "guest" ? !!guestOf(state) : n === "cameIn" ? !!cameIn(state, false) : n === "cameInside" ? !!cameIn(state, true) : n === "told" ? b.mode === "open" : n === "secret" ? b.mode !== "open" : n === "toy" ? !!bigToy(state) : n === "gel" ? hasItem(state, "enhancer_gel") : true,
   );
 };
 /** A game she could play now: her lead is on, the switch is on, she has the say for it, and what it needs is there. */
@@ -137,7 +142,7 @@ function startGame(ctx: Ctx, kind: string, params?: Record<string, string | numb
   n.her = { kind, at: n.minute ?? 0, said: 0 };
   b.playLast = [...(b.playLast ?? []), kind].slice(-P.evening.remember);
   ctx.log(`log.lead.${kind}.start`, params);
-  ctx.log(`thought.play.${kind}`, undefined, THOUGHT);
+  ctx.log(`thought.play.${kind}`, params, THOUGHT);
   ctx.emit("lead", { kind });
 }
 function pickKind(ctx: Ctx, when: Kind["when"]): Kind | undefined {
@@ -310,10 +315,10 @@ export function registerHerPlay(api: ModApi) {
             useDose(ctx, "enhancer_gel");
           }
           if (k) {
-            const g = guestOf(ctx.state);
+            const g = k.id.startsWith("cum_") ? cameIn(ctx.state, false) : guestOf(ctx.state);
             const toy = bigToy(ctx.state);
             b.playDay = ctx.state.time.day;
-            startGame(ctx, k.id, k.id === "sph_compare_guest" && g ? { name: nameOf(ctx.state, g.id) } : k.id === "sph_toy_compare" && toy ? { toy: `toy.${toy.id}` } : undefined);
+            startGame(ctx, k.id, (k.id === "sph_compare_guest" || k.id.startsWith("cum_")) && g ? { name: nameOf(ctx.state, g.id) } : k.id === "sph_toy_compare" && toy ? { toy: `toy.${toy.id}` } : undefined);
             return;
           }
         }
@@ -405,6 +410,13 @@ export function registerHerPlay(api: ModApi) {
     if (!k) return;
     applyEnd(ctx, k.end, k.id);
     if (k.id === "night_use_ride") rideRelief(ctx);
+    if (k.id.startsWith("cum_cleanup")) {
+      // she came on his face: the evening has given her what she wanted
+      const h = b.heroine;
+      h.orgasms += 1;
+      h.satisfied = Math.max(h.satisfied, 80);
+      h.frustration = clamp(h.frustration - 20);
+    }
     if (k.id === "one_stroke_gel") {
       const mood = moodAbout(ctx, false) ?? "pity";
       ctx.log(`log.one_stroke.${mood === "guest" ? "laugh" : mood}`);
@@ -414,6 +426,62 @@ export function registerHerPlay(api: ModApi) {
       n.herAsleep = n.minute ?? 0;
       n.scene = "sleeping";
     }
+  });
+
+  // === a guest far bigger than her husband ============================================================
+  // The act is the guest's (encounters.ts); here is what is said and thought around it: the first look, the forearm, two hands, only the tip.
+  const BIG_ACT: Record<string, string> = { handjob: "two_hands", blowjob: "tip", deepthroat: "tip", titfuck: "tj" };
+  api.events.on("encounter:started", (ctx, e) => {
+    const b = bs(ctx.state);
+    const h = b.heroine;
+    const { patron, act, intimate, witnessed } = e.payload as { patron: string; act: string; intimate: boolean; witnessed: boolean };
+    const p = b.patrons[patron];
+    const H = P.huge;
+    if (!p || !intimate || !p.memory.sizeKnown || p.size - b.husband.size < H.gap) return;
+    const tags = witnessed || b.mode === "open" ? undefined : ["unseen"];
+    const name = { name: `@name:${p.name}` };
+    // the first look is for a man bigger than any she has seen: after a few of them an ordinary big one is no news
+    const record = p.size >= (h.awedSize ?? 0) + H.recordStep;
+    if (!p.memory.awed && record) {
+      h.awedSize = p.size;
+      p.memory.awed = 1;
+      h.sizeTaste = clamp(h.sizeTaste + H.taste);
+      ctx.log(`log.huge.awe.${ctx.rng.int(1, 3)}`, name, tags);
+      ctx.log(`thought.huge.awe.${ctx.rng.int(1, 2)}`, undefined, THOUGHT);
+      return;
+    }
+    if (p.memory.awed === 1 && p.size >= (h.awedSize ?? 0) && h.sizeTaste >= H.measureTaste && ctx.rng.chance(H.measureChance)) {
+      p.memory.awed = 2;
+      ctx.log(`log.huge.measure.${ctx.rng.int(1, 2)}`, name, tags);
+      ctx.log("thought.huge.measure", undefined, THOUGHT);
+      return;
+    }
+    if (!ctx.rng.chance(H.actChance)) return;
+    const how = BIG_ACT[act];
+    // each of these once a day at most: the third "only the tip" of an evening is not news
+    const said = b.hugeSaid?.day === ctx.state.time.day ? b.hugeSaid.list : [];
+    if (said.includes(how ?? "inside")) return;
+    b.hugeSaid = { day: ctx.state.time.day, list: [...said, how ?? "inside"] };
+    if (how) ctx.log(`log.huge.${how}.${how === "tj" ? 1 : ctx.rng.int(1, 2)}`, name, tags);
+    else if (actOf(act)?.tier === 7 || act === "anal") ctx.log(`thought.huge.inside.${ctx.rng.int(1, 2)}`, undefined, THOUGHT);
+  });
+  // a guest finishes in her mouth or in her: remembered for the day (the cum games)
+  api.events.on("encounter:came", (ctx, e) => {
+    const b = bs(ctx.state);
+    const { patron, act } = e.payload as { patron: string; act: string };
+    const zones = (actOf(act)?.zones ?? []) as string[];
+    const mouth = zones.includes("mouth");
+    const inside = zones.includes("vagina") || zones.includes("anus");
+    if (!b.patrons[patron] || (!mouth && !inside)) return;
+    const was = b.guestCum?.day === ctx.state.time.day ? b.guestCum : undefined;
+    b.guestCum = { day: ctx.state.time.day, patron, ...(mouth || was?.mouth ? { mouth: true } : {}), ...(inside || was?.inside ? { inside: true } : {}) };
+  });
+  api.events.on("encounter:ended", (ctx, e) => {
+    const b = bs(ctx.state);
+    const { patron, act } = e.payload as { patron: string; act: string };
+    const p = b.patrons[patron];
+    if (!p || (actOf(act)?.tier ?? 0) < 7 || p.size - b.husband.size < P.huge.gap || !ctx.rng.chance(P.huge.afterChance)) return;
+    ctx.log(`thought.huge.after.${ctx.rng.int(1, 3)}`, undefined, THOUGHT);
   });
 
   // === her answer when he fails her ====================================================================

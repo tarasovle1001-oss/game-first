@@ -54,7 +54,7 @@ export const baseMod: Mod = {
     const n = bs(ctx.state).night;
     if (n && n.sceneKey !== n.scene) [n.sceneKey, n.sceneAt] = [n.scene, ctx.state.time.day * 1440 + ctx.state.time.minute];
   },
-  version: 22,
+  version: 23,
   // older saves: whatever the new version added starts from its default
   migrate: (slice: any) => {
     const fresh = (baseMod.initState as () => any)();
@@ -66,6 +66,12 @@ export const baseMod: Mod = {
     if (slice.heroine.bare === undefined) slice.heroine.bare = "none";
     if (slice.heroine.attrs === undefined) slice.heroine.attrs = { charm: 50, wit: 50, stamina: 50, composure: 50 };
     if (slice.heroine.marriage.trust === undefined) slice.heroine.marriage.trust = content.mind.trust.start;
+    // [13.12] outfits taken out of the game (outfits.yaml retired): a save that has one gets what it "becomes"
+    const swap = (id: string) => content.retiredOutfits[id] ?? id;
+    slice.owned = [...new Set((slice.owned as string[]).map(swap))];
+    slice.heroine.outfit = swap(slice.heroine.outfit);
+    if (slice.wantsOutfit) slice.wantsOutfit = swap(slice.wantsOutfit);
+    if (slice.bag) slice.bag = (slice.bag as { kind: string; id: string }[]).map((x) => (x.kind === "outfit" ? { ...x, id: swap(x.id) } : x)).filter((x) => x.kind !== "outfit" || !slice.owned.includes(x.id));
     if (!slice.owned.includes(slice.heroine.outfit)) slice.owned.push(slice.heroine.outfit);
     return slice;
   },

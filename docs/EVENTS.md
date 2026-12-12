@@ -51,13 +51,13 @@
 | `deal:asked` | act, patron, price | floor.ts | - |
 | `deal:done` | ok, patron, say | floor.ts | - |
 | `door` | act, how, patron | secrecy.ts | - |
-| `encounter:came` | act, patron, witnessed | encounters.ts | annoy.ts, manners.ts, memories.ts, mind.ts |
-| `encounter:ended` | act, came, group, loc, minutes, patron | crowd.ts, encounters.ts | bodystate.ts, crowd.ts, expectations.ts, gossip.ts, look.ts, secrecy.ts |
+| `encounter:came` | act, patron, witnessed | encounters.ts | annoy.ts, herplay.ts, manners.ts, memories.ts, mind.ts |
+| `encounter:ended` | act, came, group, loc, minutes, patron | crowd.ts, encounters.ts | bodystate.ts, crowd.ts, expectations.ts, gossip.ts, herplay.ts, look.ts, secrecy.ts |
 | `encounter:finished_self` | act, patron | crowd.ts | - |
 | `encounter:proposed` | act, patron, rowIds, seen, total, verdict | encounters.ts | annoy.ts |
 | `encounter:pushed` | act, far, patron | encounters.ts | annoy.ts, floor.ts, herside.ts, mind.ts, terms.ts |
 | `encounter:refused` | act, patron, reaction | encounters.ts | mind.ts |
-| `encounter:started` | act, came, intimate, joined, loc, patron, switched, tier, verdict, witnessed | crowd.ts, encounters.ts | bodystate.ts, couple.ts, expectations.ts, gossip.ts, herside.ts, loan.ts, look.ts, manners.ts, memories.ts, mind.ts, phone.ts, roam.ts, secrecy.ts |
+| `encounter:started` | act, came, intimate, joined, loc, patron, switched, tier, verdict, witnessed | crowd.ts, encounters.ts | bodystate.ts, couple.ts, expectations.ts, gossip.ts, herplay.ts, herside.ts, loan.ts, look.ts, manners.ts, memories.ts, mind.ts, phone.ts, roam.ts, secrecy.ts |
 | `entity:moved` | from, id, to | engine.ts | day.ts, dress.ts, marriage.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts |
 | `finish:done` | patron, place | crowd.ts | - |
 | `finish:refused` | offended, patron, place | crowd.ts | - |

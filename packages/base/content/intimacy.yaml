@@ -127,7 +127,7 @@ dress:                # how she feels changes what she puts on in the morning
 wear:                 # what she has on outside the shift, by situation
   night: nightgown
   nightOut: nightgown  # what she goes up to a guest's room in at night when no see-through thing is right for that (sheer.nightOut)
-  picture: { nightgown: sheer_black }  # 26.11 Alexey: in the game they stay two things (the nightgown is hers, the chemise is bought), but they look the same, so the picture key of the nightgown is the chemise's - one set of pictures
+  picture: { nightgown: sheer_white }  # (13.12: was sheer_black; the black one is retired, see outfits.yaml)  # 26.11 Alexey: in the game they stay two things (the nightgown is hers, the chemise is bought), but they look the same, so the picture key of the nightgown is the chemise's - one set of pictures
   nightBold: lingerie # she wants him tonight, or simply is that bold
   boldOpenness: 60
   wash: towel

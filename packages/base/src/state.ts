@@ -19,6 +19,7 @@ export interface Heroine {
   body: Record<Zone, { stretch: number; peak: number; perm?: number }>;
   seenSize?: number; // cm: the biggest she has seen or had (her bar)
   tookToday?: { day: number; vagina?: number; anus?: number }; // the biggest that went in today, by place: the same size is not a new try an hour later
+  awedSize?: number; // the biggest man she has stood and stared at (herplay.ts: the first look)
   lastBig?: { day: number; size: number }; // the last time someone (or something) bigger than her husband was in her
   wantSize?: number; // cm: a size she tried and could not take - what she is working toward
   skills: Record<string, number>; // act id -> 0..100
@@ -94,6 +95,7 @@ export interface PatronMemory {
   hasNumber: boolean; // they exchanged numbers
   stance?: "free" | "polite" | "away"; // what her husband said about him
   sizeKnown: boolean; // she has seen what he has
+  awed?: number; // a man far bigger than her husband: 1 = she has had her first look at it, 2 = she has measured it too (herplay.ts)
   noFit?: { day: number; stage: number }; // the day a try to take him failed, and the step her body stood on
   orgasms: number; // times he made her come
 }
@@ -391,6 +393,8 @@ export interface BaseState {
   memories: { id: string; day: number; key: string; params?: Record<string, string | number>; seen: boolean }[]; // firsts, dated
   talked: string[]; // what he already said or did with her today, repeats included
   items?: Record<string, number>; // things from the pharmacy and the adult shop (play.yaml goods): doses left; a thing that is not used up is 1
+  guestCum?: { day: number; patron: string; mouth?: boolean; inside?: boolean }; // the last guest who finished in her mouth or in her, and the day (herplay.ts: what her husband gets of it)
+  hugeSaid?: { day: number; list: string[] }; // which lines about a big guest have been said today
   playLast?: string[]; // her last games with him, newest last: not the same one every night
   playDay?: number; // the day of her last evening game
   eveSaid?: string[]; // what she has said lately on a quiet evening

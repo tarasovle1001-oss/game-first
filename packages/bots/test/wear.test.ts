@@ -9,10 +9,10 @@ const her = (type: string, tags: Record<string, string>, who = [wife]) => prompt
 
 describe("her outfits in pictures", () => {
   it("every outfit has its colour, and the four work outfits differ in colour", () => {
-    const work = ["modest", "fitted", "revealing", "daring"].map((o) => W.outfit[o]!);
+    const work = ["modest", "fitted", "daring"].map((o) => W.outfit[o]!);
     for (const o of work) expect(o.tags).toMatch(/\((\w+ )+\w+:1\.\d\)/);
     const colours = work.map((o) => o.tags.match(/\(([a-z]+) /)![1]);
-    expect(new Set(colours).size).toBe(4);
+    expect(new Set(colours).size).toBe(work.length);
   });
   it("partly off, it is the same outfit: her top down keeps the skirt, the skirt up shows the same panties", () => {
     const top = her("flash", { outfit: "fitted", bare: "top" });
@@ -41,19 +41,19 @@ describe("her outfits in pictures", () => {
   });
   it("a see-through chemise: what is under it shows, it has no halves, and it is the most she can put on", () => {
     expect(her("idle", { outfit: "sheer_white" })).toContain(W.under.sheer_white!.panties);
-    expect(her("idle", { outfit: "sheer_black", under: "off" })).toContain(W.panties.sheerOff);
+    expect(her("idle", { outfit: "sheer_white", under: "off" })).toContain(W.panties.sheerOff);
     const engine = createEngine([baseMod]);
     const s = structuredClone(engine.init(5, { base: { attrs: { charm: 50 } } }));
     const b = bs(s);
     s.time.phase = "night";
     s.where.wife = "home.bedroom";
-    b.owned.push("sheer_white", "sheer_black");
+    b.owned.push("sheer_white");
     b.heroine.traits.openness = 90;
     b.heroine.arousal = 0;
     b.heroine.drunk = 0;
     b.heroine.cum = {};
     b.heroine.after = {};
-    s.time.day = 3; // pool of three: black chemise, white chemise, lingerie
+    s.time.day = 2; // pool of two: the white chemise, lingerie (13.12: the black one is retired)
     const idle = { type: "idle", location: "home.bedroom", participants: [wife] } as SceneDesc;
     const worn = withLook(s, idle).tags!.outfit!;
     expect(worn.startsWith("sheer_")).toBe(true);
@@ -73,7 +73,7 @@ describe("her outfits in pictures", () => {
     b.heroine.traits.openness = 30;
     expect(withLook(s, idle).tags!.outfit!.startsWith("sheer_")).toBe(true);
     s.where.wife = "hotel.room1";
-    expect(withLook(s, { ...idle, location: "hotel.room1" }).tags!.outfit).toBe("sheer_black"); // 26.11: she goes up in the nightgown, drawn with the chemise's key (they look the same); the other sheer things stay harder there
+    expect(withLook(s, { ...idle, location: "hotel.room1" }).tags!.outfit).toBe("sheer_white"); // 26.11: she goes up in the nightgown, drawn with the chemise's key (they look the same); the other sheer things stay harder there
     expect(content.intimacy.wear.nightOut).toBe("nightgown"); // in the game it is still the nightgown
     const sheer = content.outfits.find((o) => o.id === "sheer_white")!;
     expect(sheer.sheer!.night).toBeLessThan(sheer.sheer!.nightOut);

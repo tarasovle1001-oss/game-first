@@ -374,7 +374,7 @@ export const kinkItemSchema = z
   .strict();
 /** Her games with him and the things from the shops that go with them (play.yaml). */
 const playEnd = z.object({ power: z.number().optional(), confidence: z.number().optional(), arousal: z.number().optional(), mood: z.number().optional(), contempt: z.number().optional(), pity: z.number().optional(), comes: z.boolean().optional() }).strict();
-const playNeed = z.enum(["guest", "told", "toy", "gel", "free", "hard"]);
+const playNeed = z.enum(["guest", "told", "secret", "cameIn", "cameInside", "toy", "gel", "free", "hard"]);
 export const playSchema = z
   .object({
     goods: z.array(z.object({ id: z.string(), shop: z.string(), price: z.number().positive(), doses: z.number().int().min(0), who: z.enum(["him", "her", "both"]) }).strict()),
@@ -390,6 +390,7 @@ export const playSchema = z
       .strict(),
     evening: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), chancePerPower: z.number(), max: z.number(), again: z.number(), remember: z.number().int() }).strict(),
     kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), end: playEnd }).strict()),
+    huge: z.object({ gap: z.number(), recordStep: z.number(), measureTaste: z.number(), measureChance: z.number(), actChance: z.number(), afterChance: z.number(), taste: z.number() }).strict(),
     after: z
       .object({ chance: z.number(), laughPower: z.number(), angryFrustration: z.number(), angryResent: z.number(), hjDesire: z.number(), hjWorks: z.number(), laugh: playEnd, angry: playEnd, pity: playEnd, guest: playEnd, uncagedStart: z.number() })
       .strict(),
@@ -472,6 +473,8 @@ export const outfitSchema = z
     openness: z.number().min(0).max(100), // she wears it on her own from this openness up
     price: z.number().min(0), // 0 = hers from the start, otherwise bought in town
     shop: z.enum(["adult"]).optional(), // sold in the adult shop, not with the dresses
+    retired: z.boolean().optional(), // taken out of the game, kept in the file (build-content drops it from the outfits and lists it under retiredOutfits)
+    becomes: z.string().optional(), // ...and what a save that has it gets instead
     // see-through: also a thing for the night. Openness for her husband at night, for a guest's room at night, and for nothing under it (night / hall)
     sheer: z.object({ night: z.number(), nightOut: z.number(), nightBare: z.number(), bare: z.number() }).strict().optional(),
   })
@@ -892,6 +895,7 @@ export interface Content {
   secrecy: SecrecyTuning;
   kinks: Kinks;
   play: Play;
+  retiredOutfits: Record<string, string>; // outfit taken out of the game -> what a save gets instead
   traits: TraitDef[];
   phone: PhoneTuning;
   outfits: Outfit[];

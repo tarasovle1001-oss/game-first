@@ -28,7 +28,7 @@ use:
 # when: evening = she starts it some time after closing (beats: start, b1, b2, end); after = her answer when he goes soft or is gone in a moment;
 #       sleep = while he sleeps; morning = over breakfast
 # power: her power over him it needs. weight: among the games open to her that evening.
-# needs: guest (a man bigger than her husband was in her today), told (he knows about her guests: an open marriage), toy (she owns one bigger than him),
+# needs: cameIn / cameInside / secret (see the cum games below); guest (a man bigger than her husband was in her today), told (he knows about her guests: an open marriage), toy (she owns one bigger than him),
 #        gel (the gel is in the drawer), free (he is not locked up), hard (he has not come today)
 # (power moves in small steps on purpose: tester note I-01, "her power only grows and grows fast")
 # end: what it comes to - power, confidence (his), arousal (his), mood (hers), contempt/pity (hers), comes (he comes: nothing more from him today)
@@ -48,10 +48,26 @@ kinds:
   - { id: sph_bored_hj, when: evening, power: 35, weight: 3, needs: [free, hard], touch: true, end: { power: 1, confidence: -2, comes: true } }
   - { id: sph_compare_guest, when: evening, power: 35, weight: 4, needs: [free, guest, told], end: { power: 2, confidence: -5, arousal: 15, contempt: 3 } }
   - { id: sph_toy_compare, when: evening, power: 30, weight: 3, needs: [free, toy], end: { power: 1, confidence: -3, arousal: 12 } }
+  # [13.12 Alexey: "very much needed - femdom, NTR and NTS at once"] a guest's cum. cameIn: a guest finished in her mouth or in her today; cameInside: in her.
+  # told = nothing is hidden, she says whose it is; secret = a hidden marriage, he does not know what he is tasting (her thought says it)
+  - { id: cum_glass, when: evening, power: 40, weight: 4, needs: [cameIn, told], end: { power: 2, confidence: -4, arousal: 12, contempt: 2 } }
+  - { id: cum_palm, when: evening, power: 35, weight: 4, needs: [cameInside, told], end: { power: 2, confidence: -3, arousal: 12 } }
+  - { id: cum_kiss, when: evening, power: 30, weight: 4, needs: [cameIn, told], end: { power: 1.5, confidence: -3, arousal: 10 } }
+  - { id: cum_cleanup_guest, when: evening, power: 35, weight: 5, needs: [cameInside, told], end: { power: 2, confidence: -4, arousal: 15 } }
+  - { id: cum_kiss_secret, when: evening, power: 10, weight: 5, needs: [cameIn, secret], end: { power: 1, arousal: 8 } }
+  - { id: cum_cleanup_secret, when: evening, power: 15, weight: 5, needs: [cameInside, secret], end: { power: 1.5, arousal: 12 } }
   - { id: one_stroke_gel, when: gel, power: 30, weight: 0, needs: [free, hard, gel], end: { power: 1, confidence: -4, comes: true } } # not picked by itself: a game with `touch` turns into it
   - { id: night_use_ride, when: sleep, power: 25, weight: 2, needs: [free], end: { power: 0.5, arousal: 10 } }
   - { id: night_use_hj, when: sleep, power: 25, weight: 2, needs: [free, hard], end: { power: 0.5, comes: true } }
   - { id: night_edge, when: sleep, power: 40, weight: 3, needs: [free, hard], end: { power: 1, arousal: 35 } }
+huge:                   # [13.12 Alexey: "very much needed"] a guest far bigger than her husband: what is said and thought around it (the act itself is the guest's)
+  gap: 8                # cm above her husband from which a man is "big" to her
+  recordStep: 3         # the first look ("is that real?") is for a man this much bigger than the biggest she has stared at before
+  measureTaste: 40      # with this taste for size she measures him against her forearm the next time
+  measureChance: 0.5
+  actChance: 0.3        # how often an act with such a man gets a line of its own (two hands, only the tip, lost between her breasts)
+  afterChance: 0.5      # after he has been in her: what she thinks of her husband now
+  taste: 1              # what the first sight adds to her taste for size
 after:
   chance: 0.75          # how often she has something to say about it at all
   laughPower: 40        # from this power (or with a cruel streak) she may laugh

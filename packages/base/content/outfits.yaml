@@ -1,4 +1,6 @@
 # What she wears to work. She picks the most revealing one her openness allows; her husband can ask for more.
+# retired: true = taken out of the game but kept here (13.12 Alexey: fewer outfits, the heaviest axis of the picture set). The game does not
+# know a retired outfit at all; `becomes` is what a save that has it gets instead. To bring one back, delete the two lines (its words in look.yaml are still there).
 - id: modest
   order: 0
   allure: 0       # interest a guest gets just from seeing her
@@ -13,21 +15,23 @@
   price: 0
 - id: halter
   order: 2        # 26.11 Alexey: a black knit halter top over a pencil skirt - shoulders, back and the sides of her chest bare (the side of her breast shows)
-  allure: 7
-  tip: 0.25
+  allure: 9       # (13.12: was 7 / 0.25 - with the red dress gone it is the whole middle of the ladder)
+  tip: 0.32
   openness: 44
   price: 120
-- id: revealing
+- id: revealing    # the short red dress
   order: 3
   allure: 10
   tip: 0.35
   openness: 50
   price: 180
+  retired: true
+  becomes: halter
 - id: daring
   order: 4
   allure: 16
   tip: 0.55
-  openness: 62
+  openness: 55    # (13.12 Alexey: was 62 - no dead stretch between the halter and this one)
   price: 320
 # See-through chemises from the adult shop: a real outfit, not only a thing for the bedroom. For her husband at night
 # she puts one on easily (night), going up to a guest's room at night takes more (nightOut), and walking out onto the
@@ -40,7 +44,7 @@
   price: 130
   shop: adult
   sheer: { night: 25, nightOut: 45, nightBare: 45, bare: 80 }
-- id: sheer_black
+- id: sheer_black  # 13.12 Alexey: one chemise, the white one - unless the old pictures have to be reused, then it is this one that stays
   order: 6
   allure: 30
   tip: 0.8
@@ -48,3 +52,5 @@
   price: 130
   shop: adult
   sheer: { night: 25, nightOut: 45, nightBare: 45, bare: 80 }
+  retired: true
+  becomes: sheer_white
