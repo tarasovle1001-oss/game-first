@@ -152,6 +152,8 @@ describe("her games with him (12.12)", () => {
       expect(bs(s).merit).toBeUndefined();
       for (let i = 0; i < 6 && bs(s).night?.her; i++) s = wait(s, 5);
       expect(bs(s).husband.spentDay).toBe(1);
+      expect(bs(s).night?.scene).toBe(`${kind}_cum`); // [13.12] his finish is a frame of its own
+      expect(engine.currentScene(s)?.type).toBe(`${kind}_cum`);
       expect(engine.checkInvariants(s)).toEqual([]);
       paid++;
       const owing = wait(earned(2), 5);

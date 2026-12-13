@@ -147,7 +147,7 @@ function guestVisit(ctx: Ctx): boolean {
     changeHeroine(ctx, "arousal", G.herArousal, "tied");
     if (done !== "handjob") b.guestCum = { day: ctx.state.time.day, patron: p.id, ...(done === "blowjob" || b.guestCum?.mouth ? { mouth: true } : {}), ...(done === "sex" || (b.guestCum?.day === ctx.state.time.day && b.guestCum.inside) ? { inside: true } : {}) };
     const act = done === "sex" ? "sex" : "bj";
-    t.scene = `tied_${kind}_${act}`;
+    t.scene = `tied_${kind}_${act}${out.came ? "_cum" : ""}`; // he finished: the finish frame (scenes.yaml)
     t.with = p.id;
     if (kind === "watch") {
       // open: he sees all of it

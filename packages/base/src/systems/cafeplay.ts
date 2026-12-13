@@ -62,6 +62,7 @@ export function registerCafePlay(api: ModApi) {
       b.heroine.satisfied = clamp((b.heroine.satisfied ?? 0) + 40);
       changeHeroine(ctx, "arousal", -60, "under");
     }
+    if (came) glance(ctx, "under_table_her", HALL, [{ id: WIFE, role: "wife" }, { id: HUSBAND, role: "husband" }, { id: u.patron, role: "patron" }], undefined, 2, true);
     ctx.log(`log.under.out.${came ? "came" : "plain"}.${b.mode === "open" ? "open" : "hidden"}`, name);
     ctx.log(`thought.under.after.${b.mode === "open" ? "open" : "hidden"}.${ctx.rng.int(1, 2)}`, name, THOUGHT);
     b.power = clamp(b.power + C.under.gain);

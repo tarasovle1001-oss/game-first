@@ -33,6 +33,7 @@ const goodById = new Map(P.goods.map((g) => [g.id, g]));
 /** One of the games of play.yaml (as opposed to her older nights: fd_tease and the like). */
 export const isPlayKind = (id: string | undefined) => !!id && kindById.has(id);
 const THOUGHT = ["unseen", "thought"];
+const SCENE_IDS = new Set(content.scenes.map((x) => x.id));
 
 // --- things from the shops ---------------------------------------------------------------------------
 export const hasItem = (state: GameState, id: string) => (bs(state).items?.[id] ?? 0) > 0;
@@ -519,8 +520,16 @@ export function registerHerPlay(api: ModApi) {
     const n = b.night;
     const k = kindById.get(e.payload!.kind as string);
     if (!k) return;
+    const spentBefore = b.husband.spentDay === ctx.state.time.day;
     applyEnd(ctx, k.end, k.id);
     if (k.id === "night_use_ride" || k.id === "night_sleep_grind" || k.id === "night_wake_ride") rideRelief(ctx);
+    // [13.12 Alexey: "nearly every scene needs its orgasm frame"] the finish is a picture of its own for its ten minutes:
+    // his - <game>_cum (only if he really came just now), hers - <game>_her (scenes.yaml, the generation list)
+    const fin = k.end.comes && !spentBefore && b.husband.spentDay === ctx.state.time.day ? `${k.id}_cum` : k.herComes ? `${k.id}_her` : undefined;
+    if (n && fin && SCENE_IDS.has(fin)) {
+      n.scene = fin;
+      n.sceneAt = ctx.state.time.day * 1440 + ctx.state.time.minute;
+    }
     if (k.herComes || k.id.startsWith("cum_cleanup") || k.id === "night_sleep_facesit") {
       // she came on his face: the evening has given her what she wanted
       const h = b.heroine;
