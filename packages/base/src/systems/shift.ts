@@ -59,7 +59,7 @@ export const visitOf = (state: GameState, patronId: string): Visit | undefined =
 const waitingOnHim = (state: GameState): string => {
   const b = bs(state);
   const g = b.shift?.group;
-  return [b.lookAsk ? "look" : "", b.ask ? `ask:${b.ask.patron}:${b.ask.act}` : "", b.approach ? `her:${b.approach.kind}` : "", b.deal ? `deal:${b.deal.patron}` : "", g?.pending !== undefined ? "door" : "", g?.wants !== undefined ? `tray:${g.wants}` : "", b.caught ? "caught" : ""].filter(Boolean).join("|");
+  return [b.lookAsk ? "look" : "", b.ask ? `ask:${b.ask.patron}:${b.ask.act}` : "", b.approach ? `her:${b.approach.kind}` : "", b.deal ? `deal:${b.deal.patron}` : "", g?.pending !== undefined ? "door" : "", g?.wants !== undefined ? `tray:${g.wants}` : "", b.caught ? "caught" : "", b.under?.asked ? "under" : ""].filter(Boolean).join("|");
 };
 export const interrupt = (ctx: Ctx) => {
   const sh = bs(ctx.state).shift;

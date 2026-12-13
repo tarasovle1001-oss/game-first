@@ -31,6 +31,7 @@ directions:
       - { id: her_lead, flags: [her_lead] }
       - { id: limp_react, play: [after_laugh, after_angry, after_pity, after_hj] }     # [12.12] what she says when he goes soft or is gone in a moment
       - { id: one_stroke, play: [one_stroke_gel, enhancer_gel] }                       # the gel: he comes from one touch
+      - { id: cafe_play, play: [under_table, plug_shift, apron_kitchen] }               # [13.12] the cafe: under the table while she sits with a guest, a toy in you for the shift, the apron after closing
       - { id: bondage, play: [tied, tie_bed] }                                           # [13.12] tied: to the bed, a chair in the staff room, the towel rail; an evening, a night, a few hours, a whole shift
       - { id: bondage_guest, play: [tied_guest] }                                   # [13.12] a guest by the tied husband: a man in front of him, blindfold and "a toy", straight from a guest, her big toy
       - { id: own_cum, play: [own_glass, own_palm, own_spoon, own_feet] }                # [13.12] his own cum fed back to him

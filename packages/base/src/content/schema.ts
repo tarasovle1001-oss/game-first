@@ -391,6 +391,10 @@ export const playSchema = z
     evening: z.object({ from: z.number().int(), to: z.number().int(), chanceBase: z.number(), chancePerPower: z.number(), max: z.number(), again: z.number(), cum: z.number(), cumSecretFidelity: z.number(), remember: z.number().int(), share: z.number(), sharePower: z.number() }).strict(),
     reward: z.object({ power: z.number(), mood: z.number(), chance: z.number(), giftMood: z.number(), giftChance: z.number(), morningChance: z.number(), quietDenied: z.number(), served: z.array(z.string()) }).strict(),
     dilators: z.object({ steps: z.number().int(), stretch: z.number() }).strict(),
+    cafe: z.object({
+      under: z.object({ power: z.number(), openness: z.number(), chance: z.number(), interest: z.number(), minutes: z.tuple([z.number().int(), z.number().int()]), comesAfter: z.number().int(), herArousal: z.number(), hisArousal: z.number(), handChance: z.number(), handFidelity: z.number(), gain: z.number(), refuseMood: z.number() }).strict(),
+      plug: z.object({ power: z.number(), chance: z.number(), buzzChance: z.number(), arousal: z.number(), comesAt: z.number(), comesChance: z.number() }).strict(),
+    }).strict(),
     phone: z.object({ plain: z.number().int(), cheat: z.number().int(), aloud: z.number().int(), aloudChance: z.number(), tier: z.number() }).strict(),
     kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep", "cum", "reward"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), phone: z.boolean().optional(), herComes: z.boolean().optional(), act: z.string().optional(), wakes: z.enum(["always", "never"]).optional(), end: playEnd }).strict()),
     nightKinds: z.array(z.object({ id: z.string(), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), act: z.string().optional(), wakes: z.enum(["always", "never"]).optional(), end: playEnd }).strict()),

@@ -15,6 +15,7 @@ import { registerSecrecy } from "./systems/secrecy";
 import { registerHerPlay } from "./systems/herplay";
 import { registerHole } from "./systems/hole";
 import { registerTied } from "./systems/tied";
+import { registerCafePlay } from "./systems/cafeplay";
 import { newPhone, registerPhone } from "./systems/phone";
 import { registerManners } from "./systems/manners";
 import { registerDress } from "./systems/dress";
@@ -178,6 +179,7 @@ export const baseMod: Mod = {
     registerHerPlay(api);
     registerHole(api);
     registerTied(api);
+    registerCafePlay(api);
     registerMind(api);
     registerTerms(api);
     registerFloor(api);

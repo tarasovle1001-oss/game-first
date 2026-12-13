@@ -59,6 +59,28 @@ reward:
   quietDenied: 2        # "a quiet day" counts once he has gone without this many nights
   served: [feet_rest, feet_massage, kneel_serve, chore_undress, oil_her, bath_serve]
 dilators: { steps: 5, stretch: 6 } # her course for him: sessions in the set; what each adds to what his body takes
+# [13.12 Alexey, plan section F] the cafe (cafeplay.ts)
+cafe:
+  under:                # under the table while she sits with a guest
+    power: 50
+    openness: 45        # she has to be bold enough to sit at a guest's table like that
+    chance: 0.04        # per ten minutes of the evening, at most once a day
+    interest: 40        # the guest has to want her
+    minutes: [20, 40]
+    comesAfter: 2       # ten-minute stretches before she comes (keeping her face)
+    herArousal: 18
+    hisArousal: 12
+    handChance: 0.35    # per ten minutes: the guest's hand comes under the tablecloth too
+    handFidelity: 55    # while things are hidden, only below this fidelity
+    gain: 1.5           # power she gets out of it
+    refuseMood: 4
+  plug:                 # a toy in him for the shift, her remote in her pocket
+    power: 45
+    chance: 0.15        # per evening
+    buzzChance: 0.12    # per ten minutes while he is in the cafe
+    arousal: 14
+    comesAt: 90         # from this arousal a buzz may finish him in his trousers...
+    comesChance: 0.25   # ...this often
 phone: { plain: 4, cheat: 4, aloud: 3, aloudChance: 0.5, tier: 5 } # a game with `phone: true`: lines per pool; how often she says it aloud in an open marriage; how far it has gone with a man for him to be the one writing
 kinds:
   - { id: sph_ruler, when: evening, power: 30, weight: 3, needs: [free], end: { power: 1, confidence: -3, arousal: 12 } }
@@ -97,6 +119,8 @@ kinds:
   - { id: reward_vanilla, when: reward, power: 25, weight: 3, needs: [free, hard], act: sex, end: { power: -1, comes: true, mood: 2, confidence: 2 } }
   - { id: reward_come, when: reward, power: 25, weight: 3, needs: [free, hard], end: { comes: true, mood: 1, confidence: 1 } }
   - { id: reward_mouth, when: reward, power: 25, weight: 2, needs: [free, hard], act: blowjob, end: { comes: true, mood: 1, confidence: 2 } }
+  # [13.12, plan section F] the cafe after closing: she in nothing but her apron, him by the kitchen table
+  - { id: apron_kitchen, when: evening, power: 35, weight: 2, needs: [free, hard], end: { power: 1, confidence: -1, arousal: 10, comes: true } }
   # [13.12 Alexey: "very much needed - femdom, NTR and NTS at once"] a guest's cum. cameIn: a guest finished in her mouth or in her today; cameInside: in her.
   # told = nothing is hidden, she says whose it is; secret = a hidden marriage, he does not know what he is tasting (her thought says it)
   # when: cum = not in the evening's general draw: on an evening a guest finished in her she plays one of these with the chance evening.cum

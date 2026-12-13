@@ -397,6 +397,9 @@ export interface BaseState {
   items?: Record<string, number>; // things from the pharmacy and the adult shop (play.yaml goods): doses left; a thing that is not used up is 1
   guestCum?: { day: number; patron: string; mouth?: boolean; inside?: boolean }; // the last guest who finished in her mouth or in her, and the day (herplay.ts: what her husband gets of it)
   hole?: { queue: string[]; done: string[]; scene: string; with?: string; his?: "asked" | "done"; hisFirst?: boolean; invited?: boolean; watching?: boolean }; // she is in the last cabin of the cafe toilet (hole.ts): who is waiting, who has been, what is on the picture
+  under?: { patron: string; asked?: boolean; until?: number; ticks: number; scene: string; hand?: boolean; last?: number }; // [13.12] he is (or is asked to go) under the table while she sits with a guest (cafeplay.ts)
+  underToday?: number; // the day she last did it
+  plug?: { day: number; buzz: number; came?: boolean; last?: number }; // [13.12] a toy in him for the shift, her remote in her pocket (cafeplay.ts)
   holeToday?: { day: number; n: number }; // how many times she has gone there today
   hugeSaid?: { day: number; list: string[] }; // which lines about a big guest have been said today
   merit?: { why: string; day: number }; // [13.12] what he has earned a reward for: he made her come, served her, a quiet day (herplay.ts)

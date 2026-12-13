@@ -102,7 +102,7 @@ describe("her games with him (12.12)", () => {
   it("without the say for it, or with the switches off, she does not", () => {
     for (let seed = 1; seed <= 12; seed++) {
       expect(bs(wait(hers(seed, 10), 5)).night?.her).toBeUndefined();
-      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "phone_ignore", "house_serve", "oil_bath", "rewards"] } });
+      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "phone_ignore", "house_serve", "oil_bath", "rewards", "cafe_play"] } });
       s = wait(s, 5);
       expect(bs(s).night?.her).toBeUndefined();
       s = wait(engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["her_lead"] } }), 5);
@@ -112,7 +112,7 @@ describe("her games with him (12.12)", () => {
   it("[13.12] on her phone while he is under her or in her: a line for what is on the screen; before any guest it is only a thought", () => {
     const seen = new Set<string>();
     for (let seed = 1; seed <= 16; seed++) {
-      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "house_serve", "oil_bath", "rewards"] } });
+      let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "house_serve", "oil_bath", "rewards", "cafe_play"] } });
       const came = bs(s).heroine.orgasms;
       s = wait(s, 5);
       const kind = bs(s).night?.her?.kind;
@@ -161,7 +161,7 @@ describe("her games with him (12.12)", () => {
     expect(paid).toBe(6);
   });
   it("[13.12] her dilator course: five evenings with the set she bought, each a size up; then it is over", () => {
-    const only = { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "phone_ignore", "house_serve", "oil_bath", "rewards"] } };
+    const only = { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "phone_ignore", "house_serve", "oil_bath", "rewards", "cafe_play"] } };
     let done = 0;
     for (let seed = 1; seed <= 20 && done < 2; seed++) {
       let s = engine.dispatch(hers(seed, 70, (b) => void (b.items = { dilator_set: 1 })), only);

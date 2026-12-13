@@ -705,3 +705,19 @@
   figures:
     - { role: wife, pose: lie_back, x: 10, y: 0, flip: false, armR: { to: wife.groin }, armL: { to: wife.chest } }
     - { role: husband, pose: sit, x: -56, y: 0, flip: false, torso: 86, head: 70, armR: [-160, -140], armL: [-160, -140], penis: { angle: 60, len: 6 } }
+# [13.12] build 90: the cafe (cafeplay.ts, play.yaml apron_kitchen)
+- id: under_table
+  figures:
+    - { role: wife, pose: sit, x: -10, y: 0, flip: false, torso: 86, head: 80, armR: [-40, -20], armL: [-60, -30], legR: [60, 20], legL: [40, 10] }
+    - { role: husband, pose: kneel_sit, x: 8, y: 0, flip: true, torso: 40, head: 20, armR: { to: wife.kneeR }, armL: { to: wife.kneeL } }
+    - { role: patron, pose: sit, x: 48, y: 0, flip: true, torso: 86, head: 80, armR: [-60, -30], armL: [-60, -30] }
+- id: under_table_hand
+  figures:
+    - { role: wife, pose: sit, x: -10, y: 0, flip: false, torso: 86, head: 80, armR: [-40, -20], armL: [-60, -30], legR: [60, 20], legL: [40, 10] }
+    - { role: husband, pose: kneel_sit, x: 8, y: 0, flip: true, torso: 40, head: 20, armR: { to: wife.kneeR }, armL: { to: wife.kneeL } }
+    - { role: patron, pose: sit, x: 30, y: 0, flip: true, torso: 86, head: 80, armR: { to: wife.kneeL }, armL: [-60, -30] }
+- id: serve_toy
+  figures:
+    - { role: husband, pose: stand, x: 0, y: 0, flip: false, torso: 86, head: 70, armR: [-80, -90], armL: [-80, -90] }
+    - { role: wife, pose: stand, x: 48, y: 0, flip: true, torso: 90, head: 80, armR: [-40, -20], armL: [-90, -60] }
+- { id: apron_kitchen, like: handjob }
