@@ -18,6 +18,10 @@ activities:           # each once a day; at: cafe = at home, or the one place in
   - { id: gym_together, energy: 20, minutes: 90, cost: 35, withHer: true, gym: together, at: town.gym, her: { mood: 3, energy: -8 } } # the changing rooms are separate
   - { id: sit_together, energy: -2, minutes: 30, withHer: true, at: cafe, her: { mood: 3, desire: 1 } }
   - { id: nap, energy: -24, minutes: 60, at: cafe }   # an hour on the bed
+  # [13.12 Alexey: "Sunday: a date as a rule"] the bigger dates, only on the day off; what happens on them - sunday.ts, play.yaml sunday
+  - { id: date_cinema, energy: 4, minutes: 150, cost: 20, withHer: true, at: town.square, dayOff: true, her: { mood: 6, desire: 3, resent: -2 } }
+  - { id: date_dinner, energy: 4, minutes: 120, cost: 70, withHer: true, at: town.square, dayOff: true, her: { mood: 8, desire: 4, resent: -3 } }
+  - { id: date_park, energy: 8, minutes: 90, withHer: true, at: town.square, dayOff: true, her: { mood: 5, desire: 2, resent: -2 } }
 herDay:               # her own afternoon: one task after another, each in its room
   walkToTown: 10      # minutes between the cafe and the square
   walkInTown: 3

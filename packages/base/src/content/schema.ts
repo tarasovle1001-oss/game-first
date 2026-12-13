@@ -395,6 +395,12 @@ export const playSchema = z
       under: z.object({ power: z.number(), openness: z.number(), chance: z.number(), interest: z.number(), minutes: z.tuple([z.number().int(), z.number().int()]), comesAfter: z.number().int(), herArousal: z.number(), hisArousal: z.number(), handChance: z.number(), handFidelity: z.number(), gain: z.number(), refuseMood: z.number() }).strict(),
       plug: z.object({ power: z.number(), chance: z.number(), buzzChance: z.number(), arousal: z.number(), comesAt: z.number(), comesChance: z.number() }).strict(),
     }).strict(),
+    sunday: z.object({
+      eventChance: z.number(), weights: z.record(z.string(), z.number()),
+      cheat: z.object({ openness: z.number(), fidelityBelow: z.number(), openPower: z.number(), chance: z.number(), leaves: z.number().int(), backAt: z.number().int(), suspicion: z.number(), strangerOpenness: z.number() }).strict(),
+      wasted: z.object({ mood: z.number(), resent: z.number() }).strict(), errandsFrom: z.number().int(),
+      cinemaPower: z.number(), strangerOpenness: z.number(), guestTier: z.number().int(),
+    }).strict(),
     phone: z.object({ plain: z.number().int(), cheat: z.number().int(), aloud: z.number().int(), aloudChance: z.number(), tier: z.number() }).strict(),
     kinds: z.array(z.object({ id: z.string(), when: z.enum(["evening", "gel", "sleep", "cum", "reward"]), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), touch: z.boolean().optional(), phone: z.boolean().optional(), herComes: z.boolean().optional(), act: z.string().optional(), wakes: z.enum(["always", "never"]).optional(), end: playEnd }).strict()),
     nightKinds: z.array(z.object({ id: z.string(), power: z.number(), weight: z.number(), needs: z.array(playNeed).default([]), act: z.string().optional(), wakes: z.enum(["always", "never"]).optional(), end: playEnd }).strict()),
@@ -526,6 +532,7 @@ export const daySchema = z
           gym: z.enum(["alone", "together"]).optional(),
           energy: z.number().optional(), // what it takes out of him (negative: gives back)
           her: z.record(z.enum(["mood", "arousal", "energy", "drunk", "desire", "resent"]), z.number()).optional(),
+          dayOff: z.boolean().optional(), // [13.12] only on the day off (Sunday): the bigger dates (sunday.ts)
         })
         .strict(),
     ),

@@ -81,6 +81,25 @@ cafe:
     arousal: 14
     comesAt: 90         # from this arousal a buzz may finish him in his trousers...
     comesChance: 0.25   # ...this often
+# [13.12 Alexey, plan section I] Sunday (sunday.ts): a date as a rule (day.yaml date_cinema / date_dinner / date_park), things that happen
+# by themselves on it, and - when she is far enough gone - a Sunday she spends somewhere else.
+sunday:
+  eventChance: 0.75     # something happens on a date (the rest is just the date)
+  weights: { look: 3, guest: 3, row: 2, waiter: 2, whistle: 2, sweet: 2 } # a stranger's eyes / a man from the cafe / the back row / the waiter / men whistle / simply nice
+  cinemaPower: 40       # the back row is hers to play with him from this power (below: it is the two of them)
+  strangerOpenness: 55  # she looks back at a stranger, takes a number from the waiter, enjoys the whistles: from this openness
+  guestTier: 5          # a man from the cafe she has gone this far with may meet them in town
+  cheat:
+    openness: 70        # she spends the Sunday with someone else: from this openness...
+    fidelityBelow: 35   # ...and below this fidelity (hidden); with nothing hidden...
+    openPower: 50       # ...from this power instead
+    chance: 0.35        # per Sunday
+    leaves: 11          # she goes at this hour...
+    backAt: 19          # ...and comes back at this one
+    suspicion: 10       # hidden: what a whole day away adds
+    strangerOpenness: 85 # with no lover to go to, a man from an app - only this far gone
+  errandsFrom: 16      # on Sunday she runs no errands of her own before this hour: she waits to be taken out (and after an early date stays with him)
+  wasted: { mood: -4, resent: 2 } # a Sunday with no date and no going out: she says so in the evening
 phone: { plain: 4, cheat: 4, aloud: 3, aloudChance: 0.5, tier: 5 } # a game with `phone: true`: lines per pool; how often she says it aloud in an open marriage; how far it has gone with a man for him to be the one writing
 kinds:
   - { id: sph_ruler, when: evening, power: 30, weight: 3, needs: [free], end: { power: 1, confidence: -3, arousal: 12 } }

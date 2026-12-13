@@ -52,6 +52,7 @@ directions:
       - { id: husband_joins, acts: [join_dp, join_two_mouths, join_hold, join_after], flags: [husband_join] }
       - { id: guests_join, flags: [crowd_join] }
       - { id: glory_hole, play: [hole] }
+      - { id: sunday_out, play: [sunday_out] }       # [13.12] on Sunday, instead of a date with you, she spends the day with someone else
       - { id: lodger_night, play: [lodger_night] }   # [13.12] at night she lets herself into a lodger's room while he sleeps   # [13.12] the hole in the wall of the cafe toilet: guests one after another
   - id: cum
     items:

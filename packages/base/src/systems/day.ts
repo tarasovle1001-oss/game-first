@@ -30,7 +30,7 @@ const canPay = (state: GameState, cost: number) => bs(state).money >= cost || bs
 const has = (state: GameState, id: string) => bs(state).upgrades.includes(id);
 export const hasUpgrade = has;
 
-import { dayEndsAt, inTown, nextPhase, TICKS_PER_SHIFT } from "./places";
+import { dayEndsAt, inTown, isDayOff, nextPhase, TICKS_PER_SHIFT } from "./places";
 /** Where an activity can be done: "cafe" = anywhere at home, otherwise one place in town. */
 const isAt = (state: GameState, at: string | undefined) => {
   const here = state.where[HUSBAND];
@@ -89,7 +89,9 @@ function herNext(ctx: Ctx) {
     return;
   }
   // once a day she may have an errand of her own in town: the shops, the market, the gym. This one is what it looks like
-  if (day.her && !day.tripped && day.left > D.herDay.tripMinutes[1] + 60 && (b.wantsToy || b.wantsOutfit || ctx.rng.chance(D.herDay.tripChance))) {
+  // [13.12] on Sunday she waits to be taken out: no errands of her own before late afternoon unless the date has been
+  const waitsForDate = isDayOff(ctx.state) && ctx.state.time.minute < content.play.sunday.errandsFrom * 60; // (and after the date she stays with him a while)
+  if (day.her && !day.tripped && !waitsForDate && day.left > D.herDay.tripMinutes[1] + 60 && (b.wantsToy || b.wantsOutfit || ctx.rng.chance(D.herDay.tripChance))) {
     day.tripped = true;
     const adult = content.outfits.find((o) => o.id === b.wantsOutfit)?.shop === "adult";
     const to = b.wantsToy || adult ? SEXSHOP : b.wantsOutfit ? "town.shops" : pickTrip(ctx, D.herDay.trips); // with something to buy she goes on purpose
@@ -343,7 +345,7 @@ function herMorning(ctx: Ctx) {
   const lover = Object.values(b.patrons)
     .filter((p) => p.memory.hasNumber && p.memory.tier >= 7 && p.memory.affinity >= A.affinity)
     .sort((x, y) => y.memory.affinity - x.memory.affinity || x.id.localeCompare(y.id))[0];
-  if (lover && h.traits.fidelity < A.fidelityBelow && ctx.rng.chance(A.chance)) {
+  if (lover && h.traits.fidelity < A.fidelityBelow && b.sundayOut?.day !== ctx.state.time.day && ctx.rng.chance(A.chance)) { // (a Sunday out with him is its own thing: sunday.ts)
     const out = resolveSized(ctx, actById("sex"), { size: lover.size, minutes: 40 });
     lover.memory.acts.sex = (lover.memory.acts.sex ?? 0) + 1;
     lover.memory.affinity = clamp(lover.memory.affinity + (out.came ? 6 : 2), -100, 100);
@@ -562,6 +564,7 @@ export function registerDay(api: ModApi) {
       const herFree = (a: Activity) => !a.withHer || (!day.herOut && day.her?.task !== "away");
       return D.activities
         .filter((a) => (a.gradual ? day.left > 0 : !day.done.includes(a.id) && a.minutes <= day.left) && isAt(state, a.at) && herFree(a) && canDo(state, a.energy) && (!a.cost || b.money >= a.cost) && !(a.clean && b.clean >= 95))
+        .filter((a) => !a.dayOff || (isDayOff(state) && !day.done.some((d) => d.startsWith("date_")) && b.sundayOut?.day !== state.time.day)) // the Sunday dates: one a Sunday, and not after a Sunday spent with someone else
         .map((a) => ({ type: DAY_DO, payload: { do: a.id } }));
     },
     apply(ctx, action) {
