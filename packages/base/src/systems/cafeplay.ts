@@ -125,6 +125,18 @@ export function registerCafePlay(api: ModApi) {
       glance(ctx, "serve_toy", ctx.state.where[HUSBAND]!, [{ id: HUSBAND, role: "husband" }, { id: WIFE, role: "wife" }], undefined, 2, true);
       return;
     }
+    // --- [13.12] hypnosis: a snap across the hall and he is hard in front of everybody (once an evening) ---
+    const Hy = content.play.hypno;
+    if ((b.husband.trance ?? 0) >= 3 && b.hypnoHall !== ctx.state.time.day && !playOff(ctx.state, "hypno_snap_hall") && !flagOff(ctx.state, "her_lead") && ctx.state.where[HUSBAND] === HALL && IN_CAFE.has(ctx.state.where[WIFE]!) && !b.encounter && !b.husband.caged && hallVisits(sh.visits).length >= 2 && ctx.rng.chance(Hy.hallChance)) {
+      b.hypnoHall = ctx.state.time.day;
+      changeHim(ctx, "arousal", Hy.hallArousal, "hypno");
+      changeConfidence(ctx, -2, "hypno");
+      b.power = clamp(b.power + 1);
+      ctx.log(`log.hypno.hall.${b.mode === "open" ? "open" : "hidden"}`);
+      ctx.log("thought.hypno.hall", undefined, THOUGHT);
+      glance(ctx, "hypno_snap_hall", HALL, [{ id: HUSBAND, role: "husband" }, { id: WIFE, role: "wife" }], undefined, 2, true);
+      return;
+    }
     // --- she sends him under the table ---
     const U = C.under;
     if (flagOff(ctx.state, "her_lead") || playOff(ctx.state, "under_table") || actOff(ctx.state, "cunnilingus")) return;

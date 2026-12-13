@@ -101,7 +101,7 @@ export const bigToy = (state: GameState) => {
 const meets = (state: GameState, k: Kind) => {
   const b = bs(state);
   return k.needs.every((n) =>
-    n === "free" ? !b.husband.caged : n === "hard" ? b.husband.spentDay !== state.time.day && (b.night?.had ?? 0) === 0 : n === "guest" ? !!guestOf(state) : n === "cameIn" ? !!cameIn(state, false) : n === "cameInside" ? !!cameIn(state, true) : n === "told" ? b.mode === "open" : n === "secret" ? b.mode !== "open" : n === "toy" ? !!bigToy(state) : n === "gel" ? hasItem(state, "enhancer_gel") : n === "loving" ? b.heroine.marriage.desire >= 50 : n === "anytoy" ? b.toys.length > 0 && !flagOff(state, "toy_buy") : n === "cageable" ? !flagOff(state, "cage") && !b.husband.caged : n === "tieable" ? !playOff(state, "tied") && !b.husband.tied : n === "sauna" ? b.upgrades.includes("sauna") : n === "dilators" ? hasItem(state, "dilator_set") && (b.husband.dilator ?? 0) < P.dilators.steps : true,
+    n === "free" ? !b.husband.caged : n === "hard" ? b.husband.spentDay !== state.time.day && (b.night?.had ?? 0) === 0 : n === "guest" ? !!guestOf(state) : n === "cameIn" ? !!cameIn(state, false) : n === "cameInside" ? !!cameIn(state, true) : n === "told" ? b.mode === "open" : n === "secret" ? b.mode !== "open" : n === "toy" ? !!bigToy(state) : n === "gel" ? hasItem(state, "enhancer_gel") : n === "loving" ? b.heroine.marriage.desire >= 50 : n === "anytoy" ? b.toys.length > 0 && !flagOff(state, "toy_buy") : n === "cageable" ? !flagOff(state, "cage") && !b.husband.caged : n === "tieable" ? !playOff(state, "tied") && !b.husband.tied : n === "sauna" ? b.upgrades.includes("sauna") : n === "dilators" ? hasItem(state, "dilator_set") && (b.husband.dilator ?? 0) < P.dilators.steps : n === "hypno" ? hasItem(state, "hypno_book") : n === "trance2" ? (b.husband.trance ?? 0) >= 2 : n === "trance3" ? (b.husband.trance ?? 0) >= 3 : true,
   );
 };
 /** A game she could play now: her lead is on, the switch is on, she has the say for it, and what it needs is there. */
@@ -222,6 +222,7 @@ export function registerHerPlay(api: ModApi) {
       !flagOff(ctx.state, "her_lead") && (b.power >= H.sleeping_pills.power || (upstairs && h.traits.fidelity < 50)) ? "sleeping_pills" : null,
       !flagOff(ctx.state, "her_lead") && b.power >= H.enhancer_gel.power ? "enhancer_gel" : null,
       !flagOff(ctx.state, "her_lead") && b.power >= H.dilator_set.power && !actOff(ctx.state, "dildo_him") ? "dilator_set" : null,
+      !flagOff(ctx.state, "her_lead") && b.power >= H.hypno_book.power ? "hypno_book" : null,
       h.traits.openness >= H.arousal_drops.openness ? "arousal_drops" : null,
     ].filter((id): id is string => !!id && !playOff(ctx.state, id) && !hasItem(ctx.state, id) && b.purse >= goodById.get(id)!.price);
     const id = wants[0];
@@ -316,6 +317,13 @@ export function registerHerPlay(api: ModApi) {
         useDose(ctx, "sleeping_pills");
         n.play.drugged = true;
         ctx.log("log.pills.slipped", undefined, ["unseen"]);
+      } else if (plans && (b.husband.trance ?? 0) >= 3 && !playOff(ctx.state, "hypno_sleep") && !flagOff(ctx.state, "her_lead") && ctx.rng.chance(P.hypno.sleepChance)) {
+        // [13.12] no pill needed: a snap of her fingers and he sleeps the night through
+        n.play.drugged = true;
+        n.play.drowsy = true;
+        changeHim(ctx, "energy", P.use.pills.energy, "hypno");
+        ctx.log("log.hypno.sleep_snap");
+        ctx.log("thought.hypno.sleep_snap", undefined, THOUGHT);
       }
       // the drops, on a night she wants him
       const D = P.use.drops;
@@ -521,6 +529,12 @@ export function registerHerPlay(api: ModApi) {
       h.frustration = clamp(h.frustration - 20);
     }
     if (P.reward.served.includes(k.id)) earn(ctx, "served");
+    if (k.id === "hypno_pendulum") {
+      // one deeper each time: from the second she can make him do things in a trance, from the third a word or a snap is enough
+      const hu = b.husband;
+      hu.trance = Math.min(P.hypno.max, (hu.trance ?? 0) + 1);
+      ctx.log(`log.hypno.depth.${Math.min(hu.trance, 3)}`);
+    }
     if (k.id === "dilator_course") {
       // one more session of her course: a size up, and his body takes a little more from now on
       const hu = b.husband;

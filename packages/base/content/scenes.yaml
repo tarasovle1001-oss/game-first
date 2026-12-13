@@ -721,3 +721,10 @@
     - { role: husband, pose: stand, x: 0, y: 0, flip: false, torso: 86, head: 70, armR: [-80, -90], armL: [-80, -90] }
     - { role: wife, pose: stand, x: 48, y: 0, flip: true, torso: 90, head: 80, armR: [-40, -20], armL: [-90, -60] }
 - { id: apron_kitchen, like: handjob }
+# [13.12] build 92: hypnosis (play.yaml, cafeplay.ts): borrowed layouts
+- { id: hypno_pendulum, like: fd_tease }
+- { id: hypno_stroke, like: fd_ignore }
+- { id: hypno_lick, like: facesitting }
+- { id: hypno_phantom, like: fd_tease }
+- { id: hypno_snap_soft, like: fd_tease }
+- { id: hypno_snap_hall, like: serve_toy }

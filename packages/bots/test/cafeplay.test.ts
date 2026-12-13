@@ -92,4 +92,16 @@ describe("the cafe (13.12)", () => {
     }
     expect(plugged).toBeGreaterThan(0);
   });
+  it("[13.12] hypnosis: deep enough, some evenings a snap across the hall and he is hard in front of the guests (once an evening)", () => {
+    let snapped = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const s = bold(toDay2(seed, seed % 2 ? "open" : "hidden", "shift"));
+      bs(s).husband.trance = 3;
+      const { keys } = evening(s, "no");
+      const n = keys.filter((k) => k.startsWith("log.hypno.hall.")).length;
+      expect(n).toBeLessThanOrEqual(1);
+      snapped += n;
+    }
+    expect(snapped).toBeGreaterThan(0);
+  });
 });

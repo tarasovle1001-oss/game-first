@@ -76,6 +76,7 @@ export interface Husband {
   confidence?: number; // 0..100, how sure of himself he is in bed; absent = the starting value
   dry?: number; // nights in a row without his own release
   spentDay?: number; // the day he came from a touch alone: nothing more from him that day
+  trance?: number; // [13.12] how deep her hypnosis goes with him (0..play.yaml hypno.max): each session with the pendulum one deeper
   dilator?: number; // [13.12] sessions of her dilator course he has had (play.yaml dilators)
   sprayDay?: number; // the day he used the delay spray: he lasts longer until the morning
   pumped?: { day: number; cm: number }; // the pump: this much more of him until the morning (already added to size)
@@ -399,6 +400,7 @@ export interface BaseState {
   hole?: { queue: string[]; done: string[]; scene: string; with?: string; his?: "asked" | "done"; hisFirst?: boolean; invited?: boolean; watching?: boolean }; // she is in the last cabin of the cafe toilet (hole.ts): who is waiting, who has been, what is on the picture
   under?: { patron: string; asked?: boolean; until?: number; ticks: number; scene: string; hand?: boolean; last?: number }; // [13.12] he is (or is asked to go) under the table while she sits with a guest (cafeplay.ts)
   underToday?: number;
+  hypnoHall?: number; // [13.12] the day she last snapped him hard in the hall
   sundayAsk?: number; // the Sunday she asked to be taken out
   sundayOut?: { day: number; patron?: string; back?: boolean }; // [13.12] she spends this Sunday somewhere else (sunday.ts) // the day she last did it
   plug?: { day: number; buzz: number; came?: boolean; last?: number }; // [13.12] a toy in him for the shift, her remote in her pocket (cafeplay.ts)

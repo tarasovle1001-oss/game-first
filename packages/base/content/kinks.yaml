@@ -41,6 +41,11 @@ directions:
       - { id: dilators, play: [dilator_set, dilator_course] }                           # [13.12] her course of dilators for him
       - { id: rewards, play: [reward_oil, reward_vanilla, reward_come, reward_mouth] }  # [13.12] what he earns: allowed to come
       - { id: sleep_use, play: [night_use_ride, night_use_hj, sleeping_pills, night_sleep_thighs, night_sleep_left_hard, night_sleep_mark, night_sleep_facesit, night_sleep_prostate, night_sleep_toy_in, night_sleep_cage_on, night_sleep_tie] }        # she uses him while he sleeps; the pills in his tea
+  - id: hypno                                                                          # [13.12] hypnosis: she buys a book and practises on you
+    items:
+      - { id: hypno_home, play: [hypno_book, hypno_pendulum, hypno_stroke, hypno_lick, hypno_phantom, hypno_snap_soft] } # the pendulum and what she does with you in a trance
+      - { id: hypno_hall, play: [hypno_snap_hall] }   # a snap across the hall and you are hard in front of the guests
+      - { id: hypno_sleep, play: [hypno_sleep] }      # a snap at night and you sleep through whatever she has planned
   - id: sph                                                                            # [12.12] his small one and what she thinks of it
     items:
       - { id: sph_measure, play: [sph_ruler, sph_pinky, sph_toy_compare, night_sleep_measure, sph_notebook, sph_tailor] }

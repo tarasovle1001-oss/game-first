@@ -13,6 +13,7 @@ goods:
   - { id: sleeping_pills, shop: town.shops, price: 25, doses: 6, who: her }   # in his tea: he does not wake that night
   - { id: enhancer_gel, shop: town.sexshop, price: 35, doses: 4, who: her }   # on him: a touch is enough
   - { id: dilator_set, shop: town.sexshop, price: 60, doses: 0, who: her }    # [13.12] a set of five, smallest to largest: her course for him (dilators below)
+  - { id: hypno_book, shop: town.shops, price: 30, doses: 0, who: her }      # [13.12] "Hypnosis for beginners" from the bookshelf by the till: her sessions with him (hypno below)
 use:
   spray: { startHis: -18, noUnlucky: true }     # how far below the usual he starts; no "bad luck" start that night
   pump: { cm: 2, minutes: 20, power: 0.5, confidence: 2 }
@@ -25,6 +26,7 @@ use:
     enhancer_gel: { power: 30 }
     arousal_drops: { openness: 45 }
     dilator_set: { power: 45 }
+    hypno_book: { power: 40 }
 
 # --- her games ------------------------------------------------------------------------------------
 # when: evening = she starts it some time after closing (beats: start, b1, b2, end); after = her answer when he goes soft or is gone in a moment;
@@ -58,7 +60,11 @@ reward:
   morningChance: 0.3    # with something earned: she tells him over breakfast that tonight he gets it (then the evening is certain)
   quietDenied: 2        # "a quiet day" counts once he has gone without this many nights
   served: [feet_rest, feet_massage, kneel_serve, chore_undress, oil_her, bath_serve]
-dilators: { steps: 5, stretch: 6 } # her course for him: sessions in the set; what each adds to what his body takes
+dilators: { steps: 5, stretch: 6 }
+# [13.12 Alexey: "hypnosis - yes, fine in a modern setting"] the book she buys, the pendulum sessions (each one deeper, up to max),
+# then what a word or a snap does: he goes hard or soft, feels a touch that is not there, strokes himself or licks her in a trance
+# and remembers nothing; at night a snap and he sleeps through whatever she has planned; in the hall a snap across the room.
+hypno: { max: 5, sleepChance: 0.35, hallChance: 0.06, hallArousal: 30 } # her course for him: sessions in the set; what each adds to what his body takes
 # [13.12 Alexey, plan section F] the cafe (cafeplay.ts)
 cafe:
   under:                # under the table while she sits with a guest
@@ -140,6 +146,12 @@ kinds:
   - { id: reward_mouth, when: reward, power: 25, weight: 2, needs: [free, hard], act: blowjob, end: { comes: true, mood: 1, confidence: 2 } }
   # [13.12, plan section F] the cafe after closing: she in nothing but her apron, him by the kitchen table
   - { id: apron_kitchen, when: evening, power: 35, weight: 2, needs: [free, hard], end: { power: 1, confidence: -1, arousal: 10, comes: true } }
+  # [13.12, plan section J] hypnosis (the `hypno` block): the pendulum makes him deeper; the rest needs a depth
+  - { id: hypno_pendulum, when: evening, power: 40, weight: 3, needs: [free, hypno], end: { power: 1, arousal: 5 } }
+  - { id: hypno_stroke, when: evening, power: 45, weight: 2, needs: [free, hard, hypno, trance2], phone: true, end: { power: 1.5, confidence: -2, comes: true } }
+  - { id: hypno_lick, when: evening, power: 45, weight: 2, needs: [hypno, trance2], act: cunnilingus, herComes: true, end: { power: 1.5, arousal: 10 } }
+  - { id: hypno_phantom, when: evening, power: 50, weight: 2, needs: [free, hard, hypno, trance3], end: { power: 1.5, confidence: -3, comes: true } }
+  - { id: hypno_snap_soft, when: evening, power: 50, weight: 2, needs: [free, hard, hypno, trance3], end: { power: 1.5, confidence: -3, arousal: 15 } }
   # [13.12 Alexey: "very much needed - femdom, NTR and NTS at once"] a guest's cum. cameIn: a guest finished in her mouth or in her today; cameInside: in her.
   # told = nothing is hidden, she says whose it is; secret = a hidden marriage, he does not know what he is tasting (her thought says it)
   # when: cum = not in the evening's general draw: on an evening a guest finished in her she plays one of these with the chance evening.cum
