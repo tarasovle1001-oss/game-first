@@ -672,3 +672,36 @@
 - { id: reward_vanilla, like: sex }
 - { id: reward_come, like: handjob }
 - { id: reward_mouth, like: blowjob }
+# [13.12] build 89: tied in the staff room and the bathroom, a guest by the tied husband (tied.ts): borrowed layouts
+- { id: tied_chair_left, like: tied_left }
+- { id: tied_bath_left, like: tied_left }
+- { id: tied_chair_visit, like: edging }
+- { id: tied_chair_visit_cum, like: edging }
+- { id: tied_bath_visit, like: edging }
+- { id: tied_bath_visit_cum, like: edging }
+- id: tied_watch_bj
+  figures:
+    - { role: patron, pose: stand, x: 16, y: 0, flip: true, torso: 92, head: 70, penis: { to: wife.mouth, dx: 0 }, armR: { to: wife.head, dy: 4 }, armL: [-85, -80] }
+    - { role: wife, pose: kneel, x: -14, y: 0, flip: false, torso: 84, head: 70, armR: { to: patron.kneeR, dy: 12 }, armL: { to: patron.penisTip, dx: 6, dy: -2 } }
+    - { role: husband, pose: sit, x: -56, y: 0, flip: false, torso: 86, head: 70, armR: [-160, -140], armL: [-160, -140], penis: { angle: 60, len: 6 } }
+- id: tied_watch_sex
+  figures:
+    - { role: wife, pose: bend, x: -8, y: 0, flip: false, torso: 10, head: 20, armR: { to: husband.kneeR }, armL: { to: husband.kneeL } }
+    - { role: patron, pose: stand, x: 18, y: 0, flip: true, torso: 92, head: 70, penis: { to: wife.butt }, armR: { to: wife.pelvis, dy: 4 }, armL: { to: wife.pelvis, dx: 4, dy: 4 } }
+    - { role: husband, pose: sit, x: -56, y: 0, flip: false, torso: 86, head: 70, armR: [-160, -140], armL: [-160, -140], penis: { angle: 60, len: 6 } }
+- id: tied_blind_bj
+  figures:
+    - { role: patron, pose: stand, x: 16, y: 0, flip: true, torso: 92, head: 70, penis: { to: wife.mouth, dx: 0 }, armR: { to: wife.head, dy: 4 }, armL: [-85, -80] }
+    - { role: wife, pose: kneel, x: -14, y: 0, flip: false, torso: 84, head: 70, armR: { to: patron.kneeR, dy: 12 }, armL: { to: patron.penisTip, dx: 6, dy: -2 } }
+    - { role: husband, pose: sit, x: -56, y: 0, flip: false, torso: 86, head: 70, armR: [-160, -140], armL: [-160, -140], penis: { angle: 60, len: 6 } }
+- id: tied_blind_sex
+  figures:
+    - { role: wife, pose: all_fours, x: 6, y: 0, flip: false, head: 40 }
+    - { role: patron, pose: kneel, x: -21, y: 0, flip: false, torso: 80, penis: { to: wife.groin, dy: 1 }, armR: { to: wife.pelvis, dx: 2, dy: 4 }, armL: { to: wife.butt, dy: 6 } }
+    - { role: husband, pose: sit, x: -56, y: 0, flip: false, torso: 86, head: 70, armR: [-160, -140], armL: [-160, -140], penis: { angle: 60, len: 6 } }
+- { id: tied_after_inside, like: facesitting }
+- { id: tied_after_mouth, like: edging }
+- id: tied_toy
+  figures:
+    - { role: wife, pose: lie_back, x: 10, y: 0, flip: false, armR: { to: wife.groin }, armL: { to: wife.chest } }
+    - { role: husband, pose: sit, x: -56, y: 0, flip: false, torso: 86, head: 70, armR: [-160, -140], armL: [-160, -140], penis: { angle: 60, len: 6 } }

@@ -92,7 +92,7 @@ function guestOf(state: GameState, day = state.time.day) {
 }
 const nameOf = (state: GameState, id: string) => `@name:${bs(state).patrons[id]!.name}`;
 /** The biggest toy in her drawer, if it is bigger than he is. */
-const bigToy = (state: GameState) => {
+export const bigToy = (state: GameState) => {
   const b = bs(state);
   if (flagOff(state, "toy_buy")) return undefined;
   const t = content.day.shop.toys.filter((x) => b.toys.includes(x.id) && x.size > b.husband.size + 1).sort((x, y) => y.size - x.size)[0];

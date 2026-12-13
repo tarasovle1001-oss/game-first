@@ -136,6 +136,22 @@ tied:                   # [13.12 Alexey] tied to the bed: for the night, for a f
   askEvery: 60          # minutes between his asking to be let go
   askPower: 35          # below this power she simply unties him when asked
   askChance: 0.4        # above it: in a good mood, this often
+  rooms: { staff: 0.5, bath: 0.35 } # [13.12] a fresh tie of the day: share of shift ties in the staff room (a chair) and of afternoon ties in the bathroom (the towel rail)
+  guest:                # [13.12 Alexey: "a guest by the tied husband"] on her visits during the shift (switch: bondage / tied_guest)
+    chance: 0.35        # of her visits in the shift that come with something more
+    perTie: 2           # at most this many per tie
+    weights: { watch: 4, blind: 3, after: 3, toy: 2 } # open: a man in front of him; hidden: blindfold and "a toy"; any: straight from a guest; her biggest toy
+    fromTier: 6         # a man she has already had in her mouth
+    interest: 35
+    openness: 60        # ...from this openness...
+    fidelityBelow: 45   # ...and, while things are hidden, below this fidelity
+    sexOpenness: 72
+    sexChance: 0.5
+    minutes: 20         # away from the hall
+    herArousal: 15
+    watchArousal: 30
+    power: 1.5
+    letHimCome: 0.25    # he is allowed to come watching
 huge:                   # [13.12 Alexey: "very much needed"] a guest far bigger than her husband: what is said and thought around it (the act itself is the guest's)
   from: 34              # [13.12 Alexey] cm from which a guest is "huge": the last three steps of the ladder, the same edge as the "huge" class of the pictures (about one guest in six)
   afterGap: 8           # cm above her husband from which a man who has been in her gets her "after" thought (nearly every guest)

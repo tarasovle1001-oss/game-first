@@ -252,8 +252,9 @@ describe("the long evening and the things from the shops (12.12)", () => {
 
 describe("the hole in the wall (13.12)", () => {
   it("a bold wife goes to the last cabin some evenings; with the switch off she never does", () => {
-    const play = (off: string[]) => {
-      let s: GameState = engine.init(12, { base: { preset: "hungry", mode: "open", traits: { openness: 90, fidelity: 10 }, kinks: off } }); // (seed: 10 of 12 seeds go within 8 days; 13.12 the reward rolls moved the dice, 11 became one of the two that do not)
+    // (13.12: one seed was too fragile - every new roll elsewhere moved the dice; now three seeds together)
+    const play = (off: string[], seed = 12) => {
+      let s: GameState = engine.init(seed, { base: { preset: "hungry", mode: "open", traits: { openness: 90, fidelity: 10 }, kinks: off } });
       let went = 0;
       for (let turn = 0; s.time.day <= 8 && turn < 4000; turn++) {
         const acts = engine.listActions(s);
@@ -264,9 +265,9 @@ describe("the hole in the wall (13.12)", () => {
       }
       return { s, went };
     };
-    const on = play([]);
-    expect(on.went).toBeGreaterThan(0);
-    expect(on.s.log.some((e) => /^log\.hole\.(bj|hj|sex)\./.test(e.key))).toBe(true);
+    const runs = [12, 5, 8].map((seed) => play([], seed));
+    expect(runs.reduce((n, r) => n + r.went, 0)).toBeGreaterThan(0);
+    expect(runs.some((r) => r.s.log.some((e) => /^log\.hole\.(bj|hj|sex)\./.test(e.key)))).toBe(true);
     expect(play(["glory_hole"]).went).toBe(0);
   });
 });

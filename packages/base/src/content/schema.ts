@@ -399,7 +399,8 @@ export const playSchema = z
       .object({
         visitEvery: z.tuple([z.number().int(), z.number().int()]), visitMinutes: z.number().int(), outcome: z.object({ edge: z.number(), ruined: z.number(), full: z.number(), cruel: z.number(), goodMood: z.number() }).strict(),
         edgeArousal: z.number(), power: z.number(), nightPower: z.number(), nightChance: z.number(), dayPower: z.number(), dayChance: z.number(), badMood: z.number(), shiftPower: z.number(), shiftShare: z.number(),
-        morningChance: z.number(), hours: z.tuple([z.number().int(), z.number().int()]), askEvery: z.number().int(), askPower: z.number(), askChance: z.number(),
+        morningChance: z.number(), hours: z.tuple([z.number().int(), z.number().int()]), askEvery: z.number().int(), askPower: z.number(), askChance: z.number(), rooms: z.object({ staff: z.number(), bath: z.number() }).strict(),
+      guest: z.object({ chance: z.number(), perTie: z.number().int(), weights: z.object({ watch: z.number(), blind: z.number(), after: z.number(), toy: z.number() }).strict(), fromTier: z.number().int(), interest: z.number(), openness: z.number(), fidelityBelow: z.number(), sexOpenness: z.number(), sexChance: z.number(), minutes: z.number(), herArousal: z.number(), watchArousal: z.number(), power: z.number(), letHimCome: z.number() }).strict() ,
       })
       .strict(),
     hole: z
