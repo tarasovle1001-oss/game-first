@@ -169,7 +169,7 @@ export function registerExpectations(api: ModApi) {
       const enc = b.encounter?.patron === r.patron ? b.encounter : null;
       const name = p?.name ?? "";
       const out: { type: string; payload: Record<string, string | number> }[] = ["cheer", "limit", "lead_away", "leave"].map((how) => ({ type: REACT, payload: { how, name } }));
-      if (enc && actById(r.act).tier >= 5 && b.husband.spentDay !== state.time.day) out.push({ type: REACT, payload: { how: "watch_stroke", name } });
+      if (enc && actById(r.act).tier >= 5 && b.husband.spentDay !== state.time.day && !b.husband.caged) out.push({ type: REACT, payload: { how: "watch_stroke", name } }); // (not locked up: "you come without touching her" in a cage)
       if (enc) {
         // somewhere with a door: the staff room, his room if he has one upstairs, their own bed
         if (enc.loc !== "cafe.staff") out.push({ type: REACT, payload: { how: "send_staff", name } });

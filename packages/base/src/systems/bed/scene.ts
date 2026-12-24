@@ -397,7 +397,8 @@ export const wantsMore = (ctx: Ctx, was: { hers: number; came: number; out: bool
   }
   // [02.12 playtest 76: "her hand in him - until I come"] when she has not come, what she asks for is something she can come from:
   // what is done to him is for the nights she has had hers and wants more of the other thing
-  const pick = SOFT_ACTS.filter((a) => BED_ACTS.includes(a) && hisActOpen(ctx.state, a) && (!HIS_ACTS.includes(a) || (was.came > 0 && b.power >= LEAD.hisActsPower)))
+  // [24.12] ...and the cage or a spanking is not that either: "Lick until I come (Put the cage on)" - and she locked him up instead, every time
+  const pick = SOFT_ACTS.filter((a) => BED_ACTS.includes(a) && hisActOpen(ctx.state, a) && (!HIS_ACTS.includes(a) || (was.came > 0 && b.power >= LEAD.hisActsPower)) && !(was.came === 0 && (a === "chastity" || a === "spank_him")))
     .map((a) => ({ a, r: rewardOf(ctx.state, a, HIS_ACTS.includes(a) ? herFromHis(ctx.state, a) : pleasureFor(ctx.state, actById(a), b.husband.size)) }))
     .sort((x, y) => y.r - x.r || x.a.localeCompare(y.a))[0];
   return pick ? { act: pick.a, more: was.came > 0 } : null;
