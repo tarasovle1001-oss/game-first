@@ -5767,3 +5767,8 @@ thought.back.1: "He was there today. I noticed. And I needed it more than I thou
 thought.back.2: "Odd: he only has to try, and all the rest seems not to matter so much."
 thought.back.3: "It was good with him today. Just good, with nothing to add."
 thought.back.4: "He had his say, and I did not feel like arguing."
+
+# [25.12] she nearly said it: the "no" that tells him he is close
+log.confront.deny.waver: "You ask her. She opens her mouth, closes it. \"No. Nothing like that.\" But the answer did not come at once, and she did not look at you."
+"log.confront.deny.waver#2": "You ask her straight. She is silent for a long time, picking at the edge of the blanket. \"You are imagining it.\" Her voice is not her usual one."
+"log.confront.deny.waver#3": "\"Tell me the truth.\" She draws breath as if to jump - and lets it out. \"There is nothing to tell.\" One more question like that and she will say it."

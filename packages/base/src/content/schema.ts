@@ -459,6 +459,7 @@ export const secrecySchema = z
     fadePerDay: z.number(),
     confrontAt: z.number(), // suspicion at which he may confront her at night
     confessHonesty: z.number(), // her honesty needed to admit it
+    confess: z.object({ floor: z.number(), perSuspicion: z.number(), perAsk: z.number(), deny: z.object({ suspicion: z.number(), honesty: z.number(), resent: z.number() }).strict(), waver: z.number() }).strict(),
     // open mode
     watchingByStyle: z.object({ naive: z.number(), jealous: z.number(), encouraging: z.number() }).strict(), // consent row when he watches and knows
     powerPerSeen: z.number(),

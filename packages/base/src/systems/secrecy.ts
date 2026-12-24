@@ -286,14 +286,20 @@ export function registerSecrecy(api: ModApi) {
         ctx.log("log.confront.nothing");
         b.suspicion = clamp(b.suspicion - 30);
         h.marriage.resent = clamp(h.marriage.resent + 4);
-      } else if (b.secretKnows || h.traits.honesty >= S.confessHonesty || b.suspicion >= 95) {
-        ctx.log("log.confront.admit");
-        goOpen(ctx, "confession");
       } else {
-        ctx.log("log.confront.deny");
-        b.suspicion = clamp(b.suspicion - 20);
-        h.traits.honesty = clamp(h.traits.honesty - 4);
-        h.marriage.resent = clamp(h.marriage.resent + 3);
+        // [25.12] how likely she is to admit it: her honesty first, then how much he already has, then how many times he has asked
+        const C = S.confess;
+        const chance = Math.max(0, (h.traits.honesty - C.floor) / Math.max(1, S.confessHonesty - C.floor)) + Math.max(0, b.suspicion - S.confrontAt) * C.perSuspicion + (b.confronted ?? 0) * C.perAsk;
+        if (b.secretKnows || h.traits.honesty >= S.confessHonesty || b.suspicion >= 95 || ctx.rng.chance(Math.min(0.95, chance))) {
+          ctx.log("log.confront.admit");
+          goOpen(ctx, "confession");
+        } else {
+          b.confronted = (b.confronted ?? 0) + 1;
+          ctx.log(chance >= C.waver ? "log.confront.deny.waver" : "log.confront.deny");
+          b.suspicion = clamp(b.suspicion - C.deny.suspicion);
+          h.traits.honesty = clamp(h.traits.honesty - C.deny.honesty);
+          h.marriage.resent = clamp(h.marriage.resent + C.deny.resent);
+        }
       }
     },
   });

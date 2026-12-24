@@ -11,7 +11,12 @@ tracePerSecretAct: 4  # traces of what he did not see, counted at the end of the
 traceMaxPerDay: 7 # ...but never more than this in one day (a naive husband: 0.4 of it)
 fadePerDay: 0.5
 confrontAt: 60        # suspicion at which he may confront her at night
-confessHonesty: 50    # her honesty needed to admit it when confronted
+confessHonesty: 50    # her honesty from which she admits it the first time he asks
+# [25.12 Alexey: "confession by questioning must depend on her honesty, the slider"] below that honesty it is a chance, not "never":
+# (honesty - floor) / (confessHonesty - floor), plus what he already suspects above confrontAt, plus a little for every time he has asked
+# before. A "no" costs less than it did (suspicion -10, honesty -2: it used to be -20 and -4, so a husband who kept asking only
+# made it impossible). waver: from this chance her "no" visibly hesitates - the player sees he is close.
+confess: { floor: 15, perSuspicion: 0.01, perAsk: 0.1, deny: { suspicion: 10, honesty: 2, resent: 3 }, waver: 0.35 }
 
 # once it is open
 watchingByStyle: { naive: 0, jealous: -18, encouraging: 12 } # consent row when he watches and knows

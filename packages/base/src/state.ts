@@ -319,6 +319,7 @@ export interface BaseState {
   suspicion: number; // 0..100, only matters while hidden
   power: number; // her power over him, 0..100, grows once it is open
   backDay?: { day: number; fidelity: number; power: number; openness: number; said?: boolean }; // [25.12] what his effort won back today (play.yaml back)
+  confronted?: number; // [25.12] how many times he has asked and been told "no" (secrecy.yaml confess.perAsk)
   pace?: number; // [25.12] the new-game pace slider, 0..100 (absent or 50 = as tuned)
   traitsMorning?: Record<string, number>; // her traits (and her taste for size) as the day began: the morning scales what the day changed by the pace
   powerMorning?: number; // [24.12] her power as the day began: the morning weighs what the day added (play.yaml pace)
