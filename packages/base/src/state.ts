@@ -364,7 +364,7 @@ export interface BaseState {
   dishes?: { known: Record<string, number>; day?: number; today?: string; sayAt?: number; herSaid?: string[]; pairSaid?: boolean }; // [24.12] the dish of the day (dishes.ts): recipe -> times cooked
   // [24.12] the quiet people (regulars.ts): how far each story has gone and how he answered; the cat at the back door
   regulars?: { stories: Record<string, { step: number; said?: string }>; ask?: string; lastDay?: number; sayAt?: number };
-  cat?: { seen: number; bowl?: number; came?: number; name?: string; her?: number; giftAt?: number; place?: number };
+  cat?: { seen: number; bowl?: number; came?: number; name?: string; her?: number; giftAt?: number; place?: number; sayAt?: number };
   chairDay?: number; // [24.12] the day she means to sit him on the chair in the staff room before opening (tied.ts)
   complainedOf?: { day: number; patron: string }; // [24.12] the man she came to her husband about today
   approached: Record<string, number>; // kind -> last day she came with it

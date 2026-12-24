@@ -141,16 +141,24 @@ export function registerRegulars(api: ModApi) {
             ctx.log("log.cat.gift.money", { cat: catName(ctx.state), money });
           } else ctx.log(`log.cat.gift.${ctx.rng.int(1, 5)}`, { cat: catName(ctx.state) });
         }
-      } else if (e.payload!.phase === "shift" && b.cat?.came !== undefined && inCafe(ctx.state) && ctx.rng.chance(K.shiftChance)) { // (he is there to see it)
-        // (the same place twice running is no news)
-        let n = ctx.rng.int(1, 6);
-        if (n === b.cat.place) n = (n % 6) + 1;
-        b.cat.place = n;
-        ctx.log(`log.cat.shift.${n}`, { cat: catName(ctx.state) });
+      } else if (e.payload!.phase === "shift" && b.cat?.came !== undefined) {
+        // [24.12] some time in the evening, with people in the room (his lines have guests in them: not at the minute the doors open)
+        b.cat.sayAt = ctx.rng.chance(K.shiftChance) ? ctx.rng.int(3, 40) : undefined;
       }
     },
     -62,
   );
+  api.events.on("shift:tick", (ctx, e) => {
+    const b = bs(ctx.state);
+    const c = b.cat;
+    if (!c || c.sayAt === undefined || (e.payload!.tick as number) < c.sayAt || !inCafe(ctx.state) || (b.shift?.visits.length ?? 0) === 0) return;
+    c.sayAt = undefined;
+    // (the same place twice running is no news)
+    let n = ctx.rng.int(1, 6);
+    if (n === c.place) n = (n % 6) + 1;
+    c.place = n;
+    ctx.log(`log.cat.shift.${n}`, { cat: catName(ctx.state) });
+  });
   api.actions.register({
     id: CAT,
     labelKey: "action.cat",
