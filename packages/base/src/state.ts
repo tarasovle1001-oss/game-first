@@ -172,7 +172,7 @@ export interface BedScene {
   saved?: boolean; // he got through that moment: it does not come again this time
   out: boolean; // she has checked out: she lies there and waits for it to be over
   byHand: boolean; // he is finishing himself
-  looseSaid: boolean; dry?: boolean; loosePrev?: { level: number; day: number } | null;
+  looseSaid: boolean; dry?: boolean; aside?: number; loosePrev?: { level: number; day: number } | null;
   soft?: boolean; // he is done; she keeps him at it with what needs nothing of him
   lead?: boolean; // she runs the scene
   heldSaid?: boolean;
@@ -403,7 +403,7 @@ export interface BaseState {
   talked: string[]; // what he already said or did with her today, repeats included
   items?: Record<string, number>; // things from the pharmacy and the adult shop (play.yaml goods): doses left; a thing that is not used up is 1
   guestCum?: { day: number; patron: string; mouth?: boolean; inside?: boolean }; // the last guest who finished in her mouth or in her, and the day (herplay.ts: what her husband gets of it)
-  hole?: { queue: string[]; done: string[]; scene: string; with?: string; his?: "asked" | "done"; hisFirst?: boolean; invited?: boolean; watching?: boolean }; // she is in the last cabin of the cafe toilet (hole.ts): who is waiting, who has been, what is on the picture
+  hole?: { queue: string[]; done: string[]; scene: string; with?: string; his?: "asked" | "done"; hisFirst?: boolean; invited?: boolean; watching?: boolean; mouth?: boolean }; // she is in the last cabin of the cafe toilet (hole.ts): who is waiting, who has been, what is on the picture
   under?: { patron: string; asked?: boolean; until?: number; ticks: number; scene: string; hand?: boolean; last?: number }; // [13.12] he is (or is asked to go) under the table while she sits with a guest (cafeplay.ts)
   underToday?: number;
   hypnoHall?: number; // [13.12] the day she last snapped him hard in the hall

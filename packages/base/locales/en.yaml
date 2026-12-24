@@ -5472,3 +5472,7 @@ log.answer.harassed.endure.night: "\"Put up with it.\" She repeats the words as 
 log.answer.harassed.endure.takes.night: "She nods. \"All right. If you say so.\" And she does not come back to it."
 log.phone.number.lodger: "{name} asks for her number before he goes up to his room. She writes it on a napkin."
 thought.tied.stays.chair: "Let him sit. Two steps from the hall, behind a thin wall, and not a thing he can do."
+
+# [24.12] he watched from her side of the wall
+log.hole.back.watched: "You leave the cabin one at a time: she first, you a minute later. At the bar she holds up her fingers: {n}. \"Well? Did you like it from my side?\""
+thought.hole.after.watched: "He stood at my shoulder and breathed on the back of my neck. I thought I would be ashamed. I was hot."

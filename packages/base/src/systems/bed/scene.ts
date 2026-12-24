@@ -260,7 +260,8 @@ export const turn = (ctx: Ctx, his: number, hers: number): boolean => {
   b.night!.fin = undefined; // (a finish kept on screen over the start of a second round ends with its first turn)
   if (ctx.state.time.phase === "night") ctx.emit("bed:turn");
   else ctx.state.time.minute += B.minutesPerTurn;
-  if (sex.turns % 3 === 0 && (b.night!.third || b.night!.here === "public")) ctx.log(`log.bed.${b.night!.third ? "third" : "watched"}.${ctx.rng.int(1, 4)}`, b.night!.third ? { name: `@name:${b.patrons[b.night!.third]?.name ?? ""}` } : undefined);
+  // [24.12] (never the same aside twice running: "Fine wife you have" at 17:21 and again at 17:24)
+  if (sex.turns % 3 === 0 && (b.night!.third || b.night!.here === "public")) ctx.log(`log.bed.${b.night!.third ? "third" : "watched"}.${(sex.aside = ((sex.aside ?? ctx.rng.int(0, 3)) + ctx.rng.int(1, 3)) % 4) + 1}`, b.night!.third ? { name: `@name:${b.patrons[b.night!.third]?.name ?? ""}` } : undefined);
   if (actById(sex.act).lines && sex.turns % 2 === 0) ctx.log(`log.act.${sex.act}.turn.${ctx.rng.int(1, 3)}`);
   // in the open, on a night a guest sent her home worked up: she tells him about it while they are at it
   const Rp = content.intimacy.her.report;
@@ -352,7 +353,8 @@ export const turn = (ctx: Ctx, his: number, hers: number): boolean => {
   // a wife who has a taste for it, or holds the reins, now and then wants to be the one doing it to him
   const hh = b.heroine;
   if (!sex.lead && !sex.asks && !sex.out && !FEMDOM.has(sex.act) && sex.turns >= 2 && (b.power >= 20 || cruelNow(b) || (hh.tastes.acts.pegging ?? 0) > 0 || (hh.tastes.acts.prostate ?? 0) > 0)) {
-    const cand = ["prostate", "dildo_him", "pegging"].filter((a) => hisActOpen(ctx.state, a));
+    // [24.12] not in the hall in front of the room: "she turns you over, 'my turn'" with her finger in him between the tables
+    const cand = b.night?.here === "public" ? [] : ["prostate", "dildo_him", "pegging"].filter((a) => hisActOpen(ctx.state, a));
     if (cand.length > 0 && ctx.rng.chance(0.05 + b.power * 0.002)) {
       sex.asks = ctx.rng.pick(cand);
       ctx.log("log.bed.fd.she_wants", { act: `act.${sex.asks}` });

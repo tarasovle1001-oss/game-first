@@ -56,6 +56,12 @@ describe("every text the game can show exists", () => {
     // the run really went through the newer parts of the game, not just the first afternoon
     const reached = (prefix: string) => [...keys].some((k) => k.startsWith(prefix));
     const parts = ["log.moment.", "log.fin.", "log.bed.", "thought.", "log.morning.", "action.wish.", "action.allow.", "log.group.", "log.night."];
+    // [24.12] which parts a handful of random games reach is luck (any change to the dice moves it): a few more games, only while a part is missing
+    for (let seed = 20; seed < 28 && parts.some((p) => !reached(p)); seed++) {
+      for (const k of keysOfRun(seed, { preset: "curious", mode: "open" }, 9)) keys.add(k);
+      const more = [...keys].filter((k) => !(k in ru) || !(k in en)).sort();
+      expect(more).toEqual([]);
+    }
     expect(parts.filter((p) => !reached(p))).toEqual([]);
   });
 });

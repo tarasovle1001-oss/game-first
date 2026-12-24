@@ -70,6 +70,7 @@ export function registerHole(api: ModApi) {
     hole.scene = `hole_${done}`;
     hole.with = p.id;
     hole.done.push(p.id);
+    if (done === "bj") hole.mouth = true;
     // he reads it if he stands in her cabin; otherwise it is for the eyes that see everything
     ctx.log(`log.hole.${done}.${ctx.rng.int(1, done === "bj" ? 3 : 2)}`, { name: `@name:${p.name}` }, hole.watching ? undefined : ["unseen"]);
     if (hole.watching) changeHim(ctx, "arousal", C.watch.arousal, "hole");
@@ -88,8 +89,16 @@ export function registerHole(api: ModApi) {
     if (ctx.state.where[WIFE] === TOILET) ctx.state.where[WIFE] = hallVisits(sh?.visits ?? []).length > 0 ? HALL : "cafe.bar";
     if (hole.watching && ctx.state.where[HUSBAND] === TOILET) ctx.state.where[HUSBAND] = HALL;
     if (hole.done.length > 0 || hole.his === "done") {
-      ctx.log(b.mode === "open" ? `log.hole.back.open.${ctx.rng.int(1, 2)}` : `log.hole.back.${ctx.rng.int(1, 2)}`, { n: hole.done.length });
-      ctx.log(`thought.hole.after.${ctx.rng.int(1, 3)}`, { n: hole.done.length }, THOUGHT);
+      // [24.12] he stood in the cabin with her: she does not "come back and show him" what he watched, and her thought is not "my husband
+      // was ten steps away pouring beer". Lips and jaw are for when it was her mouth
+      const n = hole.done.length;
+      if (hole.watching) {
+        ctx.log("log.hole.back.watched", { n });
+        ctx.log("thought.hole.after.watched", { n }, THOUGHT);
+      } else {
+        ctx.log(b.mode === "open" ? `log.hole.back.open.${hole.mouth ? ctx.rng.int(1, 2) : 1}` : `log.hole.back.${hole.mouth ? ctx.rng.int(1, 2) : 2}`, { n });
+        ctx.log(`thought.hole.after.${hole.mouth ? ctx.rng.int(1, 3) : ctx.rng.pick([1, 3])}`, { n }, THOUGHT);
+      }
     }
     ctx.emit("hole:ended", { men: hole.done.length, his: hole.his === "done" });
   };
