@@ -220,6 +220,16 @@ export function registerHerSide(api: ModApi) {
     if (hasLine(`told.her.${top.act}`)) ctx.log(toneOf(ctx.state) >= 2 || (b.mode === "open" && h.traits.openness >= 65) ? "log.approach.retro.told.sure" : "log.approach.retro.told", { name: `@name:${b.patrons[top.patron]!.name}`, told: `told.her.${top.act}` });
     else ctx.log("log.approach.retro", { name: `@name:${b.patrons[top.patron]!.name}`, act: `act.${top.act}` });
   }, 80);
+  // [24.12] her question is the last thing said as the night begins: "...what do you say?" used to be followed by two more remarks of hers
+  // (about how he behaved in the hall, about another man's size) before he got to answer
+  api.events.on("phase:enter", (ctx, e) => {
+    const b = bs(ctx.state);
+    if (e.payload!.phase !== "night" || !b.approach || !["retro", "harassed"].includes(b.approach.kind)) return;
+    const log = ctx.state.log;
+    let i = -1;
+    for (let k = log.length - 1; k >= 0 && log[k]!.turn === ctx.state.turn; k--) if (log[k]!.key.startsWith("log.approach.")) { i = k; break; }
+    if (i >= 0 && i < log.length - 1) log.push(...log.splice(i, 1));
+  }, -300);
   // [24.12] she had something to say first; what she wants of the night is said once he has answered it
   api.events.on("her:answered", (ctx) => {
     const n = bs(ctx.state).night;

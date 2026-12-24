@@ -146,6 +146,7 @@ export interface Visit {
   pressure: number; // times he insisted after a "no"
   retry: string | null; // act he is going to ask for again
   rounds: number; // times he has finished tonight
+  waitUntil?: number; // [24.12] tick before which nothing new starts with him: the husband said "not yet" about this man
   cooldownUntil?: number; // minute before which he does not try to take her aside again
   pushed?: boolean; // the husband nudged her toward him tonight
   crossed?: number; // times he would not take a no tonight

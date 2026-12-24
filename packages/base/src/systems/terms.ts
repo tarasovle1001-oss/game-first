@@ -17,7 +17,7 @@ import { changeHeroine } from "./heroine";
 import { feel, trustOf } from "./mind";
 import type { Emotion } from "./mind";
 import { EMOTIONS } from "./mind";
-import { HALL, husbandSees, ticksDone } from "./places";
+import { HALL, husbandSees, ticksDone, TICKS_PER_SHIFT } from "./places";
 import { TIP_FORMULA } from "./shift";
 import type { TipInput } from "./shift";
 
@@ -396,12 +396,13 @@ export function registerTerms(api: ModApi) {
       } else if (say === "later") {
         veto();
         if (want === "eager") fx(ctx, A.later, "asked");
-        if (v) v.retry = null;
+        if (v) (v.retry = null), (v.waitUntil = (b.shift?.tick ?? 0) + 12); // [24.12] "not yet" about this man: not something further with him half an hour later
+
         ctx.log("log.ask.later");
       } else {
         veto();
         b.expect[act] = E.forbid;
-        if (v) v.retry = null;
+        if (v) (v.retry = null), (v.waitUntil = TICKS_PER_SHIFT); // [24.12] "no" about this man: nothing but small talk with him for the rest of the evening
         if (want === "eager") {
           // she wanted it, and she wants to know why not
           fx(ctx, A.no, "asked");
