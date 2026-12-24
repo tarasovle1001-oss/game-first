@@ -171,7 +171,7 @@ function startGame(ctx: Ctx, kind: string, params?: Record<string, string | numb
   n.her = { kind, at: n.minute ?? 0, said: 0 };
   b.playLast = [...(b.playLast ?? []), kind].slice(-P.evening.remember);
   ctx.log(`log.lead.${kind}.start`, params);
-  ctx.log(`thought.play.${kind}`, params, THOUGHT);
+  // (her thought about it comes with the last beat - "lead:ended" below: most of them look back at how it went)
   if (kindById.get(kind)?.phone) phoneLine(ctx);
   ctx.emit("lead", { kind });
 }
@@ -521,6 +521,8 @@ export function registerHerPlay(api: ModApi) {
     const k = kindById.get(e.payload!.kind as string);
     if (!k) return;
     const spentBefore = b.husband.spentDay === ctx.state.time.day;
+    // [24.12] her thought closes the game: at its start "he came and said thank you" read as a spoiler of the scene
+    ctx.log(`thought.play.${k.id}`, paramsOf(ctx.state, k), THOUGHT);
     applyEnd(ctx, k.end, k.id);
     if (k.id === "night_use_ride" || k.id === "night_sleep_grind" || k.id === "night_wake_ride") rideRelief(ctx);
     // [13.12 Alexey: "nearly every scene needs its orgasm frame"] the finish is a picture of its own for its ten minutes:
@@ -530,7 +532,7 @@ export function registerHerPlay(api: ModApi) {
       n.scene = fin;
       n.sceneAt = ctx.state.time.day * 1440 + ctx.state.time.minute;
     }
-    if (k.herComes || k.id.startsWith("cum_cleanup") || k.id === "night_sleep_facesit") {
+    if (k.herComes || k.id.startsWith("cum_cleanup") || k.id === "night_sleep_facesit" || k.id === "night_sleep_69") {
       // she came on his face: the evening has given her what she wanted
       const h = b.heroine;
       h.orgasms += 1;

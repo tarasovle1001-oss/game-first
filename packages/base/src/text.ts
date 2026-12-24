@@ -42,8 +42,11 @@ const PREP: Record<string, Case> = {
   с: "ins", со: "ins", за: "ins", перед: "ins", над: "ins", под: "ins", рядом: "ins", между: "ins", на: "acc", про: "acc", через: "acc", о: "prep", об: "prep",
   // a couple of verbs that take him as their object ("берёт Дениса за руку", "позволяет Игорю")
   берёт: "acc", позволяет: "dat",
+  // [24.12] more of them, found by a scan of every line with a name in it
+  киваешь: "dat", машешь: "dat", кивает: "dat", несёт: "dat", показывает: "dat", расстёгивает: "dat",
+  подзываешь: "acc", зовёшь: "acc", позвать: "acc", отпуская: "acc", помнит: "acc", меряет: "acc", зажимает: "acc", вперёд: "acc", пахнет: "ins", вокруг: "gen",
 };
-const NOUN_GEN = ["столу", "столика", "столик", "столиком", "стола", "стол", "номер", "номере", "комнату", "комнате", "куртку", "взгляд", "руку", "рука", "руке", "ладонь", "пальцы", "колени", "коленях", "бугор", "член", "голос", "плечо", "шею", "лицо", "дверь"];
+const NOUN_GEN = ["столу", "столика", "столик", "столиком", "стола", "стол", "номер", "номере", "комнату", "комнате", "куртку", "взгляд", "руку", "рука", "руке", "ладонь", "пальцы", "колени", "коленях", "бугор", "член", "голос", "плечо", "шею", "лицо", "дверь", "головка", "сперму", "шутке", "плеча", "столику"];
 export function declineName(name: string, c: Case): string {
   const last = name.slice(-1);
   if ("оеэиуюы".includes(last)) return name; // Лео, Бруно, Генри: they stay as they are
@@ -57,12 +60,23 @@ export function declineName(name: string, c: Case): string {
 const cap = (w: string) => w[0]!.toUpperCase() + w.slice(1);
 const WORDS = [...Object.keys(PREP), ...NOUN_GEN].flatMap((w) => [w, cap(w)]).sort((x, y) => y.length - x.length);
 const NAME_AFTER = new RegExp(`(^|[^А-Яа-яЁё])(${WORDS.join("|")})(\\s+)([А-ЯЁ][а-яё]+)(?![а-яё])`, "g");
+// [24.12] her toys are named in one form too ("игрушка 23 см", "тонкая игрушка 11 см", "маленькая пробка 9 см"): after "с" and after
+// the verbs that take one in hand the name takes its case ("с игрушкой 18 см", "достаёт игрушку 23 см")
+const TOY_WORD: Record<string, "acc" | "ins"> = {
+  с: "ins", со: "ins", достаёт: "acc", достаёшь: "acc", вводит: "acc", убирает: "acc", вынимаешь: "acc", сжав: "acc", себе: "acc", приносит: "acc", берёт: "acc", меняешь: "acc",
+};
+const TOY_AFTER = new RegExp(`(^|[^А-Яа-яЁё])(${Object.keys(TOY_WORD).flatMap((w) => [w, cap(w)]).sort((x, y) => y.length - x.length).join("|")})(\\s+)((?:маленькая |тонкая )?)(игрушка|пробка)(?= \\d+ см)`, "g");
 export function declineRu(text: string): string {
-  return text.replace(NAME_AFTER, (m, pre: string, word: string, gap: string, name: string) => {
-    if (!RU_NAMES.has(name)) return m;
-    const c = PREP[word.toLowerCase()] ?? "gen";
-    return `${pre}${word}${gap}${declineName(name, c)}`;
-  });
+  return text
+    .replace(NAME_AFTER, (m, pre: string, word: string, gap: string, name: string) => {
+      if (!RU_NAMES.has(name)) return m;
+      const c = PREP[word.toLowerCase()] ?? "gen";
+      return `${pre}${word}${gap}${declineName(name, c)}`;
+    })
+    .replace(TOY_AFTER, (_m, pre: string, word: string, gap: string, adj: string, noun: string) => {
+      const c = TOY_WORD[word.toLowerCase()]!;
+      return `${pre}${word}${gap}${adj ? adj.replace(/ая $/, c === "acc" ? "ую " : "ой ") : ""}${noun.slice(0, -1)}${c === "acc" ? "у" : "ой"}`;
+    });
 }
 function wordingOf(e: LogEntry): number {
   const text = `${e.key}|${e.day}|${e.minute}|${e.turn}`;

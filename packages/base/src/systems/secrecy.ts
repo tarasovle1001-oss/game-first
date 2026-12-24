@@ -352,8 +352,11 @@ export function registerSecrecy(api: ModApi) {
     if (e.payload!.phase !== "night" || !n?.her) return;
     if (n.her.kind.startsWith("self_")) return void (n.her = undefined); // morning came before he was done: nothing happened
     if (n.her.kind === "fd_facesit") bs(ctx.state).heroine.orgasms += 1;
-    bs(ctx.state).power = clamp(bs(ctx.state).power + 1);
+    const kind = n.her.kind;
     n.her = undefined;
+    // [24.12] a game of play.yaml comes to what the game says (a step of her course, a depth of trance), not to a flat point of power
+    if (content.play.kinds.some((k) => k.id === kind)) return void ctx.emit("lead:ended", { kind });
+    bs(ctx.state).power = clamp(bs(ctx.state).power + 1);
   }, 70);
   onNightMinute((ctx) => {
     const b = bs(ctx.state);

@@ -81,6 +81,7 @@ export function registerSolo(api: ModApi) {
     if (b.solo.at < 0) b.solo.at = Math.round(day.left * (So.window[0] + ctx.rng.float() * (So.window[1] - So.window[0])));
     if (day.left > b.solo.at) return;
     if (!day.her || ["away", "with_you", "shopping", "quiet", "wash"].includes(day.her.task) || day.herOut || b.night) return;
+    if (b.sundayOut?.day === ctx.state.time.day) return; // [24.12] a day spent in another man's bed: she does not come home to her drawer
     if (ctx.state.where[HUSBAND] === BED) return; // not with him in the room
     const h = b.heroine;
     // the back way is for a woman who likes it, or whom a husband has taught to

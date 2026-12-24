@@ -219,10 +219,12 @@ export function registerHisNight(api: ModApi) {
       // bedroom; in the bathroom she is naked. Remove with the frames (claude/pics-backlog.md).
       const elsewhere = !!b.night.sex && state.where[HUSBAND] !== "home.bedroom";
       const wet = elsewhere && state.where[HUSBAND] === "home.bathroom";
+      // [24.12] a game of hers that the text sets in the bath, the sauna or the cafe kitchen is drawn there (play.yaml room / nude)
+      const game = type === "sleeping" ? undefined : content.play.kinds.find((k) => k.id === type || `${k.id}_cum` === type || `${k.id}_her` === type);
       return {
         type,
-        location: elsewhere ? "home.bedroom" : state.where[HUSBAND]!,
-        ...(wet && !(b.night.fin && !b.night.sex) ? { tags: { outfit: "naked", bare: "all" } } : {}),
+        location: elsewhere ? "home.bedroom" : (game?.room ?? state.where[HUSBAND]!),
+        ...((wet && !(b.night.fin && !b.night.sex)) || game?.nude ? { tags: { outfit: "naked", bare: "all" } } : {}),
         participants: [
           { id: WIFE, role: "wife" },
           ...third,

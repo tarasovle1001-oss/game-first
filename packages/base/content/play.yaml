@@ -134,9 +134,11 @@ kinds:
   - { id: kneel_serve, when: evening, power: 55, weight: 1, needs: [], end: { power: 1, confidence: -2, mood: 2 } }
   - { id: chore_undress, when: evening, power: 45, weight: 1, needs: [], end: { power: 0.5, arousal: 10, mood: 1 } }
   # [13.12 Alexey: "sauna, bath - yes; oil massage both ways"] sauna: the cafe has one (an upgrade)
-  - { id: oil_her, when: evening, power: 20, weight: 2, needs: [], end: { power: 0.5, arousal: 15, mood: 3 } }
-  - { id: bath_serve, when: evening, power: 30, weight: 2, needs: [], end: { power: 0.5, arousal: 12, mood: 3 } }
-  - { id: sauna_two, when: evening, power: 25, weight: 2, needs: [sauna], end: { power: 1, confidence: -2, arousal: 12, mood: 2 } }
+  # [24.12] room / nude: where the picture of the game is and that she has nothing on in it (the text says so; the two of them stay
+  # "in the bedroom" for the rules - as with sex "right here", only the picture key moves)
+  - { id: oil_her, when: evening, power: 20, weight: 2, needs: [], nude: true, end: { power: 0.5, arousal: 15, mood: 3 } }
+  - { id: bath_serve, when: evening, power: 30, weight: 2, needs: [], room: home.bathroom, nude: true, end: { power: 0.5, arousal: 12, mood: 3 } }
+  - { id: sauna_two, when: evening, power: 25, weight: 2, needs: [sauna], room: cafe.sauna, nude: true, end: { power: 1, confidence: -2, arousal: 12, mood: 2 } }
   # [13.12 Alexey: "only a course of dilators for him"] five evenings, a size up each time (dilators above); needs the set, which she buys herself
   - { id: dilator_course, when: evening, power: 45, weight: 3, needs: [dilators], act: dildo_him, end: { power: 1.5, confidence: -2, arousal: 12 } }
   # [13.12] rewards (the `reward` block): he rubs himself off against her in oil, "as it used to be", her hand to the end, her mouth
@@ -145,7 +147,7 @@ kinds:
   - { id: reward_come, when: reward, power: 25, weight: 3, needs: [free, hard], end: { comes: true, mood: 1, confidence: 1 } }
   - { id: reward_mouth, when: reward, power: 25, weight: 2, needs: [free, hard], act: blowjob, end: { comes: true, mood: 1, confidence: 2 } }
   # [13.12, plan section F] the cafe after closing: she in nothing but her apron, him by the kitchen table
-  - { id: apron_kitchen, when: evening, power: 35, weight: 2, needs: [free, hard], end: { power: 1, confidence: -1, arousal: 10, comes: true } }
+  - { id: apron_kitchen, when: evening, power: 35, weight: 2, needs: [free, hard], room: cafe.kitchen, end: { power: 1, confidence: -1, arousal: 10, comes: true } }
   # [13.12, plan section J] hypnosis (the `hypno` block): the pendulum makes him deeper; the rest needs a depth
   - { id: hypno_pendulum, when: evening, power: 40, weight: 3, needs: [free, hypno], end: { power: 1, arousal: 5 } }
   - { id: hypno_stroke, when: evening, power: 45, weight: 2, needs: [free, hard, hypno, trance2], phone: true, end: { power: 1.5, confidence: -2, comes: true } }

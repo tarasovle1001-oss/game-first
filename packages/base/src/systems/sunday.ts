@@ -10,7 +10,7 @@ import { actById, content } from "../content";
 import { bs, clamp, HUSBAND, WIFE } from "../state";
 import { changeHeroine } from "./heroine";
 import { flagOff, playOff } from "./kinks";
-import { isDayOff } from "./places";
+import { dayEndsAt, isDayOff } from "./places";
 import { changeHim } from "./rhythm";
 import { resolveSized } from "./taking";
 import { changeConfidence } from "./nerve";
@@ -174,7 +174,13 @@ export function registerSunday(api: ModApi) {
       const b = bs(ctx.state);
       if (e.payload!.phase !== "prep" || !isDayOff(ctx.state) || ctx.state.time.day < 2 || !b.day) return;
       if (b.sundayOut?.day === ctx.state.time.day) {
-        if (!b.sundayOut.back) back(ctx); // the evening came first: she is home for it anyway
+        if (!b.sundayOut.back) {
+          // the evening came first (he let the day go by in one move): she is home for it anyway - at the hour she comes home, not at the minute he started waiting
+          const m0 = ctx.state.time.minute;
+          ctx.state.time.minute = Math.max(m0, Math.min(S.cheat.backAt * 60, dayEndsAt(ctx.state)));
+          back(ctx);
+          ctx.state.time.minute = m0;
+        }
         return;
       }
       if (b.sundayAsk !== ctx.state.time.day || b.day.done.some((d) => d.startsWith("date_") || d === "date") || b.husband.tied || inTownAllDay(ctx)) return; // only when she asked to be taken out

@@ -136,7 +136,8 @@ function herDone(ctx: Ctx) {
       ctx.emit("her:browsed", {}); // [12.12] herplay.ts: the pharmacy counter and the other shelf
     }
     day.browse = false;
-    ctx.log("log.her.back");
+    // (back from a Sunday spent with someone else she has her own line: sunday.ts)
+    if (!(b.sundayOut?.day === ctx.state.time.day && !b.sundayOut.back)) ctx.log("log.her.back");
   }
   if (day.her?.task === "shopping") ctx.log("log.her.shop_done");
   if (day.her?.task === "solo") ctx.emit("solo:end");

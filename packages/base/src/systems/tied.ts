@@ -15,7 +15,7 @@ import { changeHeroine } from "./heroine";
 import { cruelNow } from "./hernight";
 import { endingOff, flagOff, playOff } from "./kinks";
 import { changeConfidence } from "./nerve";
-import { HALL, inTown } from "./places";
+import { HALL, inTown, isDayOff } from "./places";
 import { changeHim, onNightMinute } from "./rhythm";
 import { actOff } from "./kinks";
 import { hallVisits } from "./shift";
@@ -262,8 +262,22 @@ export function registerTied(api: ModApi) {
     const b = bs(ctx.state);
     const t = b.husband.tied;
     if (e.payload!.phase !== "prep" || !t) return;
-    const skipped = Math.min(b.day?.left ?? 0, Math.max(0, t.until - stamp(ctx.state)));
-    for (let i = 0, n = Math.min(3, Math.floor(skipped / T.visitEvery[1])); i < n; i++) visit(ctx);
+    const left = b.day?.left ?? 0;
+    const skipped = Math.min(left, Math.max(0, t.until - stamp(ctx.state)));
+    // [24.12] the lines of the skipped hours carry their own time, and a tie that ran out in them ends in them
+    // (was: all stamped with the minute he started waiting, and "a couple of hours" lasted until the first tick of the shift)
+    const m0 = ctx.state.time.minute;
+    const n = Math.min(3, Math.floor(skipped / T.visitEvery[1]));
+    for (let i = 0; i < n && b.husband.tied; i++) {
+      ctx.state.time.minute = m0 + Math.round(((i + 1) * skipped) / (n + 1));
+      visit(ctx);
+    }
+    if (b.husband.tied && t.until - stamp({ ...ctx.state, time: { ...ctx.state.time, minute: m0 } } as GameState) <= left) {
+      ctx.state.time.minute = m0 + skipped;
+      const room = t.room ?? BEDROOM;
+      untie(ctx, room === BATH ? "log.tied.untie.bath" : `log.tied.untie.${ctx.rng.int(1, 2)}`);
+    }
+    ctx.state.time.minute = m0;
   });
   api.events.on("shift:tick", pass);
   onNightMinute((ctx) => void (isTied(ctx.state) && (bs(ctx.state).night?.minute ?? 0) % 10 === 0 && pass(ctx)));
@@ -278,7 +292,8 @@ export function registerTied(api: ModApi) {
       const closing = ctx.state.time.day * 1440 + (content.balance.shift.opensAt + content.balance.shift.hours) * 60 + 5;
       const on = !playOff(ctx.state, "tied") && !flagOff(ctx.state, "her_lead");
       const longer = on && b.power >= T.dayPower && ctx.rng.chance(T.dayChance + (b.heroine.mood < 40 ? T.badMood : 0));
-      const shift = longer && b.power >= T.shiftPower && ctx.rng.chance(T.shiftShare);
+      // (a day off has no shift to lie through: then it is a few hours)
+      const shift = longer && b.power >= T.shiftPower && ctx.rng.chance(T.shiftShare) && !isDayOff(ctx.state);
       if (b.husband.tied) {
         if (!longer) return void untie(ctx, "log.tied.untie.morning");
         tie(ctx, shift ? closing : now + ctx.rng.int(T.hours[0], T.hours[1]) * 60);
@@ -333,6 +348,20 @@ export function registerTied(api: ModApi) {
   // the switch turned off in the middle of it: he is free at once
   api.events.on("kinks:changed", (ctx) => void (isTied(ctx.state) && playOff(ctx.state, "tied") && untie(ctx, null)));
 
+  // [24.12] a guest by the tied man (or her toy, or what a guest left) outranks the hall's small moments for the eyes that see everything:
+  // for those minutes she is with him, not at the tables (was: "serving" in the hall stayed the picture)
+  api.scenes.register({
+    id: "base.tied.guest",
+    priority: 75,
+    match(state) {
+      const b = bs(state);
+      const t = b.husband.tied;
+      const room = t?.room ?? BEDROOM;
+      if (!t || !t.scene || t.sceneAt === undefined || state.turn - t.sceneAt > 3 || state.where[HUSBAND] !== room || b.night?.sex || b.night?.her) return null;
+      const with_ = t.with && b.patrons[t.with] ? [{ id: t.with, role: "patron" }] : [];
+      return { type: t.scene, location: room, participants: [{ id: WIFE, role: "wife" }, { id: HUSBAND, role: "husband" }, ...with_] };
+    },
+  });
   api.scenes.register({
     id: "base.tied",
     priority: 15,

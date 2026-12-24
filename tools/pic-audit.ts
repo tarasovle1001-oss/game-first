@@ -42,7 +42,6 @@ const diffOf = (asked: Record<string, string>, loc: string, e: { room: string; t
   for (const k of new Set([...Object.keys(asked), ...Object.keys(e.tags)])) if (asked[k] !== e.tags[k]) d.push(`${k}:${asked[k] ?? "-"}>${e.tags[k] ?? "-"}`);
   return d.sort().join(" ");
 };
-const entry = (stem: string) => { for (const l of index.values()) for (const e of l) if (e.stem === stem) return e; return null; };
 const byStem = new Map<string, { room: string; tags: Record<string, string> }>(); for (const l of index.values()) for (const e of l) byStem.set(e.stem, e);
 let last = "", games = 0;
 for (const [bot, strat] of Object.entries(bots)) for (const preset of bot === "player" ? ["shy_curious", "curious", "domme"] : ["shy_curious", "curious", "hungry"]) for (const mode of ["hidden", "open"]) for (let seed = 1; seed <= +seeds; seed++) {
@@ -59,7 +58,7 @@ for (const [bot, strat] of Object.entries(bots)) for (const preset of bot === "p
     const key = sceneKey(fr.full);
     const sig = key + fr.details.map((d) => sceneKey(d)).join();
     if (sig === last) continue; last = sig;
-    const ex = `${bot}/${preset}/${mode}/${seed} d${s.time.day} ${s.time.phase} ${String(s.time.hour).padStart(2, "0")}:${String(s.time.minute).padStart(2, "0")}`;
+    const ex = `${bot}/${preset}/${mode}/${seed} d${s.time.day} ${s.time.phase} ${String(Math.floor(s.time.minute / 60) % 24).padStart(2, "0")}:${String(s.time.minute % 60).padStart(2, "0")}`;
     const got = packLayout(index, fr);
     let r = rows.get(key);
     if (!r) {
