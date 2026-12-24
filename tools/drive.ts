@@ -3,6 +3,7 @@
 //   npx tsx tools/drive.ts <file> ls [substring]          the actions on offer, numbered
 //   npx tsx tools/drive.ts <file> do <n|type> ['{payload}'] [xTimes]   dispatch; prints the new log lines, the scene and its picture key
 //   npx tsx tools/drive.ts <file> set path=value ...       write into state.mods.base (JSON values)
+//   npx tsx tools/drive.ts <file> rset path=value ...      write into the state itself (where.husband="home.bedroom")
 //   npx tsx tools/drive.ts <file> get path ...             print from state.mods.base
 //   npx tsx tools/drive.ts <file> auto <loving|away|owner|snoop|random> <moves> [until: phase=night | day=5 | has=path]
 //   npx tsx tools/drive.ts <file> cheat <type> ['{payload}']   an action that is not offered (cheats mod)
@@ -51,6 +52,7 @@ else if (cmd === "do") {
 }
 else if (cmd === "cheat") { s = engine.dispatch(s, { type: args[0]!, ...(args[1] ? { payload: JSON.parse(args[1]) } : {}) } as Action); show(); }
 else if (cmd === "set") { s = structuredClone(s); for (const kv of args) { const [p, v] = [kv.slice(0, kv.indexOf("=")), kv.slice(kv.indexOf("=") + 1)]; const keys = p.split("."); const last = keys.pop()!; const o = keys.reduce((x: any, k) => (x[k] ??= {}), bs(s) as any); o[last] = JSON.parse(v); } show(); }
+else if (cmd === "rset") { s = structuredClone(s); for (const kv of args) { const [p, v] = [kv.slice(0, kv.indexOf("=")), kv.slice(kv.indexOf("=") + 1)]; const keys = p.split("."); const last = keys.pop()!; const o = keys.reduce((x: any, k) => (x[k] ??= {}), s as any); o[last] = JSON.parse(v); } show(); }
 else if (cmd === "get") { for (const p of args) console.log(p, "=", JSON.stringify(path(bs(s), p))); }
 else if (cmd === "auto") {
   const strat = { loving: lovingStrategy, away: awayStrategy, owner: ownerStrategy, snoop: snoopStrategy, random: randomStrategy }[args[0]!] ?? lovingStrategy;

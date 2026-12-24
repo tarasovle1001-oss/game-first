@@ -345,6 +345,11 @@ export function registerSecrecy(api: ModApi) {
     ctx.log(`log.lead.${kind}.start`);
     ctx.emit("lead", { kind });
   });
+  // [24.12] While her night goes on (a game of hers, or him seeing to himself beside her) he does not chat, undress her, send her to the
+  // shower or up to a lodger: those cut across the scene and its lines went on regardless ("On your knees" - "Go and wash" - the next
+  // beat of the game). He can wait, or get up and walk out, which is his answer. What he allows and forbids stays: that is talk about rules.
+  const NOT_DURING_HERS = new Set(["base/talk", "base/strip", "base/send-wash", "base/send-up", "base/wish", "base/promise"]);
+  api.actions.gate((state, a) => !bs(state).night?.her || !NOT_DURING_HERS.has(a.type));
   /** Her night, beat by beat: two lines on the way, then what it came to. He lies there; the waits are short and stop on every beat. */
   // he sleeps through the rest of it: it still came to what it came to
   api.events.on("phase:exit", (ctx, e) => {

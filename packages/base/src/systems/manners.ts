@@ -148,6 +148,12 @@ export function registerManners(api: ModApi) {
   const lookCheck = (ctx: { state: GameState; log: (k: string, p?: Record<string, string | number>) => void }) => {
     const b = bs(ctx.state);
     const level = lookLevel(ctx.state);
+    // [24.12] a look he did not answer does not wait for ever: once they are in different rooms (or she has taken it off again) his
+    // silence was the answer (was: "You look good, stay like that" offered in town, at night, tied upstairs - days later)
+    if (b.lookAsk && (ctx.state.where.husband !== ctx.state.where.wife || level < b.lookAsk.level)) {
+      b.lookSeen = Math.max(b.lookSeen ?? 0, Math.min(level, b.lookAsk.level));
+      b.lookAsk = undefined;
+    }
     if (b.lookSeen === undefined || ctx.state.time.day <= 1) return void (b.lookSeen = Math.max(b.lookSeen ?? 0, level));
     if (level <= b.lookSeen || b.lookAsk || b.lookNo === ctx.state.time.day) return;
     if (ctx.state.where.husband !== ctx.state.where.wife || b.encounter || b.caught || b.reaction || b.night?.sex || b.ask || b.approach) return;
@@ -162,7 +168,7 @@ export function registerManners(api: ModApi) {
     id: LOOK_REACT,
     labelKey: "action.look",
     describe: (a) => ({ key: `action.look.${a.payload!.how}` }),
-    enumerate: (state) => (bs(state).lookAsk ? ["like", "silent", "change", "row"].map((how) => ({ type: LOOK_REACT, payload: { how } })) : []),
+    enumerate: (state) => (bs(state).lookAsk && state.where.husband === state.where.wife ? ["like", "silent", "change", "row"].map((how) => ({ type: LOOK_REACT, payload: { how } })) : []),
     apply(ctx, a) {
       const b = bs(ctx.state);
       const h = b.heroine;
@@ -195,6 +201,13 @@ export function registerManners(api: ModApi) {
       }
       ctx.log(`log.look.${how}.${mode}`, { outfit: `outfit.${ask.outfit}` });
     },
+  });
+  // (the evening or the afternoon is over and he never said a word about it: silence it was)
+  api.events.on("phase:exit", (ctx) => {
+    const b = bs(ctx.state);
+    if (!b.lookAsk) return;
+    b.lookSeen = Math.max(b.lookSeen ?? 0, b.lookAsk.level);
+    b.lookAsk = undefined;
   });
   // at night she has a word about it
   api.events.on("phase:enter", (ctx, e) => {

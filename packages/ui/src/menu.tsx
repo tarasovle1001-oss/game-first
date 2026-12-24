@@ -84,6 +84,7 @@ export function ActionMenu({ state, t, lang, act, open = false }: { state: GameS
   trail.current.set(state.turn, path);
   const b = bs(state);
   const phase = state.time.phase;
+  const phaseKey = phase === "prep" && isDayOff(state) ? "dayoff" : phase; // [24.12] a day off is not "get the place ready to open"
   const all = engine.listActions(state).filter((a) => !ELSEWHERE.has(a.type));
   const isWait = (a: Action) => a.type === WAIT || a.type === PREP_WAIT || a.type === NIGHT_WAIT;
   // [01.12] watching everything: the waits come from the transparent view (what she does out of his sight is a scene too: 1/5/15, stops on a change)
@@ -192,7 +193,7 @@ export function ActionMenu({ state, t, lang, act, open = false }: { state: GameS
   const crumbs = (...parts: string[]) => (
     <div className="crumbs2">
       <button className="crumb" onClick={() => setPath({ at: "root" })}>
-        {t(`base.phase.${phase}`)}
+        {t(`base.phase.${phaseKey}`)}
       </button>
       {parts.map((p, i) => (
         <span key={i}>
@@ -384,9 +385,9 @@ export function ActionMenu({ state, t, lang, act, open = false }: { state: GameS
   const hot = () => (letter < LETTERS.length ? LETTERS[letter++]!.toUpperCase() : undefined);
   return (
     <div className="menu2">
-      <div className="m-title">{t(`base.phase.${phase}`)}</div>
+      <div className="m-title">{t(`base.phase.${phaseKey}`)}</div>
       <div className="muted small m-hint">
-        {phase === "prep" && b.day?.busy ? t("ui.busy", { what: t(`day.${b.day.busy.id}`), minutes: b.day.busy.left }) : t(`ui.act.hint.${phase}`)}
+        {phase === "prep" && b.day?.busy ? t("ui.busy", { what: t(`day.${b.day.busy.id}`), minutes: b.day.busy.left }) : t(`ui.act.hint.${phaseKey}`)}
       </div>
       {urgent.length > 0 && <div className="m-section warn">{t(b.encounter && state.where[HUSBAND] !== b.encounter.loc ? "ui.urgent.away" : "ui.urgent")}</div>}
       {urgent.length > 0 && b.reaction && (() => {
@@ -461,7 +462,7 @@ export function ActionMenu({ state, t, lang, act, open = false }: { state: GameS
           <Item tone="her" disabled title={herName} sub={t("ui.her.far", { name: herName, where: t(`loc.${state.where[WIFE]}`) })} />
         ))
       )}
-      {(direct.length > 0 || folders.length > 0) && <div className="m-section">{t(`ui.todo.${phase}`)}</div>}
+      {(direct.length > 0 || folders.length > 0) && <div className="m-section">{t(`ui.todo.${phaseKey}`)}</div>}
       {direct.map((a, i) => {
         const [title, dur] = splitDuration(label(a));
         return <Item key={`d${i}`} hot={hot()} title={title} sub={hintOf(a)} right={dur} onClick={() => act(a)} />;

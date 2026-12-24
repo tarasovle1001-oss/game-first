@@ -5435,3 +5435,7 @@ scene.tied_watch_sex_cum: "Tied, watching: the guest comes in her"
 scene.tied_blind_bj_cum: "Blindfolded: the \"toy\" comes in her mouth"
 scene.tied_blind_sex_cum: "Blindfolded: the \"toy\" comes in her"
 scene.under_table_her: "Under the table: she comes"
+# [24.12] the day off has its own headers (was: "Preparation - get the place ready to open" on a Sunday)
+base.phase.dayoff: "Day off"
+ui.act.hint.dayoff: "The cafe is closed. The day is yours until the evening."
+ui.todo.dayoff: "During the day"

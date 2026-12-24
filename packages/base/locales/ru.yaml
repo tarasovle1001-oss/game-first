@@ -5435,3 +5435,7 @@ scene.tied_watch_sex_cum: "Привязан, смотрит: гость конч
 scene.tied_blind_bj_cum: "С повязкой: \"игрушка\" кончает ей в рот"
 scene.tied_blind_sex_cum: "С повязкой: \"игрушка\" кончает в неё"
 scene.under_table_her: "Под столом: она кончает"
+# [24.12] the day off has its own headers (was: "Preparation - get the place ready to open" on a Sunday)
+base.phase.dayoff: "Выходной"
+ui.act.hint.dayoff: "Кафе закрыто. День ваш - до вечера."
+ui.todo.dayoff: "Днём"
