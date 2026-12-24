@@ -317,10 +317,12 @@ export function registerHerPlay(api: ModApi) {
       if (hasItem(ctx.state, "sleeping_pills") && !playOff(ctx.state, "sleeping_pills") && !flagOff(ctx.state, "her_lead") && plans && ctx.rng.chance(U.chance)) {
         useDose(ctx, "sleeping_pills");
         n.play.drugged = true;
+        n.play.rolled = true; // [24.12] tonight she is waiting for him to fall asleep: no evening game of hers on top of the pill ("on your knees" to a man she has just drugged)
         ctx.log("log.pills.slipped", undefined, ["unseen"]);
       } else if (plans && (b.husband.trance ?? 0) >= 3 && !playOff(ctx.state, "hypno_sleep") && !flagOff(ctx.state, "her_lead") && ctx.rng.chance(P.hypno.sleepChance)) {
         // [13.12] no pill needed: a snap of her fingers and he sleeps the night through
         n.play.drugged = true;
+        n.play.rolled = true;
         n.play.drowsy = true;
         changeHim(ctx, "energy", P.use.pills.energy, "hypno");
         ctx.log("log.hypno.sleep_snap");
@@ -417,7 +419,7 @@ export function registerHerPlay(api: ModApi) {
     const pools: { id: "plain" | "guest" | "power" | "dayoff"; n: number }[] = [{ id: "plain", n: C.plain }, { id: "plain", n: C.plain }];
     // (in a hidden marriage her thoughts of the guest are "he sits there and knows nothing": not on an evening she has just told him)
     if (guest && !(b.mode !== "open" && b.retroDay === ctx.state.time.day)) pools.push({ id: "guest", n: C.guest }, { id: "guest", n: C.guest });
-    if (b.power >= 25 && !flagOff(ctx.state, "her_lead")) pools.push({ id: "power", n: C.power });
+    if (b.power >= 25 && !flagOff(ctx.state, "her_lead") && !b.night?.play?.drugged) pools.push({ id: "power", n: C.power }); // (no errands for a man she wants asleep)
     if (isDayOff(ctx.state)) pools.push({ id: "dayoff", n: C.dayoff });
     const said = (b.eveSaid = b.eveSaid ?? []);
     for (let i = 0; i < 6; i++) {

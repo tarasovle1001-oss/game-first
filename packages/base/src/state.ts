@@ -409,7 +409,7 @@ export interface BaseState {
   sold?: { day: number; patrons: string[] }; // [24.12] the men he took money from today for something of hers
   sundayAsk?: number; // the Sunday she asked to be taken out
   sundayOut?: { day: number; patron?: string; back?: boolean }; // [13.12] she spends this Sunday somewhere else (sunday.ts) // the day she last did it
-  plug?: { day: number; buzz: number; came?: boolean; last?: number }; // [13.12] a toy in him for the shift, her remote in her pocket (cafeplay.ts)
+  plug?: { day: number; buzz: number; came?: boolean; last?: number; thought?: number }; // [13.12] a toy in him for the shift, her remote in her pocket (cafeplay.ts)
   holeToday?: { day: number; n: number }; // how many times she has gone there today
   hugeSaid?: { day: number; list: string[] }; // which lines about a big guest have been said today
   merit?: { why: string; day: number }; // [13.12] what he has earned a reward for: he made her come, served her, a quiet day (herplay.ts)

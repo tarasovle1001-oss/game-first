@@ -121,7 +121,13 @@ export function registerCafePlay(api: ModApi) {
         if (i === 5 && pl.last === 5) return; // an empty hall: once is enough
         pl.last = i;
         ctx.log(`log.plug.buzz.${i}`);
-        if (atTable && ctx.rng.chance(0.4)) ctx.log(`thought.plug.buzz.${ctx.rng.int(1, 3)}`, undefined, THOUGHT); // (her thought is about the guests watching him: not in an empty hall)
+        if (atTable && ctx.rng.chance(0.4)) {
+          // [24.12] not the same thought twice running ("pressed it when he leaned over to the prettiest guest", ten minutes apart)
+          let th = ctx.rng.int(1, 3);
+          if (th === pl.thought) th = (th % 3) + 1;
+          pl.thought = th;
+          ctx.log(`thought.plug.buzz.${th}`, undefined, THOUGHT);
+        } // (her thought is about the guests watching him: not in an empty hall)
       }
       glance(ctx, "serve_toy", ctx.state.where[HUSBAND]!, [{ id: HUSBAND, role: "husband" }, { id: WIFE, role: "wife" }], undefined, 2, true);
       return;
