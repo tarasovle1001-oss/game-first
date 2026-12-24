@@ -23,18 +23,18 @@
 | `bed:started` | act, public, shift, third | marriage.ts | hisnight.ts, crowd.ts, herplay.ts, herside.ts, marriage.ts, mind.ts, rhythm.ts, terms.ts |
 | `bed:turn` | - | scene.ts | rhythm.ts |
 | `body:take` | size, stage, steps, take, zone | taking.ts | - |
-| `bought` | id, kind | day.ts, herplay.ts | - |
+| `bought` | id, kind | day.ts, herplay.ts | back.ts |
 | `caught` | act, patron | secrecy.ts | - |
 | `caught:resolved` | choice, how | secrecy.ts | expectations.ts, memories.ts, mind.ts |
 | `cellar:opened` | add, base, stars | cellar.ts | - |
 | `couple:about` | say | terms.ts | - |
 | `couple:allow` | item, say | terms.ts | terms.ts |
 | `couple:dare` | id, ok, patron | terms.ts | - |
-| `couple:evening` | do | herplay.ts | - |
+| `couple:evening` | do | herplay.ts | back.ts |
 | `couple:guest` | do, patron | couple.ts | mind.ts, terms.ts |
 | `couple:heard` | how, topic | couple.ts | memories.ts, mind.ts, terms.ts |
 | `couple:kiss-after` | - | expectations.ts | - |
-| `couple:permit` | act, patron, say, tone | terms.ts | - |
+| `couple:permit` | act, patron, say, tone | terms.ts | back.ts |
 | `couple:press` | ok | terms.ts | - |
 | `couple:stance` | patron, say | terms.ts | - |
 | `couple:talk` | do, ok | couple.ts, rhythm.ts | annoy.ts, mind.ts, rhythm.ts, terms.ts |
@@ -71,7 +71,7 @@
 | `group:round` | heat, her | floor.ts | - |
 | `gym:met` | act, intimate, patron | day.ts | - |
 | `her:afternoon` | came, patron | day.ts | memories.ts |
-| `her:answered` | kind, say | herside.ts | herside.ts |
+| `her:answered` | kind, say | herside.ts | back.ts, herside.ts |
 | `her:approached` | kind | herside.ts | - |
 | `her:asked` | act, patron | terms.ts | - |
 | `her:bought` | id, kind | day.ts, herplay.ts | memories.ts, solo.ts |
@@ -91,7 +91,7 @@
 | `hole:started` | invite, men | hole.ts | - |
 | `hotel:sent-up` | act, brief, patron, stays | hotel.ts | - |
 | `hotel:towels` | act, hours, kind, patron | hotel.ts | - |
-| `husband:act` | act, came, outcome, pleasure, turns | scene.ts, floor.ts | manners.ts, secrecy.ts |
+| `husband:act` | act, came, outcome, pleasure, turns | scene.ts, floor.ts | back.ts, manners.ts, secrecy.ts |
 | `husband:alone` | thought, toy | alone.ts | - |
 | `husband:came_touch` | from | alone.ts, cafeplay.ts, couple.ts, herplay.ts, herside.ts, hole.ts, tied.ts | nerve.ts, pictures.ts, rhythm.ts |
 | `husband:caught_alone` | toy | alone.ts | - |
@@ -139,7 +139,7 @@
 | `solo:end` | - | day.ts | solo.ts |
 | `solo:minute` | - | day.ts | solo.ts |
 | `sunday:back` | came, patron | sunday.ts | - |
-| `sunday:date` | event, what | sunday.ts | - |
+| `sunday:date` | event, what | sunday.ts | back.ts |
 | `tied:guest` | act, came, kind, patron | tied.ts | - |
 | `tied:visit` | how | tied.ts | - |
 | `trouble:breakdown` | cost, what | economy.ts | - |

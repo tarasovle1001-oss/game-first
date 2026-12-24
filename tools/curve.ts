@@ -33,7 +33,7 @@ const rows: Record<string, Record<number, Snap[]>> = {}; const perBot: Record<st
 const totals: Record<string, Record<string, number[]>> = {};
 const bad: string[] = [];
 for (const preset of ["ordinary", "shy_curious", "curious", "hungry"]) for (const mode of ["hidden", "open"]) for (const [bot, strat] of Object.entries(BOTS)) for (let seed = 1; seed <= +seeds; seed++) {
-  let s: GameState = engine.init(seed * 31 + 7, { base: { preset, mode } as never });
+  let s: GameState = engine.init(seed * 31 + 7, { base: { preset, mode, ...(process.env.PACE ? { pace: Number(process.env.PACE) } : {}) } as never });
   const row = `${preset}/${mode}`; let moves = 0; let seenDay = 0; let lastLog = 0;
   const sum: Record<string, number> = { income: 0, tips: 0, rent: 0, interest: 0, supplies: 0, zeroDays: 0, repaid: 0, herGames: 0, guestTier5Days: 0, hisCame: 0, herCame: 0 };
   let zeroToday = false;

@@ -210,6 +210,8 @@ function moodAbout(ctx: Ctx, kindly: boolean): Mood | null {
   return options.length > 0 ? ctx.rng.weighted(options) : null;
 }
 
+/** [25.12] The pace slider as a multiplier: 0 -> x0.25, 25 -> x0.5, 50 -> x1, 75 -> x2, 100 -> x4. */
+export const paceOf = (state: GameState): number => Math.pow(2, ((bs(state).pace ?? 50) - 50) / 25);
 export function registerHerPlay(api: ModApi) {
   // === things from the shops ===========================================================================
   // she brings one home from a trip to the shops, from her own purse: at most one thing a trip
@@ -675,11 +677,26 @@ export function registerHerPlay(api: ModApi) {
       const b = bs(ctx.state);
       if (e.payload!.phase !== "prep") return;
       if (b.powerMorning !== undefined) {
-        const gain = b.power - b.powerMorning;
+        // [25.12 Alexey: "sliders must matter: some want the slide in a week or two, some play for months"] the pace slider scales the
+        // day's change of her power and of her traits, both ways; the daily cap moves with it
+        const m = paceOf(ctx.state);
+        const gain = (b.power - b.powerMorning) * (Math.abs(b.power - b.powerMorning) <= 40 ? m : 1);
+        const cap = P.pace.perDay * m;
         // (a leap of dozens in a day is not play: a cheat, a scenario or a test set it - that stays as set)
-        if (gain > P.pace.perDay && gain <= 40) b.power = clamp(b.powerMorning + P.pace.perDay + (gain - P.pace.perDay) * P.pace.over);
+        b.power = clamp(b.powerMorning + (gain > cap && gain <= 40 * m ? cap + (gain - cap) * P.pace.over : gain));
+        if (m !== 1 && b.traitsMorning) {
+          const h = b.heroine;
+          for (const [k, was] of Object.entries(b.traitsMorning)) {
+            const now = k === "sizeTaste" ? h.sizeTaste : (h.traits as Record<string, number>)[k];
+            if (now === undefined || Math.abs(now - was) > 25) continue; // (set by hand or by a scenario)
+            const scaled = clamp(was + (now - was) * m);
+            if (k === "sizeTaste") h.sizeTaste = scaled;
+            else (h.traits as Record<string, number>)[k] = scaled;
+          }
+        }
       }
       b.powerMorning = b.power;
+      b.traitsMorning = { ...(b.heroine.traits as Record<string, number>), sizeTaste: b.heroine.sizeTaste };
     },
     90, // before anything of the morning reads her power
   );

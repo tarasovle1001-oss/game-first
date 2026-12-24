@@ -20,6 +20,9 @@ export function NewGame({ t, seed, card, onStart, onCancel, onKeep }: { t: T; se
   const [body, setBody] = useState({ vagina: 0, anus: 0, mouth: 0, ...(kept?.body ?? {}) });
   const [bodiesOpen, setBodiesOpen] = useState(!!kept?.body);
   const [desire, setDesire] = useState(kept?.desire ?? content.body.husband.desire);
+  // [25.12] how fast she changes: x0.25 .. x4 of the tuned pace. The hint says what that means in weeks.
+  const [pace, setPace] = useState(kept?.pace ?? 50);
+  const paceWeeks = Math.max(1, Math.round(4 / Math.pow(2, (pace - 50) / 25)));
   const [open, setOpen] = useState(kept?.mode === "open");
   const [seedText, setSeedText] = useState(String(seed));
   const [name, setName] = useState(card?.name || t("ui.newgame.name.default"));
@@ -70,6 +73,8 @@ export function NewGame({ t, seed, card, onStart, onCancel, onKeep }: { t: T; se
             {TRAITS.filter((x) => !x.hidden).map(({ id: k, default: d }) => slider(t(`trait.${k}`), traits[k] ?? d, (v) => setTraits({ ...traits, [k]: v })))}
             {slider(t("stat.sizeTaste"), sizeTaste, setSizeTaste)}
             {slider(t("ui.newgame.desire"), desire, setDesire)}
+            {slider(t("ui.newgame.pace"), pace, setPace)}
+            <p className="muted">{t("ui.newgame.pace.hint", { weeks: paceWeeks })}</p>
             <div className="cap gap">{t("ui.new.attrs")}</div>
             {ATTRS.map((a) => (
               <div key={a} title={t(`attr.${a}.about`)}>
@@ -167,6 +172,7 @@ export function NewGame({ t, seed, card, onStart, onCancel, onKeep }: { t: T; se
                 traits,
                 sizeTaste,
                 desire,
+                ...(pace !== 50 ? { pace } : {}),
                 husband,
                 ...(bodiesOpen ? { body } : {}),
                 name,

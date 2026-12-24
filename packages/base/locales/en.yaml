@@ -5757,3 +5757,13 @@ action.regular.schoolboy.b: "\"I do not remember fractions. But cocoa is on the 
 log.regular.schoolboy.answer.a: "The two of you work at it for twenty minutes. It comes out at the third try, and the mistake was yours. Tommy is generous enough not to mention it."
 log.regular.schoolboy.answer.b: "You set a cocoa in front of him. He does the sum himself, with a froth moustache, and shows you the answer the way one shows a catch."
 log.regular.schoolboy.3: "Tommy comes with his mother. She puts a box of chocolates on the bar. \"He brought home a good mark in maths. Says it is a good place to think.\" The corner table is called Tommy's now."
+
+# [25.12] the pace slider on the new-game screen
+ui.newgame.pace: "How fast she changes"
+ui.newgame.pace.hint: "About {weeks} wk to the halfway point for an ordinary wife in an open marriage (power 50). A shy one and a hidden marriage take longer, a hungry one less. Left: a game of months; right: the slide in a week or two."
+
+# [25.12] his effort wins a little of her back (play.yaml: back) - her thought, once a day
+thought.back.1: "He was there today. I noticed. And I needed it more than I thought."
+thought.back.2: "Odd: he only has to try, and all the rest seems not to matter so much."
+thought.back.3: "It was good with him today. Just good, with nothing to add."
+thought.back.4: "He had his say, and I did not feel like arguing."

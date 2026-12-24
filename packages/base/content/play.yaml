@@ -111,6 +111,18 @@ sunday:
 # above that only the share `over` stays. A bold wife in an open marriage used to gain 6-10 a day (100 by the third week);
 # this holds her near 5 a day. hisNight: a night on which he made her come himself takes this much of it back, once a day.
 pace: { perDay: 4, over: 0.15, hisNight: 0.5 }
+# [25.12 Alexey: "ways back, by the player's effort; with no effort she slides anyway"] What wins a little of her back, and the most a
+# day can win (cap). Each line: what it gives; fidelity up, power down, openness down. A day's total never goes past cap, so at the
+# tuned pace a husband who does all of it holds her about where she is in a hidden marriage and only slows her in an open one;
+# with the pace slider to the left he can turn it round.
+back:
+  cap: { fidelity: 1.2, power: 1.5, openness: 0.6 }
+  date: { fidelity: 1.2, power: 1, openness: 0.3 }      # a Sunday date he took her on
+  evening: { fidelity: 0.2 }                           # tea, a series, "how was your evening" - each, up to the cap
+  cameHer: { fidelity: 0.4, power: 0.3 }                # he made her come himself
+  firm: { fidelity: 0.3, power: 0.5, openness: 0.3 }    # "not again" / "no" when she asks or tells
+  protect: { fidelity: 0.5, power: 0.3 }                # he stepped in for her when a guest would not take no
+  gift: { fidelity: 0.4 }                               # a present from town
 phone: { plain: 4, cheat: 4, aloud: 3, aloudChance: 0.5, tier: 5 } # a game with `phone: true`: lines per pool; how often she says it aloud in an open marriage; how far it has gone with a man for him to be the one writing
 # [24.12] The ladder of her power. With everything at 30+ a month went by with almost none of these (2-9 games in 60 evenings: power
 # was under 30 on 40-55 of them), and then they all opened at once. Now the gentle ones come first and it gets sharper as she goes:

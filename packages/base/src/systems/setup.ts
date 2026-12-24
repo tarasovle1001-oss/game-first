@@ -19,6 +19,8 @@ export interface BaseSetup {
   body?: Partial<Record<"vagina" | "anus" | "mouth", number>>; // how stretched each zone of hers starts, 0..100
   mode?: Mode;
   desire?: number;
+  /** [25.12] How fast she changes, 0..100 (50 = as tuned): her power and her traits move this much faster or slower. See paceOf. */
+  pace?: number;
   /** What she is made of, 0..100 each: charm, wit, stamina, composure. */
   attrs?: Partial<Record<"charm" | "wit" | "stamina" | "composure", number>>;
   /** Her name, as the menus address her. */
@@ -57,6 +59,7 @@ export function registerSetup(api: ModApi) {
         for (const id of setup.latents) if (content.latents.some((l) => l.id === id)) h.latents[id] = true;
       }
       if (typeof setup.desire === "number") h.marriage.desire = clamp(setup.desire);
+      if (typeof setup.pace === "number") bs(ctx.state).pace = clamp(setup.pace);
       const card = setup.card === undefined ? null : readCard(setup.card);
       if (card) {
         h.card = { ...card, setup: undefined };
