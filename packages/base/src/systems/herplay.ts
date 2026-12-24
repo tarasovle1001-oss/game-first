@@ -779,7 +779,7 @@ export function registerHerPlay(api: ModApi) {
       const done = n.play?.together ?? [];
       // [24.12] "how was your evening" needs an evening in the hall: not on the day off
       // ...and not on an evening she has already told him about it herself ("today I... are you angry?" - then "how was it?" - "the usual")
-      return P.together.filter((t) => !done.includes(t.id) && !(t.id === "listen" && (isDayOff(state) || b.retroDay === state.time.day))).map((t) => ({ type: TOGETHER, payload: { do: t.id } }));
+      return P.together.filter((t) => !done.includes(t.id) && !(t.id === "listen" && (isDayOff(state) || (b.mode !== "open" && b.retroDay === state.time.day)))).map((t) => ({ type: TOGETHER, payload: { do: t.id } }));
     },
     apply(ctx, a) {
       const b = bs(ctx.state);
