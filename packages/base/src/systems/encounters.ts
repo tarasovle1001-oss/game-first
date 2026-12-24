@@ -886,7 +886,9 @@ export function registerEncounters(api: ModApi) {
     priority: 90,
     match(state): SceneDesc | null {
       const f = bs(state).shift?.fin;
-      if (!f || bs(state).encounter || ((bs(state).shift?.tick ?? 0) >= f.until && state.turn - (f.turn ?? -99) >= ENDING_MOVES) || !onScreen(state, f.loc)) return null;
+      const tick = bs(state).shift?.tick ?? 0;
+      // [24.12] ...and never long after it: three moves can be three hours of waiting (the ending of 20:08 was still the picture at 21:10)
+      if (!f || bs(state).encounter || (tick >= f.until && (state.turn - (f.turn ?? -99) >= ENDING_MOVES || tick - f.until > 20)) || !onScreen(state, f.loc)) return null;
       // a group that has finished: the picture is all of them after it, not one man's ending
       if ((f.men ?? 0) >= 2) return { type: "group_after", location: f.loc, participants: [{ id: WIFE, role: "wife" }, { id: f.patron, role: "patron" }], tags: { outfit: dressOf(state), men: String(f.men) } };
       return { type: FIN_SCENE[f.place] ?? actById(f.act).scene, location: f.loc, participants: [{ id: WIFE, role: "wife" }, { id: f.patron, role: "patron" }], tags: { outfit: dressOf(state), fin: f.place, ...(f.lock ? { lock: "1" } : {}) } };
