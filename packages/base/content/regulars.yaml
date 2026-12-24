@@ -9,6 +9,11 @@ stories:            # steps: how many evenings the story takes; ask: the step wh
   - { id: trucker, steps: 4, ask: 1, reward: { hint: true, bottles: { base: rum, add: coffee, stars: 4, n: 3 } } }
   - { id: cook, steps: 4, ask: 2, needs: dish, reward: { dish: true, times: 3 } }
   - { id: couple, steps: 3, ask: 2, reward: { mood: 4, reputation: 1 } }
+  # [25.12] second portion (Alexey: "add them, I will look; plain English names")
+  - { id: writer, steps: 4, ask: 3, reward: { reputation: 3, mood: 2 } }
+  - { id: baker, steps: 4, ask: 2, needs: dish, reward: { dish: true, times: 2, mood: 2 } }
+  - { id: neighbour, steps: 4, ask: 1, reward: { money: 300, reputation: 1 } }
+  - { id: schoolboy, steps: 3, ask: 2, reward: { mood: 4, reputation: 2 } }
 cat:
   fromDay: 5
   bowl: 30

@@ -1,3 +1,0 @@
-import { promptFor } from "../packages/base/src";
-const parse = (key: string) => { const [type, roles, location, t = ""] = key.split("/"); const tags: any = {}; for (const kv of t.split(",").filter(Boolean)) { const i = kv.indexOf("="); tags[kv.slice(0, i)] = kv.slice(i + 1); } return { type, location, participants: roles!.split("+").map((r) => ({ id: r, role: r })), tags } as any; };
-for (const k of process.argv.slice(2)) { const p = promptFor(parse(k)); console.log("KEY " + k + "\n  + " + p.positive + "\n  - " + p.negative.slice(0, 260) + (p.empty.length ? "\n  EMPTY " + p.empty.join(" ") : "") + "\n"); }

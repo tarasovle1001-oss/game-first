@@ -25,6 +25,7 @@ const reward = (ctx: Ctx, id: string) => {
   const b = bs(ctx.state);
   const w = R.stories.find((s) => s.id === id)!.reward;
   if (w.reputation) addReputation(ctx, w.reputation);
+  if (w.money) addMoney(ctx, w.money, "regular");
   if (w.mood) {
     changeHeroine(ctx, "mood", w.mood, "regular");
     changeHim(ctx, "mood", w.mood, "regular");

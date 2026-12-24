@@ -72,6 +72,26 @@ function wifeWords(t: Record<string, string>, scene: string, wife?: CastCard): s
   return words;
 }
 
+/**
+ * [25.12 Alexey] How wet, dishevelled and sweaty she is in this scene (prompt.yaml: body), in words that fit what she has on:
+ * juice where her lower half is in view, wet panties where only they are, nothing where she is dressed and covered.
+ */
+export function bodyWords(type: string, wear: string): string[] {
+  const B = P.body_words;
+  const spec = (P.body[type] ?? "dry").split(" ");
+  const kind = spec[0]!;
+  if (kind === "water" || kind === "steam" || kind === "oil") return [B[kind] ?? ""];
+  const nude = /completely nude/i.test(wear);
+  const lower = nude || /no panties|\bpussy\b/i.test(wear);
+  const panties = !lower && /panties/i.test(wear);
+  const level = kind === "wet2" ? 2 : kind === "wet1" ? 1 : kind === "bare1" && lower ? 1 : 0;
+  const out: string[] = [];
+  if (level > 0) out.push(lower ? (B[`wet${level}`] ?? "") : panties ? (B[`panties${level}`] ?? "") : "");
+  if (spec.includes("messy")) out.push(B.messy ?? "", nude ? "" : (B.messy_clothes ?? ""));
+  if (spec.includes("sweat")) out.push(B.sweat ?? "");
+  return out.filter(Boolean);
+}
+
 const SIZE_TAG: Record<string, string> = { patron: "size", patron2: "size2", patron3: "size3", husband: "hsize" };
 
 type Role = "wife" | "husband" | "patron" | "patron2" | "patron3" | "watcher";
@@ -180,7 +200,7 @@ export function promptFor(desc: SceneDesc, castId = "default", wife?: CastCard):
 
   const regions: Record<string, string> = {};
   const sceneWords = isDetail ? detailWords : booru || slot("scene");
-  const her = wifeWords(t, sceneWords, cast.wife);
+  const her = [...wifeWords(t, sceneWords, cast.wife), ...bodyWords(desc.type, wifeWords(t, sceneWords, cast.wife).join(", "))];
   const herNude = !!P.her_nude_when && new RegExp(P.her_nude_when, "i").test(`${sceneWords}, ${her.join(", ")}`);
   const exposed = !!P.penis_when && new RegExp(P.penis_when, "i").test(sceneWords) && !(P.penis_unless && new RegExp(P.penis_unless, "i").test(sceneWords));
   for (const role of drawn) {
@@ -193,9 +213,9 @@ export function promptFor(desc: SceneDesc, castId = "default", wife?: CastCard):
       regions[role] = join([role === "wife" ? "female hand" : "male hand", (card?.appearance ?? "").split(",").map((w) => w.trim()).filter((w) => /skin|tan/.test(w)).join(", "), role === "wife" ? "wedding ring" : ""]);
       continue;
     }
-    // [24.12] the "she is wet" rules name her panties: with nothing on, or with none under the dress, those words go ("completely nude ... wet panties")
-    const noPanties = /completely nude|no panties/i.test(her.join(", "));
-    const herRules = fired.flatMap((r) => (r.her ? [noPanties ? r.her.split(",").map((w) => w.trim()).filter((w) => !/panties|stain/.test(w)).join(", ") : r.her] : []));
+    // [25.12] "her body shows" (hip bones, groin, navel) only where it does: on a dressed woman kneeling in front of a guest those words undress her
+    const shown = /completely nude|no panties|\bpussy\b|breasts out/i.test(her.join(", "));
+    const herRules = fired.flatMap((r) => (r.her ? [shown ? r.her : r.her.split(",").map((w) => w.trim()).filter((w) => !/hip bones|groin|navel|skindentation/.test(w)).join(", ")] : []));
     regions[role] = join([...who(cast, role, isDetail, role === "wife" ? herNude : exposed, isDetail && role === "wife" && P.detail_head.includes(detailId)), role === "wife" ? her : [], role === "wife" ? herRules : [], size, isDetail || booru ? "" : slot(role)]);
   }
   // one man in the scene: no second one, no crowd of copies
