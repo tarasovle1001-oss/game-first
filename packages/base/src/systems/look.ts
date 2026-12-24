@@ -154,7 +154,7 @@ const shownOutfit = (state: GameState): string => {
   if (worn === "naked" || !loc.startsWith("town.")) return worn;
   return loc === "town.gym" ? "sport" : "street";
 };
-export const PICTURE_TAGS = ["outfit", "bare", "fin", "men", "phase", "crowd", "face", "tsize", "under", "skirt", "toy", "cage", "xray", "lock"];
+export const PICTURE_TAGS = ["outfit", "bare", "fin", "men", "phase", "crowd", "face", "tsize", "under", "skirt", "toy", "cage", "xray", "lock", "big"];
 /** Acts a guest is inside her in, front: the ones a picture in section makes sense for. */
 const XRAY_ACTS = new Set(["sex", "riding", "standing_sex"]);
 /**
@@ -292,6 +292,9 @@ export function lookTags(state: GameState, desc: SceneDesc): Record<string, stri
     .map((z) => [z[0], level(W.sore[z] ?? [], h.sore?.[z] ?? 0)] as const)
     .filter(([, n]) => n > 0);
   if (sore.length) out.sore = sore.map(([z, n]) => `${z}${n}`).join("");
+  // [25.12 Alexey: "let us try"] a huge guest is a picture of its own: the one size that does read at that distance. The other classes
+  // stay out of the key (one picture for all of them), so the generation list draws a scene with a guest twice: ordinary and huge
+  if (intimate && out.size === "4") out.big = "1";
   for (const k of UNSEEN_WHOLE) delete out[k];
   // now and then the same picture is drawn in section: a guest in her. The roll holds for the whole act.
   const enc = b.encounter;

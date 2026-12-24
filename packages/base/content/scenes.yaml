@@ -246,9 +246,9 @@
     - { role: husband, pose: lie_back, x: 6, y: 0, flip: false, legR: [30, -40], legL: [24, -34], penis: { to: wife.mouth }, armR: { to: wife.butt, dy: -2 }, armL: { to: wife.pelvis } }
     - { role: wife, pose: all_fours, x: -24, y: 6, flip: true, torso: -4, head: -40, legR: [-70, 175], legL: [-64, 175], armR: { to: husband.kneeR, dy: -12 }, armL: [-100, -70] }
 - id: talk
-  figures:
-    - { role: wife, pose: sit, x: -24, y: 0, flip: false, torso: 84, armR: [-70, 20] }
-    - { role: husband, pose: sit, x: 24, y: 0, flip: true, torso: 84, head: 70, armR: [-60, -20] }
+  figures: # [25.12] redrawn to match the prompt words (was a copy of another scene)
+    - { role: wife, pose: stand, x: -18, y: 0, flip: false, torso: 88, armR: [-70, 20] }
+    - { role: husband, pose: stand, x: 18, y: 0, flip: true, torso: 88, armR: [-60, -20] }
 - id: by_hand
   figures:
     - { role: wife, pose: lie_side, x: -22, y: 0, flip: false, head: 150, armR: [150, 60] }
@@ -322,9 +322,9 @@
 
 # --- she ran it, and ended it her way ---
 - id: lead_ruined
-  figures:
-    - { role: husband, pose: lie_back, x: -6, y: 0, flip: false, penis: { angle: 82 }, armR: [160, 180], armL: [150, 170], legR: [18, -24], legL: [12, -18] }
-    - { role: wife, pose: kneel_sit, x: 34, y: 0, flip: true, torso: 96, head: 80, armR: [-120, -150], armL: { to: self.kneeR, dy: 4 } }
+  figures: # [25.12] redrawn to match the prompt words (was a copy of another scene)
+    - { role: husband, pose: sit, x: 10, y: 0, flip: true, torso: 100, penis: { angle: 62 }, armR: [-95, -60], armL: [-90, -70] }
+    - { role: wife, pose: kneel_sit, x: -22, y: 0, flip: false, torso: 78, armR: [60, 110], armL: [70, 120] }
 - id: lead_snowball
   figures:
     - { role: husband, pose: lie_back, x: 6, y: 0, flip: false, legR: [14, -18], legL: [8, -12], armR: { to: wife.pelvis, dy: 4 } }
@@ -466,9 +466,9 @@
     - {"role": "husband", "pose": "kneel_sit", "x": 44, "y": 0, "flip": true, "torso": 22, "head": 8, "armR": {"to": "wife.kneeR", "dy": -8}, "armL": {"to": "wife.pelvis", "dy": 6}}
 - { id: came_cleanup, like: cleanup }
 - id: chastity
-  figures:
-    - {"role": "husband", "pose": "lie_open", "x": -4, "y": 0, "flip": false, "penis": {"angle": 120, "len": 11}, "armR": [10, -10]}
-    - {"role": "wife", "pose": "kneel_sit", "x": 40, "y": 0, "flip": true, "torso": 76, "head": 60, "armR": {"to": "husband.butt", "dy": -1}, "armL": {"to": "husband.kneeR", "dy": -6}}
+  figures: # [25.12] redrawn to match the prompt words (was a copy of another scene)
+    - { role: husband, pose: sit, x: 10, y: 0, flip: true, torso: 100, penis: { angle: 120, len: 11 }, armR: [-95, -60], armL: [-90, -70] }
+    - { role: wife, pose: kneel_sit, x: -22, y: 0, flip: false, torso: 78, armR: { to: husband.penisTip, dy: -2 }, armL: [40, 80] }
 - { id: came_chastity, like: chastity }
 - id: toy_on_her
   figures:
@@ -476,14 +476,14 @@
     - {"role": "husband", "pose": "kneel_sit", "x": 40, "y": 0, "flip": true, "torso": 70, "head": 50, "armR": {"to": "wife.groin", "dx": 1}, "armL": {"to": "wife.kneeR", "dy": -6}}
 - { id: came_toy_on_her, like: toy_on_her }
 - id: masturbate_show
-  figures:
-    - {"role": "wife", "pose": "lie_open", "x": -22, "y": 0, "flip": false, "legR": [60, -30], "legL": [72, -18], "armR": {"to": "self.groin", "dy": 2}, "armL": {"to": "self.chest", "dy": 5}}
-    - {"role": "husband", "pose": "lie_side", "x": 58, "y": 0, "flip": true, "armR": [200, 120]}
+  figures: # [25.12] redrawn to match the prompt words (was a copy of another scene)
+    - { role: wife, pose: lie_open, x: -22, y: 0, flip: false, legR: [60, -30], legL: [72, -18], armR: { to: self.groin, dy: 2 }, armL: { to: self.chest, dy: 5 } }
+    - { role: husband, pose: sit, x: 58, y: 0, flip: true, torso: 88, armR: { to: self.kneeR, dy: 2 }, armL: { to: self.kneeL, dy: 2 } }
 - { id: came_masturbate_show, like: masturbate_show }
 - id: footjob
-  figures:
-    - {"role": "husband", "pose": "lie_back", "x": -6, "y": 0, "flip": false, "penis": {"angle": 80}, "armR": [10, 0], "legR": [18, -24], "legL": [12, -18]}
-    - {"role": "wife", "pose": "kneel_sit", "x": 30, "y": 0, "flip": true, "torso": 74, "armR": {"to": "husband.penisTip", "dy": -3}, "armL": {"to": "husband.kneeR", "dy": 4}}
+  figures: # [25.12] redrawn to match the prompt words (was a copy of another scene)
+    - { role: husband, pose: lie_back, x: -6, y: 0, flip: false, penis: { angle: 80 }, armR: [10, 0], legR: [18, -24], legL: [12, -18] }
+    - { role: wife, pose: sit, x: 34, y: 0, flip: true, torso: 112, armR: [-150, -160], armL: [-140, -150], legR: [170, 150], legL: [165, 145] }
 - { id: came_footjob, like: footjob }
 - id: spank_him
   figures:
@@ -491,9 +491,9 @@
     - {"role": "wife", "pose": "kneel", "x": -17, "y": 0, "flip": false, "torso": 84, "armR": {"to": "husband.pelvis", "dx": 2, "dy": 4}, "armL": {"to": "husband.neck", "dx": -8}, "toy": {"from": "groin", "to": "husband.butt", "len": 18}}
 - { id: came_spank_him, like: spank_him }
 - id: tease_denial
-  figures:
-    - {"role": "husband", "pose": "lie_back", "x": -8, "y": 0, "flip": false, "legR": [6, -8], "legL": [2, -4], "penis": {"angle": 75}, "armR": [150, 190]}
-    - {"role": "wife", "pose": "kneel", "x": 34, "y": 0, "flip": true, "torso": 84, "armR": {"to": "husband.penisTip", "dx": 3, "dy": 6}, "armL": [-100, -120]}
+  figures: # [25.12] redrawn to match the prompt words (was a copy of another scene)
+    - { role: husband, pose: sit, x: 10, y: 0, flip: true, torso: 100, penis: { angle: 62 }, armR: [-95, -60], armL: [-90, -70] }
+    - { role: wife, pose: kneel_sit, x: -22, y: 0, flip: false, torso: 78, armR: { to: husband.penisTip, dy: -2 }, armL: { to: self.kneeR, dy: 4 } }
 - { id: came_tease_denial, like: tease_denial }
 - id: thigh_ride
   figures:
@@ -530,13 +530,13 @@
     - {"role": "wife", "pose": "sit", "x": -24, "y": 0, "flip": false, "torso": 84, "armR": [-70, 20]}
     - {"role": "husband", "pose": "sit", "x": 24, "y": 0, "flip": true, "torso": 84, "head": 70, "armR": [-60, -20]}
 - id: striptease
-  figures:
-    - {"role": "patron", "pose": "sit", "x": -4, "y": 0, "flip": false, "torso": 98, "armR": {"to": "wife.butt"}, "armL": {"to": "wife.pelvis", "dy": 6}}
-    - {"role": "wife", "pose": "straddle", "x": 12, "y": 20, "flip": true, "torso": 84, "armR": {"to": "patron.neck", "dx": -3}, "armL": {"to": "patron.shoulderL"}, "legR": [-10, -95], "legL": [-4, -98]}
+  figures: # [25.12] redrawn to match the prompt words (was a copy of another scene)
+    - { role: patron, pose: sit, x: -24, y: 0, flip: false, torso: 96, armR: [-40, 5] }
+    - { role: wife, pose: stand, x: 22, y: 0, flip: true, torso: 86, armR: [80, 120], armL: [-100, -60] }
 - id: body_shot
-  figures:
-    - {"role": "wife", "pose": "stand", "x": 5, "y": 0, "flip": false, "torso": 92, "head": 96, "armR": {"to": "patron.handR", "dy": 3}, "armL": [-80, -70]}
-    - {"role": "patron", "pose": "stand", "x": -8, "y": 0, "flip": false, "torso": 86, "head": 74, "armR": {"to": "wife.chest", "dx": 4}, "armL": {"to": "wife.groin", "dx": 2}}
+  figures: # [25.12] redrawn to match the prompt words (was a copy of another scene)
+    - { role: wife, pose: lie_back, x: -6, y: 28, flip: false, armR: [160, 180], armL: [150, 170] }
+    - { role: patron, pose: bend, x: 20, y: 0, flip: true, armR: { to: wife.pelvis, dy: 6 }, armL: [-60, -20] }
 - id: titfuck
   figures:
     - { role: husband, pose: sit, x: 12, y: 0, flip: true, torso: 102, penis: { to: wife.chest, dy: 2 }, armR: { to: wife.shoulderR }, armL: [-95, -70] }

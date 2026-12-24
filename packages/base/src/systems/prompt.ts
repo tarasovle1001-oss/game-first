@@ -206,7 +206,9 @@ export function promptFor(desc: SceneDesc, castId = "default", wife?: CastCard):
   for (const role of drawn) {
     const cls = SIZE_TAG[role] && t[SIZE_TAG[role]!] !== undefined ? Number(t[SIZE_TAG[role]!]) : undefined;
     // dressed, his size shows as how much the bulge stands out, not as a penis
-    const size = cls === undefined ? undefined : exposed ? W.size[cls] : `(bulge:${(0.9 + cls * 0.1).toFixed(1)})`;
+    const sized = cls === undefined ? undefined : exposed ? W.size[cls] : `(bulge:${(0.9 + cls * 0.1).toFixed(1)})`;
+    // [25.12] the huge guest of a whole scene (key tag big=1): his size in words, in place of the scene's own "large penis"
+    const size = role.startsWith("patron") && t.big ? (exposed ? `${W.size[4]}, (huge penis:1.3), massive, very tall` : "(bulge:1.4), very tall") : sized;
     // a figure that is only a hand in this close-up: its skin and the hand, nothing else
     if (isDetail && (P.detail_hands[detailId] ?? []).includes(role)) {
       const card = cast[role as Role];
