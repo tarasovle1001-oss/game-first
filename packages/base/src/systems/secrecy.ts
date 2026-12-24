@@ -304,6 +304,8 @@ export function registerSecrecy(api: ModApi) {
     // [01.12 Alexey] in a hidden marriage too: teasing him and sitting on his face are between the two of them; only "ignore" (she tells him
     // about her evening with a guest and turns away) needs him to know
     if (e.payload!.phase !== "night" || !b.night || b.night.sex || flagOff(ctx.state, "her_lead")) return; // her nights go with the "she leads" switch (kinks.yaml)
+    // [24.12] she walked in with something to say ("he had his hands on me all evening"): not onto his face before he has answered
+    if (b.approach?.kind === "harassed") return;
     const L = S.lead;
     if (b.power < L.tease || !ctx.rng.chance(b.power * L.chancePerPower)) return;
     // the kink switches: ignoring and teasing him are denial, sitting on his face is facesitting; with both off she does not lead
@@ -329,6 +331,8 @@ export function registerSecrecy(api: ModApi) {
       if (b.retroAsked && b.approach.act) delete b.retroAsked[b.approach.act];
       b.retroDay = undefined;
       b.approach = null;
+      // [24.12] ...and the question itself is not left hanging in the log ("...What do you say?" - and she is on his face without waiting)
+      ctx.state.log = ctx.state.log.filter((x) => !(x.turn === ctx.state.turn && x.key.startsWith("log.approach.retro")));
     }
     if (kind === "session") {
       // a session: she has decided what tonight is, and it is that or nothing (the same door as "she wants him" with her idea)

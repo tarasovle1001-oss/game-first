@@ -264,7 +264,8 @@ export function registerTied(api: ModApi) {
     // the bed has its own lines; the chair and the towel rail one each per ending
     const r = room === STAFF ? "chair." : room === BATH ? "bath." : "";
     ctx.log(`log.tied.visit.${r}${how}.${ctx.rng.int(1, how === "edge" ? 3 : 2)}`);
-    ctx.log(`thought.tied.visit.${r}${ctx.rng.int(1, 3)}`, undefined, THOUGHT);
+    // [24.12] ("a full hall downstairs" is a thought of the shift: not at ten in the morning with the doors locked)
+    ctx.log(`thought.tied.visit.${r}${r === "" && !sh ? ctx.rng.int(2, 3) : ctx.rng.int(1, 3)}`, undefined, THOUGHT);
     applyOutcome(ctx, how);
     glance(ctx, `${SCENE[room]}_visit${how === "full" ? "_cum" : ""}`, room, who, undefined, 3, true);
     ctx.emit("tied:visit", { how });
@@ -314,15 +315,34 @@ export function registerTied(api: ModApi) {
         ctx.log("thought.tied.stays", undefined, THOUGHT);
         return;
       }
-      if (!on || b.husband.caged || b.day?.her?.task === "rest" || b.power < T.dayPower || !ctx.rng.chance(T.morningChance)) return;
+      // [24.12] (not on the morning he woke from his own dream "and she was already up": she does not also strap him down "before he is properly awake")
+      if (!on || b.husband.caged || b.husband.wetDay === ctx.state.time.day || b.day?.her?.task === "rest" || b.power < T.dayPower || !ctx.rng.chance(T.morningChance)) return;
       // a fresh tie of the day: the staff room for a shift (he is at hand there), the bathroom for a few hours, otherwise the bed
       const room = shift ? (ctx.rng.chance(T.rooms.staff) ? STAFF : BEDROOM) : ctx.rng.chance(T.rooms.bath) ? BATH : BEDROOM;
+      // [24.12] the chair in the staff room is "before opening": she does it when the afternoon ends, not at nine in the morning
+      // (it was fourteen hours on a chair, with "let him lie there, upstairs" for a thought)
+      if (room === STAFF) return void (b.chairDay = ctx.state.time.day);
       tie(ctx, shift ? closing : now + ctx.rng.int(T.hours[0], T.hours[1]) * 60, room);
       b.power = clamp(b.power + T.power);
-      ctx.log(shift ? (room === STAFF ? "log.tied.morning.chair" : "log.tied.morning.shift") : room === BATH ? "log.tied.morning.bath" : "log.tied.morning.hours");
+      ctx.log(shift ? "log.tied.morning.shift" : room === BATH ? "log.tied.morning.bath" : "log.tied.morning.hours");
       ctx.log("thought.tied.stays", undefined, THOUGHT);
     },
     -35,
+  );
+  api.events.on(
+    "phase:enter",
+    (ctx, e) => {
+      const b = bs(ctx.state);
+      if (e.payload!.phase !== "shift" || b.chairDay !== ctx.state.time.day) return;
+      b.chairDay = undefined;
+      // (only a man who is there to be led to the chair, and a wife who is there to lead him)
+      if (b.husband.tied || b.husband.caged || inTown(ctx.state.where[HUSBAND]) || inTown(ctx.state.where[WIFE]) || b.night?.sex || playOff(ctx.state, "tied") || flagOff(ctx.state, "her_lead")) return;
+      tie(ctx, ctx.state.time.day * 1440 + (content.balance.shift.opensAt + content.balance.shift.hours) * 60 + 5, STAFF);
+      b.power = clamp(b.power + T.power);
+      ctx.log("log.tied.morning.chair");
+      ctx.log("thought.tied.stays.chair", undefined, THOUGHT);
+    },
+    -80,
   );
   // the phase changes around him: he stays where he lies
   api.events.on("phase:enter", (ctx) => void (isTied(ctx.state) && (ctx.state.where[HUSBAND] = tiedRoom(ctx.state))), -200);
