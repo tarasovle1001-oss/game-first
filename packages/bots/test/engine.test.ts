@@ -21,6 +21,12 @@ const nextPhase = (s: GameState) => {
     while (s.time.phase === "shift") s = engine.dispatch(s, wait(60));
     return s;
   }
+  // [24.12] (a complaint of hers holds the night until he has heard it out: which seeds meet one moves with every change to the dice)
+  for (let i = 0; i < 5 && !canAdvance(s); i++) {
+    const hear = engine.listActions(s).find((a) => a.type === "base/hear-her");
+    if (!hear) break;
+    s = engine.dispatch(s, hear);
+  }
   return engine.dispatch(s, advance);
 };
 const shiftEnd = (s: GameState) => s.log.filter((e) => e.key === "log.shift.end").at(-1)!.params as { served: number; income: number; tips: number };
