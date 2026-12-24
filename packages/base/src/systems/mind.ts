@@ -149,10 +149,11 @@ export function registerMind(api: ModApi) {
     // once a week: where she was, to see where she is going
     if (!h.snap || ctx.state.time.day - h.snap.day >= 7) h.snap = { day: ctx.state.time.day, traits: { ...h.traits } };
     // she wakes up and sums up yesterday for herself
+    // [24.12] (a wife who still thinks of herself as faithful does not wake up on day two with "I went further than I meant to. And I am not ashamed")
     const y = b.diary?.find((d) => d.day === ctx.state.time.day - 1);
     const guests = y ? Object.keys(y.with).filter((w) => w !== HUSBAND && Object.keys(y.with[w]!).some((a) => (content.acts.find((x) => x.id === a)?.tier ?? 0) >= 3)) : [];
     const his = y?.with[HUSBAND];
-    const kind = guests.length > 0 && his ? "both" : guests.length > 0 ? (feelingOf(ctx.state, "guilt") >= 20 ? "guest_guilty" : "guest") : his ? ((y?.cameHim ?? 0) > 0 ? "husband_good" : "husband_bad") : "quiet";
+    const kind = guests.length > 0 && his ? "both" : guests.length > 0 ? (feelingOf(ctx.state, "guilt") >= 20 || (b.mode === "hidden" && h.traits.fidelity >= M.morningGuiltyFidelity) ? "guest_guilty" : "guest") : his ? ((y?.cameHim ?? 0) > 0 ? "husband_good" : "husband_bad") : "quiet";
     think(ctx, `thought.morning.${kind}`, true);
   }, -30);
 

@@ -69,7 +69,7 @@
 | `group:round` | heat, her | floor.ts | - |
 | `gym:met` | act, intimate, patron | day.ts | - |
 | `her:afternoon` | came, patron | day.ts | memories.ts |
-| `her:answered` | kind, say | herside.ts | - |
+| `her:answered` | kind, say | herside.ts | herside.ts |
 | `her:approached` | kind | herside.ts | - |
 | `her:asked` | act, patron | terms.ts | - |
 | `her:bought` | id, kind | day.ts, herplay.ts | memories.ts, solo.ts |

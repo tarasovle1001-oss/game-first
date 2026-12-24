@@ -100,7 +100,8 @@ export function registerMarriage(api: ModApi) {
         // why she reaches for him decides what she has in mind, and her power over him decides how she says it
         const why = whyTonight(ctx);
         b.night.why = why;
-        ctx.log(`log.her.night.${why}.t${toneOf(ctx.state)}`);
+        if (b.approach) b.night.needLine = `log.her.night.${why}.t${toneOf(ctx.state)}`; // (herside.ts: after his answer to what she came to say)
+        else ctx.log(`log.her.night.${why}.t${toneOf(ctx.state)}`);
         const idea = (why === "punish" ? Hn.punish : why === "need" && needs && !able ? Hn.need : []).filter((a) => NIGHT_ACTS.includes(a) && hisActOpen(ctx.state, a));
         const fresh = idea.filter((x) => !(b.herLast ?? []).includes(x));
         if (idea.length > 0) {

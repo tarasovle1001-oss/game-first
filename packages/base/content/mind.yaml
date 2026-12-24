@@ -11,6 +11,7 @@ emotions:           # each 0..100. fade = per 10 minutes awake, night = share ke
   tenderness: { fade: 0.6, night: 0.75 }  # for him
   delight:    { fade: 1.8, night: 0.3 }
   pity:       { fade: 0.5, night: 0.7 }   # for him, when he could not: it gets him a yes, and costs him her respect
+morningGuiltyFidelity: 60   # hidden marriage: at or above this the morning after a guest is "what have I done", whatever the guilt counter says
 showFrom: 15        # below this a feeling is not listed
 consent:            # points of consent per point of feeling
   guest:   { guilt: -0.15, pity: 0.05, shame: -0.12, fear: -0.2, disgust: -0.25, anger: 0.1, contempt: 0.12, delight: 0.08, longing: 0.1, tenderness: -0.08 }

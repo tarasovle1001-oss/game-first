@@ -796,6 +796,7 @@ export const mindSchema = z
   .object({
     emotions: z.record(z.enum(EMOTIONS), z.object({ fade: z.number().min(0), night: z.number().min(0).max(1) }).strict()),
     showFrom: z.number(),
+    morningGuiltyFidelity: z.number(),
     consent: z.object({ guest: feelings, husband: feelings }).strict(),
     gain: z.record(z.string(), z.union([feelings, z.number()])),
     thoughts: z.object({ from: z.number(), gap: z.number() }).strict(),

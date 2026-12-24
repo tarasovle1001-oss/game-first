@@ -821,7 +821,9 @@
   "emittedIn": [
    "base/src/systems/herside.ts"
   ],
-  "listenedIn": [],
+  "listenedIn": [
+   "base/src/systems/herside.ts"
+  ],
   "payload": [
    "kind",
    "say"

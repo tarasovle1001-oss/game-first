@@ -41,24 +41,33 @@ const free = (state: GameState) => {
 };
 const inPublic = (state: GameState) => state.time.phase === "shift" && state.where[HUSBAND] === HALL && (bs(state).shift?.visits.length ?? 0) > 0;
 
+/** The man who would not leave her alone today, if she means to bring him up. */
+const harassedBy = (ctx: Ctx): string | null => {
+  const b = bs(ctx.state);
+  const h = b.heroine;
+  if ((b.approached.harassed ?? -10) >= ctx.state.time.day) return null;
+  // [24.12] not the man she has said yes to today ("Fine" to sitting on his lap for 75 - and ten minutes later "he keeps grabbing me, talk to him")
+  const agreed = new Set(b.proposals.filter((r) => r.day === ctx.state.time.day && r.verdict !== "refuse" && actById(r.act).tier >= 3).map((r) => r.patron));
+  const worst = Object.entries(b.pushedToday).filter(([id]) => !agreed.has(id)).sort((x, y) => y[1] - x[1])[0];
+  return worst && worst[1] >= A.harassedAt && h.traits.honesty >= A.harassedHonesty && h.latents.likes_rough === undefined ? worst[0] : null;
+};
 /** What she would come to him with right now, most pressing first. */
 const pick = (ctx: Ctx): { kind: Kind; patron?: string } | null => {
   const b = bs(ctx.state);
   const h = b.heroine;
   const today = ctx.state.time.day;
   const fresh = (kind: Kind) => (b.approached[kind] ?? -10) < today;
-  const worst = Object.entries(b.pushedToday).sort((x, y) => y[1] - x[1])[0];
-  if (fresh("harassed") && worst && worst[1] >= A.harassedAt && h.traits.honesty >= A.harassedHonesty && h.latents.likes_rough === undefined) return { kind: "harassed", patron: worst[0] };
+  if (harassedBy(ctx)) return { kind: "harassed", patron: harassedBy(ctx)! };
   if (fresh("comfort") && (h.mood <= A.comfortMood || h.energy <= A.comfortEnergy) && h.marriage.resent < A.maxResent && ctx.rng.chance(A.chance.comfort)) return { kind: "comfort" };
   if (fresh("tease") && h.arousal >= A.teaseArousal && h.marriage.desire >= A.teaseDesire && h.marriage.resent < A.maxResent && ctx.rng.chance(A.chance.tease)) return { kind: "tease" };
   if (fresh("affection") && h.marriage.desire >= A.affectionDesire && h.marriage.resent < A.maxResent && ctx.rng.chance(A.chance.affection)) return { kind: "affection" };
   return null;
 };
-const approach = (ctx: Ctx) => {
-  if (!free(ctx.state)) return;
+const approach = (ctx: Ctx, only?: Kind) => {
+  if (!only && !free(ctx.state)) return;
   const b = bs(ctx.state);
-  const what = pick(ctx);
-  if (!what) return;
+  const what = only === "harassed" ? { kind: only, patron: harassedBy(ctx) ?? undefined } : pick(ctx);
+  if (!what || (only && !what.patron)) return;
   const pub = inPublic(ctx.state);
   // she comes to where he is; she is back on the floor once he has answered
   if (ctx.state.time.phase === "shift") ctx.state.where[WIFE] = ctx.state.where[HUSBAND]!;
@@ -170,7 +179,11 @@ export function registerHerSide(api: ModApi) {
   api.events.on("phase:enter", (ctx, e) => {
     const b = bs(ctx.state);
     const h = b.heroine;
-    if (e.payload!.phase !== "night" || b.approach || b.complaint || b.retroDay === ctx.state.time.day) return;
+    if (e.payload!.phase !== "night" || b.approach || b.complaint) return;
+    // [24.12] the man who pushed her all evening is the first thing she says in the bedroom, before anything else the night has in it
+    // (it used to come a moment after her "I want you tonight", in the same minute)
+    approach(ctx, "harassed");
+    if (b.approach || b.retroDay === ctx.state.time.day) return;
     const tonight = b.proposals.filter((r) => r.day === ctx.state.time.day && r.patron !== HUSBAND && r.verdict !== "refuse" && b.patrons[r.patron] && actById(r.act).tier >= 2);
     // what he did not see and she is ashamed of, she keeps to herself while she hides things
     // (NTR): up to a touch she tells; past it the chance falls with every step and with her honesty - most of it he learns from traces
@@ -199,6 +212,13 @@ export function registerHerSide(api: ModApi) {
     if (hasLine(`told.her.${top.act}`)) ctx.log(toneOf(ctx.state) >= 2 ? "log.approach.retro.told.sure" : "log.approach.retro.told", { name: `@name:${b.patrons[top.patron]!.name}`, told: `told.her.${top.act}` });
     else ctx.log("log.approach.retro", { name: `@name:${b.patrons[top.patron]!.name}`, act: `act.${top.act}` });
   }, 80);
+  // [24.12] she had something to say first; what she wants of the night is said once he has answered it
+  api.events.on("her:answered", (ctx) => {
+    const n = bs(ctx.state).night;
+    if (!n?.needLine || ctx.state.time.phase !== "night") return;
+    ctx.log(n.needLine);
+    n.needLine = undefined;
+  });
   api.actions.register({
     id: ANSWER,
     labelKey: "action.answer",
