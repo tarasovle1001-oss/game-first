@@ -66,7 +66,8 @@ const approach = (ctx: Ctx) => {
   b.approached[what.kind] = ctx.state.time.day;
   if (b.shift) b.shift.interrupt = true;
   const name = what.patron && b.patrons[what.patron] ? `@name:${b.patrons[what.patron]!.name}` : "";
-  ctx.log(`log.approach.${what.kind}${pub && what.kind !== "harassed" ? ".public" : ""}`, { name });
+  // [24.12] after closing it is said in the bedroom about the evening behind them: not "she takes you aside... talk to him"
+  ctx.log(`log.approach.${what.kind}${what.kind === "harassed" ? (ctx.state.time.phase === "night" ? ".night" : "") : pub ? ".public" : ""}`, { name });
   // she came to her husband about this man: whatever he wants, she is not going anywhere with him tonight
   if (what.kind === "harassed") for (const v of b.shift?.visits ?? []) if (v.patron === what.patron) v.blocked = true;
   if (what.kind === "tease") detail(ctx, { id: "touch_bulge", who: HUSBAND });
@@ -236,8 +237,9 @@ export function registerHerSide(api: ModApi) {
         ctx.emit("her:answered", { kind: ap.kind, say });
         return;
       }
-      const key = `log.answer.${ap.kind}.${say}`;
+      let key = `log.answer.${ap.kind}.${say}`;
       if (ap.kind === "harassed") {
+        if (ctx.state.time.phase === "night" && say !== "ask") key += ".night"; // [24.12] (no table to walk over to, none for her to go back to)
         const v = b.shift?.visits.find((x) => x.patron === ap.patron);
         const p = ap.patron ? b.patrons[ap.patron] : undefined;
         const name = p ? `@name:${p.name}` : ""; // [24.12] was the bare index: "37 raises his hands"
@@ -256,7 +258,7 @@ export function registerHerSide(api: ModApi) {
           for (const a of content.acts) if (a.tier >= 2 && a.tier <= 4 && !a.only) b.expect[a.id] = Math.max(expectOf(ctx.state, a.id), A.endure.expect);
           b.told.push({ day: ctx.state.time.day, key: "told.endure" });
           if (b.told.length > 10) b.told.shift();
-          ctx.log(takes ? `${key}.takes` : key, { name });
+          ctx.log(takes ? key.replace(".endure", ".endure.takes") : key, { name });
         } else {
           // "and you, did you like it?"
           const admits = h.arousal >= A.ask.arousal && h.traits.honesty >= 50;

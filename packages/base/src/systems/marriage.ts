@@ -217,7 +217,8 @@ export function registerMarriage(api: ModApi) {
         ctx.log(`log.bed.fd.first.${cruelNow(b) || b.power >= 30 ? "amused" : h.traits.openness < 45 ? "shy" : "curious"}`, { act: `act.${act.id}` });
         b.power = clamp(b.power + 1);
       }
-      beginBed(ctx, act.id, verdict === "hesitant" ? "log.bed.start.hesitant" : "log.bed.start");
+      // [24.12] (her hand was on his belly a moment ago, "do you mind?": no sigh and a reluctant nod after her own invitation)
+      beginBed(ctx, act.id, verdict === "hesitant" && !wanted ? "log.bed.start.hesitant" : "log.bed.start");
     },
   });
 

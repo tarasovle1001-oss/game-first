@@ -446,7 +446,10 @@ export function registerHerPlay(api: ModApi) {
     if (lodgerNight(ctx, late)) return;
     if (!ctx.rng.chance(Math.min(S.max, S.chanceBase + h.frustration * S.perFrustration + b.power * S.perPower + Math.max(0, h.marriage.desire - 50) * S.perDesire + (pl.drugged ? 0.25 : 0)))) return;
     const canWake = !late && !pl.drugged; // otherwise he sleeps through whatever it is
-    const options = P.kinds.filter((k) => k.when === "sleep" && openKind(ctx.state, k) && !(!canWake && k.wakes === "always"));
+    // [24.12] "Not in the mood" three times, "how many times can he ask" - and at four in the morning her mouth is on him because "she felt like it":
+    // on a night she turned him down, the gentle things are not what wakes him
+    const turnedDown = (n.asks ?? 0) > 0 && (n.had ?? 0) === 0;
+    const options = P.kinds.filter((k) => k.when === "sleep" && openKind(ctx.state, k) && !(!canWake && k.wakes === "always") && !(turnedDown && k.needs.includes("loving")));
     if (options.length === 0) return;
     const last = b.playLast ?? [];
     const fresh = options.filter((k) => !last.includes(k.id));
