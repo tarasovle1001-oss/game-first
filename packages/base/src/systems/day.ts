@@ -295,24 +295,27 @@ function browse(ctx: Ctx) {
   // the shop with the toys draws her by how much size is on her mind, how badly she is left wanting, and what she failed to take
   const pull = B.toysBase + h.sizeTaste * B.perTaste + h.frustration * B.perFrustration + (want > fit ? B.failed : 0);
   // [24.12] a box a day was too much (hungry wife, week 3): after a toy of her own she lets a few days pass, unless her mind is already made up
-  const recent = b.toyBought !== undefined && ctx.state.time.day - b.toyBought < B.toyGap;
+  const recent = b.toyTrip !== undefined && ctx.state.time.day - b.toyTrip < B.toyGap;
   if (!flagOff(ctx.state, "toy_buy") && (b.wantsToy || (!recent && ctx.rng.chance(Math.min(B.toysMax, pull))))) {
     const biggest = Math.max(0, ...D.shop.toys.filter((t) => b.toys.includes(t.id)).map((t) => t.size));
     const picked = D.shop.toys.find((t) => t.id === b.wantsToyId && !b.toys.includes(t.id));
     b.wantsToyId = undefined;
+    // [24.12] this was the trip, whatever came of it: too dear or nothing her size, she does not walk back there every morning of the week
+    const meant = !!b.wantsToy;
+    b.wantsToy = false;
+    b.toyTrip = ctx.state.time.day;
     const next = picked ?? D.shop.toys
       .slice()
       .sort((x, y) => x.size - y.size)
       .find((t) => !b.toys.includes(t.id) && t.size > Math.max(biggest, fit + FIRST_OVER) && t.size >= D.shop.solo.firstSize && t.size <= fit + D.shop.toyStretchAbove);
     ctx.log(`log.her.browse.toys.${ctx.rng.int(1, 3)}`, undefined, tags);
     if (!next) return ctx.log(`log.her.browse.toys.bigger.${ctx.rng.int(1, 2)}`, undefined, ["unseen", "thought"]);
-    const keen = b.wantsToy || want > fit || h.frustration >= D.shop.solo.buyAt / 2 || h.sizeTaste >= B.buyTaste;
+    const keen = meant || want > fit || h.frustration >= D.shop.solo.buyAt / 2 || h.sizeTaste >= B.buyTaste;
     if (!keen) return ctx.log(`log.her.browse.toys.notyet.${ctx.rng.int(1, 2)}`, undefined, ["unseen", "thought"]);
     if (b.purse < next.price) return ctx.log("log.her.browse.toys.dear", { toy: `toy.${next.id}`, price: next.price }, ["unseen", "thought"]);
     b.purse -= next.price;
     b.toys.push(next.id);
     b.herToys = [...(b.herToys ?? []), next.id];
-    b.toyBought = ctx.state.time.day;
     ctx.log(hidden ? "log.her.buys.toy.hidden" : "log.her.buys.toy", { toy: `toy.${next.id}` }, tags);
     ctx.emit("her:bought", { kind: "toy", id: next.id });
     return;
@@ -356,7 +359,7 @@ function herMorning(ctx: Ctx) {
       .slice()
       .sort((x, y) => y.size - x.size)
       .find((t) => !b.toys.includes(t.id) && t.size > biggest && t.size <= fit + D.shop.toyStretchAbove && b.purse >= t.price);
-  const justBought = b.toyBought !== undefined && ctx.state.time.day - b.toyBought < D.shop.browse.toyGap; // [24.12]
+  const justBought = b.toyTrip !== undefined && ctx.state.time.day - b.toyTrip < D.shop.browse.toyGap; // [24.12]
   if (toy && !justBought && !flagOff(ctx.state, "toy_buy") && (h.marriage.resent >= 20 || h.sizeTaste >= 25 || h.traits.libido >= 65)) {
     b.wantsToy = true; // bought on today's trip to the shop with the dark window (browse)
     b.wantsToyId = toy.id;
@@ -561,7 +564,8 @@ export function registerDay(api: ModApi) {
       if (ctx.state.time.day > 1 && lie >= 20 && b.day && !b.stayedUp) {
         b.day.her = { task: "rest", left: Math.min(lie, b.day.left) };
         ctx.state.where[WIFE] = "home.bedroom";
-        ctx.log("log.morning.she_sleeps", { minutes: lie });
+        if (lie >= 90) ctx.log("log.morning.she_sleeps.long", { hours: Math.max(2, Math.round(lie / 60)) }); // [24.12] not "another 132 minutes"
+        else ctx.log("log.morning.she_sleeps", { minutes: Math.max(10, Math.round(lie / 10) * 10) });
         return;
       }
       if (ctx.state.time.day > 1) herMorning(ctx);

@@ -108,6 +108,8 @@ export function registerPhone(api: ModApi) {
     const p = b.patrons[e.payload!.id as string];
     if (!p || p.memory.hasNumber || e.payload!.reason !== "done") return;
     if (b.complainedOf?.day === ctx.state.time.day && b.complainedOf.patron === p.id) return; // [24.12] "he keeps grabbing me, do something" - and her number for him at closing
+    // [24.12] "not again" about this man last night, "she will keep her distance from him" - and her number on a napkin for him the next evening
+    if (b.retroSaid?.say === "dont" && b.retroSaid.patron === p.id && ctx.state.time.day - b.retroSaid.day <= 3) return;
     if (p.memory.tier >= P.numberAtTier && p.memory.affinity >= P.numberAffinity) {
       p.memory.hasNumber = true;
       // [24.12] (a man with a room upstairs does not ask "on his way out")

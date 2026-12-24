@@ -5459,7 +5459,7 @@ log.bed.lead.she_too: "It takes her together with you: she digs into your should
 
 # [24.12] "how was the evening": more than one way to say it (the same line three nights running)
 "log.together.listen#2": "\"How was your evening?\" \"Same as ever.\" She pulls the band out of her hair. \"The coffee machine is spitting again, and table three argued over who was paying.\" And she asks whether you turned the lights off in the hall."
-"log.together.listen#3": "\"How was your evening?\" She yawns into her fist. \"Nothing much. Two of them sat until closing over one pot of tea.\" Not a word about the rest."
+"log.together.listen#3": "\"How was your evening?\" She yawns into her fist. \"Nothing much. Two of them sat until closing over one pot of tea.\" And she reaches over to turn off the lamp."
 "log.together.listen#4": "\"How was your evening?\" \"Fine. My feet are falling off, that is all.\" She tells you about a broken glass and that the napkins need ordering."
 "log.together.listen.open#2": "\"How was your evening?\" She climbs onto the bed with her feet up and tells you about {name}: what he said first, where he put his hand, the moment she stopped pretending to be busy. Your trousers are tight before she is halfway through."
 "log.together.listen.open#3": "\"How was your evening?\" \"Do you want to know?\" She tells you about {name} in order and leaves nothing out. She is not looking you in the eye while she does, but lower: checking how you listen."
@@ -5712,3 +5712,4 @@ log.husband.refuse.asked_other: "You reach for her your own way. She catches you
 log.husband.refuse.sleepy: "You reach for her ({act}). She catches your hand and kisses the palm. \"That is your third yawn in a row. Lie down, I will be right there.\""
 "log.husband.refuse.sleepy#2": "You move closer to her ({act}). \"Your eyes are closing,\" she says, and straightens your pillow. \"Tomorrow. Sleep.\""
 "log.husband.refuse.sleepy#3": "You put your arms round her from behind ({act}). She strokes your arm and does not turn. \"You can hardly stand tonight. Lie down, I will finish my tea.\""
+log.morning.she_sleeps.long: "She is still asleep: she got to bed near morning. Another {hours} hours at least."

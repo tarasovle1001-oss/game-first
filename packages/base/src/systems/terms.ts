@@ -386,16 +386,20 @@ export function registerTerms(api: ModApi) {
       const v = b.shift?.visits.find((x) => x.patron === patron);
       const want = verdictOf(ctx.engine.evaluate<ConsentInput>(CONSENT_FORMULA, ctx.state, { act, partner: patron, loc: HALL, offer: 0, pressure: 0 }).total);
       said(ctx, `told.permit.${say}`, { what: `act.${act}` });
+      // [24.12] what he did not allow did not happen: at closing she does not say "I sat on his lap tonight, was that right?" about it
+      const veto = () => { const r = [...b.proposals].reverse().find((x) => x.day === ctx.state.time.day && x.patron === patron && x.act === act); if (r) r.vetoed = true; };
       if (say === "yes") {
         b.expect[act] = E.approve;
         fx(ctx, A.yes, "asked");
         if (v) v.cooldownUntil = 0;
         ctx.log("log.ask.yes");
       } else if (say === "later") {
+        veto();
         if (want === "eager") fx(ctx, A.later, "asked");
         if (v) v.retry = null;
         ctx.log("log.ask.later");
       } else {
+        veto();
         b.expect[act] = E.forbid;
         if (v) v.retry = null;
         if (want === "eager") {
@@ -760,7 +764,7 @@ export function registerTerms(api: ModApi) {
     (ctx, e) => {
       if (e.payload!.phase !== "night") return;
       const b = bs(ctx.state);
-      b.ignoredHer = b.talked.length === 0 && b.reachedDay !== ctx.state.time.day && !b.diary?.find((d) => d.day === ctx.state.time.day)?.with[HUSBAND];
+      b.ignoredHer = b.talked.length === 0 && b.reachedDay !== ctx.state.time.day && b.togetherDay !== ctx.state.time.day && !b.diary?.find((d) => d.day === ctx.state.time.day)?.with[HUSBAND];
     },
     40,
   );

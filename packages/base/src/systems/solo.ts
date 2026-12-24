@@ -36,7 +36,7 @@ export function registerSolo(api: ModApi) {
     const curious = h.sizeTaste >= So.curious.sizeTaste && ctx.rng.chance(So.curious.chance + ((h.seenSize ?? 0) > b.husband.size + 6 ? So.curious.seen : 0));
     const wants = biggest === 0 ? h.frustration >= So.buyAt || curious : fit >= biggest - So.outgrown && (h.frustration >= So.buyAt / 2 || curious);
     // [24.12] not a box a day: after one she bought herself, the next size waits a few days (day.yaml shop.browse.toyGap)
-    if (b.toyBought !== undefined && ctx.state.time.day - b.toyBought < S.browse.toyGap) return;
+    if (b.toyTrip !== undefined && ctx.state.time.day - b.toyTrip < S.browse.toyGap) return;
     if (!wants || flagOff(ctx.state, "toy_buy")) return; // toys switched off (kinks.yaml): she does not go for one
     const next = S.toys.filter((t) => !b.toys.includes(t.id) && t.size > Math.max(biggest, fit + 1.5) && t.size >= So.firstSize && t.size <= fit + S.toyStretchAbove).sort((x, y) => x.size - y.size)[0];
     if (!next || b.purse < next.price) return;

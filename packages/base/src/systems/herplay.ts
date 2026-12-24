@@ -813,6 +813,7 @@ export function registerHerPlay(api: ModApi) {
       const t = P.together.find((x) => x.id === a.payload!.do)!;
       n.play = n.play ?? {};
       n.play.together = [...(n.play.together ?? []), t.id];
+      b.togetherDay = ctx.state.time.day; // (terms.ts: "you did not come near me once yesterday" is not said after an evening like this)
       for (const [k, v] of Object.entries(t.her)) {
         if (k === "desire" || k === "resent") h.marriage[k] = clamp(h.marriage[k] + v);
         else changeHeroine(ctx, k as "mood", v, t.id);

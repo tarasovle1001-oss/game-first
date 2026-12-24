@@ -192,7 +192,7 @@ export function registerHerSide(api: ModApi) {
     // (it used to come a moment after her "I want you tonight", in the same minute)
     approach(ctx, "harassed");
     if (b.approach || b.retroDay === ctx.state.time.day) return;
-    const tonight = b.proposals.filter((r) => r.day === ctx.state.time.day && r.patron !== HUSBAND && r.verdict !== "refuse" && b.patrons[r.patron] && actById(r.act).tier >= 2);
+    const tonight = b.proposals.filter((r) => r.day === ctx.state.time.day && r.patron !== HUSBAND && r.verdict !== "refuse" && !r.vetoed && b.patrons[r.patron] && actById(r.act).tier >= 2);
     // what he did not see and she is ashamed of, she keeps to herself while she hides things
     // (NTR): up to a touch she tells; past it the chance falls with every step and with her honesty - most of it he learns from traces
     const T2 = content.terms.ask;
@@ -261,7 +261,7 @@ export function registerHerSide(api: ModApi) {
         }
         // how he takes what she tells him is remembered: a man who scolds honesty gets less of it, one who takes it calmly gets more
         b.heard = clamp((b.heard ?? 0) + (content.terms.ask.heard[say] ?? 0), -100, 100);
-        b.retroSaid = { day: ctx.state.time.day, say }; // (herplay.ts: after "not again" she does not spend the evening teasing him with that man)
+        b.retroSaid = { day: ctx.state.time.day, say, patron: ap.patron }; // (herplay.ts: after "not again" she does not spend the evening teasing him with that man)
         ctx.log(`log.answer.retro.${say}`, { name, act: `act.${act.id}` });
         ctx.emit("her:answered", { kind: ap.kind, say });
         return;

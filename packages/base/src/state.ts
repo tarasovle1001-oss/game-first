@@ -219,6 +219,7 @@ export interface Encounter {
 
 /** Kept for the debug panel: why she answered the way she did. */
 export interface ProposalRecord {
+  vetoed?: boolean; // [24.12] she asked him first and he said no (or "later"): it did not happen
   day: number;
   tick: number;
   patron: string;
@@ -343,7 +344,7 @@ export interface BaseState {
   soloDay?: number; // the day she last shut herself in with one
   alone?: { do: string; toy?: string; his: number; turns: number; turn: number; room: string; thought?: string }; // he is by himself with his hand or a toy, move by move
   solo?: { at: number; zone: string; started?: number; watched?: boolean; done?: boolean; minutes?: number; said?: number; n?: number; again?: boolean }; // today's session: when in the afternoon (minutes left), and how it goes
-  toyBought?: number; // [24.12] the day she last bought herself a toy: the next one waits a few days
+  toyTrip?: number; // [24.12] the day of her last trip for a toy, bought or only priced: the next one waits a few days
   lastToy?: { id: string; size: number; zone: string; day: number }; // what she used last, for the picture
   sentUp?: number; // the day he last sent her up to a lodger
   stayedUp?: { day: number; patron: string; act: string; tells: string; own?: boolean }; // she did not come back before morning
@@ -359,7 +360,8 @@ export interface BaseState {
   glance?: { type: string; loc: string; who: { id: string; role: string }[]; turn: number; tags?: Record<string, string>; moves?: number; his?: boolean }; // the picture of a small thing that has just happened (see glance.ts)
   details?: { turn: number; list: { id: string; who?: string; tags?: Record<string, string>; secret?: boolean }[] }; // close-ups of what has just happened, for one move (see glance.ts)
   approach: { kind: string; patron?: string; public: boolean; at?: number; act?: string } | null; // she has come to him with something and waits for an answer
-  retroSaid?: { day: number; say: string }; // [24.12] his answer to what she told him after closing
+  togetherDay?: number; // [24.12] the last day he spent some of the evening with her (tea, a series, "how was your evening")
+  retroSaid?: { day: number; say: string; patron?: string }; // [24.12] his answer to what she told him after closing
   // [24.12] the cellar (cellar.ts): shelves and jars, what stands in the bar, what he has learned. key = "base+add"
   cellar?: { shelves: number; barrel?: boolean; bases: string[]; jars: { base: string; add: string; day: number; barrel?: boolean }[]; stock: Record<string, { n: number; stars: number }>; book: Record<string, { stars?: number; days?: number; note?: string; hint?: number }>; pick?: string; signature?: string; sayAt?: number; herDay?: number };
   dishes?: { known: Record<string, number>; day?: number; today?: string; sayAt?: number; herSaid?: string[]; pairSaid?: boolean }; // [24.12] the dish of the day (dishes.ts): recipe -> times cooked
