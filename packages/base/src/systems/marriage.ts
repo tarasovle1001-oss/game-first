@@ -202,7 +202,9 @@ export function registerMarriage(api: ModApi) {
         feel(ctx, 0, 1);
         // the "no" says why: whatever pulled hardest against it
         // [24.12] asked again after a "no" the same night: not the same sentence a fourth time ("I am wrung out. Tomorrow." x4)
-        const why = before >= 1 && (b.night!.had ?? 0) === 0 ? "log.husband.refuse.repeat" : refuseLine(ctx.state);
+        // (and "Again? Let me catch my breath" is not laughed three times over either)
+        const why = (b.night!.refusals ?? 0) >= 1 ? "log.husband.refuse.repeat" : refuseLine(ctx.state);
+        b.night!.refusals = (b.night!.refusals ?? 0) + 1;
         ctx.log(why, { act: `action.night.${act.id}` }, slurTags(ctx.state, why));
         ctx.emit("husband:refused", { act: act.id });
         return;
