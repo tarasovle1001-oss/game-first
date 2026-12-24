@@ -1,6 +1,7 @@
 // What she thinks her husband allows. He never has to say a word: watching and doing nothing is an answer too.
 // Every act carries a number from -100 ("he made it clear he does not want this") to +100 ("he said yes").
 // In the open she goes by it. Behind his back it binds her only as far as she is honest.
+import { goOpen } from "./secrecy";
 import type { Ctx, GameState, ModApi } from "@tc/core";
 import { content } from "../content";
 import { bs, clamp, HUSBAND, WIFE } from "../state";
@@ -49,6 +50,17 @@ export const nudge = (ctx: Ctx, actId: string, by: number, cap = 100) => {
   const b = bs(ctx.state);
   const now = b.expect[actId] ?? expectOf(ctx.state, actId);
   b.expect[actId] = clamp(by > 0 ? Math.max(now, Math.min(cap, now + by)) : now + by, -100, 100);
+};
+
+/**
+ * [24.12] He sent her behind a door with a man himself, or stood with them as the third: there is nothing left to hide from him. A hidden
+ * marriage is an open one from that moment (it used to stay hidden: "he sits next to me and knows nothing" on the evening he had joined
+ * them in the hall, takings "larger than the evening explains", "noise through the wall" from the bedroom he had sent them to).
+ */
+const shared = (ctx: Ctx, how: "sent" | "joined") => {
+  if (bs(ctx.state).mode !== "hidden") return;
+  ctx.log(`log.mode.shared.${how}`);
+  goOpen(ctx, "shared");
 };
 
 export function registerExpectations(api: ModApi) {
@@ -254,6 +266,7 @@ export function registerExpectations(api: ModApi) {
         if (ctx.state.where[p.id] !== undefined) ctx.state.where[p.id] = to;
         changeHeroine(ctx, "arousal", 5, "sent off with him");
         b.reaction = null;
+        shared(ctx, "sent");
       } else if (how === "join") {
         const mine = action.payload!.act as string;
         const res = ctx.engine.evaluate<ConsentInput>(CONSENT_FORMULA, ctx.state, { act: mine, partner: HUSBAND, loc: b.encounter?.loc ?? ctx.state.where[WIFE]!, offer: 0, pressure: 0 });
@@ -271,6 +284,7 @@ export function registerExpectations(api: ModApi) {
           h.traits.openness = clamp(h.traits.openness + 1);
           p.memory.affinity = clamp(p.memory.affinity + 5, -100, 100);
           ctx.log("log.react.join.yes", { name, act: `act.${mine}` });
+          shared(ctx, "joined");
           // not a line in the log: a scene of three, with him in it, turn by turn
           if (b.encounter) endEncounter(ctx, true);
           b.reaction = null;

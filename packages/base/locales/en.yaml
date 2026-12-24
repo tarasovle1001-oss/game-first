@@ -5476,3 +5476,5 @@ thought.tied.stays.chair: "Let him sit. Two steps from the hall, behind a thin w
 # [24.12] he watched from her side of the wall
 log.hole.back.watched: "You leave the cabin one at a time: she first, you a minute later. At the bar she holds up her fingers: {n}. \"Well? Did you like it from my side?\""
 thought.hole.after.watched: "He stood at my shoulder and breathed on the back of my neck. I thought I would be ashamed. I was hot."
+log.mode.shared.sent: "You sent her off with him yourself. She looks at you a second longer than she needs to: there is nothing left to hide from you."
+log.mode.shared.joined: "The two of you had her together, and she will remember it. There is nothing left to hide from you."
