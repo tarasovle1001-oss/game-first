@@ -38,7 +38,7 @@ clock: # minute of the day each phase starts at
   summary: 60   # 01:00
 loan: # the debt is paid in instalments; miss one and the lender starts dropping by
   everyDays: 7
-  firstDueDay: 6      # a Saturday: Sunday is the day off, nobody opens the doors to pay or to miss
+  firstDueDay: 13     # the second Saturday (Sunday is the day off, nobody opens the doors to pay or to miss). [24.12] was 6: a thousand due on the first Saturday, then a Sunday of rent with no takings - the first week ended at zero. "Not a hard game": the first week is for finding one's feet
   share: 0.1          # of what is owed
   min: 500
   lateFee: 0.15       # of the missed instalment, added to the debt

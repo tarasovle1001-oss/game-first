@@ -329,7 +329,7 @@ describe("the loan", () => {
     return s;
   };
   it("a paid instalment lowers the debt and nobody comes", () => {
-    let s = toDay(engine.init(2), 6);
+    let s = toDay(engine.init(2), content.balance.loan.firstDueDay);
     const rich = structuredClone(s);
     rich.mods.base.money = 5000;
     const pay = engine.listActions(rich).find((a) => a.type === "base/loan-pay")!;
@@ -339,10 +339,10 @@ describe("the loan", () => {
     expect(s.mods.base.debt).toBe(debt - (pay.payload!.money as number));
     s = engine.dispatch(s, { type: "core/advance" });
     expect(s.mods.base.loan.missed).toBe(0);
-    expect(s.mods.base.loan.dueDay).toBe(13);
+    expect(s.mods.base.loan.dueDay).toBe(content.balance.loan.firstDueDay + content.balance.loan.everyDays);
   });
   it("a missed one costs a fee and brings the lender, for whom the debt itself argues", () => {
-    let s = toDay(engine.init(2), 6);
+    let s = toDay(engine.init(2), content.balance.loan.firstDueDay);
     const debt = s.mods.base.debt;
     s = engine.dispatch(s, { type: "core/advance" }); // doors open, nothing was paid
     expect(s.mods.base.debt).toBeGreaterThan(debt);

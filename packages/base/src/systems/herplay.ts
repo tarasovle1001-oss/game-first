@@ -638,7 +638,28 @@ export function registerHerPlay(api: ModApi) {
   api.events.on("bed:ended", (ctx, e) => {
     const { came, alone } = e.payload as { came?: boolean; alone?: boolean };
     if (came && !alone) earn(ctx, "came");
+    // [24.12] ...and it takes a little of her power over him back (once a day): the one way it goes down by itself
+    const b = bs(ctx.state);
+    if (came && !alone && b.power > 0 && b.powerBack !== ctx.state.time.day) {
+      b.powerBack = ctx.state.time.day;
+      b.power = clamp(b.power - P.pace.hisNight);
+    }
   });
+  // [24.12] the pace of her power (play.yaml pace): the morning weighs what yesterday added
+  api.events.on(
+    "phase:enter",
+    (ctx, e) => {
+      const b = bs(ctx.state);
+      if (e.payload!.phase !== "prep") return;
+      if (b.powerMorning !== undefined) {
+        const gain = b.power - b.powerMorning;
+        // (a leap of dozens in a day is not play: a cheat, a scenario or a test set it - that stays as set)
+        if (gain > P.pace.perDay && gain <= 40) b.power = clamp(b.powerMorning + P.pace.perDay + (gain - P.pace.perDay) * P.pace.over);
+      }
+      b.powerMorning = b.power;
+    },
+    90, // before anything of the morning reads her power
+  );
   // a day he did not pester her, while he has gone without for a while
   api.events.on("phase:exit", (ctx, e) => {
     const b = bs(ctx.state);

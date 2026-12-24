@@ -4649,7 +4649,7 @@ log.one_stroke.cage.angry: "She had only just taken the cage off. One touch, and
 log.one_stroke.cage.pity: "She had only just taken the cage off, only just touched you, and you came. \"Oh, poor thing. All that waiting, for one second.\" She shakes her head and reaches for a tissue."
 log.morning.hint.used.1: "In the morning the sheet under you is rumpled and the blanket is not the way it was when you fell asleep. She is drinking her coffee and smiling at something."
 log.morning.hint.used.2: "You wake worn out, heavy-headed, with an odd feeling that something happened in the night. She is humming in the kitchen."
-log.morning.report: "Over coffee she counts on her fingers: {n}. \"That is how many times {name} came yesterday. I counted.\" She looks at you over her cup. \"And how many is it for you this week?\""
+log.morning.report: "Over coffee she counts on her fingers: {n}. \"That is how many times I was with {name} yesterday. I counted.\" She looks at you over her cup. \"And how many is it for you this week?\""
 thought.morning.report: "I tell him and watch his throat move. It hurts him. And he likes it. So do I."
 log.morning.cage_check: "In the morning, still in bed, she throws the blanket back and tugs at the lock. It holds. \"Good boy.\" The key swings on its chain between her breasts."
 log.morning.wood.laugh: "You wake hard. She lifts the blanket, looks and snorts. \"Good morning. Is that it standing up? All of it?\" The blanket drops back."

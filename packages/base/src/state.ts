@@ -314,6 +314,8 @@ export interface BaseState {
   kinks?: string[]; // kink switches the player turned off (kinks.yaml ids: directions or items)
   suspicion: number; // 0..100, only matters while hidden
   power: number; // her power over him, 0..100, grows once it is open
+  powerMorning?: number; // [24.12] her power as the day began: the morning weighs what the day added (play.yaml pace)
+  powerBack?: number; // the day a night of his took a little of it back
   owes?: number; // what he owes her in bed: failures she has counted and not yet collected
   owedDay?: number; // the day the last one was added
   dialDay?: number; // the day her phone last dialled him by accident: once a day is a slip, three times is a signal
