@@ -357,6 +357,7 @@ export interface BaseState {
   glance?: { type: string; loc: string; who: { id: string; role: string }[]; turn: number; tags?: Record<string, string>; moves?: number; his?: boolean }; // the picture of a small thing that has just happened (see glance.ts)
   details?: { turn: number; list: { id: string; who?: string; tags?: Record<string, string>; secret?: boolean }[] }; // close-ups of what has just happened, for one move (see glance.ts)
   approach: { kind: string; patron?: string; public: boolean; at?: number; act?: string } | null; // she has come to him with something and waits for an answer
+  retroSaid?: { day: number; say: string }; // [24.12] his answer to what she told him after closing
   chairDay?: number; // [24.12] the day she means to sit him on the chair in the staff room before opening (tied.ts)
   complainedOf?: { day: number; patron: string }; // [24.12] the man she came to her husband about today
   approached: Record<string, number>; // kind -> last day she came with it

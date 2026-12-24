@@ -213,6 +213,7 @@ export function registerFloor(api: ModApi) {
         const total = res.total + D.wantBonus + price * content.consent.money;
         const verdict = verdictOf(total);
         b.expect[d.act] = E.approve;
+        const before = ctx.state.log.length;
         if (verdict === "refuse" || !startWith(ctx, p.id, d.act, verdict)) {
           h.marriage.trust = clamp(trustOf(ctx.state) + D.soldTrust);
           h.marriage.resent = clamp(h.marriage.resent + D.soldResent);
@@ -233,6 +234,8 @@ export function registerFloor(api: ModApi) {
           feel(ctx, "shame", 5);
         }
         ctx.log(`log.deal.sold.${verdict}`, { name, price, act: `act.${d.act}` });
+        // [24.12] his word to her comes before she walks off with the man, not after ("she nods at the door and goes" - "you tell her you want this")
+        if (ctx.state.log.length - 1 > before) ctx.state.log.splice(before, 0, ctx.state.log.pop()!);
       }
       ctx.emit("deal:done", { patron: p.id, say, ok: true });
     },

@@ -418,7 +418,9 @@ export function registerHerPlay(api: ModApi) {
     const guest = guestOf(ctx.state);
     const pools: { id: "plain" | "guest" | "power" | "dayoff"; n: number }[] = [{ id: "plain", n: C.plain }, { id: "plain", n: C.plain }];
     // (in a hidden marriage her thoughts of the guest are "he sits there and knows nothing": not on an evening she has just told him)
-    if (guest && !(b.mode !== "open" && b.retroDay === ctx.state.time.day)) pools.push({ id: "guest", n: C.guest }, { id: "guest", n: C.guest });
+    // [24.12] ...and in any marriage: he has just said "not again" and she lowered her head - no "he was on form tonight" an hour later
+    const scolded = b.retroSaid?.day === ctx.state.time.day && b.retroSaid.say === "dont";
+    if (guest && !scolded && !(b.mode !== "open" && b.retroDay === ctx.state.time.day)) pools.push({ id: "guest", n: C.guest }, { id: "guest", n: C.guest });
     if (b.power >= 25 && !flagOff(ctx.state, "her_lead") && !b.night?.play?.drugged) pools.push({ id: "power", n: C.power }); // (no errands for a man she wants asleep)
     if (isDayOff(ctx.state)) pools.push({ id: "dayoff", n: C.dayoff });
     const said = (b.eveSaid = b.eveSaid ?? []);
@@ -749,32 +751,36 @@ export function registerHerPlay(api: ModApi) {
         return;
       }
       if (b.day?.her?.task === "rest") return; // she is still asleep
+      // [24.12] in the order it happens: what the bed has for him first, the coffee and her promise after it
+      const inBed = () => {
+        if (b.husband.caged) {
+          if (lead && !playOff(ctx.state, "cage_check") && ctx.rng.chance(M.cageCheck.chance)) {
+            ctx.log("log.morning.cage_check");
+            b.power = clamp(b.power + M.cageCheck.power);
+            glance(ctx, "cage_check", BEDROOM, who, undefined, undefined, true);
+          }
+          return;
+        }
+        const W = M.wood;
+        // [24.12] not on a morning that already has its own waking: tied before he is awake, or left hard in his sleep ("you wake hard" twice over)
+        if (b.husband.tied || b.husband.wetDay === ctx.state.time.day || (hint && ctx.state.time.day - hint.day <= 1)) return; // (nor after a wet dream, nor when she used him in his sleep: "you wake heavy-headed" and "you wake hard" together)
+        if (!lead || playOff(ctx.state, "morning_wood") || b.power < W.power || (himOf(ctx.state).arousal < W.arousal && b.denied < 1) || !ctx.rng.chance(W.chance)) return;
+        const laughs = (b.power >= W.laughPower || cruelNow(b)) && !playOff(ctx.state, "sph_laugh") && ctx.rng.chance(W.laughShare);
+        ctx.log(`log.morning.wood.${laughs ? "laugh" : "tease"}`);
+        ctx.log(`thought.morning.wood.${laughs ? "laugh" : "tease"}`, undefined, THOUGHT);
+        changeHim(ctx, "arousal", W.his, "morning");
+        if (laughs) {
+          b.power = clamp(b.power + W.laugh);
+          changeConfidence(ctx, -1, "morning");
+        }
+        glance(ctx, "morning_wood", BEDROOM, who, undefined, undefined, true);
+      };
+      inBed();
       // he has earned something: some mornings she says so, and then the evening is his
       if (b.merit && rewardsOn(ctx.state) && (b.owes ?? 0) === 0 && !b.husband.caged && b.heroine.mood >= P.reward.mood && ctx.rng.chance(P.reward.morningChance)) {
         b.rewardDue = ctx.state.time.day;
         ctx.log(`log.morning.reward.promise.${b.merit.why}`);
       }
-      if (b.husband.caged) {
-        if (lead && !playOff(ctx.state, "cage_check") && ctx.rng.chance(M.cageCheck.chance)) {
-          ctx.log("log.morning.cage_check");
-          b.power = clamp(b.power + M.cageCheck.power);
-          glance(ctx, "cage_check", BEDROOM, who, undefined, undefined, true);
-        }
-        return;
-      }
-      const W = M.wood;
-      // [24.12] not on a morning that already has its own waking: tied before he is awake, or left hard in his sleep ("you wake hard" twice over)
-      if (b.husband.tied || b.husband.wetDay === ctx.state.time.day || (hint && ctx.state.time.day - hint.day <= 1)) return; // (nor after a wet dream, nor when she used him in his sleep: "you wake heavy-headed" and "you wake hard" together)
-      if (!lead || playOff(ctx.state, "morning_wood") || b.power < W.power || (himOf(ctx.state).arousal < W.arousal && b.denied < 1) || !ctx.rng.chance(W.chance)) return;
-      const laughs = (b.power >= W.laughPower || cruelNow(b)) && !playOff(ctx.state, "sph_laugh") && ctx.rng.chance(W.laughShare);
-      ctx.log(`log.morning.wood.${laughs ? "laugh" : "tease"}`);
-      ctx.log(`thought.morning.wood.${laughs ? "laugh" : "tease"}`, undefined, THOUGHT);
-      changeHim(ctx, "arousal", W.his, "morning");
-      if (laughs) {
-        b.power = clamp(b.power + W.laugh);
-        changeConfidence(ctx, -1, "morning");
-      }
-      glance(ctx, "morning_wood", BEDROOM, who, undefined, undefined, true);
     },
     -36, // after the morning has been set up and the cage decided - and after she has tied him, if she does this morning (tied.ts: -35)
   );

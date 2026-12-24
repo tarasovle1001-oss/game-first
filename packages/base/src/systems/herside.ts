@@ -214,7 +214,7 @@ export function registerHerSide(api: ModApi) {
     b.approach = { kind: "retro", patron: top.patron, public: false, act: top.act };
     // in her own words where they are written ("I sat on his lap"), not the name of the act off the menu
     // a wife who has the say does not ask whether she did right: she tells him and waits for what he has to say
-    if (hasLine(`told.her.${top.act}`)) ctx.log(toneOf(ctx.state) >= 2 ? "log.approach.retro.told.sure" : "log.approach.retro.told", { name: `@name:${b.patrons[top.patron]!.name}`, told: `told.her.${top.act}` });
+    if (hasLine(`told.her.${top.act}`)) ctx.log(toneOf(ctx.state) >= 2 || (b.mode === "open" && h.traits.openness >= 65) ? "log.approach.retro.told.sure" : "log.approach.retro.told", { name: `@name:${b.patrons[top.patron]!.name}`, told: `told.her.${top.act}` });
     else ctx.log("log.approach.retro", { name: `@name:${b.patrons[top.patron]!.name}`, act: `act.${top.act}` });
   }, 80);
   // [24.12] she had something to say first; what she wants of the night is said once he has answered it
@@ -258,6 +258,7 @@ export function registerHerSide(api: ModApi) {
         }
         // how he takes what she tells him is remembered: a man who scolds honesty gets less of it, one who takes it calmly gets more
         b.heard = clamp((b.heard ?? 0) + (content.terms.ask.heard[say] ?? 0), -100, 100);
+        b.retroSaid = { day: ctx.state.time.day, say }; // (herplay.ts: after "not again" she does not spend the evening teasing him with that man)
         ctx.log(`log.answer.retro.${say}`, { name, act: `act.${act.id}` });
         ctx.emit("her:answered", { kind: ap.kind, say });
         return;
