@@ -4425,7 +4425,7 @@ log.byhand.kind.b1: "You stroke yourself, looking at her. She slips a strap off 
 log.byhand.kind.b2: "\"Take your time,\" she whispers and lays a palm on your chest. Nothing more."
 log.byhand.kind.end: "You come. She strokes your cheek: \"Sleep.\" And falls asleep first."
 log.byhand.ignored.start: "She lies on her back scrolling her phone. \"Do what you like, just do not touch me.\""
-log.byhand.ignored.b1: "You stroke yourself looking at her shoulder and the edge of her slip. She never looks up."
+log.byhand.ignored.b1: "You stroke yourself looking at her shoulder and the curve of her back. She never looks up."
 log.byhand.ignored.b2: "The bed rocks a little. She yawns and scrolls on."
 log.byhand.ignored.end: "You come into your fist. \"Done?\" she asks sleepily and puts the screen out."
 log.react.night.stop.deny: "In bed she brings it up herself: \"Is that why you have been like this all evening - {name}? You imagined it. He had too much to drink and you made a scene.\" She says it too evenly."
