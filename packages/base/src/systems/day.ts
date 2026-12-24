@@ -587,7 +587,8 @@ export function registerDay(api: ModApi) {
       if (state.time.phase !== "prep" || !b.day || b.day.busy || b.night?.sex) return [];
       const day = b.day;
       // doing something together needs her within reach: at home with him, or not out on her own
-      const herFree = (a: Activity) => !a.withHer || (!day.herOut && day.her?.task !== "away");
+      // [24.12] (nor out of the shower or out of the bedroom she has locked: "sit with her" used to fetch her to the bar from under the water)
+      const herFree = (a: Activity) => !a.withHer || (!day.herOut && !["away", "wash", "solo"].includes(day.her?.task ?? ""));
       return D.activities
         .filter((a) => (a.gradual ? day.left > 0 : !day.done.includes(a.id) && a.minutes <= day.left) && isAt(state, a.at) && herFree(a) && canDo(state, a.energy) && (!a.cost || b.money >= a.cost) && !(a.clean && b.clean >= 95))
         .filter((a) => !a.dayOff || (isDayOff(state) && !day.done.some((d) => d.startsWith("date_")) && b.sundayOut?.day !== state.time.day)) // the Sunday dates: one a Sunday, and not after a Sunday spent with someone else

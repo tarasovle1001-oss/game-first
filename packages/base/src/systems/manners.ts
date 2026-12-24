@@ -2,12 +2,12 @@
 import type { GameState, ModApi } from "@tc/core";
 import { content } from "../content";
 import type { Outfit } from "../content/schema";
-import { bs, clamp } from "../state";
+import { bs, clamp, HUSBAND, WIFE } from "../state";
 import { changeHeroine } from "./heroine";
 import type { Directive } from "../state";
 import { actById, CONSENT_FORMULA } from "./encounters";
 import type { ConsentInput } from "./encounters";
-import { HALL, husbandSees } from "./places";
+import { HALL, husbandSees, inTown } from "./places";
 import { TIP_FORMULA } from "./shift";
 import type { TipInput } from "./shift";
 
@@ -47,6 +47,8 @@ export function registerManners(api: ModApi) {
     b.ordersAsked = [];
   });
 
+  // [24.12] what is said to her face is not offered across town: "Undo your top buttons" from the square, and her "I work here, you know" back from the bar
+  api.actions.gate((state, a) => (a.type !== ORDER && a.type !== ASK_OUTFIT) || inTown(state.where[HUSBAND]) === inTown(state.where[WIFE]));
   // Single things about her dress, asked before opening. Each can be asked once a day.
   const active = (state: GameState) => M.orders.filter((o) => bs(state).orders.includes(o.id));
   api.actions.register({
