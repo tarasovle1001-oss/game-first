@@ -66,7 +66,7 @@ shop:                 # in town; she also buys for herself from her purse
     - { id: toy_40, size: 40, price: 260 }
     - { id: toy_44, size: 44, price: 300 }
     - { id: toy_48, size: 48, price: 350 }
-  browse: { toysBase: 0.1, perTaste: 0.006, perFrustration: 0.004, failed: 0.3, toysMax: 0.85, buyTaste: 30, outfit: 0.5 } # she walks round the shops: the chance the toy shop draws her (taste for size, wanting, a size she could not take), from which taste she buys without another reason, how often a dress catches her eye otherwise
+  browse: { toysBase: 0.1, perTaste: 0.006, perFrustration: 0.004, failed: 0.3, toysMax: 0.85, toyGap: 4, buyTaste: 30, outfit: 0.5 } # she walks round the shops: the chance the toy shop draws her (taste for size, wanting, a size she could not take), from which taste she buys without another reason, how often a dress catches her eye otherwise
   toyStretchAbove: 6  # she buys a toy at most this much above what she takes comfortably
   toySatisfied: 80
   solo: # her own drawer: what she buys and uses by herself

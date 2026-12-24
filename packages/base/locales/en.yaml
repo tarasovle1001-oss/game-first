@@ -5707,3 +5707,8 @@ log.husband.refuse.repeat: "You reach for her again ({act}). She moves your hand
 "log.phone.number#3": "On his way out {name} leaves a notebook open on the bar. She writes a number in it and shuts it."
 log.husband.refuse.asked_other: "You reach for her your own way. She catches your hand. \"I asked for something else. ({act})\""
 "log.husband.refuse.asked_other#2": "\"No, not that.\" She shakes her head and waits. \"I told you what I want. ({act})\""
+
+# [24.12] the pill night: he asks, she is waiting for him to fall asleep
+log.husband.refuse.sleepy: "You reach for her ({act}). She catches your hand and kisses the palm. \"That is your third yawn in a row. Lie down, I will be right there.\""
+"log.husband.refuse.sleepy#2": "You move closer to her ({act}). \"Your eyes are closing,\" she says, and straightens your pillow. \"Tomorrow. Sleep.\""
+"log.husband.refuse.sleepy#3": "You put your arms round her from behind ({act}). She strokes your arm and does not turn. \"You can hardly stand tonight. Lie down, I will finish my tea.\""

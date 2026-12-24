@@ -294,7 +294,9 @@ function browse(ctx: Ctx) {
   const want = h.wantSize ?? 0;
   // the shop with the toys draws her by how much size is on her mind, how badly she is left wanting, and what she failed to take
   const pull = B.toysBase + h.sizeTaste * B.perTaste + h.frustration * B.perFrustration + (want > fit ? B.failed : 0);
-  if (!flagOff(ctx.state, "toy_buy") && (b.wantsToy || ctx.rng.chance(Math.min(B.toysMax, pull)))) {
+  // [24.12] a box a day was too much (hungry wife, week 3): after a toy of her own she lets a few days pass, unless her mind is already made up
+  const recent = b.toyBought !== undefined && ctx.state.time.day - b.toyBought < B.toyGap;
+  if (!flagOff(ctx.state, "toy_buy") && (b.wantsToy || (!recent && ctx.rng.chance(Math.min(B.toysMax, pull))))) {
     const biggest = Math.max(0, ...D.shop.toys.filter((t) => b.toys.includes(t.id)).map((t) => t.size));
     const picked = D.shop.toys.find((t) => t.id === b.wantsToyId && !b.toys.includes(t.id));
     b.wantsToyId = undefined;
@@ -310,6 +312,7 @@ function browse(ctx: Ctx) {
     b.purse -= next.price;
     b.toys.push(next.id);
     b.herToys = [...(b.herToys ?? []), next.id];
+    b.toyBought = ctx.state.time.day;
     ctx.log(hidden ? "log.her.buys.toy.hidden" : "log.her.buys.toy", { toy: `toy.${next.id}` }, tags);
     ctx.emit("her:bought", { kind: "toy", id: next.id });
     return;
@@ -353,7 +356,8 @@ function herMorning(ctx: Ctx) {
       .slice()
       .sort((x, y) => y.size - x.size)
       .find((t) => !b.toys.includes(t.id) && t.size > biggest && t.size <= fit + D.shop.toyStretchAbove && b.purse >= t.price);
-  if (toy && !flagOff(ctx.state, "toy_buy") && (h.marriage.resent >= 20 || h.sizeTaste >= 25 || h.traits.libido >= 65)) {
+  const justBought = b.toyBought !== undefined && ctx.state.time.day - b.toyBought < D.shop.browse.toyGap; // [24.12]
+  if (toy && !justBought && !flagOff(ctx.state, "toy_buy") && (h.marriage.resent >= 20 || h.sizeTaste >= 25 || h.traits.libido >= 65)) {
     b.wantsToy = true; // bought on today's trip to the shop with the dark window (browse)
     b.wantsToyId = toy.id;
     return;

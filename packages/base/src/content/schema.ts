@@ -548,7 +548,7 @@ export const daySchema = z
     shop: z
       .object({
         toys: z.array(z.object({ id, size: z.number().positive(), price: z.number().positive() }).strict()),
-        browse: z.object({ toysBase: z.number(), perTaste: z.number(), perFrustration: z.number(), failed: z.number(), toysMax: z.number(), buyTaste: z.number(), outfit: z.number() }).strict(),
+        browse: z.object({ toysBase: z.number(), perTaste: z.number(), perFrustration: z.number(), failed: z.number(), toysMax: z.number(), toyGap: z.number(), buyTaste: z.number(), outfit: z.number() }).strict(),
         toyStretchAbove: z.number(),
         toySatisfied: z.number().min(0).max(100),
         solo: z.object({ at: z.number(), curious: z.object({ sizeTaste: z.number(), chance: z.number(), seen: z.number() }).strict(), fantasy: z.object({ openness: z.number(), fidelity: z.number(), sizeTaste: z.number(), fingersShare: z.number() }).strict(), window: z.tuple([z.number(), z.number()]), idleBase: z.number().min(0), idlePerLibido: z.number().min(0), idlePerFrustration: z.number().min(0), train: z.number().min(0), fingersShare: z.number().min(0), minutes: z.tuple([z.number().int(), z.number().int()]), watchOpenness: z.number(), interrupted: z.object({ resent: z.number(), mood: z.number() }).strict(), buyAt: z.number(), firstSize: z.number(), outgrown: z.number(), relief: z.number(), stretchShare: z.number(), again: z.object({ perDay: z.number(), base: z.number(), perLibido: z.number(), perFrustration: z.number(), train: z.number(), gap: z.tuple([z.number(), z.number()]) }), analChance: z.number(), analTaughtAt: z.number(), analBar: z.number(), analSpan: z.number() }).strict(),

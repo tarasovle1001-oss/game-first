@@ -154,7 +154,7 @@ export function registerMarriage(api: ModApi) {
       const goodnight = b.night.kissed || !hisActOpen(state, "kiss") ? [] : [{ type: NIGHT_ACT, payload: { act: "kiss" } }];
       if (b.night.counter) return [...goodnight, { type: NIGHT_ACT, payload: { act: b.night.counter } }]; // tonight it is this or nothing
       // spent for today, he has only what needs nothing of him
-      const spent = b.husband.spentDay === state.time.day || !!b.husband.caged;
+      const spent = b.husband.spentDay === state.time.day || !!b.husband.caged || !!b.night.limp; // [24.12] or he has just gone soft
       return NIGHT_ACTS.filter((act) => (act !== "kiss" || !b.night!.kissed) && hisActOpen(state, act) && hisToAsk(state, act) && (!spent || act === "kiss" || SOFT_ACTS.includes(act) || (!!b.husband.caged && content.body.cage.through.includes(act)))).map((act) => ({ type: NIGHT_ACT, payload: { act } }));
     },
     apply(ctx, action) {
@@ -176,6 +176,14 @@ export function registerMarriage(api: ModApi) {
       if (hers && hers !== act.id && !b.night!.otherSaid) {
         b.night!.otherSaid = true;
         return void ctx.log("log.husband.refuse.asked_other", { act: `act.${hers}` });
+      }
+      // [24.12] the night she has slipped him a pill (or snapped him to sleep) she is waiting for him to drop off: she does not start
+      // anything with him now. A soft no that gives nothing away, then the usual wordless one. Nothing is held against him for asking.
+      if (b.night!.play?.drugged) {
+        const again = (b.night!.refusals ?? 0) >= 1;
+        b.night!.refusals = (b.night!.refusals ?? 0) + 1;
+        b.night!.asks = (b.night!.asks ?? 0) + 1;
+        return void ctx.log(again ? "log.husband.refuse.repeat" : "log.husband.refuse.sleepy", { act: `action.night.${act.id}` });
       }
       const before = b.night!.asks ?? 0;
       b.night!.asks = before + 1;

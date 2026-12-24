@@ -326,6 +326,7 @@ export const turn = (ctx: Ctx, his: number, hers: number): boolean => {
   } else if (slipping) {
     b.night!.sex = null;
     b.night!.scene = "went_soft";
+    b.night!.limp = true; // [24.12] not "sex" again a minute later as if nothing had happened (marriage.ts: what he can ask for)
     feel(ctx, -1.5, 1);
     b.heroine.frustration = clamp(b.heroine.frustration + (sex.came > 0 ? 0 : 12));
     // [24.12] (one reaction, not three: "she is not angry, she just holds you", then "I will remember that" and a smirk in the same minute.
