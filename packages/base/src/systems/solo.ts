@@ -108,6 +108,8 @@ export function registerSolo(api: ModApi) {
   api.events.on("entity:moved", (ctx, e) => {
     const b = bs(ctx.state);
     if (e.payload!.id !== HUSBAND || e.payload!.to !== BED || b.day?.her?.task !== "solo" || !b.solo) return;
+    // [24.12] only while it is going on: the afternoon's "solo" was still on the books in the evening, and walking in on her with a guest in their bed read "she freezes, then does not stop" as if she were alone
+    if (ctx.state.time.phase !== "prep" || ctx.state.where[WIFE] !== BED || b.encounter) return;
     const h = b.heroine;
     const easy = b.mode === "open" || h.traits.openness >= So.watchOpenness || (h.marriage.desire >= 60 && h.arousal >= 60);
     if (easy) {

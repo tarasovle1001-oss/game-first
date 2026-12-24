@@ -80,7 +80,8 @@ export function registerExpectations(api: ModApi) {
     const r = b.reactSaid;
     if (e.payload!.phase !== "night" || r?.day !== ctx.state.time.day || ctx.state.where[HUSBAND] !== ctx.state.where[WIFE]) return;
     const h = b.heroine;
-    const kind = ["stop", "lead_away", "limit", "leave"].includes(r.how) ? "stop" : r.how === "silent" ? "silent" : "yes";
+    // [24.12] walking away is not stepping in: it is talked over as his silence (was: "thank you for coming over" after he had looked and left)
+    const kind = ["stop", "lead_away", "limit"].includes(r.how) ? "stop" : r.how === "silent" || r.how === "leave" ? "silent" : "yes";
     // who she is decides how she talks about it: one who hides things says he imagined it, a faithful one is glad he stepped in,
     // a sure one holds her ground, the rest are sorry or sulk
     const voice =
