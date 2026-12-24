@@ -374,7 +374,7 @@ export const kinkItemSchema = z
   .strict();
 /** Her games with him and the things from the shops that go with them (play.yaml). */
 const playEnd = z.object({ power: z.number().optional(), confidence: z.number().optional(), arousal: z.number().optional(), mood: z.number().optional(), contempt: z.number().optional(), pity: z.number().optional(), comes: z.boolean().optional() }).strict();
-const playNeed = z.enum(["guest", "told", "secret", "cameIn", "cameInside", "toy", "gel", "free", "hard", "loving", "anytoy", "cageable", "tieable", "sauna", "dilators", "hypno", "trance2", "trance3"]);
+const playNeed = z.enum(["guest", "told", "secret", "cameIn", "cameMouth", "cameInside", "toy", "gel", "free", "hard", "loving", "anytoy", "cageable", "tieable", "sauna", "dilators", "hypno", "trance2", "trance3"]);
 export const playSchema = z
   .object({
     goods: z.array(z.object({ id: z.string(), shop: z.string(), price: z.number().positive(), doses: z.number().int().min(0), who: z.enum(["him", "her", "both"]) }).strict()),

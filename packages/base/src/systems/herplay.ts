@@ -102,7 +102,7 @@ export const bigToy = (state: GameState) => {
 const meets = (state: GameState, k: Kind) => {
   const b = bs(state);
   return k.needs.every((n) =>
-    n === "free" ? !b.husband.caged : n === "hard" ? b.husband.spentDay !== state.time.day && (b.night?.had ?? 0) === 0 : n === "guest" ? !!guestOf(state) : n === "cameIn" ? !!cameIn(state, false) : n === "cameInside" ? !!cameIn(state, true) : n === "told" ? b.mode === "open" : n === "secret" ? b.mode !== "open" : n === "toy" ? !!bigToy(state) : n === "gel" ? hasItem(state, "enhancer_gel") : n === "loving" ? b.heroine.marriage.desire >= 50 : n === "anytoy" ? b.toys.length > 0 && !flagOff(state, "toy_buy") : n === "cageable" ? !flagOff(state, "cage") && !b.husband.caged : n === "tieable" ? !playOff(state, "tied") && !b.husband.tied : n === "sauna" ? b.upgrades.includes("sauna") : n === "dilators" ? hasItem(state, "dilator_set") && (b.husband.dilator ?? 0) < P.dilators.steps : n === "hypno" ? hasItem(state, "hypno_book") : n === "trance2" ? (b.husband.trance ?? 0) >= 2 : n === "trance3" ? (b.husband.trance ?? 0) >= 3 : true,
+    n === "free" ? !b.husband.caged : n === "hard" ? b.husband.spentDay !== state.time.day && (b.night?.had ?? 0) === 0 : n === "guest" ? !!guestOf(state) : n === "cameIn" ? !!cameIn(state, false) : n === "cameMouth" ? !!cameIn(state, false) && !!b.guestCum?.mouth : n === "cameInside" ? !!cameIn(state, true) : n === "told" ? b.mode === "open" : n === "secret" ? b.mode !== "open" : n === "toy" ? !!bigToy(state) : n === "gel" ? hasItem(state, "enhancer_gel") : n === "loving" ? b.heroine.marriage.desire >= 50 : n === "anytoy" ? b.toys.length > 0 && !flagOff(state, "toy_buy") : n === "cageable" ? !flagOff(state, "cage") && !b.husband.caged : n === "tieable" ? !playOff(state, "tied") && !b.husband.tied : n === "sauna" ? b.upgrades.includes("sauna") : n === "dilators" ? hasItem(state, "dilator_set") && (b.husband.dilator ?? 0) < P.dilators.steps : n === "hypno" ? hasItem(state, "hypno_book") : n === "trance2" ? (b.husband.trance ?? 0) >= 2 : n === "trance3" ? (b.husband.trance ?? 0) >= 3 : true,
   );
 };
 /** A game she could play now: her lead is on, the switch is on, she has the say for it, and what it needs is there. */
@@ -640,7 +640,7 @@ export function registerHerPlay(api: ModApi) {
     const mouth = zones.includes("mouth");
     const inside = zones.includes("vagina") || zones.includes("anus");
     if (!b.patrons[patron] || (!mouth && !inside)) return;
-    const was = b.guestCum?.day === ctx.state.time.day ? b.guestCum : undefined;
+    const was = b.guestCum?.day === ctx.state.time.day && b.guestCum.patron === patron ? b.guestCum : undefined; // [24.12] this man's, not "Alex came in my mouth" when that was someone else at noon
     b.guestCum = { day: ctx.state.time.day, patron, ...(mouth || was?.mouth ? { mouth: true } : {}), ...(inside || was?.inside ? { inside: true } : {}) };
   });
   api.events.on("encounter:ended", (ctx, e) => {

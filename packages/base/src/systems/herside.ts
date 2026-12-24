@@ -51,6 +51,8 @@ const harassedBy = (ctx: Ctx): string | null => {
   // (nor the man it went all the way with today: whatever he did first, that is not what she brings to her husband as "get him off me")
   const far = b.diary?.find((d) => d.day === ctx.state.time.day)?.with ?? {};
   const went = (id: string) => Object.keys(far[id] ?? {}).some((a) => actById(a).tier >= 6);
+  // [24.12] (nor the man her husband sold a dance to an hour ago with her "fine": the deal leaves no proposal behind it)
+  if (b.sold?.day === ctx.state.time.day) for (const id of b.sold.patrons) agreed.add(id);
   const worst = Object.entries(b.pushedToday).filter(([id]) => !agreed.has(id) && !went(id)).sort((x, y) => y[1] - x[1])[0];
   return worst && worst[1] >= A.harassedAt && h.traits.honesty >= A.harassedHonesty && h.latents.likes_rough === undefined ? worst[0] : null;
 };
