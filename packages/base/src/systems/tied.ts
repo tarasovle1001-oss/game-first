@@ -204,12 +204,25 @@ function guestVisit(ctx: Ctx): boolean {
 
 export function registerTied(api: ModApi) {
   api.actions.gate((state, a) => !isTied(state) || !BLOCKED.has(a.type) || (a.type === "core/move" && a.actor !== HUSBAND));
+  // [24.12] ...and what takes hands or legs among the things that have a spoken side too: tied to the chair in the staff room he was
+  // offered "step in and stop it", "lead her away", "walk out", "sit down, watch and stroke", "join in"; tied to the bed - a hug and a
+  // hand under her skirt. He can still say things: cheer, set a limit, send them elsewhere, talk.
+  const HANDS = new Set(["lead_away", "leave", "watch_stroke", "join"]);
+  api.actions.gate((state, a) => {
+    if (!isTied(state)) return true;
+    if (a.type === "base/react-stop" || a.type === "base/caught-stop") return false;
+    if (a.type === "base/react" && HANDS.has(String(a.payload?.how))) return false;
+    if (a.type === "base/talk" && a.payload?.group === "touch") return false;
+    return true;
+  });
 
   const who = [{ id: WIFE, role: "wife" }, { id: HUSBAND, role: "husband" }];
   /** She is free to come up: not with a guest, not out, not asleep. */
   const herFree = (state: GameState) => {
     const b = bs(state);
-    if (b.encounter || b.caught || b.hole || inTown(state.where[WIFE]) || b.day?.her?.task === "away" || b.day?.her?.task === "solo") return false;
+    // [24.12] her afternoon task counts in the afternoon only: left on the books as "away" or "solo" it kept her from coming up for the whole shift (a man tied to the chair from three to eleven saw nobody)
+    const task = state.time.phase === "prep" ? b.day?.her?.task : undefined;
+    if (b.encounter || b.caught || b.hole || inTown(state.where[WIFE]) || task === "away" || task === "solo") return false;
     if (state.time.phase === "night") return b.night?.herAsleep === undefined && !b.night?.sex && !b.night?.her && !b.night?.up;
     return state.time.phase === "prep" || state.time.phase === "shift";
   };

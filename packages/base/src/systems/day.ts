@@ -520,6 +520,15 @@ export function registerDay(api: ModApi) {
     },
   });
 
+  // [24.12] The afternoon is over: whatever she was doing in it is over too. Her task stayed on the books through the evening and the
+  // night ("away", "solo", "wash"), and things that ask "is she out? is she at her drawer?" answered yes for hours: she never came up to
+  // a tied husband during the shift, a walk into the bedroom at night read as walking in on her alone.
+  api.events.on("phase:exit", (ctx, e) => {
+    const day = bs(ctx.state).day;
+    if (e.payload!.phase !== "prep" || !day?.her) return;
+    day.her = { task: "bar", left: 0 };
+    day.herOut = false;
+  }, -90);
   api.events.on(
     "phase:enter",
     (ctx, e) => {

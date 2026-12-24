@@ -1375,6 +1375,7 @@
    "base/src/systems/alone.ts",
    "base/src/systems/bed/hisnight.ts",
    "base/src/systems/cafeplay.ts",
+   "base/src/systems/day.ts",
    "base/src/systems/floor.ts",
    "base/src/systems/heroine.ts",
    "base/src/systems/herplay.ts",

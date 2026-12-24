@@ -81,7 +81,8 @@ export function registerSecrecy(api: ModApi) {
     if (e.payload!.phase !== "night" || b.mode !== "hidden" || b.secretKnows || b.secretActsToday === 0) return;
     if (ctx.rng.chance((100 - b.heroine.traits.honesty) / 100 + 0.2 + ((b.heroine.attrs?.wit ?? 50) - 50) * content.mind.attributes.wit.guiltyLook)) return; // she carries it off
     suspect(ctx, S.guiltyLook);
-    ctx.log("log.hint.guilty");
+    // [24.12] the suspicion stays, the line does not on an evening she has just come to him with it herself ("Listen. Today..." and "at home she is silent" together)
+    if (b.retroDay !== ctx.state.time.day) ctx.log("log.hint.guilty");
   });
 
   api.events.on("day:end", (ctx) => {
@@ -394,6 +395,7 @@ export function registerSecrecy(api: ModApi) {
     n.her = undefined;
     n.sceneKey = undefined; // the ending is a moment of its own: it stays the picture for its ten minutes
     ctx.emit("lead:ended", { kind });
+    ctx.flush(); // [24.12] what it comes to (her thought, a step of her course) is written at this minute, not at the end of his wait
   });
   // he gets up and walks out in the middle of it: that is his answer, and she takes it as one
   api.events.on("entity:moved", (ctx, e) => {
