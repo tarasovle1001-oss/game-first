@@ -540,6 +540,7 @@ export function registerHerPlay(api: ModApi) {
     const spentBefore = b.husband.spentDay === ctx.state.time.day;
     // [24.12] her thought closes the game: at its start "he came and said thank you" read as a spoiler of the scene
     ctx.log(`thought.play.${k.id}`, paramsOf(ctx.state, k), THOUGHT);
+    if (n?.play) n.play.chatHold = true; // [24.12] no "you will sleep when I say" in the minute her gentle reward ends
     applyEnd(ctx, k.end, k.id);
     if (k.id === "night_use_ride" || k.id === "night_sleep_grind" || k.id === "night_wake_ride") rideRelief(ctx);
     // [13.12 Alexey: "nearly every scene needs its orgasm frame"] the finish is a picture of its own for its ten minutes:

@@ -5713,3 +5713,4 @@ log.husband.refuse.sleepy: "You reach for her ({act}). She catches your hand and
 "log.husband.refuse.sleepy#2": "You move closer to her ({act}). \"Your eyes are closing,\" she says, and straightens your pillow. \"Tomorrow. Sleep.\""
 "log.husband.refuse.sleepy#3": "You put your arms round her from behind ({act}). She strokes your arm and does not turn. \"You can hardly stand tonight. Lie down, I will finish my tea.\""
 log.morning.she_sleeps.long: "She is still asleep: she got to bed near morning. Another {hours} hours at least."
+log.enc.paid.stays: "{name} puts {tip} on the bar and stays where he is."

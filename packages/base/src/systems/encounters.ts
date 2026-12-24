@@ -602,7 +602,7 @@ function herOwnMove(ctx: Ctx) {
   b.proposals.push({ day: ctx.state.time.day, tick: sh.tick, patron: p.id, act: pick.input.act, loc: pick.input.loc, verdict: "eager", seen, total: pick.res.total, rows: [...pick.res.rows, { id: "consent.her_own", labelKey: "factor.consent.her_own", value: 0 }] });
   if (b.proposals.length > PROPOSAL_HISTORY) b.proposals.shift();
   p.memory.interest = clamp(p.memory.interest + H.interest);
-  ctx.log(`log.her.starts.${actById(pick.input.act).tier <= 2 ? "light" : isIntimate(actById(pick.input.act)) ? "takes" : "close"}`, { name: `@name:${p.name}` }, seen || b.mode === "open" ? undefined : ["unseen"]);
+  ctx.log(`log.her.starts.${actById(pick.input.act).tier <= 2 ? "light" : isIntimate(actById(pick.input.act)) && pick.input.loc !== HALL ? "takes" : "close"}`, { name: `@name:${p.name}` }, seen || b.mode === "open" ? undefined : ["unseen"]);
   accept(ctx, v, p, pick.input, "eager", true); // it was her who took him by the wrist: "he leads her off" would say the opposite
   if (seen) sh.interrupt = true;
   ctx.emit("her:started", { patron: p.id, act: pick.input.act, seen });

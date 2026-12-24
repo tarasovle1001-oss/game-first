@@ -418,6 +418,7 @@ export interface BaseState {
   under?: { patron: string; asked?: boolean; until?: number; ticks: number; scene: string; hand?: boolean; last?: number }; // [13.12] he is (or is asked to go) under the table while she sits with a guest (cafeplay.ts)
   underToday?: number;
   hypnoHall?: number; // [13.12] the day she last snapped him hard in the hall
+  permitted?: { day: number; patrons: string[] }; // [24.12] the men he said "yes" about today when she came to ask
   sold?: { day: number; patrons: string[] }; // [24.12] the men he took money from today for something of hers
   sundayAsk?: number; // the Sunday she asked to be taken out
   sundayOut?: { day: number; patron?: string; back?: boolean }; // [13.12] she spends this Sunday somewhere else (sunday.ts) // the day she last did it

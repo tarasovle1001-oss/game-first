@@ -390,6 +390,7 @@ export function registerTerms(api: ModApi) {
       const veto = () => { const r = [...b.proposals].reverse().find((x) => x.day === ctx.state.time.day && x.patron === patron && x.act === act); if (r) r.vetoed = true; };
       if (say === "yes") {
         b.expect[act] = E.approve;
+        b.permitted = { day: ctx.state.time.day, patrons: [...(b.permitted?.day === ctx.state.time.day ? b.permitted.patrons : []), patron] };
         fx(ctx, A.yes, "asked");
         if (v) v.cooldownUntil = 0;
         ctx.log("log.ask.yes");
@@ -498,6 +499,8 @@ export function registerTerms(api: ModApi) {
     if (!sh.visits.some((v) => v.stay > 0 && v.out === undefined && ctx.state.where[v.patron] === HALL)) return;
     for (const d of T.dares.list) {
       if (!d.bare || (b.dared ?? []).includes(d.id) || (b.selfShown ?? []).includes(d.id) || dareOff(ctx.state, d.id)) continue;
+      const cur = b.heroine.bare ?? "none";
+      if (cur === "all" || cur === d.bare) continue; // [24.12] walking the hall naked she does not "lift her top for a count of three"
       const over = bareMargin(ctx.state, d.bare as Exclude<Bare, "none">, "hall") + (d.margin ?? 0) - O.margin;
       if (over < 0 || !ctx.rng.chance(Math.min(0.5, O.chance + over * O.perMargin * O.chance))) continue;
       b.selfShown = [...(b.selfShown ?? []), d.id];

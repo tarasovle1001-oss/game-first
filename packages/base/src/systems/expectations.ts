@@ -102,6 +102,8 @@ export function registerExpectations(api: ModApi) {
     if (b.approach?.kind === "retro" && b.approach.patron === r.patron) return void (b.reactSaid = undefined);
     // [24.12] he sold that to the man himself ("I want you to do this"): not "you saw it all and said nothing" at night
     if (r.how !== "stop" && r.how !== "lead_away" && r.how !== "limit" && b.sold?.day === ctx.state.time.day && b.sold.patrons.includes(r.patron)) return void (b.reactSaid = undefined);
+    // [24.12] ...nor about the man he said "yes, go on" about when she came to ask: that was not silence
+    if ((r.how === "silent" || r.how === "leave") && b.permitted?.day === ctx.state.time.day && b.permitted.patrons.includes(r.patron)) return void (b.reactSaid = undefined);
     // [24.12] walking away is not stepping in: it is talked over as his silence (was: "thank you for coming over" after he had looked and left)
     const kind = ["stop", "lead_away", "limit"].includes(r.how) ? "stop" : r.how === "silent" || r.how === "leave" ? "silent" : "yes";
     // who she is decides how she talks about it: one who hides things says he imagined it, a faithful one is glad he stepped in,
@@ -287,6 +289,8 @@ export function registerExpectations(api: ModApi) {
           shared(ctx, "joined");
           // not a line in the log: a scene of three, with him in it, turn by turn
           if (b.encounter) endEncounter(ctx, true);
+          // [24.12] (he pays for what was his and stays: not "leaves her 10 on his way out" a line before "now there are three of you")
+          for (let i = ctx.state.log.length - 1; i >= 0 && ctx.state.log[i]!.turn === ctx.state.turn; i--) if (ctx.state.log[i]!.key === "log.enc.paid") ctx.state.log[i]!.key = "log.enc.paid.stays";
           b.reaction = null;
           ctx.emit("join:start", { act: mine, patron: p.id });
         }

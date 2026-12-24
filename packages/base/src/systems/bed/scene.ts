@@ -469,6 +469,8 @@ export const finish = (ctx: Ctx, how: "auto" | "choice" | "stop") => {
   finishScene(ctx, how, !!more && night && was.came === 0);
   // [24.12] his finish tipped her over ("she comes first, nails in your shoulders"): not "you are done, I am not" in the next line
   if (more && !more.more && live.came > was.came) more = null;
+  // [24.12] she has just put on a show of coming for him (by day, in the hall): she does not ask for her turn in the next breath
+  if (more && bs(ctx.state).night?.scene === "faking_it") more = null;
   const n = bs(ctx.state).night;
   if (more && n) {
     ctx.log(`log.bed.second.${more.more ? "more" : "need"}.t${toneOf(ctx.state)}`, { act: `act.${more.act}` });
