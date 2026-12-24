@@ -15,7 +15,7 @@ demand: 0.3           # bottles asked for per order served in an evening
 price: [0, 6, 10, 18, 28, 40]           # a bottle, by stars
 signature: { stars: 4, reputation: 0.5 } # the house infusion: from this mark; what an evening with it on the shelf adds to the name of the place
 guestChance: 0.5      # per evening: a guest says something about what is in his glass
-hintChance: 0.3       # per evening: somebody remembers how it was made at home (a pairing not yet in the book)
+hintChance: 0.2       # per evening: somebody remembers how it was made at home (a pairing not yet in the book)
 herMood: 1            # she tasted something good
 bases:
   - { id: vodka, cost: 30 }

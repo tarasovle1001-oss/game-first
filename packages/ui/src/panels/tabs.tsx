@@ -394,7 +394,7 @@ export function HomeTab({ state, t }: Common) {
               {t(k === c.signature ? "ui.home.stock.sign" : "ui.home.stock.row", { ...nm(k), n: x.n, stars: x.stars })}
             </div>
           ))}
-          <div className="cap gap">{t("ui.home.book", { n: book.filter(([, x]) => x.stars).length, all: content.cellar.bases.length * content.cellar.adds.length })}</div>
+          <div className="cap gap">{t("ui.home.book", { n: book.filter(([, x]) => x.stars).length, all: content.cellar.recipes.length })}</div>
           {book.map(([k, x]) => (
             <div key={k} className={x.stars ? "small" : "muted small"}>
               {x.stars ? t("ui.home.book.row", { ...nm(k), stars: x.stars, days: x.days ?? 0 }) : t("ui.home.book.hint", { ...nm(k), days: x.hint ?? 0 })}
