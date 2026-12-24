@@ -392,6 +392,15 @@ export function registerMarriage(api: ModApi) {
     }
     sex.lead = true;
     onTop(ctx);
+    // [24.12] "Come on, get in. You are in her already" - and then "she does not wait for you to start", and her top and panties come off:
+    // a night she takes from the first minute has not had him inside her yet. What she feels of him is said when she lets him in
+    const early = /^(log\.bed\.(loose|compare)\.|thought\.bed\.(compare|small|knows))/;
+    const before = ctx.state.log.length;
+    ctx.state.log = ctx.state.log.filter((e) => !(e.turn === ctx.state.turn && early.test(e.key)));
+    if (ctx.state.log.length < before) {
+      sex.looseSaid = false;
+      if (sex.loosePrev !== undefined) b.heroine.looseAt = sex.loosePrev ?? undefined;
+    }
     ctx.log("log.bed.lead.takes");
     ctx.emit("bed:lead", { given: false });
   });

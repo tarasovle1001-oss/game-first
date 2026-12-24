@@ -51,7 +51,9 @@ export function registerSecrecy(api: ModApi) {
         if (husbandSees(ctx.state, HALL) && !inside) {
           // he watches them walk off together
           suspect(ctx, S.sawThemLeave);
-          ctx.log("log.hint.left_together", { name, room: `loc.${loc}` });
+          // [24.12] (her excuse a line above has already told it: "I am out of napkins" - and he gets up a minute later. "You see him whisper
+          // to her and they walk out together" right after it was the same exit told a second, different way)
+          if (!ctx.state.log.some((x) => x.turn === ctx.state.turn && /^log\.leave\.(excuse|offer)/.test(x.key))) ctx.log("log.hint.left_together", { name, room: `loc.${loc}` });
           if (b.shift) b.shift.interrupt = true;
         } else if (husbandNextTo(ctx.state, loc) && !(loc === "cafe.staff" && b.upgrades.includes("soundproof"))) {
           // he is next door: he hears something

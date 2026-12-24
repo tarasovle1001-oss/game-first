@@ -120,6 +120,7 @@ export const setAct = (ctx: Ctx, actId: string) => {
     const fresh = !said || said.level !== level || ctx.state.time.day - said.day >= content.body.take.looseEvery;
     if (level > 0 && fresh) {
       sex.looseSaid = true;
+      sex.loosePrev = said ?? null; // (marriage.ts takes the line back when the night turns out to be hers from the first minute)
       b.heroine.looseAt = { level, day: ctx.state.time.day };
       ctx.log(`log.bed.loose.${level}`, undefined, level < 3 ? ["unseen"] : undefined); // the last one she says aloud
     }
@@ -332,7 +333,8 @@ export const turn = (ctx: Ctx, his: number, hers: number): boolean => {
     const night = ctx.state.time.phase === "night";
     const more = wantsMore(ctx, sex);
     if (more) {
-      ctx.log(`log.bed.second.${more.more ? "more" : "need"}.t${toneOf(ctx.state)}`, { act: `act.${more.act}` });
+      // [24.12] (he went soft, he did not finish: "You are done, I am not" was the wrong thing for her to say here)
+      ctx.log(`log.bed.second.${more.more ? "more" : "soft"}.t${toneOf(ctx.state)}`, { act: `act.${more.act}` });
       if (night) b.night!.rest = { his: false, hers: sex.came > 0, act: sex.act, wants: more.act, hersAt: sex.hers };
       else startSecond(ctx, more.act, sex.hers);
       return true;
@@ -430,7 +432,7 @@ export const restRefused = (ctx: Ctx, quiet = false) => {
     b.night!.fin = undefined;
     h.satisfied = 60;
     changeHeroine(ctx, "arousal", -h.arousal * 0.6, "finished herself");
-    ctx.log("log.husband.finishes_herself", undefined, quiet ? ["unseen"] : undefined);
+    ctx.log("log.bed.refused.finishes_herself", undefined, quiet ? ["unseen"] : undefined); // [24.12] (not "You come. She does not": that was minutes ago, or never - he went soft)
   } else if (!r.hers) h.frustration = clamp(h.frustration + 8);
 };
 
@@ -566,7 +568,8 @@ export const finishScene = (ctx: Ctx, how: "auto" | "choice" | "stop", defer = f
     outcome = "came";
     b.night!.scene = sex.act === "rimming_her" ? "came_rimming_her" : oral ? "cunnilingus" : "sex";
     feel(ctx, oral ? 2 : 3, -3);
-    ctx.log(earlier ? (entersZone(act) ? "log.bed.end.after_her" : NEEDS_HER.has(sex.act) && !sex.out ? "log.bed.end.after_her.hers" : "log.bed.end.after_her.out") : `log.husband.${oral ? "oral" : "sex"}.came`);
+    // [24.12] (under her lead his ending has just been told: "she comes first" after it was out of order)
+    ctx.log(earlier ? (entersZone(act) ? "log.bed.end.after_her" : NEEDS_HER.has(sex.act) && !sex.out ? "log.bed.end.after_her.hers" : "log.bed.end.after_her.out") : sex.lead ? "log.bed.lead.she_too" : `log.husband.${oral ? "oral" : "sex"}.came`);
   } else if (sex.turns === 0 || (premature && sex.his >= 100 && sex.turns <= 1)) {
     outcome = "too_soon";
     b.night!.scene = "came_too_soon_foreplay";

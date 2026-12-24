@@ -132,7 +132,6 @@ function herDone(ctx: Ctx) {
   const day = b.day!;
   const t = D.herDay.tasks.find((x) => x.id === day.her?.task);
   if (day.her?.task === "away") {
-    const affair = !!day.herOut && b.mode === "open" && b.sundayOut?.day !== ctx.state.time.day; // (that afternoon's line told of her coming back as well)
     day.herOut = false; // she is back
     const logged = ctx.state.log.length;
     if (day.browse) {
@@ -143,7 +142,10 @@ function herDone(ctx: Ctx) {
     day.browse = false;
     // (back from a Sunday spent with someone else she has her own line: sunday.ts; a purchase he sees says "she comes back with a box" itself)
     const boxed = ctx.state.log.slice(logged).some((e) => /^log\.her\.buys\.(toy|outfit)$/.test(e.key) && !e.tags?.includes("unseen"));
-    if (!boxed && !affair && !(b.sundayOut?.day === ctx.state.time.day && !b.sundayOut.back)) ctx.log("log.her.back");
+    // [24.12] the hour with a man for hire is told when she is back from it (it was told at nine in the morning, "comes back late" included)
+    if (day.gigolo) ctx.log(b.mode === "open" ? "log.her.gigolo" : "log.her.gigolo.late");
+    else if (!boxed && !(b.sundayOut?.day === ctx.state.time.day && !b.sundayOut.back)) ctx.log("log.her.back");
+    day.gigolo = false;
   }
   if (day.her?.task === "shopping") ctx.log("log.her.shop_done");
   if (day.her?.task === "solo") ctx.emit("solo:end");
@@ -374,7 +376,7 @@ function herMorning(ctx: Ctx) {
   }
   // 4. a man for hire, the biggest money can buy
   const g = D.shop.gigolo;
-  if (b.purse >= g.price && h.traits.fidelity < g.fidelityBelow && h.sizeTaste >= g.sizeTasteFrom && ctx.rng.chance(g.chance)) {
+  if (b.purse >= g.price && h.traits.fidelity < g.fidelityBelow && h.sizeTaste >= g.sizeTasteFrom && b.sundayOut?.day !== ctx.state.time.day && ctx.rng.chance(g.chance)) {
     b.purse -= g.price;
     // as big as she can hope to take: a step above her own
     const out = resolveSized(ctx, actById("sex"), { size: Math.min(g.size, Math.round(fitOf(ctx.state, "vagina") + 4)), minutes: g.minutes });
@@ -386,8 +388,9 @@ function herMorning(ctx: Ctx) {
       b.secretActsToday += 1;
       b.suspicion = clamp(b.suspicion + g.suspicion * content.secrecy.styleFactor[b.husband.style]);
     } else b.power = clamp(b.power + content.secrecy.powerPerTold);
-    ctx.log(hidden ? "log.her.gigolo.hidden" : "log.her.gigolo", undefined, hidden ? ["unseen"] : undefined);
-    if (hidden) ctx.log("log.her.gigolo.late");
+    if (hidden) ctx.log("log.her.gigolo.hidden", undefined, ["unseen"]);
+    b.day!.herOut = true; // [24.12] she is out for it, like any other afternoon of her own, and comes back at the end of it
+    b.day!.gigolo = true;
     ctx.emit("her:gigolo", { came: out.came });
   }
 }

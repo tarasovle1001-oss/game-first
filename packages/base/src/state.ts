@@ -172,7 +172,7 @@ export interface BedScene {
   saved?: boolean; // he got through that moment: it does not come again this time
   out: boolean; // she has checked out: she lies there and waits for it to be over
   byHand: boolean; // he is finishing himself
-  looseSaid: boolean;
+  looseSaid: boolean; loosePrev?: { level: number; day: number } | null;
   soft?: boolean; // he is done; she keeps him at it with what needs nothing of him
   lead?: boolean; // she runs the scene
   heldSaid?: boolean;
@@ -331,7 +331,7 @@ export interface BaseState {
   directive: Directive; // how he asked her to behave tonight
   expect: Record<string, number>; // act id -> what she thinks he allows, -100..100; absent = no idea
   told: { day: number; key: string; params?: Record<string, string | number> }[]; // what he has said or shown, newest last
-  day: { left: number; done: string[]; arrivals: number; herOut?: boolean; browse?: boolean; busy?: { id: string; left: number; spent?: number }; her?: { task: string; left: number; calls?: boolean }; tripped?: boolean; washed?: boolean; cover?: string; coverSeen?: boolean; metAtShop?: boolean; opening?: boolean } | null; // this afternoon: minutes left, what is done, tonight's extra flow
+  day: { left: number; done: string[]; arrivals: number; herOut?: boolean; gigolo?: boolean; browse?: boolean; busy?: { id: string; left: number; spent?: number }; her?: { task: string; left: number; calls?: boolean }; tripped?: boolean; washed?: boolean; cover?: string; coverSeen?: boolean; metAtShop?: boolean; opening?: boolean } | null; // this afternoon: minutes left, what is done, tonight's extra flow
   clean: number; // 0..100, how the room looks
   owned: string[]; // outfits she has
   toys: string[];
