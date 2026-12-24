@@ -170,6 +170,13 @@ export function registerMarriage(api: ModApi) {
         changeHeroine(ctx, "mood", 2, "husband");
         return void ctx.log("log.husband.kiss");
       }
+      // [24.12] she has just asked him for something ("more - with your mouth") and he reaches for something else: she says so, and what
+      // she asked for still stands (it used to vanish, and she laughed "again? let me catch my breath" at him)
+      const hers = b.night!.rest?.wants;
+      if (hers && hers !== act.id && !b.night!.otherSaid) {
+        b.night!.otherSaid = true;
+        return void ctx.log("log.husband.refuse.asked_other", { act: `act.${hers}` });
+      }
       const before = b.night!.asks ?? 0;
       b.night!.asks = before + 1;
       b.night!.rest = undefined; // whatever was left open after the last time, this is his answer to it
