@@ -240,7 +240,7 @@ export function registerHerSide(api: ModApi) {
       if (ap.kind === "harassed") {
         const v = b.shift?.visits.find((x) => x.patron === ap.patron);
         const p = ap.patron ? b.patrons[ap.patron] : undefined;
-        const name = p?.name ?? "";
+        const name = p ? `@name:${p.name}` : ""; // [24.12] was the bare index: "37 raises his hands"
         if (say === "protect") {
           if (v) v.blocked = true; // he has a word with the man: nothing more from him tonight
           if (p) p.memory.interest = clamp(p.memory.interest - A.protect.interest);

@@ -75,6 +75,7 @@ export interface Husband {
   wetSecret?: number; // the day of a wet dream she slept through: his to tell or to keep // the cage is on since this day; the day he last asked to have it off
   confidence?: number; // 0..100, how sure of himself he is in bed; absent = the starting value
   dry?: number; // nights in a row without his own release
+  wetDay?: number; // [24.12] the day he woke from a wet dream
   spentDay?: number; // the day he came from a touch alone: nothing more from him that day
   trance?: number; // [13.12] how deep her hypnosis goes with him (0..play.yaml hypno.max): each session with the pendulum one deeper
   dilator?: number; // [13.12] sessions of her dilator course he has had (play.yaml dilators)

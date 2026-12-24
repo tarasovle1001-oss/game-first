@@ -106,7 +106,7 @@ const meets = (state: GameState, k: Kind) => {
   );
 };
 /** A game she could play now: her lead is on, the switch is on, she has the say for it, and what it needs is there. */
-const openKind = (state: GameState, k: Kind) => (k.needs.includes("secret") || k.needs.includes("loving") || !flagOff(state, "her_lead")) && !(k.act && actOff(state, k.act)) && !bs(state).husband.tied && !playOff(state, k.id) && bs(state).power >= k.power && meets(state, k); // (what she keeps secret is not "her lead")
+const openKind = (state: GameState, k: Kind) => !(k.workday && isDayOff(state)) && (k.needs.includes("secret") || k.needs.includes("loving") || !flagOff(state, "her_lead")) && !(k.act && actOff(state, k.act)) && !bs(state).husband.tied && !playOff(state, k.id) && bs(state).power >= k.power && meets(state, k); // (what she keeps secret is not "her lead")
 
 /** What a game (or her answer) comes to. */
 function applyEnd(ctx: Ctx, end: End, reason: string) {
@@ -750,7 +750,7 @@ export function registerHerPlay(api: ModApi) {
       }
       const W = M.wood;
       // [24.12] not on a morning that already has its own waking: tied before he is awake, or left hard in his sleep ("you wake hard" twice over)
-      if (b.husband.tied || (hint && hint.kind === "night_sleep_left_hard" && ctx.state.time.day - hint.day <= 1)) return;
+      if (b.husband.tied || b.husband.wetDay === ctx.state.time.day || (hint && ctx.state.time.day - hint.day <= 1)) return; // (nor after a wet dream, nor when she used him in his sleep: "you wake heavy-headed" and "you wake hard" together)
       if (!lead || playOff(ctx.state, "morning_wood") || b.power < W.power || (himOf(ctx.state).arousal < W.arousal && b.denied < 1) || !ctx.rng.chance(W.chance)) return;
       const laughs = (b.power >= W.laughPower || cruelNow(b)) && !playOff(ctx.state, "sph_laugh") && ctx.rng.chance(W.laughShare);
       ctx.log(`log.morning.wood.${laughs ? "laugh" : "tease"}`);
@@ -774,7 +774,8 @@ export function registerHerPlay(api: ModApi) {
       const n = bs(state).night;
       if (!quiet(state) || !n) return [];
       const done = n.play?.together ?? [];
-      return P.together.filter((t) => !done.includes(t.id)).map((t) => ({ type: TOGETHER, payload: { do: t.id } }));
+      // [24.12] "how was your evening" needs an evening in the hall: not on the day off
+      return P.together.filter((t) => !done.includes(t.id) && !(t.id === "listen" && isDayOff(state))).map((t) => ({ type: TOGETHER, payload: { do: t.id } }));
     },
     apply(ctx, a) {
       const b = bs(ctx.state);

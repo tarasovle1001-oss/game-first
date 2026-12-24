@@ -131,13 +131,16 @@ function herDone(ctx: Ctx) {
   const t = D.herDay.tasks.find((x) => x.id === day.her?.task);
   if (day.her?.task === "away") {
     day.herOut = false; // she is back
+    const logged = ctx.state.log.length;
     if (day.browse) {
       browse(ctx);
       ctx.emit("her:browsed", {}); // [12.12] herplay.ts: the pharmacy counter and the other shelf
+      ctx.flush(); // [24.12] now, not when his four-hour job ends: the tube from the pharmacy was "bought" two hours after she came home
     }
     day.browse = false;
-    // (back from a Sunday spent with someone else she has her own line: sunday.ts)
-    if (!(b.sundayOut?.day === ctx.state.time.day && !b.sundayOut.back)) ctx.log("log.her.back");
+    // (back from a Sunday spent with someone else she has her own line: sunday.ts; a purchase he sees says "she comes back with a box" itself)
+    const boxed = ctx.state.log.slice(logged).some((e) => /^log\.her\.buys\.(toy|outfit)$/.test(e.key) && !e.tags?.includes("unseen"));
+    if (!boxed && !(b.sundayOut?.day === ctx.state.time.day && !b.sundayOut.back)) ctx.log("log.her.back");
   }
   if (day.her?.task === "shopping") ctx.log("log.her.shop_done");
   if (day.her?.task === "solo") ctx.emit("solo:end");

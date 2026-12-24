@@ -103,6 +103,7 @@ export function registerNerve(api: ModApi) {
       const dry = dryOf(ctx.state);
       if (dry < 1 || !ctx.rng.chance(Math.min(N.wet.max, N.wet.base + dry * N.wet.perDryNight))) return;
       b.husband.dry = 0;
+      b.husband.wetDay = ctx.state.time.day; // (the morning has its waking: herplay.ts leaves the morning wood out)
       changeHim(ctx, "arousal", -content.body.his.wetRelief, "wet dream"); // in his sleep: it does not count for much
       // she is usually up before him: whether she saw the sheet is a matter of luck
       const noticed = ctx.rng.chance(N.wet.noticed);
