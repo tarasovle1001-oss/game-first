@@ -415,7 +415,8 @@ export function registerHerPlay(api: ModApi) {
     const C = P.chatter;
     const guest = guestOf(ctx.state);
     const pools: { id: "plain" | "guest" | "power" | "dayoff"; n: number }[] = [{ id: "plain", n: C.plain }, { id: "plain", n: C.plain }];
-    if (guest) pools.push({ id: "guest", n: C.guest }, { id: "guest", n: C.guest });
+    // (in a hidden marriage her thoughts of the guest are "he sits there and knows nothing": not on an evening she has just told him)
+    if (guest && !(b.mode !== "open" && b.retroDay === ctx.state.time.day)) pools.push({ id: "guest", n: C.guest }, { id: "guest", n: C.guest });
     if (b.power >= 25 && !flagOff(ctx.state, "her_lead")) pools.push({ id: "power", n: C.power });
     if (isDayOff(ctx.state)) pools.push({ id: "dayoff", n: C.dayoff });
     const said = (b.eveSaid = b.eveSaid ?? []);
@@ -774,9 +775,11 @@ export function registerHerPlay(api: ModApi) {
     enumerate(state) {
       const n = bs(state).night;
       if (!quiet(state) || !n) return [];
+      const b = bs(state);
       const done = n.play?.together ?? [];
       // [24.12] "how was your evening" needs an evening in the hall: not on the day off
-      return P.together.filter((t) => !done.includes(t.id) && !(t.id === "listen" && isDayOff(state))).map((t) => ({ type: TOGETHER, payload: { do: t.id } }));
+      // ...and not on an evening she has already told him about it herself ("today I... are you angry?" - then "how was it?" - "the usual")
+      return P.together.filter((t) => !done.includes(t.id) && !(t.id === "listen" && (isDayOff(state) || b.retroDay === state.time.day))).map((t) => ({ type: TOGETHER, payload: { do: t.id } }));
     },
     apply(ctx, a) {
       const b = bs(ctx.state);
