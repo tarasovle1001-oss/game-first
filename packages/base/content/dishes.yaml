@@ -1,0 +1,16 @@
+# [24.12] The dish of the day (dishes.ts): chalked on the board before opening. A dish that suits the weather brings a few more people
+# in; one he has cooked many times brings a few more still. Small on purpose: flyers give 0.2 for 40 and an hour.
+fromDay: 2
+cost: 20
+levels: [0, 3, 7, 12, 20]      # times cooked for level 1..5
+arrivals: { base: 0.02, fit: 0.05, perLevel: 0.012, pair: 0.02 }  # share added to the evening's flow; pair: an infusion of three stars or more stands in the bar
+guestChance: 0.5
+dishes:
+  - { id: soup, fits: [rain, cold, storm] }
+  - { id: salad, fits: [heat, clear] }
+  - { id: stew, fits: [cold, storm] }
+  - { id: pie, fits: [clear, rain] }
+  - { id: okroshka, fits: [heat], price: 150 }
+  - { id: dumplings, fits: [cold, rain, storm], price: 250 }
+  - { id: grill, fits: [clear, heat], price: 400 }
+  - { id: fishsoup, fits: [rain, cold, clear], price: 600 }

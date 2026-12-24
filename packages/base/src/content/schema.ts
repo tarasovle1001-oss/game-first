@@ -697,6 +697,41 @@ export type Outfit = z.infer<typeof outfitSchema>;
 export type Latent = z.infer<typeof latentSchema>;
 export type Manners = z.infer<typeof mannersSchema>;
 
+// [24.12] the cellar: infusions (content/cellar.yaml)
+export const cellarSchema = z
+  .object({
+    fromDay: z.number().int(),
+    bottles: z.number().int(),
+    shelves: z.object({ start: z.number().int(), steps: z.array(z.object({ n: z.number().int(), cost: z.number() }).strict()) }).strict(),
+    barrel: z.object({ cost: z.number(), stars: z.number().int(), slow: z.number() }).strict(),
+    window: z.number().int(),
+    perMiss: z.number().int(),
+    spoilAfter: z.number().int(),
+    plain: z.object({ stars: z.tuple([z.number().int(), z.number().int()]), days: z.tuple([z.number().int(), z.number().int()]) }).strict(),
+    demand: z.number(),
+    price: z.array(z.number()).length(6),
+    signature: z.object({ stars: z.number().int(), reputation: z.number() }).strict(),
+    guestChance: z.number(),
+    hintChance: z.number(),
+    herMood: z.number(),
+    bases: z.array(z.object({ id: z.string(), cost: z.number(), unlock: z.number().optional() }).strict()),
+    adds: z.array(z.object({ id: z.string(), cost: z.number() }).strict()),
+    recipes: z.array(z.object({ base: z.string(), add: z.string(), stars: z.number().int().min(1).max(5), days: z.number().int().min(1) }).strict()),
+  })
+  .strict();
+export type CellarTuning = z.infer<typeof cellarSchema>;
+// [24.12] the dish of the day (content/dishes.yaml)
+export const dishesSchema = z
+  .object({
+    fromDay: z.number().int(),
+    cost: z.number(),
+    levels: z.array(z.number().int()).length(5),
+    arrivals: z.object({ base: z.number(), fit: z.number(), perLevel: z.number(), pair: z.number() }).strict(),
+    guestChance: z.number(),
+    dishes: z.array(z.object({ id: z.string(), fits: z.array(z.string()), price: z.number().optional() }).strict()),
+  })
+  .strict();
+export type DishesTuning = z.infer<typeof dishesSchema>;
 export const phoneSchema = z
   .object({
     numberAtTier: z.number().int(), // how far things must have gone before he asks for her number
@@ -932,6 +967,8 @@ export interface Content {
   retiredOutfits: Record<string, string>; // outfit taken out of the game -> what a save gets instead
   traits: TraitDef[];
   phone: PhoneTuning;
+  cellar: CellarTuning;
+  dishes: DishesTuning;
   outfits: Outfit[];
   latents: Latent[];
   manners: Manners;

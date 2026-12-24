@@ -271,6 +271,17 @@
    "how"
   ]
  },
+ "cellar:opened": {
+  "emittedIn": [
+   "base/src/systems/cellar.ts"
+  ],
+  "listenedIn": [],
+  "payload": [
+   "add",
+   "base",
+   "stars"
+  ]
+ },
  "couple:about": {
   "emittedIn": [
    "base/src/systems/terms.ts"
@@ -547,6 +558,16 @@
    "ok",
    "patron",
    "say"
+  ]
+ },
+ "dish:cooked": {
+  "emittedIn": [
+   "base/src/systems/dishes.ts"
+  ],
+  "listenedIn": [],
+  "payload": [
+   "fit",
+   "id"
   ]
  },
  "door": {
@@ -1341,8 +1362,10 @@
    "base/src/systems/bed/hisnight.ts",
    "base/src/systems/bodystate.ts",
    "base/src/systems/cage.ts",
+   "base/src/systems/cellar.ts",
    "base/src/systems/couple.ts",
    "base/src/systems/day.ts",
+   "base/src/systems/dishes.ts",
    "base/src/systems/dress.ts",
    "base/src/systems/economy.ts",
    "base/src/systems/expectations.ts",
@@ -1380,6 +1403,7 @@
    "base/src/systems/alone.ts",
    "base/src/systems/bed/hisnight.ts",
    "base/src/systems/cafeplay.ts",
+   "base/src/systems/cellar.ts",
    "base/src/systems/day.ts",
    "base/src/systems/floor.ts",
    "base/src/systems/heroine.ts",
@@ -1518,6 +1542,7 @@
    "base/src/systems/shift.ts"
   ],
   "listenedIn": [
+   "base/src/systems/cellar.ts",
    "base/src/systems/day.ts",
    "base/src/systems/economy.ts",
    "base/src/systems/expectations.ts",
@@ -1579,7 +1604,9 @@
    "base/src/systems/body.ts",
    "base/src/systems/bodystate.ts",
    "base/src/systems/cafeplay.ts",
+   "base/src/systems/cellar.ts",
    "base/src/systems/charm.ts",
+   "base/src/systems/dishes.ts",
    "base/src/systems/dress.ts",
    "base/src/systems/economy.ts",
    "base/src/systems/expectations.ts",

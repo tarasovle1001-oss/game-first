@@ -1,0 +1,68 @@
+# [24.12 Alexey: "something that is not 18+, incremental, a craft; fun, never required"] The cellar under the kitchen: jars of infusions.
+# A base, something to steep in it, and days. The jar ripens by itself; opened at the right age it is as good as the pairing can be.
+# Plan and the rest of the quiet layer: claude/tavern-mirny-sloy.md
+fromDay: 3            # the morning he finds the shelves
+bottles: 6            # a jar gives this many
+shelves:
+  start: 2
+  steps: [{ n: 4, cost: 300 }, { n: 6, cost: 800 }, { n: 9, cost: 2000 }, { n: 12, cost: 5000 }]
+barrel: { cost: 5000, stars: 1, slow: 2 }   # one jar's worth in oak: a star more, twice as long
+window: 1             # days either side of the best day that still give the full mark
+perMiss: 2            # every this many days further off: a star less
+spoilAfter: 7         # this many days past the best day it is vinegar
+plain: { stars: [1, 2], days: [4, 6] }  # a pairing nobody praised: what it can be, and when (picked by the pairing, always the same)
+demand: 0.3           # bottles asked for per order served in an evening
+price: [0, 6, 10, 18, 28, 40]           # a bottle, by stars
+signature: { stars: 4, reputation: 0.5 } # the house infusion: from this mark; what an evening with it on the shelf adds to the name of the place
+guestChance: 0.5      # per evening: a guest says something about what is in his glass
+hintChance: 0.3       # per evening: somebody remembers how it was made at home (a pairing not yet in the book)
+herMood: 1            # she tasted something good
+bases:
+  - { id: vodka, cost: 30 }
+  - { id: moonshine, cost: 20 }
+  - { id: wine, cost: 35, unlock: 150 }
+  - { id: mead, cost: 40, unlock: 200 }
+  - { id: rum, cost: 60, unlock: 400 }
+  - { id: cognac, cost: 90, unlock: 800 }
+adds:
+  - { id: cherry, cost: 10 }
+  - { id: currant, cost: 10 }
+  - { id: horseradish, cost: 5 }
+  - { id: pepper, cost: 5 }
+  - { id: cedar, cost: 25 }
+  - { id: mint, cost: 5 }
+  - { id: lemon, cost: 10 }
+  - { id: coffee, cost: 15 }
+  - { id: honey, cost: 15 }
+  - { id: thyme, cost: 5 }
+  - { id: cranberry, cost: 20 }
+  - { id: ginger, cost: 10 }
+  - { id: pear, cost: 10 }
+  - { id: wormwood, cost: 20 }
+recipes:              # the pairings worth knowing
+  - { base: vodka, add: cherry, stars: 4, days: 7 }
+  - { base: vodka, add: cranberry, stars: 5, days: 9 }
+  - { base: vodka, add: horseradish, stars: 4, days: 5 }
+  - { base: vodka, add: pepper, stars: 3, days: 4 }
+  - { base: vodka, add: lemon, stars: 3, days: 5 }
+  - { base: vodka, add: currant, stars: 3, days: 7 }
+  - { base: moonshine, add: cedar, stars: 5, days: 9 }
+  - { base: moonshine, add: horseradish, stars: 3, days: 5 }
+  - { base: moonshine, add: honey, stars: 4, days: 8 }
+  - { base: moonshine, add: pepper, stars: 4, days: 4 }
+  - { base: moonshine, add: wormwood, stars: 3, days: 6 }
+  - { base: wine, add: pear, stars: 3, days: 6 }
+  - { base: wine, add: cherry, stars: 3, days: 5 }
+  - { base: mead, add: ginger, stars: 4, days: 6 }
+  - { base: mead, add: mint, stars: 3, days: 4 }
+  - { base: mead, add: thyme, stars: 4, days: 7 }
+  - { base: mead, add: lemon, stars: 3, days: 5 }
+  - { base: rum, add: coffee, stars: 5, days: 8 }
+  - { base: rum, add: pear, stars: 4, days: 7 }
+  - { base: rum, add: ginger, stars: 3, days: 5 }
+  - { base: rum, add: mint, stars: 3, days: 3 }
+  - { base: cognac, add: cherry, stars: 5, days: 10 }
+  - { base: cognac, add: coffee, stars: 4, days: 6 }
+  - { base: cognac, add: cedar, stars: 4, days: 8 }
+  - { base: cognac, add: thyme, stars: 3, days: 6 }
+  - { base: cognac, add: pear, stars: 3, days: 7 }

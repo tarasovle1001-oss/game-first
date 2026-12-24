@@ -358,6 +358,9 @@ export interface BaseState {
   details?: { turn: number; list: { id: string; who?: string; tags?: Record<string, string>; secret?: boolean }[] }; // close-ups of what has just happened, for one move (see glance.ts)
   approach: { kind: string; patron?: string; public: boolean; at?: number; act?: string } | null; // she has come to him with something and waits for an answer
   retroSaid?: { day: number; say: string }; // [24.12] his answer to what she told him after closing
+  // [24.12] the cellar (cellar.ts): shelves and jars, what stands in the bar, what he has learned. key = "base+add"
+  cellar?: { shelves: number; barrel?: boolean; bases: string[]; jars: { base: string; add: string; day: number; barrel?: boolean }[]; stock: Record<string, { n: number; stars: number }>; book: Record<string, { stars?: number; days?: number; note?: string; hint?: number }>; pick?: string; signature?: string; sayAt?: number };
+  dishes?: { known: Record<string, number>; day?: number; today?: string; sayAt?: number }; // [24.12] the dish of the day (dishes.ts): recipe -> times cooked
   chairDay?: number; // [24.12] the day she means to sit him on the chair in the staff room before opening (tied.ts)
   complainedOf?: { day: number; patron: string }; // [24.12] the man she came to her husband about today
   approached: Record<string, number>; // kind -> last day she came with it
