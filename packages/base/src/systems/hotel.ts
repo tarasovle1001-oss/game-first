@@ -11,7 +11,7 @@ import { CONSENT_FORMULA, isIntimate, verdictOf } from "./encounters";
 import type { ConsentInput } from "./encounters";
 import { changeHeroine } from "./heroine";
 import { generatePatron, pickReturning } from "./patrons";
-import { HALL, husbandSees, TICKS_PER_SHIFT } from "./places";
+import { HALL, husbandSees, isDayOff, TICKS_PER_SHIFT } from "./places";
 import { attendTo } from "./shift";
 
 const H = content.balance.hotel;
@@ -400,7 +400,7 @@ export function registerHotel(api: ModApi) {
       if (b.night && !b.complaint && entry && ctx.rng.chance(H.towels.chance)) b.night.up = { room: entry[0], patron: entry[1].patron, leaveAt: ctx.rng.int(H.towels.bellAfter[0], H.towels.bellAfter[1]), stage: 0 };
     }
     // in the morning she may look in on whoever is still upstairs
-    else if (e.payload!.phase === "prep" && ctx.state.time.day > 1) roomVisit(ctx, "breakfast");
+    else if (e.payload!.phase === "prep" && ctx.state.time.day > 1 && !isDayOff(ctx.state)) roomVisit(ctx, "breakfast"); // [24.12] not on the day off: the same morning she could "go up to him for two hours" and leave for the day with another man
   }, -40);
   // closing time: the floor empties, and those with a key go up
   api.events.on("shift:end", (ctx) => {

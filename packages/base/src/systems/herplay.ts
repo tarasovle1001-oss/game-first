@@ -400,7 +400,7 @@ export function registerHerPlay(api: ModApi) {
       else if (minute >= pl.sleepAt) return void sleepGame(ctx, false);
     }
     // --- a quiet evening: she says something now and then ---
-    if (quiet(ctx.state) && !n.wants) {
+    if (quiet(ctx.state) && !n.wants && !pl.sleepDone && !n.himAsleep) { // (not in the small hours after she woke him for her own use)
       const C = P.chatter;
       if (pl.chatAt === undefined) pl.chatAt = minute + C.every;
       else if (minute >= pl.chatAt) {
@@ -425,6 +425,7 @@ export function registerHerPlay(api: ModApi) {
       const aloud = pool.id !== "guest" || b.mode === "open";
       const key = `log.eve.${pool.id}${aloud ? "" : ".thought"}.${ctx.rng.int(1, pool.n)}`;
       if (said.includes(key)) continue;
+      if (isDayOff(ctx.state) && /^log\.eve\.plain\.[245]$/.test(key)) continue; // [24.12] "closing earlier was a good idea", "what played in the hall all evening", "my feet are humming": lines of a working day
       said.push(key);
       if (said.length > 8) said.shift();
       return void ctx.log(key, guest && pool.id === "guest" ? { name: nameOf(ctx.state, guest.id) } : undefined, aloud ? undefined : THOUGHT);
