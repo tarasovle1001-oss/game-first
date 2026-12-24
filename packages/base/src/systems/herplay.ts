@@ -404,6 +404,10 @@ export function registerHerPlay(api: ModApi) {
     // --- a quiet evening: she says something now and then ---
     if (quiet(ctx.state) && !n.wants && !pl.sleepDone && !n.himAsleep) { // (not in the small hours after she woke him for her own use)
       const C = P.chatter;
+      if (pl.chatHold) {
+        pl.chatHold = false;
+        pl.chatAt = Math.max(pl.chatAt ?? 0, minute + 30);
+      }
       if (pl.chatAt === undefined) pl.chatAt = minute + C.every;
       else if (minute >= pl.chatAt) {
         pl.chatAt = minute + C.every + ctx.rng.int(0, 15);
@@ -420,7 +424,8 @@ export function registerHerPlay(api: ModApi) {
     // (in a hidden marriage her thoughts of the guest are "he sits there and knows nothing": not on an evening she has just told him)
     // [24.12] ...and in any marriage: he has just said "not again" and she lowered her head - no "he was on form tonight" an hour later
     const scolded = b.retroSaid?.day === ctx.state.time.day && b.retroSaid.say === "dont";
-    if (guest && !scolded && !(b.mode !== "open" && b.retroDay === ctx.state.time.day)) pools.push({ id: "guest", n: C.guest }, { id: "guest", n: C.guest });
+    const sore = b.complainedOf?.day === ctx.state.time.day && b.complainedOf.patron === guest?.id; // ("he would not take a no" - not "he was on form tonight")
+    if (guest && !scolded && !sore && !(b.mode !== "open" && b.retroDay === ctx.state.time.day)) pools.push({ id: "guest", n: C.guest }, { id: "guest", n: C.guest });
     if (b.power >= 25 && !flagOff(ctx.state, "her_lead") && !b.night?.play?.drugged) pools.push({ id: "power", n: C.power }); // (no errands for a man she wants asleep)
     if (isDayOff(ctx.state)) pools.push({ id: "dayoff", n: C.dayoff });
     const said = (b.eveSaid = b.eveSaid ?? []);
@@ -649,7 +654,7 @@ export function registerHerPlay(api: ModApi) {
   // [24.12] no small talk in the minute it ends ("my legs are still shaking after Henry, shall I tell you?" as he rolls off her)
   api.events.on("bed:ended", (ctx) => {
     const n = bs(ctx.state).night;
-    if (n?.play) n.play.chatAt = Math.max(n.play.chatAt ?? 0, (n.minute ?? 0) + 30);
+    if (n?.play) n.play.chatHold = true; // (counted from the next minute of the evening: the scene's own minutes are not on that clock)
   });
   api.events.on("bed:ended", (ctx, e) => {
     const { came, alone } = e.payload as { came?: boolean; alone?: boolean };

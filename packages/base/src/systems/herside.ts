@@ -48,7 +48,10 @@ const harassedBy = (ctx: Ctx): string | null => {
   if ((b.approached.harassed ?? -10) >= ctx.state.time.day) return null;
   // [24.12] not the man she has said yes to today ("Fine" to sitting on his lap for 75 - and ten minutes later "he keeps grabbing me, talk to him")
   const agreed = new Set(b.proposals.filter((r) => r.day === ctx.state.time.day && r.verdict !== "refuse" && actById(r.act).tier >= 3).map((r) => r.patron));
-  const worst = Object.entries(b.pushedToday).filter(([id]) => !agreed.has(id)).sort((x, y) => y[1] - x[1])[0];
+  // (nor the man it went all the way with today: whatever he did first, that is not what she brings to her husband as "get him off me")
+  const far = b.diary?.find((d) => d.day === ctx.state.time.day)?.with ?? {};
+  const went = (id: string) => Object.keys(far[id] ?? {}).some((a) => actById(a).tier >= 6);
+  const worst = Object.entries(b.pushedToday).filter(([id]) => !agreed.has(id) && !went(id)).sort((x, y) => y[1] - x[1])[0];
   return worst && worst[1] >= A.harassedAt && h.traits.honesty >= A.harassedHonesty && h.latents.likes_rough === undefined ? worst[0] : null;
 };
 /** What she would come to him with right now, most pressing first. */

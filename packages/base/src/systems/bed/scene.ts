@@ -318,7 +318,7 @@ export const turn = (ctx: Ctx, his: number, hers: number): boolean => {
   const hisTurn = !GIVES_HER.has(sex.act) && !SOFT_ACTS.includes(sex.act); // it does not matter while he is doing something for her, or she to him with nothing asked of him
   // once he has felt it going and did not catch it, it goes: the warning is the only chance he gets
   const doomed = sex.warned === "soft" && !sex.saved && hisTurn && !sex.byHand;
-  const slipping = doomed || (hisTurn && sex.turns >= 2 && sex.his < B.soft.belowHis && !sex.byHand && !sex.saved && soft > 0 && ctx.rng.chance(soft));
+  const slipping = doomed || (hisTurn && !sex.dry && sex.turns >= 2 && sex.his < B.soft.belowHis && !sex.byHand && !sex.saved && soft > 0 && ctx.rng.chance(soft));
   // the first time he only feels it going: one move to do something about it
   if (slipping && !sex.warned) {
     sex.warned = "soft";
@@ -328,7 +328,10 @@ export const turn = (ctx: Ctx, his: number, hers: number): boolean => {
     b.night!.scene = "went_soft";
     feel(ctx, -1.5, 1);
     b.heroine.frustration = clamp(b.heroine.frustration + (sex.came > 0 ? 0 : 12));
-    ctx.log(b.heroine.marriage.desire >= B.reward.lovingDesire ? "log.bed.soft.kind" : "log.bed.soft");
+    // [24.12] (one reaction, not three: "she is not angry, she just holds you", then "I will remember that" and a smirk in the same minute.
+    // A wife who lets him feel it - nerve.ts - does not hug him first)
+    const lets = b.power >= content.body.nerve.react.hardPower || cruelNow(b);
+    ctx.log(!lets && b.heroine.marriage.desire >= B.reward.lovingDesire ? "log.bed.soft.kind" : "log.bed.soft");
     ctx.emit("bed:ended", { act: sex.act, came: sex.came > 0, outcome: "went_soft", turns: sex.turns });
     // he went soft: she may still ask him for what needs none of that
     const night = ctx.state.time.phase === "night";
