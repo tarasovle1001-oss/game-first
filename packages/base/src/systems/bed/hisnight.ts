@@ -220,12 +220,16 @@ export function registerHisNight(api: ModApi) {
       const elsewhere = !!b.night.sex && state.where[HUSBAND] !== "home.bedroom";
       const wet = elsewhere && state.where[HUSBAND] === "home.bathroom";
       // [24.12] a game of hers that the text sets in the bath, the sauna or the cafe kitchen is drawn there (play.yaml room / nude)
-      const game = type === "sleeping" ? undefined : content.play.kinds.find((k) => k.id === type || `${k.id}_cum` === type || `${k.id}_her` === type);
+      const isGame = (k: { id: string }) => k.id === type || `${k.id}_cum` === type || `${k.id}_her` === type;
+      const game = type === "sleeping" ? undefined : content.play.kinds.find(isGame);
+      // [24.12] what she does with him in the small hours is drawn with her naked, one key a scene (Alexey 13.12: "sleeping scenes naked
+      // only", the generation list is built on it) - the key used to ask for her nightgown, which those frames will not have
+      const asleep = type !== "sleeping" && (game?.when === "sleep" || content.play.nightKinds.some(isGame));
       return {
         type,
         location: elsewhere ? "home.bedroom" : (game?.room ?? state.where[HUSBAND]!),
         // [24.12] wear: the one thing the text has her in for this game ("nothing but her work apron"), whatever she wore that evening
-        ...((wet && !(b.night.fin && !b.night.sex)) || game?.nude ? { tags: { outfit: "naked", bare: "all" } } : game?.wear ? { tags: { outfit: game.wear } } : {}),
+        ...((wet && !(b.night.fin && !b.night.sex)) || game?.nude || asleep ? { tags: { outfit: "naked", bare: "all" } } : game?.wear ? { tags: { outfit: game.wear } } : {}),
         participants: [
           { id: WIFE, role: "wife" },
           ...third,
