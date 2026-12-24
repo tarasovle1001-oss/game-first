@@ -399,6 +399,7 @@ export function registerMarriage(api: ModApi) {
     const early = /^(log\.bed\.(loose|compare)\.|thought\.bed\.(compare|small|knows))/;
     const before = ctx.state.log.length;
     ctx.state.log = ctx.state.log.filter((e) => !(e.turn === ctx.state.turn && early.test(e.key)));
+    sex.dry = !["shift"].includes(ctx.state.time.phase) && sex.turns === 0; // her clothes are still on: he is not in her yet
     if (ctx.state.log.length < before) {
       sex.looseSaid = false;
       if (sex.loosePrev !== undefined) b.heroine.looseAt = sex.loosePrev ?? undefined;

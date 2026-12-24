@@ -172,7 +172,7 @@ export interface BedScene {
   saved?: boolean; // he got through that moment: it does not come again this time
   out: boolean; // she has checked out: she lies there and waits for it to be over
   byHand: boolean; // he is finishing himself
-  looseSaid: boolean; loosePrev?: { level: number; day: number } | null;
+  looseSaid: boolean; dry?: boolean; loosePrev?: { level: number; day: number } | null;
   soft?: boolean; // he is done; she keeps him at it with what needs nothing of him
   lead?: boolean; // she runs the scene
   heldSaid?: boolean;
@@ -357,6 +357,7 @@ export interface BaseState {
   glance?: { type: string; loc: string; who: { id: string; role: string }[]; turn: number; tags?: Record<string, string>; moves?: number; his?: boolean }; // the picture of a small thing that has just happened (see glance.ts)
   details?: { turn: number; list: { id: string; who?: string; tags?: Record<string, string>; secret?: boolean }[] }; // close-ups of what has just happened, for one move (see glance.ts)
   approach: { kind: string; patron?: string; public: boolean; at?: number; act?: string } | null; // she has come to him with something and waits for an answer
+  complainedOf?: { day: number; patron: string }; // [24.12] the man she came to her husband about today
   approached: Record<string, number>; // kind -> last day she came with it
   pushedToday: Record<string, number>; // guest -> how hard he pushed her today
   sizeToday?: number; // the biggest guest she has had today, cm
@@ -404,6 +405,7 @@ export interface BaseState {
   under?: { patron: string; asked?: boolean; until?: number; ticks: number; scene: string; hand?: boolean; last?: number }; // [13.12] he is (or is asked to go) under the table while she sits with a guest (cafeplay.ts)
   underToday?: number;
   hypnoHall?: number; // [13.12] the day she last snapped him hard in the hall
+  sold?: { day: number; patrons: string[] }; // [24.12] the men he took money from today for something of hers
   sundayAsk?: number; // the Sunday she asked to be taken out
   sundayOut?: { day: number; patron?: string; back?: boolean }; // [13.12] she spends this Sunday somewhere else (sunday.ts) // the day she last did it
   plug?: { day: number; buzz: number; came?: boolean; last?: number }; // [13.12] a toy in him for the shift, her remote in her pocket (cafeplay.ts)

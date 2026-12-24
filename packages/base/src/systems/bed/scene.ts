@@ -459,8 +459,10 @@ export const finish = (ctx: Ctx, how: "auto" | "choice" | "stop") => {
   const live = bs(ctx.state).night!.sex!;
   const was = { ...live };
   const night = ctx.state.time.phase === "night";
-  const more = how !== "stop" ? wantsMore(ctx, was) : null;
+  let more = how !== "stop" ? wantsMore(ctx, was) : null;
   finishScene(ctx, how, !!more && night && was.came === 0);
+  // [24.12] his finish tipped her over ("she comes first, nails in your shoulders"): not "you are done, I am not" in the next line
+  if (more && !more.more && live.came > was.came) more = null;
   const n = bs(ctx.state).night;
   if (more && n) {
     ctx.log(`log.bed.second.${more.more ? "more" : "need"}.t${toneOf(ctx.state)}`, { act: `act.${more.act}` });
@@ -569,7 +571,8 @@ export const finishScene = (ctx: Ctx, how: "auto" | "choice" | "stop", defer = f
     b.night!.scene = sex.act === "rimming_her" ? "came_rimming_her" : oral ? "cunnilingus" : "sex";
     feel(ctx, oral ? 2 : 3, -3);
     // [24.12] (under her lead his ending has just been told: "she comes first" after it was out of order)
-    ctx.log(earlier ? (entersZone(act) ? "log.bed.end.after_her" : NEEDS_HER.has(sex.act) && !sex.out ? "log.bed.end.after_her.hers" : "log.bed.end.after_her.out") : sex.lead ? "log.bed.lead.she_too" : `log.husband.${oral ? "oral" : "sex"}.came`);
+    // [24.12] ("she takes it all in her mouth and swallows" - and then "you come after her": where he comes has just been told)
+    if (!(earlier && ctx.state.log.some((x) => x.turn === ctx.state.turn && x.key.startsWith("log.bed.finish.")))) ctx.log(earlier ? (entersZone(act) ? "log.bed.end.after_her" : NEEDS_HER.has(sex.act) && !sex.out ? "log.bed.end.after_her.hers" : "log.bed.end.after_her.out") : sex.lead ? "log.bed.lead.she_too" : `log.husband.${oral ? "oral" : "sex"}.came`);
   } else if (sex.turns === 0 || (premature && sex.his >= 100 && sex.turns <= 1)) {
     outcome = "too_soon";
     b.night!.scene = "came_too_soon_foreplay";
@@ -695,7 +698,8 @@ export const herTurn = (ctx: Ctx) => {
     tried.push(pick);
     recent.push(pick);
     if (recent.length > LEAD.remember) recent.shift();
-    moveLine(ctx, sex.act, pick, "she");
+    if (!sex.dry) moveLine(ctx, sex.act, pick, "she"); // (a night she took before he was in her: nothing to "let out of her")
+    sex.dry = false;
     setAct(ctx, pick);
     ctx.log("log.bed.lead.switch", { act: `act.${pick}` });
     return void turn(ctx, 2, 3);
@@ -708,7 +712,8 @@ export const herTurn = (ctx: Ctx) => {
     tried.push(best.a);
     recent.push(best.a);
     if (recent.length > LEAD.remember) recent.shift();
-    moveLine(ctx, sex.act, best.a, "she");
+    if (!sex.dry) moveLine(ctx, sex.act, best.a, "she");
+    sex.dry = false;
     setAct(ctx, best.a);
     ctx.log("log.bed.lead.switch", { act: `act.${best.a}` });
     return void turn(ctx, 2, 3);

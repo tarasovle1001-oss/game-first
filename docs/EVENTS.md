@@ -49,7 +49,7 @@
 | `day:start` | day | engine.ts | terms.ts |
 | `day:started` | do | day.ts | - |
 | `deal:asked` | act, patron, price | floor.ts | - |
-| `deal:done` | ok, patron, say | floor.ts | - |
+| `deal:done` | ok, patron, say | floor.ts | expectations.ts, herside.ts |
 | `door` | act, how, patron | secrecy.ts | - |
 | `encounter:came` | act, patron, witnessed | encounters.ts | annoy.ts, herplay.ts, manners.ts, memories.ts, mind.ts |
 | `encounter:ended` | act, came, group, loc, minutes, patron | crowd.ts, encounters.ts | bodystate.ts, crowd.ts, expectations.ts, gossip.ts, herplay.ts, look.ts, secrecy.ts |
@@ -120,7 +120,7 @@
 | `phone:buttdial` | patron | phone.ts | - |
 | `phone:call` | busy, from | phone.ts | - |
 | `phone:message` | heat, key, other | phone.ts | - |
-| `phone:number` | patron | phone.ts | - |
+| `phone:number` | patron | phone.ts | herside.ts |
 | `phone:peeked` | count, worst | phone.ts | - |
 | `place:bought` | - | economy.ts | - |
 | `prep:tick` | left | day.ts | annoy.ts, bodystate.ts, look.ts, manners.ts, mind.ts, solo.ts, sunday.ts, tied.ts |

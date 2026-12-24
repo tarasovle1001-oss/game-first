@@ -36,7 +36,7 @@ const willing = (state: GameState) => {
 const takers = (state: GameState) => {
   const b = bs(state);
   return hallVisits(b.shift?.visits ?? [])
-    .filter((v) => !v.away && !v.at)
+    .filter((v) => !v.away && !v.at && !v.blocked) // [24.12] (not the man she asked her husband to get off her an hour ago)
     .map((v) => b.patrons[v.patron])
     .filter((p): p is NonNullable<typeof p> => !!p && !p.lender && p.memory.interest >= C.interest)
     .sort((x, y) => y.memory.interest - x.memory.interest || x.id.localeCompare(y.id));

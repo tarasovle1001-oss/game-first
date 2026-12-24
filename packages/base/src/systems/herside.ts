@@ -79,6 +79,7 @@ const approach = (ctx: Ctx, only?: Kind) => {
   ctx.log(`log.approach.${what.kind}${what.kind === "harassed" ? (ctx.state.time.phase === "night" ? ".night" : "") : pub ? ".public" : ""}`, { name });
   // she came to her husband about this man: whatever he wants, she is not going anywhere with him tonight
   if (what.kind === "harassed") for (const v of b.shift?.visits ?? []) if (v.patron === what.patron) v.blocked = true;
+  if (what.kind === "harassed" && what.patron) b.complainedOf = { day: ctx.state.time.day, patron: what.patron }; // (phone.ts: no number on a napkin for him tonight)
   if (what.kind === "tease") detail(ctx, { id: "touch_bulge", who: HUSBAND });
   ctx.emit("her:approached", { kind: what.kind });
 };
@@ -118,6 +119,10 @@ const remark = (ctx: Ctx) => {
 };
 
 export function registerHerSide(api: ModApi) {
+  // [24.12] a man she has just let buy a kiss through her husband ("Fine"), or written her number for on a napkin, is not the man she
+  // comes to complain about ten minutes later
+  api.events.on("deal:done", (ctx, e) => void (e.payload!.ok && delete bs(ctx.state).pushedToday[e.payload!.patron as string]));
+  api.events.on("phone:number", (ctx, e) => void delete bs(ctx.state).pushedToday[e.payload!.patron as string]);
   api.events.on("encounter:pushed", (ctx, e) => {
     const b = bs(ctx.state);
     const { patron, far } = e.payload as { patron: string; far: boolean };

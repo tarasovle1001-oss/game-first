@@ -75,11 +75,21 @@ export function registerExpectations(api: ModApi) {
     b.reactSaid = { day, how, act, patron };
   };
   api.events.on("reaction", (ctx, e) => noteReaction(ctx, e.payload!.how as string, e.payload!.act as string, e.payload!.patron as string));
+  api.events.on("deal:done", (ctx, e) => {
+    if (!e.payload!.ok) return;
+    const b = bs(ctx.state);
+    if (b.sold?.day !== ctx.state.time.day) b.sold = { day: ctx.state.time.day, patrons: [] };
+    b.sold.patrons.push(e.payload!.patron as string);
+  });
   api.events.on("phase:enter", (ctx, e) => {
     const b = bs(ctx.state);
     const r = b.reactSaid;
     if (e.payload!.phase !== "night" || r?.day !== ctx.state.time.day || ctx.state.where[HUSBAND] !== ctx.state.where[WIFE]) return;
     const h = b.heroine;
+    // [24.12] ...and not a second speech about the man she is asking him about this very minute ("We kissed. Did I do right?")
+    if (b.approach?.kind === "retro" && b.approach.patron === r.patron) return void (b.reactSaid = undefined);
+    // [24.12] he sold that to the man himself ("I want you to do this"): not "you saw it all and said nothing" at night
+    if (r.how !== "stop" && r.how !== "lead_away" && r.how !== "limit" && b.sold?.day === ctx.state.time.day && b.sold.patrons.includes(r.patron)) return void (b.reactSaid = undefined);
     // [24.12] walking away is not stepping in: it is talked over as his silence (was: "thank you for coming over" after he had looked and left)
     const kind = ["stop", "lead_away", "limit"].includes(r.how) ? "stop" : r.how === "silent" || r.how === "leave" ? "silent" : "yes";
     // who she is decides how she talks about it: one who hides things says he imagined it, a faithful one is glad he stepped in,

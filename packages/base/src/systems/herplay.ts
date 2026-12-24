@@ -642,6 +642,11 @@ export function registerHerPlay(api: ModApi) {
   });
 
   // he made her come himself: that is remembered
+  // [24.12] no small talk in the minute it ends ("my legs are still shaking after Henry, shall I tell you?" as he rolls off her)
+  api.events.on("bed:ended", (ctx) => {
+    const n = bs(ctx.state).night;
+    if (n?.play) n.play.chatAt = Math.max(n.play.chatAt ?? 0, (n.minute ?? 0) + 30);
+  });
   api.events.on("bed:ended", (ctx, e) => {
     const { came, alone } = e.payload as { came?: boolean; alone?: boolean };
     if (came && !alone) earn(ctx, "came");

@@ -107,9 +107,11 @@ export function registerPhone(api: ModApi) {
     const b = bs(ctx.state);
     const p = b.patrons[e.payload!.id as string];
     if (!p || p.memory.hasNumber || e.payload!.reason !== "done") return;
+    if (b.complainedOf?.day === ctx.state.time.day && b.complainedOf.patron === p.id) return; // [24.12] "he keeps grabbing me, do something" - and her number for him at closing
     if (p.memory.tier >= P.numberAtTier && p.memory.affinity >= P.numberAffinity) {
       p.memory.hasNumber = true;
-      ctx.log("log.phone.number", { name: `@name:${p.name}` }, husbandSees(ctx.state, "cafe.hall") || b.mode === "open" ? undefined : ["unseen"]);
+      // [24.12] (a man with a room upstairs does not ask "on his way out")
+      ctx.log(Object.values(b.lodgers).some((l) => l.patron === p.id) ? "log.phone.number.lodger" : "log.phone.number", { name: `@name:${p.name}` }, husbandSees(ctx.state, "cafe.hall") || b.mode === "open" ? undefined : ["unseen"]);
       ctx.emit("phone:number", { patron: p.id });
     }
   });
