@@ -437,6 +437,7 @@ export function registerHerPlay(api: ModApi) {
       if (said.includes(key)) continue;
       if (isDayOff(ctx.state) && /^log\.eve\.plain\.[245]$/.test(key)) continue; // [24.12] "closing earlier was a good idea", "what played in the hall all evening", "my feet are humming": lines of a working day
       // [24.12] she asked to be taken out and was not: no "it was a good day" and no "on Sundays I remember we are married" that evening
+      if (/^log\.eve\.dayoff\.[12]$/.test(key) && b.sundayOut?.day === ctx.state.time.day) continue; // (nor after a Sunday she spent with another man)
       if (/^log\.eve\.dayoff\.[12]$/.test(key) && b.sundayAsk === ctx.state.time.day && !b.day?.done.some((d) => d.startsWith("date_") || d === "date")) continue;
       said.push(key);
       if (said.length > 8) said.shift();

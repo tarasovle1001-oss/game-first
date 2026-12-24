@@ -8,7 +8,7 @@ import { actById, endEncounter, isIntimate } from "./encounters";
 import { changeHeroine } from "./heroine";
 import { actOff, flagOff } from "./kinks";
 import { NIGHT_ACTS, hisActOpen } from "./bed/acts";
-import { HALL, husbandNextTo, husbandSees } from "./places";
+import { HALL, husbandNextTo, husbandSees, isDayOff } from "./places";
 
 /** Minutes into her night at which its beats come: two on the way, then the end. */
 const HER_NIGHT = [3, 7, 11];
@@ -315,7 +315,8 @@ export function registerSecrecy(api: ModApi) {
     const open: { item: string; weight: number }[] = [
       ...(denial ? [{ item: "fd_tease", weight: L.weights.tease }] : []),
       ...(sit && b.power >= L.facesit ? [{ item: "fd_facesit", weight: L.weights.facesit }] : []),
-      ...(denial && b.power >= L.ignore && b.mode === "open" ? [{ item: "fd_ignore", weight: L.weights.ignore }] : []),
+      // [24.12] ("she tells him about her evening" needs an evening in the cafe: not on the day off)
+      ...(denial && b.power >= L.ignore && b.mode === "open" && !isDayOff(ctx.state) ? [{ item: "fd_ignore", weight: L.weights.ignore }] : []),
       ...(session.length ? [{ item: "session", weight: L.weights.session }] : []),
     ];
     if (!open.length) return;

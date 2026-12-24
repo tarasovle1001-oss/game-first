@@ -105,7 +105,8 @@ export function registerSunday(api: ModApi) {
       ctx.log(`log.sunday.back.trace.${ctx.rng.int(1, 4)}`);
       ctx.log(`log.sunday.back.truth.${who}`, name, ["unseen"]);
     }
-    ctx.log(`thought.sunday.back.${ctx.rng.int(1, 3)}`, name, THOUGHT);
+    // [24.12] ("and to my husband - 'fine, had a rest'" is the thought of a wife who hides it: not after she has told him the day in detail)
+    ctx.log(`thought.sunday.back.${b.mode === "open" ? ctx.rng.int(2, 3) : ctx.rng.int(1, 3)}`, name, THOUGHT);
     ctx.emit("sunday:back", { patron: o.patron ?? null, came: out.came });
   };
 
