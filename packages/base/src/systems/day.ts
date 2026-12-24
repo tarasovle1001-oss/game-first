@@ -85,7 +85,9 @@ function herNext(ctx: Ctx) {
     day.cover = ctx.rng.pick(D.herDay.trips);
     const told = ctx.state.where[HUSBAND] === ctx.state.where[WIFE];
     ctx.state.where[WIFE] = "town.far";
-    ctx.log(told ? "log.her.trip" : "log.her.trip.note", { where: `loc.${day.cover}` });
+    // [24.12] with nothing hidden she has already said where she is going ("I have a date. Mark."): a note "gone to the market" on top of it
+    // was a second, different story. While she hides things the note stays: it is the cover he can go and check.
+    if (b.mode !== "open") ctx.log(told ? "log.her.trip" : "log.her.trip.note", { where: `loc.${day.cover}` });
     return;
   }
   // once a day she may have an errand of her own in town: the shops, the market, the gym. This one is what it looks like
@@ -130,6 +132,7 @@ function herDone(ctx: Ctx) {
   const day = b.day!;
   const t = D.herDay.tasks.find((x) => x.id === day.her?.task);
   if (day.her?.task === "away") {
+    const affair = !!day.herOut && b.mode === "open" && b.sundayOut?.day !== ctx.state.time.day; // (that afternoon's line told of her coming back as well)
     day.herOut = false; // she is back
     const logged = ctx.state.log.length;
     if (day.browse) {
@@ -140,7 +143,7 @@ function herDone(ctx: Ctx) {
     day.browse = false;
     // (back from a Sunday spent with someone else she has her own line: sunday.ts; a purchase he sees says "she comes back with a box" itself)
     const boxed = ctx.state.log.slice(logged).some((e) => /^log\.her\.buys\.(toy|outfit)$/.test(e.key) && !e.tags?.includes("unseen"));
-    if (!boxed && !(b.sundayOut?.day === ctx.state.time.day && !b.sundayOut.back)) ctx.log("log.her.back");
+    if (!boxed && !affair && !(b.sundayOut?.day === ctx.state.time.day && !b.sundayOut.back)) ctx.log("log.her.back");
   }
   if (day.her?.task === "shopping") ctx.log("log.her.shop_done");
   if (day.her?.task === "solo") ctx.emit("solo:end");

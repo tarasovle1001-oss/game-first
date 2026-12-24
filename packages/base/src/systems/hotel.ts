@@ -29,6 +29,7 @@ const caller = (state: GameState) => Object.entries(bs(state).lodgers).find(([, 
 function roomVisit(ctx: Ctx, kind: "towels" | "breakfast", staged = false): { minutes: number; hours: number; far: boolean; act?: string } | null {
     const b = bs(ctx.state);
     if (b.complaint) return null;
+    if (kind === "breakfast" && b.day?.herOut) return null; // [24.12] she is out for the afternoon with someone: not "up to the lodger's room" the same morning
     const say: typeof ctx.log = (key, params, tags) => void ((!staged || tags?.includes("unseen")) && ctx.log(key, params, tags));
     const entry = caller(ctx.state);
     if (!entry || (!staged && kind !== "towels" && !ctx.rng.chance(H.morningChance))) return null;
