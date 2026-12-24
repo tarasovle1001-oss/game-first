@@ -177,6 +177,19 @@ const PORTRAIT_ONLY = ["under", "skirt"];
  */
 const GROUP = /^(came_)?(group_|join_)/;
 const MEN_ROLES = new Set(["husband", "patron", "patron2", "patron3"]);
+/**
+ * [24.12] A scene shown with another scene's picture (look.yaml: alias) is asked for the way that picture is keyed: with the roles the
+ * stand-in draws. "Tied husband watches her with a guest" shown as patron_blowjob used to ask for patron_blowjob/husband+patron+wife,
+ * which no pack has - her portrait came up instead of the stand-in.
+ */
+const standIn = (desc: SceneDesc, tags: Record<string, string>): SceneDesc => {
+  const to = content.look.alias[desc.type];
+  if (!to || to === desc.type) return { ...desc, tags };
+  const lay = content.scenes.find((l) => l.id === to); // ("like: x" layouts are already resolved to figures by build-content)
+  const draws = new Set((lay?.figures ?? []).map((f) => f.role));
+  const who = draws.size > 0 ? desc.participants.filter((p) => draws.has(p.role)) : desc.participants;
+  return { ...desc, type: to, participants: who.length > 0 ? who : desc.participants, tags };
+};
 const groupOf = (state: GameState, desc: SceneDesc, tags: Record<string, string>): SceneDesc => {
   const wife = desc.participants.find((p) => p.role === "wife");
   const men = desc.participants.filter((p) => MEN_ROLES.has(p.role));
@@ -187,7 +200,7 @@ const groupOf = (state: GameState, desc: SceneDesc, tags: Record<string, string>
     const first = men.find((m) => m.role === "patron") ?? men[0];
     return { ...desc, type: alias[desc.type] ?? desc.type, participants: desc.participants.filter((p) => !MEN_ROLES.has(p.role) || p === first), tags: rest };
   }
-  if (!GROUP.test(desc.type) || !wife || men.length === 0) return { ...desc, type: alias[desc.type] ?? desc.type, tags };
+  if (!GROUP.test(desc.type) || !wife || men.length === 0) return standIn(desc, tags);
   const G = content.look.group;
   const first = men.find((m) => m.role === "patron") ?? men[0]!;
   const husband = men.find((m) => m.role === "husband");
@@ -319,7 +332,8 @@ export const withLook = (state: GameState, desc0: SceneDesc): SceneDesc => {
   const shows = !!tags.outfit && !!sheerOf(tags.outfit) && tags.under === "off" && !zones.includes("vagina") && !zones.includes("anus");
   for (const k of PORTRAIT_ONLY) if (!(k === "under" && shows)) delete tags[k];
   // she is not in these pictures (him alone, at most her hand): her dress and face would only multiply the same picture
-  if (HIM_ALONE.has(desc.type)) for (const k of Object.keys(tags)) if (k !== "tsize") delete tags[k];
+  // [24.12] (also when the scene is only shown with such a picture: night_sleep_prostate -> prostate asked for her nightgown and face)
+  if (HIM_ALONE.has(content.look.alias[desc.type] ?? desc.type)) for (const k of Object.keys(tags)) if (k !== "tsize") delete tags[k];
   return groupOf(state, desc, tags);
 };
 

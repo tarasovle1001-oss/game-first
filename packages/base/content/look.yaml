@@ -262,6 +262,13 @@ words:
       lift: "clothes lift"
       under: sheer_black
       negative: "apron, pantyhose, high heels, jacket, school uniform, opaque, bra"
+    # [24.12] nothing but her work apron (the game "apron in the kitchen" after closing: play.yaml wear)
+    apron:
+      tags: "(naked apron:1.3), white apron, waist apron, bare back, bare shoulders, sideboob, bare legs, barefoot"
+      core: "(naked apron:1.3), white apron"
+      top: "apron pull, breasts out"
+      lift: "apron lift"
+      negative: "dress, shirt, skirt, pantyhose, maid, maid headdress"
     towel:
       tags: "(naked towel:1.2), towel, (white towel:1.1), bare shoulders, wet hair, barefoot"
       core: "(naked towel:1.2), towel"

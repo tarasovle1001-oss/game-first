@@ -153,12 +153,12 @@ kinds:
   # [13.12 Alexey: "only a course of dilators for him"] five evenings, a size up each time (dilators above); needs the set, which she buys herself
   - { id: dilator_course, when: evening, power: 45, weight: 3, needs: [dilators], act: dildo_him, end: { power: 1.5, confidence: -2, arousal: 12 } }
   # [13.12] rewards (the `reward` block): he rubs himself off against her in oil, "as it used to be", her hand to the end, her mouth
-  - { id: reward_oil, when: reward, power: 15, weight: 3, needs: [free, hard], end: { comes: true, mood: 2, confidence: 1 } }
+  - { id: reward_oil, when: reward, power: 15, weight: 3, needs: [free, hard], nude: true, end: { comes: true, mood: 2, confidence: 1 } }
   - { id: reward_vanilla, when: reward, power: 15, weight: 3, needs: [free, hard], act: sex, end: { power: -1, comes: true, mood: 2, confidence: 2 } }
   - { id: reward_come, when: reward, power: 15, weight: 3, needs: [free, hard], end: { comes: true, mood: 1, confidence: 1 } }
   - { id: reward_mouth, when: reward, power: 15, weight: 2, needs: [free, hard], act: blowjob, end: { comes: true, mood: 1, confidence: 2 } }
   # [13.12, plan section F] the cafe after closing: she in nothing but her apron, him by the kitchen table
-  - { id: apron_kitchen, when: evening, power: 20, weight: 2, needs: [free, hard], room: cafe.kitchen, workday: true, end: { power: 1, confidence: -1, arousal: 10, comes: true } }
+  - { id: apron_kitchen, when: evening, power: 20, weight: 2, needs: [free, hard], room: cafe.kitchen, wear: apron, workday: true, end: { power: 1, confidence: -1, arousal: 10, comes: true } }
   # [13.12, plan section J] hypnosis (the `hypno` block): the pendulum makes him deeper; the rest needs a depth
   - { id: hypno_pendulum, when: evening, power: 30, weight: 3, needs: [free, hypno], end: { power: 1, arousal: 5 } }
   - { id: hypno_stroke, when: evening, power: 45, weight: 2, needs: [free, hard, hypno, trance2], phone: true, end: { power: 1.5, confidence: -2, comes: true } }
