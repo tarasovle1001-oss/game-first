@@ -771,6 +771,7 @@ export function registerTerms(api: ModApi) {
       if (e.payload!.phase !== "prep" || !b.ignoredHer || ctx.state.time.day <= 2) return;
       b.ignoredHer = false;
       if (b.heroine.marriage.desire < T.morning.ignoredDesire || ctx.state.time.day - (b.ignoredSaid ?? -9) < 3) return;
+      if (b.husband.tiedDay === ctx.state.time.day - 1) return; // [24.12] she had him tied to the bed all of yesterday: not "you never once came near me"
       b.ignoredSaid = ctx.state.time.day;
       fx(ctx, T.morning.ignored, "ignored");
       ctx.log("log.morning.ignored");

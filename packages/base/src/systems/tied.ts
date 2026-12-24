@@ -48,6 +48,7 @@ export function tie(ctx: Ctx, until: number, room?: string) {
   const b = bs(ctx.state);
   const now = stamp(ctx.state);
   const where = room ?? b.husband.tied?.room ?? BEDROOM;
+  b.husband.tiedDay = ctx.state.time.day; // (terms.ts: a day spent tied is not a day he "never came near her")
   b.husband.tied = { since: b.husband.tied?.since ?? now, until, nextAt: now + ctx.rng.int(T.visitEvery[0], T.visitEvery[1]), visits: b.husband.tied?.visits ?? 0, ...(where !== BEDROOM ? { room: where } : {}) };
   ctx.state.where[HUSBAND] = where;
   if (b.day) b.day.busy = undefined;
@@ -70,8 +71,9 @@ export function tiedOutcome(ctx: Ctx): "edge" | "ruined" | "full" {
   const W = T.outcome;
   const options = [
     { item: "edge" as const, weight: W.edge },
-    ...(!endingOff(ctx.state, "ruined") && !spent ? [{ item: "ruined" as const, weight: W.ruined + (cruelNow(b) ? W.cruel : 0) }] : []),
-    ...(!spent ? [{ item: "full" as const, weight: W.full + (b.heroine.mood >= 65 ? W.goodMood : 0) }] : []),
+    // [24.12] (two endings a tie at most: a day on the bed had three "into nothing" and a full one within six hours)
+    ...(!endingOff(ctx.state, "ruined") && !spent && (b.husband.tied?.ends ?? 0) < 2 ? [{ item: "ruined" as const, weight: W.ruined + (cruelNow(b) ? W.cruel : 0) }] : []),
+    ...(!spent && (b.husband.tied?.ends ?? 0) < 2 ? [{ item: "full" as const, weight: W.full + (b.heroine.mood >= 65 ? W.goodMood : 0) }] : []),
   ];
   return ctx.rng.weighted(options);
 }
@@ -240,6 +242,7 @@ export function registerTied(api: ModApi) {
     if (ctx.state.where[HUSBAND] !== room) ctx.state.where[HUSBAND] = room;
     if (now >= t.until) {
       if (ctx.state.time.phase === "night" && b.night?.herAsleep !== undefined) return; // she is asleep: in the morning
+      if (b.night?.her || b.night?.sex) return; // [24.12] not in the middle of what she is doing with him ("you are free" between two beats of her sitting on his face)
       return void untie(ctx, room === STAFF ? "log.tied.untie.chair" : room === BATH ? "log.tied.untie.bath" : `log.tied.untie.${ctx.rng.int(1, 2)}`);
     }
     if (now < t.nextAt || !herFree(ctx.state)) return;
@@ -263,9 +266,20 @@ export function registerTied(api: ModApi) {
     const room = t.room ?? BEDROOM;
     // the bed has its own lines; the chair and the towel rail one each per ending
     const r = room === STAFF ? "chair." : room === BATH ? "bath." : "";
-    ctx.log(`log.tied.visit.${r}${how}.${ctx.rng.int(1, how === "edge" ? 3 : 2)}`);
-    // [24.12] ("a full hall downstairs" is a thought of the shift: not at ten in the morning with the doors locked)
-    ctx.log(`thought.tied.visit.${r}${r === "" && !sh ? ctx.rng.int(2, 3) : ctx.rng.int(1, 3)}`, undefined, THOUGHT);
+    // [24.12] not the same visit told twice running, and her thought not at every one of them (ten visits in a day on the bed read as three lines on a loop)
+    const many = how === "edge" ? 3 : 2;
+    let line = ctx.rng.int(1, many);
+    if (`${how}.${line}` === t.lastLine) line = (line % many) + 1;
+    t.lastLine = `${how}.${line}`;
+    if (how !== "edge") t.ends = (t.ends ?? 0) + 1;
+    ctx.log(`log.tied.visit.${r}${how}.${line}`);
+    // ("a full hall downstairs" is a thought of the shift: not at ten in the morning with the doors locked)
+    let th = r === "" && !sh ? ctx.rng.int(2, 3) : ctx.rng.int(1, 3);
+    if (th === t.lastThought) th = r === "" && !sh ? (th === 2 ? 3 : 2) : (th % 3) + 1;
+    if (t.visits <= 1 || ctx.rng.chance(0.5)) {
+      t.lastThought = th;
+      ctx.log(`thought.tied.visit.${r}${th}`, undefined, THOUGHT);
+    }
     applyOutcome(ctx, how);
     glance(ctx, `${SCENE[room]}_visit${how === "full" ? "_cum" : ""}`, room, who, undefined, 3, true);
     ctx.emit("tied:visit", { how });

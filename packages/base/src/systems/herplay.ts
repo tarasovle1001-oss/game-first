@@ -747,7 +747,8 @@ export function registerHerPlay(api: ModApi) {
       const who = [{ id: WIFE, role: "wife" }, { id: HUSBAND, role: "husband" }];
       // an open marriage, a guest yesterday: over breakfast she tells him how many times
       const guest = guestOf(ctx.state, ctx.state.time.day - 1);
-      if (guest && b.mode === "open" && lead && b.power >= 25 && !playOff(ctx.state, "morning_report") && ctx.rng.chance(M.report.chance)) {
+      // [24.12] (tied to the bed since he woke, nobody is "setting a coffee in front of him": no count over coffee and no promise over it)
+      if (guest && b.mode === "open" && lead && b.power >= 25 && !b.husband.tied && !playOff(ctx.state, "morning_report") && ctx.rng.chance(M.report.chance)) {
         ctx.log("log.morning.report", { name: nameOf(ctx.state, guest.id), n: guest.times });
         b.power = clamp(b.power + M.report.power);
         changeHim(ctx, "arousal", M.report.his, "report");
@@ -782,7 +783,7 @@ export function registerHerPlay(api: ModApi) {
       };
       inBed();
       // he has earned something: some mornings she says so, and then the evening is his
-      if (b.merit && rewardsOn(ctx.state) && (b.owes ?? 0) === 0 && !b.husband.caged && b.heroine.mood >= P.reward.mood && ctx.rng.chance(P.reward.morningChance)) {
+      if (b.merit && rewardsOn(ctx.state) && (b.owes ?? 0) === 0 && !b.husband.caged && !b.husband.tied && b.heroine.mood >= P.reward.mood && ctx.rng.chance(P.reward.morningChance)) {
         b.rewardDue = ctx.state.time.day;
         ctx.log(`log.morning.reward.promise.${b.merit.why}`);
       }
