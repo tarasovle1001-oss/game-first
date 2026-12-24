@@ -83,11 +83,20 @@ function herNext(ctx: Ctx) {
     // out on her own until late in the afternoon. She says where she is going; it is not where she is
     day.her = { task: "away", left: Math.min(day.left, D.herDay.awayMinutes) };
     day.cover = ctx.rng.pick(D.herDay.trips);
+    day.tripped = true; // [24.12] one outing a day: twenty minutes after coming back from this one she left a second note and was gone again
     const told = ctx.state.where[HUSBAND] === ctx.state.where[WIFE];
     ctx.state.where[WIFE] = "town.far";
     // [24.12] with nothing hidden she has already said where she is going ("I have a date. Mark."): a note "gone to the market" on top of it
     // was a second, different story. While she hides things the note stays: it is the cover he can go and check.
-    if (b.mode !== "open") ctx.log(told ? "log.her.trip" : "log.her.trip.note", { where: `loc.${day.cover}` });
+    // [24.12] ...and it is said when she goes, after the morning's coffee and whatever else the morning had: her "I am off" used to come
+    // first, stamped two hours late, with the morning in bed told after it
+    const lover = day.outWith ? b.patrons[day.outWith] : undefined;
+    if (lover && b.mode === "open") ctx.log("log.her.out.open", { name: `@name:${lover.name}` });
+    else if (lover) {
+      ctx.log("log.her.out");
+      ctx.log("log.her.out.truth", { name: `@name:${lover.name}` }, ["unseen"]);
+    }
+    if (b.mode !== "open" || !lover) ctx.log(told ? "log.her.trip" : "log.her.trip.note", { where: `loc.${day.cover}` });
     return;
   }
   // once a day she may have an errand of her own in town: the shops, the market, the gym. This one is what it looks like
@@ -354,29 +363,25 @@ function herMorning(ctx: Ctx) {
   const lover = Object.values(b.patrons)
     .filter((p) => p.memory.hasNumber && p.memory.tier >= 7 && p.memory.affinity >= A.affinity)
     .sort((x, y) => y.memory.affinity - x.memory.affinity || x.id.localeCompare(y.id))[0];
-  if (lover && h.traits.fidelity < A.fidelityBelow && b.sundayOut?.day !== ctx.state.time.day && ctx.rng.chance(A.chance)) { // (a Sunday out with him is its own thing: sunday.ts)
+  if (lover && h.traits.fidelity < A.fidelityBelow && !isDayOff(ctx.state) && b.sundayOut?.day !== ctx.state.time.day && ctx.rng.chance(A.chance)) { // (a Sunday out with him is its own thing: sunday.ts)
     const out = resolveSized(ctx, actById("sex"), { size: lover.size, minutes: 40 });
     lover.memory.acts.sex = (lover.memory.acts.sex ?? 0) + 1;
     lover.memory.affinity = clamp(lover.memory.affinity + (out.came ? 6 : 2), -100, 100);
     if (out.came) lover.memory.orgasms += 1;
     b.day!.herOut = true;
-    b.day!.left = Math.max(0, b.day!.left - A.minutes); // she is back late: the afternoon is shorter for both
-    ctx.state.time.minute = Math.max(ctx.state.time.minute, dayEndsAt(ctx.state) - b.day!.left);
+    b.day!.outWith = lover.id;
+    // [24.12] (it used to take two hours off his afternoon as well - "she is back late" - and then she was away on top of that. She is the
+    // one who is out; his day is his)
     if (hidden) {
       b.secretActsToday += 1;
       b.suspicion = clamp(b.suspicion + A.suspicion * content.secrecy.styleFactor[b.husband.style]);
-      ctx.log("log.her.out");
-      ctx.log("log.her.out.truth", { name: `@name:${lover.name}` }, ["unseen"]);
-    } else {
-      b.power = clamp(b.power + content.secrecy.powerPerTold);
-      ctx.log("log.her.out.open", { name: `@name:${lover.name}` });
-    }
+    } else b.power = clamp(b.power + content.secrecy.powerPerTold);
     ctx.emit("her:afternoon", { patron: lover.id, came: out.came });
     return;
   }
   // 4. a man for hire, the biggest money can buy
   const g = D.shop.gigolo;
-  if (b.purse >= g.price && h.traits.fidelity < g.fidelityBelow && h.sizeTaste >= g.sizeTasteFrom && b.sundayOut?.day !== ctx.state.time.day && ctx.rng.chance(g.chance)) {
+  if (b.purse >= g.price && h.traits.fidelity < g.fidelityBelow && h.sizeTaste >= g.sizeTasteFrom && !isDayOff(ctx.state) && ctx.rng.chance(g.chance)) {
     b.purse -= g.price;
     // as big as she can hope to take: a step above her own
     const out = resolveSized(ctx, actById("sex"), { size: Math.min(g.size, Math.round(fitOf(ctx.state, "vagina") + 4)), minutes: g.minutes });
@@ -556,10 +561,12 @@ export function registerDay(api: ModApi) {
         return;
       }
       if (ctx.state.time.day > 1) herMorning(ctx);
-      herNext(ctx);
+      if (b.day.herOut) b.day.her = { task: "bar", left: 1 }; // (she goes once the morning has been told: the handler below)
+      else herNext(ctx);
     },
     -10, // after the clock is set for the phase
   );
+  api.events.on("phase:enter", (ctx, e) => void (e.payload!.phase === "prep" && bs(ctx.state).day?.herOut && bs(ctx.state).day?.her?.task === "bar" && herNext(ctx)), -150);
   api.events.on("shift:end", (ctx) => {
     const b = bs(ctx.state);
     if (b.clean < D.clean.dirtyBelow) {
