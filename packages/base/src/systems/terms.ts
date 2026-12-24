@@ -489,7 +489,7 @@ export function registerTerms(api: ModApi) {
     const b = bs(ctx.state);
     const sh = b.shift;
     const O = T.dares.own;
-    if (!sh || b.encounter || b.night || sh.show || ctx.state.where[WIFE] !== HALL || ticksDone(sh)) return;
+    if (!sh || b.encounter || b.night || sh.show || b.under || b.hole || ctx.state.where[WIFE] !== HALL || ticksDone(sh)) return; // (not while she sits at a table with him under it, or is in the last cabin)
     if (!sh.visits.some((v) => v.stay > 0 && v.out === undefined && ctx.state.where[v.patron] === HALL)) return;
     for (const d of T.dares.list) {
       if (!d.bare || (b.dared ?? []).includes(d.id) || (b.selfShown ?? []).includes(d.id) || dareOff(ctx.state, d.id)) continue;

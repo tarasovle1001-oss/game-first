@@ -27,6 +27,7 @@ const husband = (actions: Action[], s: GameState, r: () => number) => {
     const sl = of(actions, "base/sleep", (p) => p.hours === 1); if (sl.length) return sl[0]!;
   }
   const ask = of(actions, "base/tied"); if (ask.length && r() < 0.15) return ask[0]!;
+  const und = of(actions, "base/under", (p) => p.do === "go" || p.do === "no"); if (und.length) return r() < 0.8 ? und[0]! : und[1]!;
   const hole = of(actions, "base/hole"); if (hole.length) return r() < 0.7 ? hole[0]! : hole[hole.length - 1]!;
   const buy = of(actions, "base/buy", (p) => p.kind === "item"); if (buy.length && r() < 0.5) return buy[0]!;
   return lovingStrategy(actions, s, r);

@@ -728,6 +728,8 @@ export function registerHerPlay(api: ModApi) {
         return;
       }
       const W = M.wood;
+      // [24.12] not on a morning that already has its own waking: tied before he is awake, or left hard in his sleep ("you wake hard" twice over)
+      if (b.husband.tied || (hint && hint.kind === "night_sleep_left_hard" && ctx.state.time.day - hint.day <= 1)) return;
       if (!lead || playOff(ctx.state, "morning_wood") || b.power < W.power || (himOf(ctx.state).arousal < W.arousal && b.denied < 1) || !ctx.rng.chance(W.chance)) return;
       const laughs = (b.power >= W.laughPower || cruelNow(b)) && !playOff(ctx.state, "sph_laugh") && ctx.rng.chance(W.laughShare);
       ctx.log(`log.morning.wood.${laughs ? "laugh" : "tease"}`);
@@ -739,7 +741,7 @@ export function registerHerPlay(api: ModApi) {
       }
       glance(ctx, "morning_wood", BEDROOM, who, undefined, undefined, true);
     },
-    -30, // after the morning has been set up and the cage decided
+    -36, // after the morning has been set up and the cage decided - and after she has tied him, if she does this morning (tied.ts: -35)
   );
 
   // === the long evening: things to do together before bed ==============================================

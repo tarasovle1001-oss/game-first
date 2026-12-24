@@ -121,15 +121,16 @@ export function registerCafePlay(api: ModApi) {
         if (i === 5 && pl.last === 5) return; // an empty hall: once is enough
         pl.last = i;
         ctx.log(`log.plug.buzz.${i}`);
-        if (ctx.rng.chance(0.4)) ctx.log(`thought.plug.buzz.${ctx.rng.int(1, 3)}`, undefined, THOUGHT);
+        if (atTable && ctx.rng.chance(0.4)) ctx.log(`thought.plug.buzz.${ctx.rng.int(1, 3)}`, undefined, THOUGHT); // (her thought is about the guests watching him: not in an empty hall)
       }
       glance(ctx, "serve_toy", ctx.state.where[HUSBAND]!, [{ id: HUSBAND, role: "husband" }, { id: WIFE, role: "wife" }], undefined, 2, true);
       return;
     }
     // --- [13.12] hypnosis: a snap across the hall and he is hard in front of everybody (once an evening) ---
     const Hy = content.play.hypno;
-    if ((b.husband.trance ?? 0) >= 3 && b.hypnoHall !== ctx.state.time.day && !playOff(ctx.state, "hypno_snap_hall") && !flagOff(ctx.state, "her_lead") && ctx.state.where[HUSBAND] === HALL && IN_CAFE.has(ctx.state.where[WIFE]!) && !b.encounter && !b.husband.caged && hallVisits(sh.visits).length >= 2 && ctx.rng.chance(Hy.hallChance)) {
+    if ((b.husband.trance ?? 0) >= 3 && b.hypnoHall !== ctx.state.time.day && !playOff(ctx.state, "hypno_snap_hall") && !flagOff(ctx.state, "her_lead") && IN_CAFE.has(ctx.state.where[HUSBAND]!) && IN_CAFE.has(ctx.state.where[WIFE]!) && !b.encounter && !b.husband.caged && hallVisits(sh.visits).length >= 2 && ctx.rng.chance(Hy.hallChance)) {
       b.hypnoHall = ctx.state.time.day;
+      ctx.state.where[HUSBAND] = HALL; // [24.12] it finds him with a tray between the tables, wherever in the cafe he stood (was: only a husband already in the hall - never for one who works from the kitchen)
       changeHim(ctx, "arousal", Hy.hallArousal, "hypno");
       changeConfidence(ctx, -2, "hypno");
       b.power = clamp(b.power + 1);
@@ -143,12 +144,16 @@ export function registerCafePlay(api: ModApi) {
     if (flagOff(ctx.state, "her_lead") || playOff(ctx.state, "under_table") || actOff(ctx.state, "cunnilingus")) return;
     if (b.encounter || b.caught || b.night || b.hole || b.approach || b.ask || b.deal || b.reaction || sh.attend || sh.asleepHim || sh.collapse || (sh.awayUntil ?? 0) > sh.tick) return;
     if (b.power < U.power || b.underToday === ctx.state.time.day || b.husband.tied || sh.tick > TICKS_PER_SHIFT - U.minutes[1] - 10) return;
-    if (!IN_CAFE.has(ctx.state.where[WIFE]!) || ctx.state.where[HUSBAND] !== HALL || inTown(ctx.state.where[HUSBAND]) || sh.awaySince) return;
+    // [24.12] he may be at the bar or in the kitchen: she calls him out (was: only from the hall itself, where a husband who works hardly stands)
+    if (!IN_CAFE.has(ctx.state.where[WIFE]!) || !IN_CAFE.has(ctx.state.where[HUSBAND]!) || sh.awaySince) return;
     if (b.heroine.traits.openness < U.openness || !ctx.rng.chance(U.chance)) return;
     const p = guestFor(ctx.state);
     if (!p) return;
     b.underToday = ctx.state.time.day;
     b.under = { patron: p.id, asked: true, ticks: 0, scene: "under_table" };
+    // [24.12] she has sat down at his table and waits for an answer: nothing else of hers starts in these ten minutes (was: a walk through the hall naked the same minute)
+    sh.awayUntil = Math.max(sh.awayUntil ?? 0, sh.tick + 10);
+    sh.wifeFreeAt = Math.max(sh.wifeFreeAt ?? 0, sh.tick + 10);
     ctx.log(`log.under.ask.${b.mode === "open" ? "open" : "hidden"}`, { name: nameOf(ctx.state, p.id) });
     ctx.log(`thought.under.ask.${ctx.rng.int(1, 2)}`, { name: nameOf(ctx.state, p.id) }, THOUGHT);
     interrupt(ctx);
@@ -180,6 +185,7 @@ export function registerCafePlay(api: ModApi) {
       u.asked = false;
       u.until = sh.tick + ctx.rng.int(C.under.minutes[0], C.under.minutes[1]);
       ctx.state.where[WIFE] = HALL;
+      ctx.state.where[HUSBAND] = HALL;
       sh.awayUntil = Math.max(sh.awayUntil ?? 0, sh.tick + 10);
       sh.wifeFreeAt = Math.max(sh.wifeFreeAt ?? 0, sh.tick + 10);
       ctx.log(`log.under.go.${b.mode === "open" ? "open" : "hidden"}`, name);
