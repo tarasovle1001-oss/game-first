@@ -134,7 +134,10 @@ export function registerCellar(api: ModApi) {
       if (!best || !best.stars || stars > best.stars) c.book[key] = { ...(best?.hint ? { hint: best.hint } : {}), stars, days: age, note };
       ctx.log(`log.cellar.open.${note}`, { ...names(jar.base, jar.add), stars, n: C.bottles, age });
       // she has an opinion, if she is in the house
-      if (!inTown(ctx.state.where[WIFE]) && b.day?.her?.task !== "wash" && b.day?.her?.task !== "solo") {
+      // (about something new to her - a pairing she has not tasted, or one that came out better than ever; otherwise only now and then)
+      const news = !best?.stars || stars > best.stars;
+      if (c.herDay !== ctx.state.time.day && (news || ctx.rng.chance(0.2)) && !inTown(ctx.state.where[WIFE]) && b.day?.her?.task !== "wash" && b.day?.her?.task !== "solo") {
+        c.herDay = ctx.state.time.day; // (one glass a morning: three jars opened in a row are not three verdicts)
         ctx.log(`log.cellar.her.${stars <= 2 ? "low" : stars === 3 ? "mid" : stars === 4 ? "good" : "great"}`);
         if (stars >= 4) changeHeroine(ctx, "mood", C.herMood, "cellar");
       }

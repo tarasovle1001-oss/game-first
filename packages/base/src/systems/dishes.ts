@@ -59,11 +59,18 @@ export function registerDishes(api: ModApi) {
       const pair = Object.values(b.cellar?.stock ?? {}).some((x) => x.n > 0 && x.stars >= 3);
       if (b.day) b.day.arrivals += D.arrivals.base + (fit ? D.arrivals.fit : 0) + lvl * D.arrivals.perLevel + (pair ? D.arrivals.pair : 0);
       ctx.log(fit ? "log.dish.cook.fit" : "log.dish.cook", { dish: `dish.${dish.id}`, weather: `dish.weather.${b.weather ?? "clear"}` });
+      // something of his own to pour with it brings a few more in: said the first time, so that he knows
+      if (pair && !ds.pairSaid) {
+        ds.pairSaid = true;
+        ctx.log("log.dish.pair");
+      }
       if (lvl > before) {
         ctx.log(`log.dish.level.${lvl}`, { dish: `dish.${dish.id}` });
         // she notices when he gets good at something
-        if (lvl >= 3 && !inTown(ctx.state.where[WIFE])) {
-          ctx.log(`log.dish.her.${lvl >= 5 ? "great" : "good"}`, { dish: `dish.${dish.id}` });
+        const word = lvl >= 5 ? "great" : "good";
+        if (lvl >= 3 && !inTown(ctx.state.where[WIFE]) && !(ds.herSaid ?? []).includes(word)) {
+          ds.herSaid = [...(ds.herSaid ?? []), word]; // (said once each: not the same surprise for every dish he gets good at)
+          ctx.log(`log.dish.her.${word}`, { dish: `dish.${dish.id}` });
           changeHeroine(ctx, "mood", 1, "dish");
         }
       }

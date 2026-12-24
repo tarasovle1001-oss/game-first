@@ -141,7 +141,7 @@ export function registerRegulars(api: ModApi) {
             ctx.log("log.cat.gift.money", { cat: catName(ctx.state), money });
           } else ctx.log(`log.cat.gift.${ctx.rng.int(1, 5)}`, { cat: catName(ctx.state) });
         }
-      } else if (e.payload!.phase === "shift" && b.cat?.came !== undefined && ctx.rng.chance(K.shiftChance)) {
+      } else if (e.payload!.phase === "shift" && b.cat?.came !== undefined && inCafe(ctx.state) && ctx.rng.chance(K.shiftChance)) { // (he is there to see it)
         // (the same place twice running is no news)
         let n = ctx.rng.int(1, 6);
         if (n === b.cat.place) n = (n % 6) + 1;

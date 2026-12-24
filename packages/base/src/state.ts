@@ -359,8 +359,8 @@ export interface BaseState {
   approach: { kind: string; patron?: string; public: boolean; at?: number; act?: string } | null; // she has come to him with something and waits for an answer
   retroSaid?: { day: number; say: string }; // [24.12] his answer to what she told him after closing
   // [24.12] the cellar (cellar.ts): shelves and jars, what stands in the bar, what he has learned. key = "base+add"
-  cellar?: { shelves: number; barrel?: boolean; bases: string[]; jars: { base: string; add: string; day: number; barrel?: boolean }[]; stock: Record<string, { n: number; stars: number }>; book: Record<string, { stars?: number; days?: number; note?: string; hint?: number }>; pick?: string; signature?: string; sayAt?: number };
-  dishes?: { known: Record<string, number>; day?: number; today?: string; sayAt?: number }; // [24.12] the dish of the day (dishes.ts): recipe -> times cooked
+  cellar?: { shelves: number; barrel?: boolean; bases: string[]; jars: { base: string; add: string; day: number; barrel?: boolean }[]; stock: Record<string, { n: number; stars: number }>; book: Record<string, { stars?: number; days?: number; note?: string; hint?: number }>; pick?: string; signature?: string; sayAt?: number; herDay?: number };
+  dishes?: { known: Record<string, number>; day?: number; today?: string; sayAt?: number; herSaid?: string[]; pairSaid?: boolean }; // [24.12] the dish of the day (dishes.ts): recipe -> times cooked
   // [24.12] the quiet people (regulars.ts): how far each story has gone and how he answered; the cat at the back door
   regulars?: { stories: Record<string, { step: number; said?: string }>; ask?: string; lastDay?: number; sayAt?: number };
   cat?: { seen: number; bowl?: number; came?: number; name?: string; her?: number; giftAt?: number; place?: number };
