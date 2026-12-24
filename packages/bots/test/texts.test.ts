@@ -47,6 +47,7 @@ describe("every text the game can show exists", () => {
       [5, { preset: "curious" }],
       [8, { preset: "hungry", traits: { confidence: 80 }, husband: { size: 9 } }],
       [11, { preset: "ordinary" }],
+      [14, { preset: "curious", mode: "open" }], // [24.12] a fifth game: which parts four random games reach is a matter of luck (a company at the door fell out of them)
     ] as [number, Record<string, unknown>][])
       for (const k of keysOfRun(seed, setup, 9)) keys.add(k);
     const missing = [...keys].filter((k) => !(k in ru) || !(k in en)).sort();
