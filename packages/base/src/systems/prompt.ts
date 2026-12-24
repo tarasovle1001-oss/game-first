@@ -193,7 +193,10 @@ export function promptFor(desc: SceneDesc, castId = "default", wife?: CastCard):
       regions[role] = join([role === "wife" ? "female hand" : "male hand", (card?.appearance ?? "").split(",").map((w) => w.trim()).filter((w) => /skin|tan/.test(w)).join(", "), role === "wife" ? "wedding ring" : ""]);
       continue;
     }
-    regions[role] = join([...who(cast, role, isDetail, role === "wife" ? herNude : exposed, isDetail && role === "wife" && P.detail_head.includes(detailId)), role === "wife" ? her : [], role === "wife" ? fired.flatMap((r) => (r.her ? [r.her] : [])) : [], size, isDetail || booru ? "" : slot(role)]);
+    // [24.12] the "she is wet" rules name her panties: with nothing on, or with none under the dress, those words go ("completely nude ... wet panties")
+    const noPanties = /completely nude|no panties/i.test(her.join(", "));
+    const herRules = fired.flatMap((r) => (r.her ? [noPanties ? r.her.split(",").map((w) => w.trim()).filter((w) => !/panties|stain/.test(w)).join(", ") : r.her] : []));
+    regions[role] = join([...who(cast, role, isDetail, role === "wife" ? herNude : exposed, isDetail && role === "wife" && P.detail_head.includes(detailId)), role === "wife" ? her : [], role === "wife" ? herRules : [], size, isDetail || booru ? "" : slot(role)]);
   }
   // one man in the scene: no second one, no crowd of copies
   const negative = join([P.style.negative, P.negatives[desc.type], cross ? "(smile:1.2), smirk, grin, happy, flustered" : undefined, ...fired.flatMap((r) => (r.negative ? [r.negative] : [])), men === 1 ? "(2boys:1.3), (multiple boys:1.3)" : men === 0 ? "1boy, male focus" : undefined, ...drawn.map((r) => cast[r as Role]?.negative ?? ""), drawn.includes("wife") ? wearWords(t, sceneWords, cast.wife).negative : undefined]);

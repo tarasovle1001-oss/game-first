@@ -513,7 +513,7 @@ export function registerHerPlay(api: ModApi) {
     if (b.mode !== "open") b.secretActsToday += 1;
     ctx.log(`log.lodger.sleep.${done}.${wakes ? "wakes" : "sleeps"}`, name, b.mode === "open" ? undefined : ["unseen"]);
     ctx.log(`thought.lodger.sleep.${ctx.rng.int(1, 3)}`, name, THOUGHT);
-    if (!late) glance(ctx, `lodger_sleep_${done}`, room, [{ id: WIFE, role: "wife" }, { id: p.id, role: "patron" }]);
+    if (!late) glance(ctx, `lodger_sleep_${done}`, room, [{ id: WIFE, role: "wife" }, { id: p.id, role: "patron" }], { outfit: "naked", bare: "all" }); // [24.12] the night scenes are drawn with her naked (the generation plan), these too
     b.nightHint = { day: ctx.state.time.day, kind: "out" };
     b.playLast = [...(b.playLast ?? []), "lodger_night"].slice(-P.evening.remember);
     ctx.emit("night:slipped_out", { patron: p.id, came: out.came, noticed: b.mode === "open" });

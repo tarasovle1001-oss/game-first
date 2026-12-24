@@ -126,7 +126,9 @@ export function nextProposal(state: GameState, engine: EngineView, v: Visit, rol
     // at the very top there is one act only: a man who has already been there does not ask for it every single time -
     // he picks among everything of the top two steps
     const wide = tier === topTier && Math.max(v.tier, p.memory.tier) >= topTier;
-    const options = content.acts.filter((a) => (a.tier === tier || (wide && a.tier === topTier - 1)) && !a.only && (a.id !== "drink" || p.approach === "drink") && worthTrying(state, p, a));
+    // [24.12] nobody asks a woman with nothing on to strip ("clothes fall, she does not look away" - there were none)
+    const nothingOn = (b.heroine.bare ?? "none") === "all";
+    const options = content.acts.filter((a) => (a.tier === tier || (wide && a.tier === topTier - 1)) && !a.only && !(a.id === "striptease" && nothingOn) && (a.id !== "drink" || p.approach === "drink") && worthTrying(state, p, a));
     // the one who buys drinks keeps doing so while she is still fairly sober; once she is tipsy, any man may think of it -
     // nobody plans it, one glass simply makes the next one likelier
     const Al = content.consent.alcohol;

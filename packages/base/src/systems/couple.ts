@@ -142,7 +142,9 @@ export function registerCouple(api: ModApi) {
       const outing = state.time.phase === "prep" && !!b.day?.busy && b.day.her?.task === "with_you" && state.where[HUSBAND] === state.where[WIFE] && !b.caught && !b.night?.sex;
       if (outing) return T.options.filter((o) => o.lines).map((o) => ({ type: TALK, payload: { do: o.id, group: o.group } }));
       if (!together(state)) return [];
-      const out = T.options.filter((o) => (!o.room || state.where[HUSBAND] === o.room) && (!o.notRoom || state.where[HUSBAND] !== o.notRoom) && (!o.phases || o.phases.includes(state.time.phase)) && (!o.stock || b.stock >= o.stock)).map((o) => ({ type: TALK, payload: { do: o.id, group: o.group } }));
+      // [24.12] no "hand under her skirt" when she has no skirt on (naked, a towel, her lower half bared): the picture asked for a skirt on a naked woman
+      const noSkirt = ["all", "bottom"].includes(b.heroine.bare ?? "none") || ["naked", "towel", "apron"].includes(b.heroine.outfit ?? "");
+      const out = T.options.filter((o) => !(o.id === "under_skirt" && noSkirt) && (!o.room || state.where[HUSBAND] === o.room) && (!o.notRoom || state.where[HUSBAND] !== o.notRoom) && (!o.phases || o.phases.includes(state.time.phase)) && (!o.stock || b.stock >= o.stock)).map((o) => ({ type: TALK, payload: { do: o.id, group: o.group } }));
       out.unshift({ type: TALK, payload: { do: "how_are_you", group: "chat" } });
       out.push({ type: TALK, payload: { do: "where_we_stand", group: "chat" } });
       if (state.time.phase === "night") out.push({ type: TALK, payload: { do: "how_tonight", group: "chat" } });

@@ -28,6 +28,13 @@ const parseKey = (key: string): SceneDesc => {
   const tags: Record<string, string> = {}; for (const kv of tagStr.split(",").filter(Boolean)) { const i = kv.indexOf("="); tags[kv.slice(0, i)] = kv.slice(i + 1); }
   return { type: type!, location: location!, participants: (roles === "none" ? [] : roles!.split("+")).map((r) => ({ id: r, role: r })), tags } as SceneDesc;
 };
+/** Her side of a scene's own words: the frame and her figure, not what is said of him ("husband: naked, small penis"). */
+const herWords = (type: string, room: string): string => {
+  const tags = P.tags[`${type}@${room}`] ?? P.tags[type];
+  if (tags) return tags;
+  const p = P.poses[type] ?? {};
+  return [p.scene ?? "", p.wife ?? ""].join(", ");
+};
 const wordsOf = (type: string, room: string): string => {
   const tags = P.tags[`${type}@${room}`] ?? P.tags[type];
   if (tags) return tags;
@@ -48,7 +55,7 @@ const PLACE: [RegExp, RegExp][] = [
   [/\b(bathroom|bathtub|bath\b|shower)\b/i, /bath/],
   [/\b(sauna|steam room)\b/i, /sauna/],
   [/\b(kitchen|stove)\b/i, /kitchen/],
-  [/\b(toilet|restroom|stall|glory hole)\b/i, /toilet/],
+  [/\b(toilet|restroom|toilet stall|glory hole)\b/i, /toilet/],
   [/\b(storeroom|storage room|back room|staff room)\b/i, /staff|store|back/],
   [/\b(cinema|movie theater)\b/i, /cinema/], [/\b(restaurant)\b/i, /restaurant|cafe/], [/\b(park)\b/i, /park/], [/\b(gym)\b/i, /gym/],
 ];
@@ -97,16 +104,18 @@ for (const r of rows) {
   const herDrawn = keyRoles.has("wife") && (!only || only.includes("wife"));
   if (!herDrawn && (t.outfit || t.face)) flag(a, "AXIS_WASTE", `she is not drawn, key has ${Object.keys(t).join(",")}`);
   if (herDrawn) {
-    const nudeScene = NUDE_ID.test(r.scene) || NUDE_ID.test(d.type) || NUDE_WORDS.test(wordsOf(r.scene, d.location));
+    const nudeScene = NUDE_ID.test(r.scene) || NUDE_WORDS.test(herWords(r.scene, d.location));
     const dressed = t.outfit && t.outfit !== "naked" && t.bare !== "all";
     if (nudeScene && dressed && t.outfit !== "towel") flag(a, "NUDE_OUTFIT", `outfit=${t.outfit}${t.bare ? ",bare=" + t.bare : ""} in ${r.key}`);
     const her = pr.regions.wife ?? "";
     const all = `${pr.shared}, ${her}`;
     const nudeSaid = /\b(completely nude|naked|nude)\b/i.test(all);
-    const cl = [...new Set((all.match(CLOTHES) ?? []).map((x) => x.toLowerCase()))].filter((w) => !(w === "towel" && /towel on (floor|rack)/.test(all)));
-    if (nudeSaid && cl.length && !/naked apron|nude apron/.test(all)) flag(a, "NUDE_CLASH", `nude + ${cl.join(",")} in ${r.key}`);
+    const clean = all.replace(/\bno (panties|bra)\b/gi, "").replace(/naked (apron|towel)[^,]*/gi, "");
+    const cl = [...new Set((clean.match(CLOTHES) ?? []).map((x) => x.toLowerCase()))];
+    const wearsIt = ["towel", "apron"].includes(t.outfit ?? "");
+    if (nudeSaid && cl.length && !wearsIt) flag(a, "NUDE_CLASH", `nude + ${cl.join(",")} in ${r.key}`);
     if (!nudeSaid && !t.outfit) flag(a, "NO_OUTFIT", `no outfit tag in ${r.key}`);
-    for (const [re, okOutfits] of GARMENT) { const m = own.match(re); if (m && dressed && !okOutfits.some((o) => (t.outfit ?? "").includes(o))) flag(a, "GARMENT", `words say "${m[0]}", outfit=${t.outfit} in ${r.key}`); }
+    for (const [re, okOutfits] of GARMENT) { const m = herWords(d.type, d.location).match(re); if (m && dressed && !okOutfits.some((o) => (t.outfit ?? "").includes(o))) flag(a, "GARMENT", `words say "${m[0]}", outfit=${t.outfit} in ${r.key}`); }
   }
 }
 // scenes the content knows that never came up
