@@ -100,8 +100,8 @@ describe("her games with him (12.12)", () => {
     expect(started).toBeGreaterThan(0);
   });
   it("without the say for it, or with the switches off, she does not", () => {
-    for (let seed = 1; seed <= 12; seed++) {
-      expect(bs(wait(hers(seed, 10), 5)).night?.her).toBeUndefined();
+    for (let seed = 1; seed <= 12; seed++) { // (5: below the first rung of the ladder - oil_her at 8, play.yaml 24.12)
+      expect(bs(wait(hers(seed, 5), 5)).night?.her).toBeUndefined();
       let s = engine.dispatch(hers(seed, 70), { type: SET_KINKS, payload: { off: ["sph", "one_stroke", "own_cum", "bondage", "phone_ignore", "house_serve", "oil_bath", "rewards", "cafe_play", "hypno"] } });
       s = wait(s, 5);
       expect(bs(s).night?.her).toBeUndefined();

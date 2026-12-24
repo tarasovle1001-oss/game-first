@@ -26,7 +26,7 @@ use:
     enhancer_gel: { power: 30 }
     arousal_drops: { openness: 45 }
     dilator_set: { power: 45 }
-    hypno_book: { power: 40 }
+    hypno_book: { power: 30 }
 
 # --- her games ------------------------------------------------------------------------------------
 # when: evening = she starts it some time after closing (beats: start, b1, b2, end); after = her answer when he goes soft or is gone in a moment;
@@ -39,8 +39,8 @@ use:
 evening:
   from: 20            # minutes after closing, at the earliest...
   to: 100             # ...and at the latest
-  chanceBase: 0.15    # chance per night that she plays one of these (a night not taken by her older nights; after sex too, once they have lain a while)...
-  chancePerPower: 0.008 # ...plus this per point of her power (power 30 = 39%, 60 = 63%)
+  chanceBase: 0.22    # chance per night that she plays one of these (a night not taken by her older nights; after sex too, once they have lain a while)... (24.12: was 0.15)
+  chancePerPower: 0.008 # ...plus this per point of her power (power 15 = 34%, 30 = 46%, 60 = 70%)
   max: 0.75
   again: 0.5          # share of that chance the night after a game: not every night
   cum: 0.35           # an evening after a guest finished in her: chance she brings it home to her husband (one of the cum games; no "night after" cut). Alexey 13.12: from a guest it should not be too often
@@ -52,7 +52,7 @@ evening:
 # a day he did not pester her while he has gone without (quiet). She pays it in the evening - or says so over breakfast and pays in the evening.
 # Now and then, in a very good mood, it is simply a gift. A reward is a game with `when: reward`: he is allowed to come.
 reward:
-  power: 25             # below this there is nothing to reward: she is simply his wife
+  power: 15             # below this there is nothing to reward: she is simply his wife (24.12: was 25)
   mood: 55              # she has to be in at least this mood...
   chance: 0.5           # ...and then this often that evening (what he earned keeps until she pays)
   giftMood: 75          # nothing earned, a very good mood...
@@ -112,49 +112,55 @@ sunday:
 # this holds her near 5 a day. hisNight: a night on which he made her come himself takes this much of it back, once a day.
 pace: { perDay: 4, over: 0.15, hisNight: 0.5 }
 phone: { plain: 4, cheat: 4, aloud: 3, aloudChance: 0.5, tier: 5 } # a game with `phone: true`: lines per pool; how often she says it aloud in an open marriage; how far it has gone with a man for him to be the one writing
+# [24.12] The ladder of her power. With everything at 30+ a month went by with almost none of these (2-9 games in 60 evenings: power
+# was under 30 on 40-55 of them), and then they all opened at once. Now the gentle ones come first and it gets sharper as she goes:
+#   8-20   he looks after her: oil, the bath, the sauna, her feet, undressing her; the kitchen in her apron; a pitying or a long look
+#   22-30  she measures and compares: the ruler, the little finger, two fingers, her palm, the tailor's tape; tied to the bed; the pendulum
+#   30-40  bored and on her phone, laughing, the notebook, his own cum, a guest named aloud
+#   40+    under her with the phone, a footstool, on his knees, the dilators, what a word or a snap does
 kinds:
-  - { id: sph_ruler, when: evening, power: 30, weight: 3, needs: [free], end: { power: 1, confidence: -3, arousal: 12 } }
-  - { id: sph_pinky, when: evening, power: 30, weight: 3, needs: [free], end: { power: 1, confidence: -3, arousal: 10 } }
+  - { id: sph_ruler, when: evening, power: 25, weight: 3, needs: [free], end: { power: 1, confidence: -3, arousal: 12 } }
+  - { id: sph_pinky, when: evening, power: 25, weight: 3, needs: [free], end: { power: 1, confidence: -3, arousal: 10 } }
   - { id: sph_laugh, when: evening, power: 40, weight: 2, needs: [free], end: { power: 1, confidence: -4, arousal: 10, contempt: 3 } }
-  - { id: sph_pity, when: evening, power: 30, weight: 2, needs: [free], end: { power: 0.5, confidence: -2, arousal: 8, pity: 4, mood: 1 } }
-  - { id: sph_bored_hj, when: evening, power: 35, weight: 3, needs: [free, hard], touch: true, phone: true, end: { power: 1, confidence: -2, comes: true } }
+  - { id: sph_pity, when: evening, power: 18, weight: 2, needs: [free], end: { power: 0.5, confidence: -2, arousal: 8, pity: 4, mood: 1 } }
+  - { id: sph_bored_hj, when: evening, power: 30, weight: 3, needs: [free, hard], touch: true, phone: true, end: { power: 1, confidence: -2, comes: true } }
   - { id: sph_compare_guest, when: evening, power: 35, weight: 4, needs: [free, guest, told], end: { power: 2, confidence: -5, arousal: 15, contempt: 3 } }
-  - { id: sph_toy_compare, when: evening, power: 30, weight: 3, needs: [free, toy], end: { power: 1, confidence: -3, arousal: 12 } }
+  - { id: sph_toy_compare, when: evening, power: 25, weight: 3, needs: [free, toy], end: { power: 1, confidence: -3, arousal: 12 } }
   # [13.12 Alexey: "small penis - widely"] the rest of the castle's set that fits a marriage: the look, two fingers, lost in her palm, slips out,
   # bored on top, the little book, the tailor's tape
-  - { id: sph_look, when: evening, power: 30, weight: 2, needs: [free], end: { power: 0.5, confidence: -3, arousal: 6, contempt: 2 } }
-  - { id: sph_two_fingers, when: evening, power: 30, weight: 2, needs: [free], end: { power: 1, confidence: -3, arousal: 8 } }
-  - { id: sph_hide_palm, when: evening, power: 30, weight: 2, needs: [free], end: { power: 1, confidence: -3, arousal: 12 } }
-  - { id: sph_slip, when: evening, power: 35, weight: 2, needs: [free, hard], act: riding, end: { power: 1, confidence: -4, arousal: 20 } }
+  - { id: sph_look, when: evening, power: 18, weight: 2, needs: [free], end: { power: 0.5, confidence: -3, arousal: 6, contempt: 2 } }
+  - { id: sph_two_fingers, when: evening, power: 25, weight: 2, needs: [free], end: { power: 1, confidence: -3, arousal: 8 } }
+  - { id: sph_hide_palm, when: evening, power: 22, weight: 2, needs: [free], end: { power: 1, confidence: -3, arousal: 12 } }
+  - { id: sph_slip, when: evening, power: 30, weight: 2, needs: [free, hard], act: riding, end: { power: 1, confidence: -4, arousal: 20 } }
   - { id: sph_bored_top, when: evening, power: 40, weight: 2, needs: [free, hard], act: riding, end: { power: 1, confidence: -4, comes: true } }
   - { id: sph_notebook, when: evening, power: 40, weight: 2, needs: [free], end: { power: 1, confidence: -3, arousal: 8 } }
-  - { id: sph_tailor, when: evening, power: 35, weight: 2, needs: [free], end: { power: 1, confidence: -3, arousal: 10 } }
+  - { id: sph_tailor, when: evening, power: 30, weight: 2, needs: [free], end: { power: 1, confidence: -3, arousal: 10 } }
   # [13.12 Alexey: "she reads - but on her phone"] phone: what is on the screen is a line of its own (the `phone` block): other men to look at,
   # and once she has been with a guest - his messages and photos (aloud only when nothing is hidden)
-  - { id: phone_ride, when: evening, power: 35, weight: 3, needs: [free, hard], act: riding, phone: true, end: { power: 1, confidence: -3, comes: true } }
-  - { id: phone_under, when: evening, power: 45, weight: 3, needs: [], act: facesitting, phone: true, herComes: true, end: { power: 1.5, arousal: 15 } }
+  - { id: phone_ride, when: evening, power: 30, weight: 3, needs: [free, hard], act: riding, phone: true, end: { power: 1, confidence: -3, comes: true } }
+  - { id: phone_under, when: evening, power: 40, weight: 3, needs: [], act: facesitting, phone: true, herComes: true, end: { power: 1.5, arousal: 15 } }
   # [13.12 Alexey: "feet and the everyday of obeying - yes, with a small weight"]
-  - { id: feet_rest, when: evening, power: 50, weight: 1, needs: [], phone: true, end: { power: 1, confidence: -2, arousal: 5 } }
-  - { id: feet_massage, when: evening, power: 40, weight: 1, needs: [], end: { power: 0.5, arousal: 8, mood: 3 } }
-  - { id: kneel_serve, when: evening, power: 55, weight: 1, needs: [], end: { power: 1, confidence: -2, mood: 2 } }
-  - { id: chore_undress, when: evening, power: 45, weight: 1, needs: [], end: { power: 0.5, arousal: 10, mood: 1 } }
+  - { id: feet_rest, when: evening, power: 45, weight: 1, needs: [], phone: true, end: { power: 1, confidence: -2, arousal: 5 } }
+  - { id: feet_massage, when: evening, power: 15, weight: 1, needs: [], end: { power: 0.5, arousal: 8, mood: 3 } }
+  - { id: kneel_serve, when: evening, power: 50, weight: 1, needs: [], end: { power: 1, confidence: -2, mood: 2 } }
+  - { id: chore_undress, when: evening, power: 20, weight: 1, needs: [], end: { power: 0.5, arousal: 10, mood: 1 } }
   # [13.12 Alexey: "sauna, bath - yes; oil massage both ways"] sauna: the cafe has one (an upgrade)
   # [24.12] room / nude: where the picture of the game is and that she has nothing on in it (the text says so; the two of them stay
   # "in the bedroom" for the rules - as with sex "right here", only the picture key moves)
-  - { id: oil_her, when: evening, power: 20, weight: 2, needs: [], nude: true, end: { power: 0.5, arousal: 15, mood: 3 } }
-  - { id: bath_serve, when: evening, power: 30, weight: 2, needs: [], room: home.bathroom, nude: true, end: { power: 0.5, arousal: 12, mood: 3 } }
-  - { id: sauna_two, when: evening, power: 25, weight: 2, needs: [sauna], room: cafe.sauna, nude: true, end: { power: 1, confidence: -2, arousal: 12, mood: 2 } }
+  - { id: oil_her, when: evening, power: 8, weight: 2, needs: [], nude: true, end: { power: 0.5, arousal: 15, mood: 3 } }
+  - { id: bath_serve, when: evening, power: 12, weight: 2, needs: [], room: home.bathroom, nude: true, end: { power: 0.5, arousal: 12, mood: 3 } }
+  - { id: sauna_two, when: evening, power: 15, weight: 2, needs: [sauna], room: cafe.sauna, nude: true, end: { power: 1, confidence: -2, arousal: 12, mood: 2 } }
   # [13.12 Alexey: "only a course of dilators for him"] five evenings, a size up each time (dilators above); needs the set, which she buys herself
   - { id: dilator_course, when: evening, power: 45, weight: 3, needs: [dilators], act: dildo_him, end: { power: 1.5, confidence: -2, arousal: 12 } }
   # [13.12] rewards (the `reward` block): he rubs himself off against her in oil, "as it used to be", her hand to the end, her mouth
-  - { id: reward_oil, when: reward, power: 25, weight: 3, needs: [free, hard], end: { comes: true, mood: 2, confidence: 1 } }
-  - { id: reward_vanilla, when: reward, power: 25, weight: 3, needs: [free, hard], act: sex, end: { power: -1, comes: true, mood: 2, confidence: 2 } }
-  - { id: reward_come, when: reward, power: 25, weight: 3, needs: [free, hard], end: { comes: true, mood: 1, confidence: 1 } }
-  - { id: reward_mouth, when: reward, power: 25, weight: 2, needs: [free, hard], act: blowjob, end: { comes: true, mood: 1, confidence: 2 } }
+  - { id: reward_oil, when: reward, power: 15, weight: 3, needs: [free, hard], end: { comes: true, mood: 2, confidence: 1 } }
+  - { id: reward_vanilla, when: reward, power: 15, weight: 3, needs: [free, hard], act: sex, end: { power: -1, comes: true, mood: 2, confidence: 2 } }
+  - { id: reward_come, when: reward, power: 15, weight: 3, needs: [free, hard], end: { comes: true, mood: 1, confidence: 1 } }
+  - { id: reward_mouth, when: reward, power: 15, weight: 2, needs: [free, hard], act: blowjob, end: { comes: true, mood: 1, confidence: 2 } }
   # [13.12, plan section F] the cafe after closing: she in nothing but her apron, him by the kitchen table
-  - { id: apron_kitchen, when: evening, power: 35, weight: 2, needs: [free, hard], room: cafe.kitchen, end: { power: 1, confidence: -1, arousal: 10, comes: true } }
+  - { id: apron_kitchen, when: evening, power: 20, weight: 2, needs: [free, hard], room: cafe.kitchen, end: { power: 1, confidence: -1, arousal: 10, comes: true } }
   # [13.12, plan section J] hypnosis (the `hypno` block): the pendulum makes him deeper; the rest needs a depth
-  - { id: hypno_pendulum, when: evening, power: 40, weight: 3, needs: [free, hypno], end: { power: 1, arousal: 5 } }
+  - { id: hypno_pendulum, when: evening, power: 30, weight: 3, needs: [free, hypno], end: { power: 1, arousal: 5 } }
   - { id: hypno_stroke, when: evening, power: 45, weight: 2, needs: [free, hard, hypno, trance2], phone: true, end: { power: 1.5, confidence: -2, comes: true } }
   - { id: hypno_lick, when: evening, power: 45, weight: 2, needs: [hypno, trance2], act: cunnilingus, herComes: true, end: { power: 1.5, arousal: 10 } }
   - { id: hypno_phantom, when: evening, power: 50, weight: 2, needs: [free, hard, hypno, trance3], end: { power: 1.5, confidence: -3, comes: true } }
@@ -170,7 +176,7 @@ kinds:
   - { id: cum_kiss_secret, when: cum, power: 0, weight: 5, needs: [cameIn, secret], end: { power: 1, arousal: 8 } }          # her secret, not her power over him
   - { id: cum_cleanup_secret, when: cum, power: 0, weight: 5, needs: [cameInside, secret], end: { power: 1.5, arousal: 12 } }
   # [13.12] tied to the bed (tied.ts): the evening game; how it ends and whether he stays tied for the night is decided at its end
-  - { id: tie_bed, when: evening, power: 35, weight: 4, needs: [free], end: { power: 1.5, arousal: 10 } }
+  - { id: tie_bed, when: evening, power: 30, weight: 4, needs: [free], end: { power: 1.5, arousal: 10 } }
   # [13.12 Alexey: in the castle the eating is of the hero's own] his own cum, fed to him: he comes in the scene and gets it back
   - { id: own_glass, when: evening, power: 35, weight: 2, needs: [free, hard], end: { power: 1.5, confidence: -3, comes: true } }
   - { id: own_palm, when: evening, power: 30, weight: 3, needs: [free, hard], end: { power: 1, confidence: -2, comes: true } }
