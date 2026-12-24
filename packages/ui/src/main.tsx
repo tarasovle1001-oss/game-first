@@ -16,7 +16,7 @@ import type { Lang, ModPack } from "./game";
 import { canRememberPack, loadPack, packInfo, picNote, pickPack, rememberedPack, reopenPack } from "./pack";
 import { useStoredFlag } from "./stored";
 import { countShow, flushShows, loadShows } from "./shows";
-import { actionLabel, ConsentCalc, HerCard, InspectorBlock, OutcomeCard, CoupleTab, GuestsTab, HeroineTab, Log, PhoneTab, RoomGrid, ScenePanel, StatsTab, TopBar, WhyTab } from "./panels";
+import { actionLabel, ConsentCalc, HerCard, InspectorBlock, OutcomeCard, CoupleTab, GuestsTab, HeroineTab, Log, PhoneTab, RoomGrid, ScenePanel, StatsTab, HomeTab, TopBar, WhyTab } from "./panels";
 import { ActionMenu } from "./menu";
 import { KinkDialog, saveKinkProfile } from "./kinks";
 import { WikiDialog } from "./wiki";
@@ -25,14 +25,14 @@ import "./style.css";
 const DEFAULT_COLS = [24, 27, 28, 21];
 const DEFAULT_FONT = 17;
 const MIN_COL = 0.12;
-type Tab = "her" | "you" | "why" | "phone" | "stats" | "none";
+type Tab = "her" | "you" | "why" | "phone" | "stats" | "home" | "none";
 
 /** What lives behind the money in the top bar, and inside the phone, instead of in the menu. */
 const MONEY_ACTS = new Set(["base/tip-share", "base/repay-debt"]);
 const PHONE_ACTS = new Set(["base/call-wife", "base/phone-peek"]);
 const clockOf = (s: GameState) => `${String(Math.floor(s.time.minute / 60) % 24).padStart(2, "0")}:${String(s.time.minute % 60).padStart(2, "0")}`;
 const NOTES_KEY = "test-city.notes";
-const BUILD = "99";
+const BUILD = "100";
 /** What the player sees: 0.milestone.fix (the third number never breaks a save). */
 const VERSION = "0.2.0";
 /** A build for other people (VITE_RELEASE=1): English first, the age screen, no developer drawer unless asked for (localStorage test-city.dev = 1). */
@@ -612,7 +612,7 @@ function App() {
           {inspector && <InspectorBlock {...common} prev={past[past.length - 1] ?? null} what={lastWhat} />}
           {inspector && <ConsentCalc {...common} />}
           <div className="tabs">
-            {(["her", "why", "stats"] as Tab[]).map((k) => (
+            {(["her", "why", "stats", "home"] as Tab[]).map((k) => (
               <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(tab === k ? "none" : k)}>
                 {t(`ui.tab.${k}`)}
               </button>
@@ -627,6 +627,7 @@ function App() {
                 </>
               )}
               {tab === "stats" && <StatsTab {...common} />}
+              {tab === "home" && <HomeTab {...common} />}
               {tab === "you" && <CoupleTab {...common} />}
               {tab === "why" && <WhyTab {...common} debug={transparent} />}
               {tab === "phone" && <PhoneTab {...common} debug={transparent} />}

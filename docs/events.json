@@ -1380,6 +1380,7 @@
    "base/src/systems/mind.ts",
    "base/src/systems/nerve.ts",
    "base/src/systems/phone.ts",
+   "base/src/systems/regulars.ts",
    "base/src/systems/rhythm.ts",
    "base/src/systems/secrecy.ts",
    "base/src/systems/shift.ts",
@@ -1414,6 +1415,7 @@
    "base/src/systems/manners.ts",
    "base/src/systems/marriage.ts",
    "base/src/systems/nerve.ts",
+   "base/src/systems/regulars.ts",
    "base/src/systems/rhythm.ts",
    "base/src/systems/secrecy.ts",
    "base/src/systems/shift.ts",
@@ -1537,6 +1539,16 @@
    "patron"
   ]
  },
+ "regular:step": {
+  "emittedIn": [
+   "base/src/systems/regulars.ts"
+  ],
+  "listenedIn": [],
+  "payload": [
+   "id",
+   "step"
+  ]
+ },
  "shift:end": {
   "emittedIn": [
    "base/src/systems/shift.ts"
@@ -1619,6 +1631,7 @@
    "base/src/systems/manners.ts",
    "base/src/systems/mind.ts",
    "base/src/systems/phone.ts",
+   "base/src/systems/regulars.ts",
    "base/src/systems/rhythm.ts",
    "base/src/systems/terms.ts",
    "base/src/systems/tied.ts"

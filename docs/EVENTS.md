@@ -117,8 +117,8 @@
 | `patron:forgotten` | id | patrons.ts | - |
 | `patron:left` | id, reason, served | shift.ts | phone.ts |
 | `patron:served` | bill, by, id, tip | shift.ts | rhythm.ts |
-| `phase:enter` | phase | engine.ts | annoy.ts, hisnight.ts, bodystate.ts, cage.ts, cellar.ts, couple.ts, day.ts, dishes.ts, dress.ts, economy.ts, expectations.ts, hernight.ts, herplay.ts, herside.ts, hotel.ts, loan.ts, look.ts, manners.ts, marriage.ts, mind.ts, nerve.ts, phone.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, sunday.ts, terms.ts, tied.ts |
-| `phase:exit` | phase | places.ts, rhythm.ts, shift.ts, engine.ts | alone.ts, hisnight.ts, cafeplay.ts, cellar.ts, day.ts, floor.ts, heroine.ts, herplay.ts, herside.ts, hole.ts, hotel.ts, manners.ts, marriage.ts, nerve.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, sunday.ts, terms.ts, tied.ts |
+| `phase:enter` | phase | engine.ts | annoy.ts, hisnight.ts, bodystate.ts, cage.ts, cellar.ts, couple.ts, day.ts, dishes.ts, dress.ts, economy.ts, expectations.ts, hernight.ts, herplay.ts, herside.ts, hotel.ts, loan.ts, look.ts, manners.ts, marriage.ts, mind.ts, nerve.ts, phone.ts, regulars.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, sunday.ts, terms.ts, tied.ts |
+| `phase:exit` | phase | places.ts, rhythm.ts, shift.ts, engine.ts | alone.ts, hisnight.ts, cafeplay.ts, cellar.ts, day.ts, floor.ts, heroine.ts, herplay.ts, herside.ts, hole.ts, hotel.ts, manners.ts, marriage.ts, nerve.ts, regulars.ts, rhythm.ts, secrecy.ts, shift.ts, solo.ts, sunday.ts, terms.ts, tied.ts |
 | `phone:buttdial` | patron | phone.ts | - |
 | `phone:call` | busy, from | phone.ts | - |
 | `phone:message` | heat, key, other | phone.ts | - |
@@ -129,11 +129,12 @@
 | `presented` | id, kind | day.ts | - |
 | `promise:settled` | kept, kind | terms.ts | - |
 | `reaction` | act, how, patron | expectations.ts | expectations.ts, mind.ts, terms.ts |
+| `regular:step` | id, step | regulars.ts | - |
 | `shift:end` | income, served, tips | shift.ts | cellar.ts, day.ts, economy.ts, expectations.ts, hotel.ts, secrecy.ts |
 | `shift:minute` | minute | shift.ts | bodystate.ts, crowd.ts, floor.ts, look.ts, roam.ts |
 | `shift:pass` | minutes | rhythm.ts | shift.ts |
 | `shift:start` | - | shift.ts | cafeplay.ts, expectations.ts, floor.ts, herplay.ts, hotel.ts, loan.ts |
-| `shift:tick` | tick | shift.ts | annoy.ts, body.ts, bodystate.ts, cafeplay.ts, cellar.ts, charm.ts, dishes.ts, dress.ts, economy.ts, expectations.ts, floor.ts, heroine.ts, herside.ts, hole.ts, hotel.ts, loan.ts, manners.ts, mind.ts, phone.ts, rhythm.ts, terms.ts, tied.ts |
+| `shift:tick` | tick | shift.ts | annoy.ts, body.ts, bodystate.ts, cafeplay.ts, cellar.ts, charm.ts, dishes.ts, dress.ts, economy.ts, expectations.ts, floor.ts, heroine.ts, herside.ts, hole.ts, hotel.ts, loan.ts, manners.ts, mind.ts, phone.ts, regulars.ts, rhythm.ts, terms.ts, tied.ts |
 | `solo:did` | cut, heard, size, toy, zone | solo.ts | - |
 | `solo:end` | - | day.ts | solo.ts |
 | `solo:minute` | - | day.ts | solo.ts |

@@ -5,7 +5,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { z, type ZodTypeAny } from "zod";
-import { actSchema, balanceSchema, bodySchema, latentSchema, mannersSchema, daySchema, outfitSchema, presetSchema, phoneSchema, cellarSchema, dishesSchema, lookSchema, promptSchema, castSchema, heroineSchema, mindSchema, termsSchema, floorSchema, intimacySchema, EMOTIONS, secrecySchema, kinksSchema, playSchema, traitSchema, consentSchema, nameSchema, patronTypeSchema, sceneSchema, zoneFileSchema } from "../packages/base/src/content/schema";
+import { actSchema, balanceSchema, bodySchema, latentSchema, mannersSchema, daySchema, outfitSchema, presetSchema, phoneSchema, cellarSchema, dishesSchema, regularsSchema, lookSchema, promptSchema, castSchema, heroineSchema, mindSchema, termsSchema, floorSchema, intimacySchema, EMOTIONS, secrecySchema, kinksSchema, playSchema, traitSchema, consentSchema, nameSchema, patronTypeSchema, sceneSchema, zoneFileSchema } from "../packages/base/src/content/schema";
 import type { Content, Room } from "../packages/base/src/content/schema";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -117,6 +117,7 @@ for (const pr of presets) for (const l of pr.latents) if (!latents.some((x) => x
 const phone = load(join(base, "content/phone.yaml"), phoneSchema);
 const cellar = load(join(base, "content/cellar.yaml"), cellarSchema);
 const dishes = load(join(base, "content/dishes.yaml"), dishesSchema);
+const regulars = load(join(base, "content/regulars.yaml"), regularsSchema);
 if (cellar) {
   for (const r of cellar.recipes) {
     if (!cellar.bases.some((x) => x.id === r.base)) errors.push(`cellar: recipe with unknown base "${r.base}"`);
@@ -299,13 +300,13 @@ if (locales.en)
     else if (!(plain in locales.en)) errors.push(`locale key "${k}": no plain line "${plain}" to fall back to`);
     else if (placeholders(locales.en[k]!) !== placeholders(locales.en[plain]!)) errors.push(`locale key "${k}": placeholders differ from "${plain}"`);
   }
-if (errors.length > 0 || !play || !kinks || !balance || !consent || !body || !secrecy || !phone || !cellar || !dishes || !manners || !day || !look || !prompt || !mind || !terms || !floor || !intimacy || !heroine) {
+if (errors.length > 0 || !play || !kinks || !balance || !consent || !body || !secrecy || !phone || !cellar || !dishes || !regulars || !manners || !day || !look || !prompt || !mind || !terms || !floor || !intimacy || !heroine) {
   console.error(`content: ${errors.length} problem(s)`);
   for (const e of errors) console.error(`  ${e}`);
   process.exit(1);
 }
 
-const content: Content = { cellar, dishes, look, prompt, casts, heroine, mind, terms, floor, intimacy, rooms, patronTypes, names, balance, acts, scenes, consent, body, secrecy, kinks, play, retiredOutfits, traits, phone, outfits, latents, manners, day, presets, locales };
+const content: Content = { cellar, dishes, regulars, look, prompt, casts, heroine, mind, terms, floor, intimacy, rooms, patronTypes, names, balance, acts, scenes, consent, body, secrecy, kinks, play, retiredOutfits, traits, phone, outfits, latents, manners, day, presets, locales };
 const out = join(base, "src/generated/content.json");
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify(content, null, 1));

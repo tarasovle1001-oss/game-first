@@ -732,6 +732,48 @@ export const dishesSchema = z
   })
   .strict();
 export type DishesTuning = z.infer<typeof dishesSchema>;
+// [24.12] regulars with a story, and the cat (content/regulars.yaml)
+export const regularsSchema = z
+  .object({
+    fromDay: z.number().int(),
+    gap: z.number().int(),
+    chance: z.number(),
+    stories: z.array(
+      z
+        .object({
+          id: z.string(),
+          steps: z.number().int().min(2),
+          ask: z.number().int().optional(),
+          needs: z.enum(["dish"]).optional(),
+          reward: z
+            .object({
+              reputation: z.number().optional(),
+              mood: z.number().optional(),
+              hint: z.boolean().optional(),
+              dish: z.boolean().optional(),
+              times: z.number().int().optional(),
+              bottles: z.object({ base: z.string(), add: z.string(), stars: z.number().int(), n: z.number().int() }).strict().optional(),
+            })
+            .strict(),
+        })
+        .strict(),
+    ),
+    cat: z
+      .object({
+        fromDay: z.number().int(),
+        bowl: z.number(),
+        comesAfter: z.number().int(),
+        shiftChance: z.number(),
+        giftEvery: z.tuple([z.number().int(), z.number().int()]),
+        giftMoney: z.number(),
+        money: z.tuple([z.number().int(), z.number().int()]),
+        herStages: z.array(z.number().int()).length(3),
+        names: z.array(z.string()),
+      })
+      .strict(),
+  })
+  .strict();
+export type RegularsTuning = z.infer<typeof regularsSchema>;
 export const phoneSchema = z
   .object({
     numberAtTier: z.number().int(), // how far things must have gone before he asks for her number
@@ -969,6 +1011,7 @@ export interface Content {
   phone: PhoneTuning;
   cellar: CellarTuning;
   dishes: DishesTuning;
+  regulars: RegularsTuning;
   outfits: Outfit[];
   latents: Latent[];
   manners: Manners;

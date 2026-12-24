@@ -1,4 +1,4 @@
-import { shownCm } from "@tc/base";
+import { shownCm, dishLevel, catName } from "@tc/base";
 import { cagedDays, confidenceOf, dryOf, fameOf, fameTier, trustOf, himOf, worryOf, bs, clockText, content, expectLevel, fitOf, toneOf, permOf, sizeStage, HUSBAND, patronName, renderParams, WIFE, husbandSees, sizeClass, actOf } from "@tc/base";
 import type { Patron } from "@tc/base";
 import type { Action } from "@tc/core";
@@ -363,6 +363,73 @@ export function PhoneTab({ state, t, lang, debug }: Common & { debug: boolean })
           ))}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** [24.12] The quiet side of the house: the cellar, the dishes, the regulars with a story, the cat. */
+export function HomeTab({ state, t }: Common) {
+  const b = bs(state);
+  const c = b.cellar;
+  const ds = b.dishes;
+  const rg = b.regulars;
+  const cat = b.cat;
+  const nm = (key: string) => ({ base: t(`cellar.base.${key.split("+")[0]}`), on: t(`cellar.on.${key.split("+")[1]}`) });
+  if (!c && !ds && !rg && !cat) return <div className="muted small">{t("ui.home.none")}</div>;
+  const book = Object.entries(c?.book ?? {}).sort((x, y) => (y[1].stars ?? 0) - (x[1].stars ?? 0) || x[0].localeCompare(y[0]));
+  return (
+    <div>
+      {c && (
+        <>
+          <div className="cap">{t("ui.home.cellar")}</div>
+          <div className="small">{t("ui.home.jars", { n: c.jars.length, max: c.shelves + (c.barrel ? 1 : 0) })}</div>
+          {c.jars.map((j, i) => (
+            <div key={i} className="small">
+              {t(j.barrel ? "ui.home.jar.barrel" : "ui.home.jar", { ...nm(`${j.base}+${j.add}`), age: state.time.day - j.day })}
+            </div>
+          ))}
+          {Object.keys(c.stock).length > 0 && <div className="cap gap">{t("ui.home.stock")}</div>}
+          {Object.entries(c.stock).map(([k, x]) => (
+            <div key={k} className="small">
+              {t(k === c.signature ? "ui.home.stock.sign" : "ui.home.stock.row", { ...nm(k), n: x.n, stars: x.stars })}
+            </div>
+          ))}
+          <div className="cap gap">{t("ui.home.book", { n: book.filter(([, x]) => x.stars).length, all: content.cellar.bases.length * content.cellar.adds.length })}</div>
+          {book.map(([k, x]) => (
+            <div key={k} className={x.stars ? "small" : "muted small"}>
+              {x.stars ? t("ui.home.book.row", { ...nm(k), stars: x.stars, days: x.days ?? 0 }) : t("ui.home.book.hint", { ...nm(k), days: x.hint ?? 0 })}
+            </div>
+          ))}
+        </>
+      )}
+      {ds && (
+        <>
+          <div className="cap gap">{t("ui.home.dishes")}</div>
+          {Object.entries(ds.known).map(([id, n]) => (
+            <div key={id} className="small">
+              {t(ds.today === id ? "ui.home.dish.today" : "ui.home.dish", { dish: t(`dish.${id}`), lvl: dishLevel(n), n })}
+            </div>
+          ))}
+        </>
+      )}
+      {rg && Object.keys(rg.stories).length > 0 && (
+        <>
+          <div className="cap gap">{t("ui.home.regulars")}</div>
+          {content.regulars.stories
+            .filter((s) => rg.stories[s.id])
+            .map((s) => (
+              <div key={s.id} className="small">
+                {rg.stories[s.id]!.step >= s.steps ? t("ui.home.regular.done", { who: t(`regular.${s.id}.name`) }) : t("ui.home.regular", { who: t(`regular.${s.id}.name`), n: rg.stories[s.id]!.step, all: s.steps })}
+              </div>
+            ))}
+        </>
+      )}
+      {cat && (
+        <>
+          <div className="cap gap">{t("ui.home.cat")}</div>
+          <div className="small">{cat.came !== undefined ? t("ui.home.cat.here", { cat: t(catName(state)), n: state.time.day - cat.came }) : cat.bowl !== undefined ? t("ui.home.cat.bowl") : t("ui.home.cat.seen")}</div>
+        </>
+      )}
     </div>
   );
 }

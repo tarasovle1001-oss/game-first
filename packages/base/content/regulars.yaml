@@ -1,0 +1,21 @@
+# [24.12] The quiet people of the place (regulars.ts): a few regulars with a small story each, told a step at a time on evenings
+# when he is in the cafe, and the cat at the back door. They are not guests of the other kind: none of them ever makes a pass at her.
+fromDay: 4
+gap: 2              # days between two steps of anybody's story
+chance: 0.6         # per evening, once the gap has passed
+stories:            # steps: how many evenings the story takes; ask: the step where he answers (two ways); needs: what the evening must have
+  - { id: chess, steps: 4, ask: 2, reward: { reputation: 3 } }
+  - { id: student, steps: 4, ask: 3, reward: { reputation: 2, mood: 3 } }
+  - { id: trucker, steps: 4, ask: 1, reward: { hint: true, bottles: { base: rum, add: coffee, stars: 4, n: 3 } } }
+  - { id: cook, steps: 4, ask: 2, needs: dish, reward: { dish: true, times: 3 } }
+  - { id: couple, steps: 3, ask: 2, reward: { mood: 4, reputation: 1 } }
+cat:
+  fromDay: 5
+  bowl: 30
+  comesAfter: 3       # days with a bowl out before he walks in
+  shiftChance: 0.45   # an evening line about where he is
+  giftEvery: [4, 6]
+  giftMoney: 0.25     # of his gifts, the share that is a banknote
+  money: [10, 40]
+  herStages: [0, 4, 9] # days after he came: she is against / feeds him on the quiet / he sleeps on her lap
+  names: [ryzhik, baron, chek, hren, pelmen, vasya]
