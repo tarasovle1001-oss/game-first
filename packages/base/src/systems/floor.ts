@@ -5,6 +5,7 @@ import { detail, glance } from "./glance";
 import { changeConfidence } from "./nerve";
 import type { Ctx, GameState, ModApi } from "@tc/core";
 import { content } from "../content";
+import { variantKey } from "../text";
 import { bs, clamp, HUSBAND, WIFE } from "../state";
 import { endingOff, finishOff, flagOff } from "./kinks";
 import type { Patron, Visit } from "../state";
@@ -74,7 +75,7 @@ export function registerFloor(api: ModApi) {
     const h = b.heroine;
     if (!sh || b.encounter || b.night || (sh.awayUntil ?? 0) > sh.tick || ctx.state.where[WIFE] !== HALL || h.energy <= 0) return;
     if (!ctx.rng.chance(F.moments.chancePerTick)) return;
-    const tables = sh.visits.filter((v) => v.stay > 0 && !v.blocked && v.served > 0 && b.patrons[v.patron]);
+    const tables = sh.visits.filter((v) => v.stay > 0 && !v.blocked && v.served > 0 && b.patrons[v.patron] && !v.away && v.out === undefined); // [25.12] at his table: not a man who took his glass to the sauna or went up to his room
     if (tables.length === 0) return;
     const v = ctx.rng.pick(tables);
     const p = b.patrons[v.patron]!;
@@ -107,7 +108,11 @@ export function registerFloor(api: ModApi) {
     const tip = apply(ctx, side === "good" ? m.good : m.bad, p, v, m.id);
     if (b.mode === "hidden" && b.secretActsToday > 0) apply(ctx, m.secret, p, v, m.id);
     const seen = husbandSees(ctx.state, HALL) || b.mode === "open";
-    ctx.log(`log.moment.${m.id}${m.good && m.bad ? `.${side}` : ""}`, { name: `@name:${p.name}`, tip }, seen ? undefined : ["unseen"]);
+    // [25.12] the wordings of one moment go round in turn within an evening ("the best coffee around" was read three times in one)
+    const mk = `log.moment.${m.id}${m.good && m.bad ? `.${side}` : ""}`;
+    const turn = ((sh as unknown as { momentTurn?: Record<string, number> }).momentTurn ??= {});
+    const nth = (turn[mk] = (turn[mk] ?? ctx.state.time.day + p.name) + 1);
+    ctx.log(variantKey(mk, (n) => nth % n), { name: `@name:${p.name}`, tip }, seen ? undefined : ["unseen"]);
     // he showed her: from now on his size counts in what she agrees to (the "size" row of consent)
     if (m.reveals) {
       p.memory.sizeKnown = true;

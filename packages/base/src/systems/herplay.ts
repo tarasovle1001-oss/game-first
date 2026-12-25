@@ -335,7 +335,8 @@ export function registerHerPlay(api: ModApi) {
       if (n.wants && hasItem(ctx.state, "arousal_drops") && !playOff(ctx.state, "arousal_drops") && ctx.rng.chance(D.nightChance)) {
         useDose(ctx, "arousal_drops");
         changeHeroine(ctx, "arousal", D.arousal, "drops");
-        ctx.log("log.drops.night");
+        // [25.12] on an evening she cannot look him in the eye (secrecy.ts: log.hint.guilty) she does not look at him over the cup either
+        ctx.log(ctx.state.log.slice(-8).some((e) => e.key === "log.hint.guilty" && e.day === ctx.state.time.day) ? "log.drops.night.quiet" : "log.drops.night");
       }
     },
     -50, // after the night itself has been set up (marriage.ts, secrecy.ts)

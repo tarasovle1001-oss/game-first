@@ -318,6 +318,7 @@ export interface BaseState {
   kinks?: string[]; // kink switches the player turned off (kinks.yaml ids: directions or items)
   suspicion: number; // 0..100, only matters while hidden
   power: number; // her power over him, 0..100, grows once it is open
+  lastThought?: string; // mind.ts think: the last line of her thoughts
   backThought?: number; // the last of her "he was there today" thoughts, so the next is another
   backDay?: { day: number; fidelity: number; power: number; openness: number; said?: boolean }; // [25.12] what his effort won back today (play.yaml back)
   confronted?: number; // [25.12] how many times he has asked and been told "no" (secrecy.yaml confess.perAsk)

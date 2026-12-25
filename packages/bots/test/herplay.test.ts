@@ -201,7 +201,7 @@ describe("her games with him (12.12)", () => {
       if (!s.log.some((e) => e.key.startsWith("log.sleepuse."))) continue;
       used++;
       expect(s.log.filter((e) => e.key.startsWith("log.sleepuse.")).every((e) => e.tags?.includes("unseen"))).toBe(true);
-      expect(s.log.some((e) => e.key.startsWith("log.morning.hint.used."))).toBe(true);
+      expect(s.log.some((e) => e.key.startsWith("log.morning.hint.used.") || e.key.startsWith("log.morning.found."))).toBe(true); // (a cage, a mark or being left hard is found, not hinted at: herplay.ts OWN_HINT)
       expect(engine.checkInvariants(s)).toEqual([]);
     }
     expect(used).toBeGreaterThan(0);

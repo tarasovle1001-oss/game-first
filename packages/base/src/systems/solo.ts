@@ -85,6 +85,8 @@ export function registerSolo(api: ModApi) {
     if (!day.her || ["away", "with_you", "shopping", "quiet", "wash"].includes(day.her.task) || day.herOut || b.night) return;
     if (b.sundayOut?.day === ctx.state.time.day) return; // [24.12] a day spent in another man's bed: she does not come home to her drawer
     if (ctx.state.where[HUSBAND] === BED) return; // not with him in the room
+    const lastLine = ctx.state.log.at(-1);
+    if (lastLine?.key.startsWith("log.day.date") && lastLine.minute === ctx.state.time.minute && lastLine.day === ctx.state.time.day) return; // [25.12] not in the very minute they come back from a date (her door shut before the line about whom they met on the way)
     const h = b.heroine;
     // the back way is for a woman who likes it, or whom a husband has taught to
     // ...or one curious about it from the start (her anal taste at setup): rarer, and only with a toy small enough for there.

@@ -350,6 +350,8 @@ export function registerTerms(api: ModApi) {
     if (!b.ask || (b.shift?.tick ?? 0) - (b.ask.tick ?? 0) < 10) return;
     const v = b.shift?.visits.find((x) => x.patron === b.ask!.patron);
     if (v) v.retry = null;
+    // [25.12] the lines say "she decides herself": she does not come back ten minutes later with the same question about the same man
+    (b.askFree = b.askFree ?? []).push(`${ctx.state.time.day}:${b.ask.patron}:${b.ask.act}`);
     b.ask = undefined;
     fx(ctx, { trust: -1, resent: 0.5 }, "asked");
     ctx.log("log.ask.unanswered");

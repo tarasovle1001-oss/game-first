@@ -63,7 +63,12 @@ export function think(ctx: Ctx, key: string, force = false) {
   const now = ctx.state.time.day * 1440 + ctx.state.time.minute;
   if (!force && b.thoughtAt !== undefined && now >= b.thoughtAt && now - b.thoughtAt < M.thoughts.gap) return;
   b.thoughtAt = now;
-  ctx.log(`${key}.${ctx.rng.int(1, THOUGHT_LINES)}`, undefined, ["unseen", "thought"]);
+  // [25.12] not the very thought she had last (the same line two mornings running)
+  let n = ctx.rng.int(1, THOUGHT_LINES);
+  const b2 = b as unknown as { lastThought?: string };
+  if (b2.lastThought === `${key}.${n}`) n = (n % THOUGHT_LINES) + 1;
+  b2.lastThought = `${key}.${n}`;
+  ctx.log(`${key}.${n}`, undefined, ["unseen", "thought"]);
 }
 
 /** What she is after right now, each 0..100. Derived, never stored. */
