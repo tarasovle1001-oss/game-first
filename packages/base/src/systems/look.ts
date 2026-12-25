@@ -228,8 +228,19 @@ const level = (table: [number, string][], value: number) => table.filter(([from]
 const SHE_LEADS = new Set<string>((content.intimacy as unknown as { bedroom: { she_leads?: string[] } }).bedroom.she_leads ?? []);
 const QUICK = new Set(["premature_finish", "came_too_soon_foreplay", "went_soft"]);
 const NAMED: Record<string, string> = { caught_him_pity: "pity", caught_him_playful: "playful", caught_him_surprised: "surprised", faking_it: "fake" };
-function sceneFace(state: GameState, type: string, face: string): string {
+/** [25.12 Alexey: "every scene by itself - an axis that makes no difference in the picture is not kept"] The faces a scene is drawn
+ *  with (prompt.yaml: face): a list = only these, any other mood is drawn as the first; an empty list = the scene's own words name
+ *  her expression (or her face is not in the frame), so her mood is not in the key at all. A scene with no line is free.
+ *  A new scene with pose slots of its own names her expression there: no face in its key once it stops borrowing another's frames. */
+const faceRule = (type: string): string[] | undefined => {
+  const P = content.prompt as unknown as { face?: Record<string, string[]>; poses: Record<string, unknown>; tags: Record<string, unknown> };
+  const drawn = content.look.alias[type] ?? type;
+  return P.face?.[drawn] ?? (drawn === type && P.poses[type] && !P.tags[type] ? [] : undefined);
+};
+function sceneFace(state: GameState, type: string, face: string, whole = true): string {
   if (NAMED[type]) return NAMED[type]!;
+  const rule = whole ? faceRule(type) : undefined;
+  if (rule) return rule.length === 0 ? "" : rule.includes(face) ? face : rule[0]!;
   if (face === "scared" || face === "angry" || face === "ecstatic") return face;
   // [02.12 playtest 76: "her masturbation scene did not show"] alone with her hand or a toy she is not "happy" or "plain": the pack has
   // these pictures with the face of it, and the day's mood on top of home clothes pushed every one of them past the limit - her portrait came up instead
@@ -243,7 +254,7 @@ function sceneFace(state: GameState, type: string, face: string): string {
 }
 /** [30.11 stub] scenes of three with her husband: MOSS pictures, naked only (see lookTags). */
 const MOSS_NAKED = /^(came_)?join_|^(patron_)?sixty_nine$/; // + the 69s (MOSS t18, 30.11)
-export function lookTags(state: GameState, desc: SceneDesc): Record<string, string> {
+export function lookTags(state: GameState, desc: SceneDesc, whole = true): Record<string, string> {
   const b = bs(state);
   const h = b.heroine;
   const out: Record<string, string> = {};
@@ -276,7 +287,8 @@ export function lookTags(state: GameState, desc: SceneDesc): Record<string, stri
     delete out.under;
     delete out.skirt;
   }
-  out.face = sceneFace(state, desc.type, faceOf(state));
+  const face = sceneFace(state, desc.type, faceOf(state), whole);
+  if (face) out.face = face;
   // what is under her clothes is not in the picture: it would only multiply pictures that look the same
   const lower = bare === "all" || bare === "bottom" || ((h.panties === "off" || h.panties === "aside") && !!h.skirtUp) || intimate;
   const marks = Object.entries(h.cum ?? {})
@@ -594,7 +606,7 @@ export function detailsFor(state: GameState, desc: SceneDesc): SceneDesc[] {
  */
 export function pictureFrames(state: GameState, desc: SceneDesc): PictureFrames {
   const full = withLook(state, desc);
-  const tags = { ...lookTags(state, desc), ...(desc.tags ?? {}) }; // her portrait keeps what only it shows
+  const tags = { ...lookTags(state, desc, false), ...(desc.tags ?? {}) }; // her portrait keeps what only it shows (and her mood, whatever the scene's own rule)
   const wife = desc.participants.find((p) => p.role === "wife");
   // since 22.11 a scene is one picture: the close-ups of the act ("his part of her", one per man) are no longer asked for.
   // The list stays in the shape of the frames, always empty; the free close-ups (details) go beside the picture as before.

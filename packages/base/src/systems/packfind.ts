@@ -57,6 +57,8 @@ export function pictureCost(want: SceneDesc, have: PackEntry): number {
     const a = asked[k];
     const b = have.tags[k];
     // the picture leaves a thing out: less wrong than showing what is not so
+    // [25.12] a scene that does not ask for a face (prompt.yaml: face - her expression is the scene's own) takes a picture with any
+    if (a === undefined && k === "face") continue;
     cost += a === undefined ? w : b === undefined ? w * m.lacks : w * apart(a, b);
   }
   return cost;

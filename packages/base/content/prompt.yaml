@@ -1148,3 +1148,71 @@ body:  # [25.12] second pass: every scene decided on its own, with its text and 
   tied_blind_sex_cum: "wet2 messy sweat"      # гость кончил в неё рядом с мужем
   under_table_her: "wet2"                     # кончила под столом, не подав вида: причёска цела
   group: "wet2 messy sweat"                   # несколько мужчин (общие слова группы)
+
+# [25.12 Alexey: "каждую сцену отдельно; ось, от которой на картинке нет разницы, не оставлять"] Лицо по сценам (look.ts: faceRule).
+# Список = сцена рисуется только с этими лицами, любое другое настроение рисуется первым из списка. [] = лица в ключе нет:
+# выражение названо словами самой сцены или лица в кадре нет. Сцены без строки - лицо по её настроению, как раньше.
+# Новые сцены со своими слотами позы (poses) идут без лица сами, как только перестают показываться чужим кадром.
+face:
+  kissing: [happy, annoyed, shy, scared]      # глаза закрыты, рты заняты: довольная от возбуждённой не отличается; против воли - другой кадр
+  him_kiss: [happy, annoyed]                  # то же с мужем
+  patron_blowjob: [aroused, annoyed]          # рот занят, смотрит вверх: читаются только глаза
+  patron_deepthroat: [aroused]                # слёзы и слюна в словах сцены
+  patron_fin_mouth: [aroused, annoyed]
+  blowjob: [aroused, annoyed, bored]          # с мужем бывает и скучающая
+  fin_mouth: [aroused, annoyed, bored]
+  group_oral_hand: [aroused]
+  join_two_mouths: [aroused]
+  came_join_two_mouths: [aroused]
+  join_husband: [aroused, ecstatic]           # спитроуст: рот занят
+  group_spitroast: [aroused, ecstatic]
+  group_spitroast_hand: [aroused, ecstatic]
+  patron_sixty_nine: []                       # лицо у него в паху
+  sixty_nine: []
+  rimming_him: []                             # лицо у него между ягодиц
+  came_rimming_him: []
+  came_rimming_her: []                        # "closed eyes, open mouth, female orgasm" в словах
+  left_wanting: []                            # "frustrated, biting lip, looking away"
+  cold_back: []                               # отвернулась, "annoyed, frown": сцена сама про обиду
+  sleeping: []                                # спит
+  her_rest: []                                # глаза закрыты
+  her_shower: []                              # глаза закрыты, руки в волосах
+  her_shop_toy: []                            # смотрит на игрушку, "blush, parted lips"
+  caught: []                                  # "shocked, wide-eyed"
+  bath_walkin: []                             # "surprised"
+  fd_ignore: []                               # отвернулась, глаза закрыты
+  ignore_handjob: []                          # отвернулась в телефон, "bored"
+  came_ignore_handjob: []
+  by_hand: []                                 # лежит спиной
+  wants_him: []                               # "seductive smile, bedroom eyes"
+  body_shot: []                               # "laughing"
+  group_after: []                             # "exhausted, looking up"
+  patron_fin_face: []                         # глаза закрыты, рот открыт, лицо в сперме
+  fin_face: []
+  patron_fin_inside: []                       # "ahegao"
+  came_toy_on_her: []                         # "ahegao"
+  patron_fin_held: []                         # "surprised, open mouth"
+  came_thigh_ride: []                         # оргазм в словах
+  came_cleanup: []                            # "smug" в словах
+  join_hold: []                               # целуется через плечо
+  came_join_hold: []
+  # она ведёт, в словах "smirk": одно лицо
+  fd_tease: [smug]
+  fd_facesit: [smug]
+  facesitting: [smug]
+  came_facesitting: [smug]
+  edging: [smug]
+  came_edging: [smug]
+  chastity: [smug]
+  came_chastity: [smug]
+  footjob: [smug]
+  came_footjob: [smug]
+  spank_him: [smug]
+  came_spank_him: [smug]
+  tease_denial: [smug]
+  came_tease_denial: [smug]
+  lead_ruined: [smug]
+  lead_lick_clean: [smug]
+  lead_snowball: [smug]
+  pegging: [smug]
+  came_pegging: [smug]

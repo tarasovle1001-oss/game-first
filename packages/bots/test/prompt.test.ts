@@ -64,7 +64,9 @@ describe("picture prompts", () => {
       seen.add(sceneKey(d));
       const p = promptFor(d);
       expect(p.positive, p.key).not.toMatch(/undefined|NaN/);
-      if (d.participants.some((x) => x.role === "wife")) expect(d.tags?.face, p.key).toBeTruthy();
+      // her face is in the key unless the scene names her expression itself (prompt.yaml: face, an empty list)
+      const own = (content.prompt as unknown as { face?: Record<string, string[]> }).face?.[d.type];
+      if (d.participants.some((x) => x.role === "wife") && !(own && own.length === 0)) expect(d.tags?.face, p.key).toBeTruthy();
     }
     expect(seen.size).toBeGreaterThan(5);
   });
