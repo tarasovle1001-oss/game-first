@@ -31,8 +31,11 @@ export function winBack(ctx: Ctx, what: string) {
     d.said = true;
     // not the thought she had the last time
     const b2 = bs(ctx.state) as unknown as { backThought?: number };
-    let n = ctx.rng.int(1, 4);
-    if (n === b2.backThought) n = (n % 4) + 1;
+    // [25.12] "he said his word and I did not feel like arguing" is for the times he did say it ("not again", "no"), not for a night in bed
+    const roll = ctx.rng.int(1, 4);
+    const spoke = what === "firm" || what === "protect";
+    let n = spoke ? 4 : roll === 4 ? 1 : roll;
+    if (!spoke && n === b2.backThought) n = (n % 3) + 1;
     b2.backThought = n;
     ctx.log(`thought.back.${n}`, undefined, ["unseen", "thought"]);
   }
