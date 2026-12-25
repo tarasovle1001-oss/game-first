@@ -1216,3 +1216,94 @@ face:
   lead_snowball: [smug]
   pegging: [smug]
   came_pegging: [smug]
+
+# [25.12] "Без трусиков под прозрачным" (under=off) - отдельная картинка только там, где её бёдра в кадре и прикрыты одеждой.
+# Здесь сцены, где этого не видно. Каждая со своей причиной. Сцен нет в списке = метка остаётся (стоит в зале, раздевается и т.д.).
+under_hidden:
+  # кадр по грудь
+  - patron_flirting       # upper body
+  - kissing               # upper body
+  - him_hug               # upper body
+  - him_kiss              # upper body
+  - patron_breast_play    # upper body, сидит
+  - breast_play
+  # бёдра закрыты столом, одеялом или им самим
+  - patron_drinking       # сидит за столом
+  - patron_lap_dance      # верхом у него на коленях, прижата
+  - patron_grinding       # то же, трётся
+  - grinding
+  - sleeping              # под одеялом
+  - cold_back             # под одеялом
+  - fd_ignore             # под одеялом
+  - by_hand               # лежит спиной к нему
+  - ignore_handjob        # лежит спиной, рука назад
+  - came_ignore_handjob
+  # на коленях перед ним или рядом, вид сбоку: в кадре он
+  - patron_handjob
+  - patron_blowjob
+  - patron_deepthroat
+  - patron_titfuck
+  - patron_fin_mouth
+  - patron_fin_face
+  - patron_fin_chest
+  - patron_fin_hands
+  - blowjob
+  - titfuck
+  - handjob
+  - fin_mouth
+  - fin_face
+  - edging
+  - came_edging
+  - fd_tease
+  - chastity
+  - came_chastity
+  - tease_denial
+  - came_tease_denial
+  - lead_ruined
+  - rimming_him
+  - came_rimming_him
+  - pegging               # на ней ремни страпона
+  - came_pegging
+  - group_oral_hand
+  # низ открыт самим действием: с трусиками такой картинки не бывает
+  - patron_fin_inside
+  - patron_fin_body
+  - patron_fin_thighs
+  - patron_fin_anus
+  - patron_thigh_job
+  - patron_standing_sex
+  - patron_fingering
+  - patron_mutual_touching
+  - mutual_touching
+  - sex
+  - riding
+  - anal
+  - cunnilingus
+  - fingering
+  - rimming_her
+  - came_rimming_her
+  - toy_on_her
+  - came_toy_on_her
+  - her_solo
+  - masturbate_show
+  - came_masturbate_show
+  - finishing_herself
+  - facesitting
+  - came_facesitting
+  - fd_facesit
+  - cleanup
+  - came_cleanup
+  - thigh_ride
+  - came_thigh_ride
+  - lead_lick_clean
+  - lead_snowball         # сверху на нём, целует
+  - went_soft
+  - faking_it
+  - premature_finish
+  - group_after
+  - group_sex_hand
+  - group_spitroast
+  - group_dp
+# Клетка мужа в ключе не нужна там, где он одет или укрыт.
+cage_hidden:
+  - fd_ignore             # сидит в белье у неё за спиной

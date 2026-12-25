@@ -51,7 +51,7 @@ for (const preset of ["ordinary", "shy_curious", "curious", "hungry"]) for (cons
     const a = engine.listActions(s); if (!a.length) { bad.push(`${row}/${bot}#${seed}: no actions d${s.time.day} ${s.time.phase}`); break; }
     // [25.12] SPEND=1: he also buys what there is to buy (the later upgrades, the guitarist, the dear date), keeping a reserve
     const m = (bs(s) as any).money as number;
-    const spendPick = !process.env.SPEND ? undefined : a.find((x) => x.type === "base/buy" && x.payload?.kind === "upgrade" && m >= (x.payload.cost as number) + 800) ?? a.find((x) => x.type === "base/day" && x.payload?.do === "date_fine" && m >= 1200) ?? a.find((x) => x.type === "base/day" && x.payload?.do === "musician" && m >= 1500);
+    const spendPick = !process.env.SPEND ? undefined : a.find((x) => x.type === "base/buy" && x.payload?.kind === "upgrade" && m >= (x.payload.cost as number) + 800) ?? a.find((x) => x.type === "base/day" && (x.payload?.do === "date_sea" && m >= 6000 || x.payload?.do === "date_fine" && m >= 1200)) ?? a.find((x) => x.type === "base/day" && x.payload?.do === "musician" && m >= 1500);
     try { s = engine.dispatch(s, spendPick ?? strat(a, s, rnd) ?? a[0]!); } catch (e) { bad.push(`${row}/${bot}#${seed}: THROW d${s.time.day} ${(e as Error).message.slice(0, 120)}`); break; }
     if ((bs(s) as any).money <= 0) zeroToday = true;
     for (; lastLog < s.log.length; lastLog++) {

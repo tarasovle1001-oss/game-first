@@ -344,7 +344,11 @@ export const withLook = (state: GameState, desc0: SceneDesc): SceneDesc => {
   if (MOSS_NAKED.test(desc.type)) Object.assign(tags, { outfit: "naked", bare: "all" });
   // through a see-through chemise no panties is a different picture - unless the act has her lower half bared anyway
   const zones = content.acts.find((a) => a.scene === desc.type)?.zones ?? [];
-  const shows = !!tags.outfit && !!sheerOf(tags.outfit) && tags.under === "off" && !zones.includes("vagina") && !zones.includes("anus");
+  // [25.12] ...and unless the scene does not show her hips at all, or has them bare anyway (prompt.yaml: under_hidden, scene by scene)
+  const PH = content.prompt as unknown as { under_hidden?: string[]; cage_hidden?: string[] };
+  const drawn = content.look.alias[desc.type] ?? desc.type;
+  const shows = !!tags.outfit && !!sheerOf(tags.outfit) && tags.under === "off" && !zones.includes("vagina") && !zones.includes("anus") && !PH.under_hidden?.includes(drawn);
+  if (PH.cage_hidden?.includes(drawn)) delete tags.cage; // he is dressed or covered in this picture
   for (const k of PORTRAIT_ONLY) if (!(k === "under" && shows)) delete tags[k];
   // she is not in these pictures (him alone, at most her hand): her dress and face would only multiply the same picture
   // [24.12] (also when the scene is only shown with such a picture: night_sleep_prostate -> prostate asked for her nightgown and face)

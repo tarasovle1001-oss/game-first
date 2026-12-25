@@ -849,6 +849,8 @@ export const promptSchema = z
     her_nude_when: z.string().default(""),
     body: z.record(z.string(), z.string().regex(/^(dry|bare1|wet1|wet2|water|steam|oil)( messy)?( sweat)?$/)).default({}),
     face: z.record(z.string(), z.array(z.string())).optional(),
+    under_hidden: z.array(z.string()).optional(),
+    cage_hidden: z.array(z.string()).optional(),
     body_words: z.record(z.string(), z.string()).default({}),
     only: z.record(z.string(), z.array(z.string())).default({}),
     rules: z.array(z.object({ note: z.string().default(""), when: z.string().default("."), unless: z.string().optional(), with: z.string().optional(), without: z.string().optional(), add: z.string().optional(), her: z.string().optional(), negative: z.string().optional() }).strict()).default([]),
