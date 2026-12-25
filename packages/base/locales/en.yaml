@@ -5845,3 +5845,15 @@ log.strip.dressed: "The music ends. She picks her things up from the chair and d
 "log.sleepuse.night_sleep_grind#2": "In the middle of the night she hooks a leg over your thigh and moves until she comes. Then she lies pressed against you and listens to you breathe. You did not wake."
 "log.sleepuse.night_sleep_kiss_body#2": "In the night she pulls the blanket back and kisses you as you sleep, from the collarbone down. You mumble something in your sleep. She covers you again."
 "log.sleepuse.night_sleep_cuddle_hj#2": "In the night she holds you from behind as you sleep, and her hand finds you under the blanket. You come without waking. She wipes her palm on the sheet and falls asleep."
+
+log.back.hall: "{name} comes back into the hall and takes his old seat."
+"log.back.hall#2": "{name} is in the hall again, an empty glass in his hand."
+"log.back.hall#3": "{name} is back at his table and waves to her."
+
+# [25.12] more to spend on: the dish from good produce, the cat's basket
+action.dish.cook.fine: "Dish of the day from market produce: {dish}, lvl {lvl} ({cost})"
+log.dish.fine: "Today you buy everything from the woman at the far row: meat from this morning, greens out of the ground. {dish} comes out almost too good to sell."
+"log.dish.fine#2": "At the market you do not haggle and take the best. {dish} can be smelled down the street today."
+action.cat.basket: "Buy the cat a basket ({cost})"
+log.cat.basket: "You put a basket by the stove. {cat} sniffs it, turns round and settles in the box it came in."
+log.cat.basket.her: "\"A hundred and twenty for a basket and he sleeps in the box.\" She shakes her head and moves the box closer to the warmth."

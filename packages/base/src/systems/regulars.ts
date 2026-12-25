@@ -163,13 +163,14 @@ export function registerRegulars(api: ModApi) {
   api.actions.register({
     id: CAT,
     labelKey: "action.cat",
-    describe: (a): { key: string; params: Record<string, string | number> } => (a.payload!.do === "bowl" ? { key: "action.cat.bowl", params: { cost: K.bowl } } : { key: "action.cat.name", params: { cat: `cat.name.${a.payload!.name}` } }),
+    describe: (a): { key: string; params: Record<string, string | number> } => (a.payload!.do === "bowl" ? { key: "action.cat.bowl", params: { cost: K.bowl } } : a.payload!.do === "basket" ? { key: "action.cat.basket", params: { cost: K.basket } } : { key: "action.cat.name", params: { cat: `cat.name.${a.payload!.name}` } }),
     enumerate(state) {
       const b = bs(state);
       const c = b.cat;
       if (!c || state.time.phase !== "prep" || !state.where[HUSBAND]?.startsWith("cafe.") || b.day?.busy || b.husband.tied) return [];
       if (c.bowl === undefined) return b.money >= K.bowl ? [{ type: CAT, payload: { do: "bowl" } }] : [];
       if (c.came !== undefined && !c.name) return K.names.map((name) => ({ type: CAT, payload: { do: "name", name } }));
+      if (c.came !== undefined && !c.basket && b.money >= K.basket) return [{ type: CAT, payload: { do: "basket" } }];
       return [];
     },
     apply(ctx, a) {
@@ -178,6 +179,16 @@ export function registerRegulars(api: ModApi) {
         addMoney(ctx, -K.bowl, "cat");
         c.bowl = ctx.state.time.day;
         return void ctx.log("log.cat.bowl");
+      }
+      if (a.payload!.do === "basket") {
+        addMoney(ctx, -K.basket, "cat");
+        c.basket = true;
+        ctx.log("log.cat.basket", { cat: catName(ctx.state) });
+        if (!inTown(ctx.state.where[WIFE])) {
+          ctx.log("log.cat.basket.her", { cat: catName(ctx.state) });
+          changeHeroine(ctx, "mood", 2, "cat");
+        }
+        return;
       }
       c.name = a.payload!.name as string;
       ctx.log("log.cat.named", { cat: catName(ctx.state) });

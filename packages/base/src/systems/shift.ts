@@ -274,7 +274,12 @@ function depart(ctx: Ctx) {
     if (v.at && !v.group && v.atUntil !== undefined && sh.tick >= v.atUntil && !inScene && sh.attend?.patron !== v.patron) {
       v.at = undefined;
       v.atUntil = undefined;
-      if (!v.away && v.out === undefined) ctx.state.where[v.patron] = HALL;
+      if (!v.away && v.out === undefined) {
+        ctx.state.where[v.patron] = HALL;
+        // [25.12] said: a man who "went up to his room" was at his table again a quarter of an hour later with no line between
+        const pb = bs(ctx.state).patrons[v.patron];
+        if (pb) ctx.log("log.back.hall", { name: `@name:${pb.name}` }, bs(ctx.state).mode === "open" || ctx.state.where[HUSBAND] === HALL ? ["minor"] : ["unseen", "minor"]);
+      }
     }
     // a lodger who went out comes back in
     if (v.out !== undefined && sh.tick >= v.out) {

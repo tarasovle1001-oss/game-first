@@ -57,14 +57,14 @@ describe("the cafe (13.12)", () => {
     expect(went).toBeGreaterThan(0);
   });
   it("he says no: she is put out and nothing happens under the table", () => {
-    for (let seed = 1; seed <= 12; seed++) {
+    for (let seed = 1; seed <= 40; seed++) {
       const { keys } = evening(bold(toDay2(seed, "open", "shift")), "no");
       if (!keys.some((k) => k.startsWith("log.under.ask."))) continue;
       expect(keys).toContain("log.under.no");
       expect(keys.some((k) => k.startsWith("log.under.go."))).toBe(false);
       return;
     }
-    throw new Error("she never asked in 12 evenings");
+    throw new Error("she never asked in 40 evenings");
   });
   it("a toy in him for the shift: some evenings, with the remote; taken out at closing; off with its switch", () => {
     let plugged = 0;

@@ -2,6 +2,7 @@
 # in; one he has cooked many times brings a few more still. Small on purpose: flyers give 0.2 for 40 and an hour.
 fromDay: 2
 cost: 20
+fine: { cost: 60, fromLevel: 2, arrivals: 2, cooks: 2 } # [25.12 more to spend on] the same dish from the good stall at the market: dearer, brings twice the people, counts as two pots toward the next level
 levels: [0, 3, 7, 12, 20]      # times cooked for level 1..5
 arrivals: { base: 0.02, fit: 0.05, perLevel: 0.012, pair: 0.02 }  # share added to the evening's flow; pair: an infusion of three stars or more stands in the bar
 guestChance: 0.5

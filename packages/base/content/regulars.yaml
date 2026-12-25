@@ -17,6 +17,7 @@ stories:            # steps: how many evenings the story takes; ask: the step wh
 cat:
   fromDay: 5
   bowl: 30
+  basket: 120         # [25.12] a basket by the stove once he lives here: she is pleased, he sleeps in the box it came in
   comesAfter: 3       # days with a bowl out before he walks in
   shiftChance: 0.45   # an evening line about where he is
   giftEvery: [4, 6]

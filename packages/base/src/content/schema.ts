@@ -727,6 +727,7 @@ export const dishesSchema = z
   .object({
     fromDay: z.number().int(),
     cost: z.number(),
+    fine: z.object({ cost: z.number(), fromLevel: z.number().int(), arrivals: z.number(), cooks: z.number().int() }).strict(),
     levels: z.array(z.number().int()).length(5),
     arrivals: z.object({ base: z.number(), fit: z.number(), perLevel: z.number(), pair: z.number() }).strict(),
     guestChance: z.number(),
@@ -765,6 +766,7 @@ export const regularsSchema = z
       .object({
         fromDay: z.number().int(),
         bowl: z.number(),
+        basket: z.number(),
         comesAfter: z.number().int(),
         shiftChance: z.number(),
         giftEvery: z.tuple([z.number().int(), z.number().int()]),

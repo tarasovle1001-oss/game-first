@@ -104,3 +104,33 @@ describe("the dish of the day and the cat", () => {
     expect(Object.values(bs(s).regulars?.stories ?? {}).reduce((n, x) => n + x.step, 0)).toBeGreaterThan(1);
   });
 });
+
+describe("more to spend on (25.12)", () => {
+  it("a dish he cooks well can be made from market produce: dearer, two pots toward the next level", () => {
+    let s = toDay(engine.init(63, { base: { preset: "ordinary", mode: "hidden" } as never }), 3);
+    s = structuredClone(s);
+    const b0 = bs(s);
+    b0.money = 500;
+    b0.dishes!.known.soup = content.dishes.levels[1]!; // level 2
+    const fine = of(s, DISH).find((a) => a.payload?.fine && a.payload.id === "soup");
+    expect(fine).toBeTruthy();
+    expect(of(s, DISH).some((a) => a.payload?.fine && a.payload.id === "salad")).toBe(false); // not for a dish he hardly knows
+    s = engine.dispatch(s, fine!);
+    expect(bs(s).money).toBe(500 - content.dishes.fine.cost);
+    expect(bs(s).dishes!.known.soup).toBe(content.dishes.levels[1]! + content.dishes.fine.cooks);
+    expect(s.log.some((e) => e.key.startsWith("log.dish.fine"))).toBe(true);
+    expect(engine.checkInvariants(s)).toEqual([]);
+  });
+  it("the cat gets a basket once he lives in the kitchen", () => {
+    let s = toDay(engine.init(63, { base: { preset: "ordinary", mode: "hidden" } as never }), 6);
+    s = structuredClone(s);
+    const b = bs(s);
+    b.money = 500;
+    b.cat = { seen: 5, bowl: 5, came: 6, name: content.regulars.cat.names[0]! };
+    const basket = of(s, CAT).find((a) => a.payload?.do === "basket");
+    expect(basket).toBeTruthy();
+    s = engine.dispatch(s, basket!);
+    expect(bs(s).money).toBe(500 - content.regulars.cat.basket);
+    expect(of(s, CAT).some((a) => a.payload?.do === "basket")).toBe(false);
+  });
+});

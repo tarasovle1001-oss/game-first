@@ -38,26 +38,33 @@ export function registerDishes(api: ModApi) {
   api.actions.register({
     id: DISH,
     labelKey: "action.dish",
-    describe: (a) => ({ key: "action.dish.cook", params: { dish: `dish.${a.payload!.id}`, lvl: a.payload!.lvl as number, cost: D.cost } }),
+    describe: (a) => ({ key: a.payload!.fine ? "action.dish.cook.fine" : "action.dish.cook", params: { dish: `dish.${a.payload!.id}`, lvl: a.payload!.lvl as number, cost: a.payload!.fine ? D.fine.cost : D.cost } }),
     enumerate(state) {
       const k = bs(state).dishes?.known;
       if (!k || !canCook(state)) return [];
-      return D.dishes.filter((d) => k[d.id] !== undefined).map((d) => ({ type: DISH, payload: { id: d.id, lvl: dishLevel(k[d.id]!) } }));
+      const known = D.dishes.filter((d) => k[d.id] !== undefined);
+      return [
+        ...known.map((d) => ({ type: DISH, payload: { id: d.id, lvl: dishLevel(k[d.id]!) } })),
+        // the dear version: for a dish he already cooks well, when the till can stand it
+        ...known.filter((d) => dishLevel(k[d.id]!) >= D.fine.fromLevel && bs(state).money >= D.fine.cost).map((d) => ({ type: DISH, payload: { id: d.id, lvl: dishLevel(k[d.id]!), fine: true } })),
+      ];
     },
-    accepts: (state, a) => canCook(state) && bs(state).dishes!.known[a.payload?.id as string] !== undefined,
+    accepts: (state, a) => canCook(state) && bs(state).dishes!.known[a.payload?.id as string] !== undefined && (!a.payload?.fine || (bs(state).money >= D.fine.cost && dishLevel(bs(state).dishes!.known[a.payload.id as string]!) >= D.fine.fromLevel)),
     apply(ctx, a) {
       const b = bs(ctx.state);
       const ds = b.dishes!;
       const dish = D.dishes.find((d) => d.id === a.payload!.id)!;
-      addMoney(ctx, -D.cost, "dish");
+      const fine = !!a.payload!.fine;
+      addMoney(ctx, -(fine ? D.fine.cost : D.cost), "dish");
       const before = dishLevel(ds.known[dish.id]!);
-      ds.known[dish.id] = ds.known[dish.id]! + 1;
+      ds.known[dish.id] = ds.known[dish.id]! + (fine ? D.fine.cooks : 1);
       const lvl = dishLevel(ds.known[dish.id]!);
       ds.day = ctx.state.time.day;
       ds.today = dish.id;
       const fit = dish.fits.includes(b.weather ?? "clear");
       const pair = Object.values(b.cellar?.stock ?? {}).some((x) => x.n > 0 && x.stars >= 3);
-      if (b.day) b.day.arrivals += D.arrivals.base + (fit ? D.arrivals.fit : 0) + lvl * D.arrivals.perLevel + (pair ? D.arrivals.pair : 0);
+      if (b.day) b.day.arrivals += (D.arrivals.base + (fit ? D.arrivals.fit : 0) + lvl * D.arrivals.perLevel + (pair ? D.arrivals.pair : 0)) * (fine ? D.fine.arrivals : 1);
+      if (fine) ctx.log("log.dish.fine", { dish: `dish.${dish.id}` });
       ctx.log(fit ? "log.dish.cook.fit" : "log.dish.cook", { dish: `dish.${dish.id}`, weather: `dish.weather.${b.weather ?? "clear"}` });
       // something of his own to pour with it brings a few more in: said the first time, so that he knows
       if (pair && !ds.pairSaid) {
