@@ -42,7 +42,8 @@ export function registerCage(api: ModApi) {
       const keeps = keeper(ctx.state) ? ctx.rng.chance(Cg.keepChance) : days < Cg.softDays && ctx.rng.chance(Cg.softKeepChance);
       if (keeps) {
         b.power = clamp(b.power + Cg.powerPerDay);
-        if (days === 1 || days % 3 === 0) ctx.log("log.cage.kept", { days });
+        // [25.12] (not on the morning he finds it on him: "she checks the lock, day 1" stood above "you wake up and feel it. A cage")
+        if ((days === 1 || days % 3 === 0) && b.usedHint?.kind !== "night_sleep_cage_on") ctx.log("log.cage.kept", { days });
         return;
       }
       b.husband.caged = undefined;

@@ -786,7 +786,7 @@ export function registerHerPlay(api: ModApi) {
       // [24.12] in the order it happens: what the bed has for him first, the coffee and her promise after it
       const inBed = () => {
         if (b.husband.caged) {
-          if (lead && !playOff(ctx.state, "cage_check") && ctx.rng.chance(M.cageCheck.chance)) {
+          if (lead && !playOff(ctx.state, "cage_check") && hint?.kind !== "night_sleep_cage_on" && ctx.rng.chance(M.cageCheck.chance)) { // (nor the lock check in the same breath)
             ctx.log("log.morning.cage_check");
             b.power = clamp(b.power + M.cageCheck.power);
             glance(ctx, "cage_check", BEDROOM, who, undefined, undefined, true);

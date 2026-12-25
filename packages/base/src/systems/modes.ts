@@ -21,8 +21,13 @@ export function modeKey(state: GameState, key: string): string {
 // her skirt, her buttons or her apron has a wording "<key>@naked", written when she is on the floor with nothing on at all.
 const BARE = new Set(Object.keys(EN).filter((k) => k.endsWith("@naked")));
 export function nakedKey(state: GameState, key: string): string {
-  if (key.includes("@") || bs(state).heroine.bare !== "all") return key;
+  if (key.includes("@")) return key;
   const base = key.replace(/#\d+$/, "");
+  // she has just danced her clothes off for him: the end of it does not "straighten her skirt" (the line that she dresses follows: encounters.ts)
+  const recent = state.log.slice(-14).filter((e) => e.day === state.time.day);
+  const danced = recent.map((e) => e.key.startsWith("log.act.striptease.") && !e.key.includes(".refuse")).lastIndexOf(true);
+  const stripped = /^log\.enc\.(ends|she_ends|apart)$/.test(base) && danced >= 0 && !recent.slice(danced).some((e) => e.key.startsWith("log.strip.dressed"));
+  if (bs(state).heroine.bare !== "all" && !stripped) return key;
   return BARE.has(`${base}@naked`) ? `${base}@naked` : key;
 }
 

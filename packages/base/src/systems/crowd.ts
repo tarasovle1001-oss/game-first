@@ -169,7 +169,9 @@ export function registerCrowd(api: ModApi) {
           if (crowd.length === 1) enc.reacted = sh.tick;
           // [01.12 Alexey] a man who follows them behind a door really goes there: he is on the map in that room, and how he was called is said -
           // quietly, a look or a nod, never across the whole hall. Who calls: she, when she is bold and worked up; otherwise the man she is with.
+          let called = false;
           if (!open && ctx.state.where[p.id] !== enc.loc) {
+            called = true; // [25.12] "he waits a minute and follows" is the line: "he looks that way and does not move" came right after it
             const fromHall = ctx.state.where[p.id] === HALL;
             ctx.state.where[p.id] = enc.loc;
             next.at = enc.loc;
@@ -181,7 +183,7 @@ export function registerCrowd(api: ModApi) {
             // what her husband can see of it from the hall: one more guest gets up and goes that way
             if (noticed && !seen) ctx.log("log.crowd.follow.seen", { name: `@name:${p.name}`, where: `loc.${enc.loc}` });
           }
-          ctx.log(open ? `log.crowd.gathers.${crowd.length === 1 ? "first" : "more"}` : "log.crowd.door", { name: `@name:${p.name}`, n: crowd.length }, tags);
+          if (!called) ctx.log(open ? `log.crowd.gathers.${crowd.length === 1 ? "first" : "more"}` : "log.crowd.door", { name: `@name:${p.name}`, n: crowd.length }, tags);
           if (sh.interrupt !== undefined && seen) sh.interrupt = true;
         }
       }
