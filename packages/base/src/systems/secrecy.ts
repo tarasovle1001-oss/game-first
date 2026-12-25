@@ -437,6 +437,7 @@ export function registerSecrecy(api: ModApi) {
       if (!b.caught || !b.encounter) return null;
       return {
         type: "caught",
+        tags: { how: b.caught.act }, // [25.12] what he walks in on: the picture drew her on her knees whatever the act was (prompt.yaml: "caught+how.<act>")
         location: b.encounter.loc,
         participants: [
           { id: WIFE, role: "wife" },

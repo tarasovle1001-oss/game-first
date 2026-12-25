@@ -229,7 +229,7 @@ export function registerHisNight(api: ModApi) {
         type,
         location: elsewhere ? "home.bedroom" : (game?.room ?? state.where[HUSBAND]!),
         // [24.12] wear: the one thing the text has her in for this game ("nothing but her work apron"), whatever she wore that evening
-        ...((wet && !(b.night.fin && !b.night.sex)) || game?.nude || asleep ? { tags: { outfit: "naked", bare: "all" } } : game?.wear ? { tags: { outfit: game.wear } } : {}),
+        ...((wet && !(b.night.fin && !b.night.sex)) || game?.nude || asleep ? { tags: { outfit: "naked", bare: "all" } } : game?.wear ? { tags: { outfit: game.wear === "work" ? (content.intimacy.wear.picture?.[b.heroine.outfit] ?? b.heroine.outfit) : game.wear } } : {}),
         participants: [
           { id: WIFE, role: "wife" },
           ...third,

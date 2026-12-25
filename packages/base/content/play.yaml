@@ -155,7 +155,7 @@ kinds:
   - { id: feet_rest, when: evening, power: 45, weight: 1, needs: [], phone: true, end: { power: 1, confidence: -2, arousal: 5 } }
   - { id: feet_massage, when: evening, power: 15, weight: 1, needs: [], end: { power: 0.5, arousal: 8, mood: 3 } }
   - { id: kneel_serve, when: evening, power: 50, weight: 1, needs: [], end: { power: 1, confidence: -2, mood: 2 } }
-  - { id: chore_undress, when: evening, power: 20, weight: 1, needs: [], end: { power: 0.5, arousal: 10, mood: 1 } }
+  - { id: chore_undress, when: evening, power: 20, weight: 1, wear: work, needs: [], end: { power: 0.5, arousal: 10, mood: 1 } }
   # [13.12 Alexey: "sauna, bath - yes; oil massage both ways"] sauna: the cafe has one (an upgrade)
   # [24.12] room / nude: where the picture of the game is and that she has nothing on in it (the text says so; the two of them stay
   # "in the bedroom" for the rules - as with sex "right here", only the picture key moves)
