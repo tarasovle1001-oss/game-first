@@ -68,7 +68,8 @@ scene: # a thing with a guest runs minute by minute; every so often he tries to 
   herWithHim: 78        # this close when he finishes, she comes with him
   stayLimit: 2              # changes she refuses before she ends it herself
   wornAsks: 0.35            # and while that is fresh the men around ask this much less: they saw
-  bodyWhyEvery: 45          # once she has said her body is done, the next "no" for that reason goes without the line for this many minutes
+  bodyWhyEvery: 90          # once she has said her body is done, the next "no" for that reason goes without the line for this many minutes
+  wornPause: 40             # [25.12] she said no because her body is done: for this many minutes nobody in the room asks her for more than a drink or a word (it was 123 such refusals a month)
   endBelow: 15              # ...or at once, if what he asks is this far below "maybe"
   continueChance: 0.5       # he has finished and still has it in him: chance he wants more
   likeChance: 0.6           # he steers toward what he likes rather than simply the next step

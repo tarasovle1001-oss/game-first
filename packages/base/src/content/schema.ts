@@ -177,7 +177,7 @@ export const consentSchema = z
         skipMargin: z.number(),
         herRate: z.number(), herPerExtraMan: z.number(), herSatedDivisor: z.number(), herWithHim: z.number(),
         stayLimit: z.number().int().positive(),
-        bodyWhyEvery: z.number().int().min(0),
+        bodyWhyEvery: z.number().int().min(0), wornPause: z.number(),
         wornAsks: z.number().min(0).max(1),
         endBelow: z.number(),
         continueChance: z.number().min(0).max(1),

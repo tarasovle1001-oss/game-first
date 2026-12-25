@@ -5884,3 +5884,6 @@ log.owes.refused.soft.thought: "\"It did not work, that happens. But he did not 
 "log.enc.again.1#2": "{name} does not let go of her. A minute, and he is ready again."
 "log.enc.again.2#2": "{name} finishes his drink, wipes his mouth and pulls her to him a second time."
 "log.crowd.follow.him#2": "Over her head {who} nods to somebody in the hall. A minute later {name} looks in at the door."
+
+"log.bed.rest.hold#3": "She lies on your chest and traces your collarbone with a finger. Then she lays her palm flat and does not move again."
+"log.bed.rest.hold#4": "You pull the blanket over you both. She finds your hand and puts it on her stomach."

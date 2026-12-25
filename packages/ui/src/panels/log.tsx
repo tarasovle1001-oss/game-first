@@ -44,7 +44,9 @@ export function richLine(e: { key: string; params?: Record<string, unknown>; tag
       const c = sp?.cls === "who" ? nameCaseAfter(m[1]!) : undefined;
       if (sp && c) sp.text = declineName(sp.text, c);
     }
-  return text.split(/(\u0001\d+\u0002)/).map((part, i) => {
+  // "со Стефаном": the preposition is plain text in front of the name's span
+  const shown = lang !== "ru" ? text : text.replace(/(^|[^А-Яа-яЁё])([сС])(\s+)\u0001(\d+)\u0002/g, (m, pre: string, w: string, gap: string, n: string) => (spans[Number(n)]?.cls === "who" && /^[СЗШЖВ][бвгджзклмнпрстфхцчшщ]/.test(spans[Number(n)]!.text) ? `${pre}${w}о${gap}\u0001${n}\u0002` : m));
+  return shown.split(/(\u0001\d+\u0002)/).map((part, i) => {
     const m = /\u0001(\d+)\u0002/.exec(part);
     if (!m) return <span key={i}>{part}</span>;
     const sp = spans[Number(m[1])]!;

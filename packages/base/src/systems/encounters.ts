@@ -524,6 +524,8 @@ function refuse(ctx: Ctx, v: Visit, p: Patron, input: ConsentInput) {
     const reason = refusalWhy(last.rows);
     const why = `log.refuse.why.${reason}`;
     if (content.locales.ru?.[why] !== undefined && (!["worn", "tired", "sore"].includes(reason) || bodySay(ctx))) ctx.log(why, { name: `@name:${p.name}` }, seen ? undefined : ["unseen"]);
+    // [25.12] the room sees she is done for now: the heavier asking stops for a while, from everybody
+    if (["worn", "tired", "sore"].includes(reason) && b.shift) b.shift.restUntil = Math.max(b.shift.restUntil ?? 0, b.shift.tick + S.wornPause);
   }
   setOutcome(ctx, "away", p.id, seen);
 
