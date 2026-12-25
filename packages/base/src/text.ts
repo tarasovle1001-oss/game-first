@@ -26,8 +26,10 @@ export function renderParams(params: Params | undefined, t: T, lang: string): Pa
  * when the line was logged: the same entry always reads the same, the next one of its kind reads differently.
  * The game itself rolls nothing for this, so adding wordings never shifts a seed.
  */
+/** The key of the wording this entry reads with (the same answer wherever the line is shown: the log panel, the menu, the tools). */
+export const wordedKey = (e: LogEntry): string => (e.key.endsWith("#1") ? e.key.slice(0, -2) : e.key.includes("#") ? e.key : variantKey(e.key, (n) => wordingOf(e) % n)); // "key#1": the first wording, chosen on purpose (modes.ts turnKey)
 export const renderLog = (e: LogEntry, t: T, lang: string) => {
-  const text = t(e.key.includes("#") ? e.key : variantKey(e.key, (n) => wordingOf(e) % n), renderParams(e.params, t, lang));
+  const text = t(wordedKey(e), renderParams(e.params, t, lang));
   return lang === "ru" ? declineRu(text) : text;
 };
 
@@ -47,6 +49,8 @@ const PREP: Record<string, Case> = {
   подзываешь: "acc", зовёшь: "acc", позвать: "acc", отпуская: "acc", помнит: "acc", меряет: "acc", зажимает: "acc", вперёд: "acc", пахнет: "ins", вокруг: "gen",
 };
 const NOUN_GEN = ["столу", "столика", "столик", "столиком", "стола", "стол", "номер", "номере", "комнату", "комнате", "куртку", "взгляд", "руку", "рука", "руке", "ладонь", "пальцы", "колени", "коленях", "бугор", "член", "голос", "плечо", "шею", "лицо", "дверь", "головка", "сперму", "шутке", "плеча", "столику"];
+/** [25.12] The case a guest's name takes after this word ("к" -> dative), or nothing. For the log panel, which puts names in as coloured spans. */
+export const nameCaseAfter = (word: string): Case | undefined => PREP[word.toLowerCase()] ?? (NOUN_GEN.includes(word.toLowerCase()) ? "gen" : undefined);
 export function declineName(name: string, c: Case): string {
   const last = name.slice(-1);
   if ("оеэиуюы".includes(last)) return name; // Лео, Бруно, Генри: they stay as they are

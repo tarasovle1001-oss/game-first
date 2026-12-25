@@ -31,7 +31,7 @@ function keysOfRun(seed: number, setup: Record<string, unknown>, days: number): 
     s = engine.dispatch(s, randomStrategy(actions, s, roll));
     const fresh = s.log.filter((e) => e.turn > seen);
     for (const e of fresh) {
-      keys.add(e.key);
+      keys.add(e.key.replace(/#1$/, "")); // "key#1" = the first wording, chosen on purpose (modes.ts turnKey)
       for (const v of Object.values(e.params ?? {})) if (looksLikeKey(v)) keys.add(v);
     }
     seen = s.turn;

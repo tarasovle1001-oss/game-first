@@ -217,7 +217,7 @@ export { clockText, shownDay, ticksDone, TICKS_PER_SHIFT, HALL } from "./systems
 export type { TipInput } from "./systems/shift";
 export { BUY_SUPPLIES, REPAY_DEBT, addMoney, addReputation } from "./systems/economy";
 export { changeHeroine } from "./systems/heroine";
-export { renderLog, renderParams, patronName, declineName, declineRu } from "./text";
+export { renderLog, renderParams, patronName, declineName, declineRu, wordedKey, nameCaseAfter } from "./text";
 export { fitOf, pleasureFromSize } from "./systems/body";
 export { BED, BED_ACTS, NIGHT_ACT, NIGHT_ACTS } from "./systems/marriage";
 export { CAUGHT_STOP, CAUGHT_WATCH, CONFRONT } from "./systems/secrecy";

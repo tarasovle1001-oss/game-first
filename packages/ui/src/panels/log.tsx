@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { clockText, content, patronName } from "@tc/base";
+import { clockText, content, declineName, nameCaseAfter, patronName, wordedKey } from "@tc/base";
+import type { LogEntry } from "@tc/core";
 import type { Lang, T } from "../game";
 import { Common } from "./common";
 
@@ -33,8 +34,16 @@ export function richLine(e: { key: string; params?: Record<string, unknown>; tag
       spans.push(span);
     } else params[k] = typeof v === "string" ? t(v) : (v as number);
   }
-  const plain = t(e.key, params);
+  // [25.12] the wording of the line and the case of a name after a preposition, as everywhere else the line is shown (the panel used to
+  // read every line in its first wording, and "к Олег", "с Адам")
+  const plain = t("turn" in e ? wordedKey(e as LogEntry) : e.key, params);
   const text = e.tags?.includes("slur") ? slur(plain) : plain;
+  if (lang === "ru")
+    for (const m of text.matchAll(/(?:^|[^А-Яа-яЁё])([А-Яа-яЁё]+)\s+\u0001(\d+)\u0002/g)) {
+      const sp = spans[Number(m[2])];
+      const c = sp?.cls === "who" ? nameCaseAfter(m[1]!) : undefined;
+      if (sp && c) sp.text = declineName(sp.text, c);
+    }
   return text.split(/(\u0001\d+\u0002)/).map((part, i) => {
     const m = /\u0001(\d+)\u0002/.exec(part);
     if (!m) return <span key={i}>{part}</span>;

@@ -4,6 +4,7 @@
 import type { GameState, ModApi } from "@tc/core";
 import { content } from "../content";
 import { bs } from "../state";
+import { variantKey } from "../text";
 
 export const ntr = (state: GameState) => bs(state).mode === "hidden";
 export const nts = (state: GameState) => bs(state).mode === "open";
@@ -31,7 +32,25 @@ export function nakedKey(state: GameState, key: string): string {
   return BARE.has(`${base}@naked`) ? `${base}@naked` : key;
 }
 
+// [25.12] The lines a month of play reads most ("she is worn out", "he goes to the toilet", "you did not answer") took their wording by
+// chance, and chance gave the same one 20-27 times. For these the wordings go round in turn, each key on its own count.
+const TURN = /^log\.(refuse\.why\.|roam\.|ask\.unanswered|crowd\.gathers\.|take\.tried|approach\.|attend\.serve\.|hint\.tips|enc\.again\.|lodger\.|back\.hall)/;
+export function turnKey(state: GameState, key: string): string {
+  if (key.includes("#") || key.includes("@") || !TURN.test(key)) return key;
+  const b = bs(state) as unknown as { lineTurn?: Record<string, { n: number; at: string }> };
+  const t = (b.lineTurn ??= {});
+  // (a line can be resolved more than once before it is written: the count moves once per place in the log)
+  const at = `${state.turn}:${state.log.length}`;
+  const cur = t[key];
+  const n = cur && cur.at === at ? cur.n : (cur?.n ?? state.time.day) + 1;
+  t[key] = { n, at };
+  // "#1" is the first wording said outright: a bare key would be given a wording by chance where the line is shown
+  const picked = variantKey(key, (count) => n % count);
+  return picked === key ? `${key}#1` : picked;
+}
+
 export function registerModes(api: ModApi) {
   api.lines.resolve(modeKey);
   api.lines.resolve(nakedKey);
+  api.lines.resolve(turnKey);
 }
