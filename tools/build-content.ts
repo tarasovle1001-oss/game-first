@@ -296,7 +296,7 @@ if (locales.en)
     const at = k.lastIndexOf("@");
     if (at < 0) continue;
     const plain = k.slice(0, at), mode = k.slice(at + 1);
-    if (mode !== "ntr" && mode !== "nts") errors.push(`locale key "${k}": after @ only ntr or nts`);
+    if (mode !== "ntr" && mode !== "nts" && mode !== "naked") errors.push(`locale key "${k}": after @ only ntr, nts or naked`);
     else if (!(plain in locales.en)) errors.push(`locale key "${k}": no plain line "${plain}" to fall back to`);
     else if (placeholders(locales.en[k]!) !== placeholders(locales.en[plain]!)) errors.push(`locale key "${k}": placeholders differ from "${plain}"`);
   }

@@ -17,6 +17,16 @@ export function modeKey(state: GameState, key: string): string {
   return HAS.has(v) ? v : key;
 }
 
+// [25.12 Alexey: "the context of a scene has to be known for the text to be right"] The same for what she has on: a line that names
+// her skirt, her buttons or her apron has a wording "<key>@naked", written when she is on the floor with nothing on at all.
+const BARE = new Set(Object.keys(EN).filter((k) => k.endsWith("@naked")));
+export function nakedKey(state: GameState, key: string): string {
+  if (key.includes("@") || bs(state).heroine.bare !== "all") return key;
+  const base = key.replace(/#\d+$/, "");
+  return BARE.has(`${base}@naked`) ? `${base}@naked` : key;
+}
+
 export function registerModes(api: ModApi) {
   api.lines.resolve(modeKey);
+  api.lines.resolve(nakedKey);
 }
