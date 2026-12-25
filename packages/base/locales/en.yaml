@@ -665,7 +665,7 @@ log.chat.plain.6: "\"Mum called. She asks when we are coming.\" She sighs. \"I s
 log.chat.plain.7: "\"My feet still ache from the last shift. Rub them tonight?\""
 log.chat.plain.8: "She stops at a shop window, looks at herself in the glass and fixes her hair."
 log.chat.plain.9: "\"Have you noticed the coffee machine is leaking again? I keep a rag under it now.\""
-log.chat.plain.10: "\"Let us go nowhere on Sunday. Just lie around.\""
+log.chat.plain.10: "\"Some day let us go nowhere at all. Just lie around.\""
 log.chat.plain.11: "She retells, as you walk, a series she watches without you. You lost the thread long ago, but you listen."
 log.chat.plain.12: "\"I am glad you dragged me out. I would have sat in the kitchen all day.\""
 log.chat.money.1: "\"I did the sums yesterday. At this rate we will not be done with the debt before winter.\" She says it calmly, but her fingers tighten on your elbow."
@@ -5830,3 +5830,8 @@ log.sunday.date.sweet.sea: "She wades in up to her knees in her dress and calls 
 "log.hole.goes.1@naked": "She puts the tray on the bar. \"Ten minutes.\" She goes off toward the toilets."
 "log.hole.back.1@naked": "She comes back behind the bar and wipes the corner of her mouth. \"What? There was a queue.\""
 "log.hole.back.open.1@naked": "She comes back and holds up her fingers: {n}. \"That many. The tips are in my fist, count them if you like.\""
+
+# [25.12] the same man asks for the same thing again right after a no
+log.refuse.again: "{name} does not let it go and asks for the same again ({act}). The answer is the same."
+"log.refuse.again#2": "{name} tries again ({act}). She says no once more, slower."
+"log.refuse.again#3": "{name} leans closer and asks again ({act}). She moves his hand away and gives the same answer."

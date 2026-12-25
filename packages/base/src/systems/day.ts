@@ -600,6 +600,7 @@ export function registerDay(api: ModApi) {
       return D.activities
         .filter((a) => (a.gradual ? day.left > 0 : !day.done.includes(a.id) && a.minutes <= day.left) && isAt(state, a.at) && herFree(a) && canDo(state, a.energy) && (!a.cost || b.money >= a.cost) && !(a.clean && b.clean >= 95))
         .filter((a) => !a.dayOff || (isDayOff(state) && !day.done.some((d) => d.startsWith("date_")) && b.sundayOut?.day !== state.time.day)) // the Sunday dates: one a Sunday, and not after a Sunday spent with someone else
+        .filter((a) => !(a.arrivals && isDayOff(state))) // [25.12] no flyers and no guitarist on the day the doors stay shut (he could pay 250 for an evening that does not happen)
         .map((a) => ({ type: DAY_DO, payload: { do: a.id } }));
     },
     apply(ctx, action) {

@@ -510,7 +510,9 @@ function refuse(ctx: Ctx, v: Visit, p: Patron, input: ConsentInput) {
   p.memory.refusals += 1;
   b.heroine.traits.confidence = clamp(b.heroine.traits.confidence + 0.2);
   const seen = husbandSees(ctx.state, herRoom(ctx.state)) || b.mode === "open"; // he asks where she is, wherever he wanted to go
-  ctx.log(variantKey(`log.act.${act.id}.refuse`, (n) => ctx.rng.int(0, n - 1)), { name: `@name:${p.name}`, room: `loc.${input.loc}`, tip: 0 }, seen ? undefined : ["unseen"]);
+  // [25.12] a man who insists asks for the same thing a minute later: said as that ("he does not let it go"), not as a second first request
+  if (v.retry === act.id) ctx.log("log.refuse.again", { name: `@name:${p.name}`, act: `act.${act.id}` }, seen ? undefined : ["unseen"]);
+  else ctx.log(variantKey(`log.act.${act.id}.refuse`, (n) => ctx.rng.int(0, n - 1)), { name: `@name:${p.name}`, room: `loc.${input.loc}`, tip: 0 }, seen ? undefined : ["unseen"]);
   // past the lightest things a "no" has a reason, and it shows
   const last = b.proposals.at(-1);
   if (act.tier >= 2 && last && last.patron === p.id && last.act === act.id) {
