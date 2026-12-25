@@ -29,7 +29,12 @@ export function winBack(ctx: Ctx, what: string) {
   // said once a day, in her head: the player who watches everything sees that it worked
   if (any && !d.said) {
     d.said = true;
-    ctx.log(`thought.back.${ctx.rng.int(1, 4)}`, undefined, ["unseen", "thought"]);
+    // not the thought she had the last time
+    const b2 = bs(ctx.state) as unknown as { backThought?: number };
+    let n = ctx.rng.int(1, 4);
+    if (n === b2.backThought) n = (n % 4) + 1;
+    b2.backThought = n;
+    ctx.log(`thought.back.${n}`, undefined, ["unseen", "thought"]);
   }
 }
 

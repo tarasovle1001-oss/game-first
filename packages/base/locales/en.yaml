@@ -5798,7 +5798,7 @@ upgrade.stage: "a stage with lights"
 log.buy.upgrade.stage: "There is a two-step platform in the corner of the hall now, with three lamps over it. On Fridays somebody plays."
 action.day.date_sea: "A day by the sea ({minutes} min, {cost})"
 day.date_sea: "a day by the sea"
-log.day.date_sea: "The train at nine, the sea by eleven. You take a room till evening, have dinner on the pier and come back on the last train. She sleeps on your shoulder the whole way."
+log.day.date_sea: "Two hours on the train and there is the sea. You take a room for the day, have lunch on the pier and come back before dark. She sleeps on your shoulder the whole way."
 log.sunday.date.sweet.sea: "She wades in up to her knees in her dress and calls you. The water is freezing. She laughs when you come in anyway."
 
 # [25.12] the same line when she has nothing on (dress.ts: nakedKey): no skirt to tug down, no apron pocket
