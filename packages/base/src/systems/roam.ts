@@ -32,7 +32,7 @@ export function registerRoam(api: ModApi) {
         continue;
       }
       const p = b.patrons[v.patron];
-      const busy = !p || p.lender || b.encounter?.patron === v.patron || b.encounter?.men?.some((m) => m.patron === v.patron) || b.deal?.patron === v.patron || sh.moment?.patron === v.patron || sh.group?.lead === v.patron;
+      const busy = !p || p.lender || b.encounter?.patron === v.patron || b.encounter?.men?.some((m) => m.patron === v.patron) || b.deal?.patron === v.patron || sh.moment?.patron === v.patron || sh.group?.lead === v.patron || !!b.encounter?.crowd?.includes(v.patron); // [25.12] (nor a man who has just come over to watch: "comes closer to look" and "goes to the toilet" in one minute)
       // only a man who has his drink and is not about to want the next one, and who is going to stay a while yet
       if (busy || v.served === 0 || v.sinceOrder > ORDER_EVERY - longest - 3 || v.stay <= longest + 2 || ctx.state.where[v.patron] !== HALL) continue;
       if (!ctx.rng.chance(Ro.chancePerMinute)) continue;

@@ -20,7 +20,9 @@ export function owe(ctx: Ctx, why: "early" | "wanting" | "pestering" | "declined
   b.owes = (b.owes ?? 0) + 1;
   b.owedDay = ctx.state.time.day;
   const aloud = b.power >= Hn.owes.punishPower;
-  ctx.log(`log.owes.${why}${aloud ? "" : ".thought"}`, { n: b.owes }, aloud ? undefined : ["unseen", "thought"]);
+  // [25.12] he went soft, she asked for his hand or mouth, he held her instead: the second grudge is not "he had his fun, I did not"
+  const afterSoft = why === "refused" && ctx.state.log.slice(-8).some((e) => e.day === ctx.state.time.day && e.key.startsWith("log.owes.soft"));
+  ctx.log(`log.owes.${afterSoft ? "refused.soft" : why}${aloud ? "" : ".thought"}`, { n: b.owes }, aloud ? undefined : ["unseen", "thought"]);
   ctx.emit("her:owed", { why, n: b.owes });
 }
 
