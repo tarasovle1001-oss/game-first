@@ -5840,3 +5840,8 @@ log.drops.night.quiet: "She puts a few drops from her little bottle into her tea
 
 log.strip.dressed: "The music ends. She picks her things up from the chair and dresses while he finishes his drink."
 "log.strip.dressed#2": "She gathers her clothes from the floor and does herself up on the way back to the bar."
+
+# [25.12] the nights of the first weeks: the same game two nights running read as the same line
+"log.sleepuse.night_sleep_grind#2": "In the middle of the night she hooks a leg over your thigh and moves until she comes. Then she lies pressed against you and listens to you breathe. You did not wake."
+"log.sleepuse.night_sleep_kiss_body#2": "In the night she pulls the blanket back and kisses you as you sleep, from the collarbone down. You mumble something in your sleep. She covers you again."
+"log.sleepuse.night_sleep_cuddle_hj#2": "In the night she holds you from behind as you sleep, and her hand finds you under the blanket. You come without waking. She wipes her palm on the sheet and falls asleep."
