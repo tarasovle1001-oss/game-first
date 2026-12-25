@@ -507,7 +507,7 @@ export function registerMarriage(api: ModApi) {
       // he holds her: after a good night it is the rest of it, after her asking it is a no
       if (r.wants) {
         ctx.log("log.bed.rest.hold.no");
-        return void restRefused(ctx);
+        return void restRefused(ctx, true); // [25.12] quiet: "you hold her instead of an answer" is the line - "you turn away" came right after it
       }
       b.night!.rest = undefined;
       b.night!.fin = undefined;

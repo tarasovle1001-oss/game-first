@@ -175,6 +175,11 @@ export function endEncounter(ctx: Ctx, _force = true) {
   const enc = b.encounter;
   if (!enc) return;
   payOwed(ctx, enc);
+  // [25.12] she danced her clothes off for him and is back at work dressed: said, so "her things fall" is not followed by "she straightens her apron"
+  const recent = ctx.state.log.slice(-14).filter((e) => e.day === ctx.state.time.day);
+  const danced = recent.map((e) => e.key.startsWith("log.act.striptease.") && !e.key.includes(".refuse")).lastIndexOf(true);
+  if (danced >= 0 && !recent.slice(danced).some((e) => e.key.startsWith("log.strip.dressed")) && b.heroine.bare !== "all")
+    ctx.log("log.strip.dressed", undefined, husbandSees(ctx.state, herRoom(ctx.state)) || b.mode === "open" ? undefined : ["unseen"]);
   b.encounter = null;
   const sh = b.shift;
   // she goes back to where she was working: the room she is attending, or the hall; he goes back to his seat

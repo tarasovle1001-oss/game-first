@@ -390,6 +390,7 @@ function herMorning(ctx: Ctx) {
   const g = D.shop.gigolo;
   if (b.purse >= g.price && h.traits.fidelity < g.fidelityBelow && h.sizeTaste >= g.sizeTasteFrom && !isDayOff(ctx.state) && ctx.rng.chance(g.chance)) {
     b.purse -= g.price;
+    if (hidden) ctx.log("log.her.gigolo.hidden", undefined, ["unseen"]); // [25.12] said before what came of it (her "I took him" thought used to stand above this line)
     // as big as she can hope to take: a step above her own
     const out = resolveSized(ctx, actById("sex"), { size: Math.min(g.size, Math.round(fitOf(ctx.state, "vagina") + 4)), minutes: g.minutes });
     // [02.12 playtest 76: "after the man for hire she should be stretched"] an hour with a man who knows his work: even when the
@@ -400,7 +401,6 @@ function herMorning(ctx: Ctx) {
       b.secretActsToday += 1;
       b.suspicion = clamp(b.suspicion + g.suspicion * content.secrecy.styleFactor[b.husband.style]);
     } else b.power = clamp(b.power + content.secrecy.powerPerTold);
-    if (hidden) ctx.log("log.her.gigolo.hidden", undefined, ["unseen"]);
     b.day!.herOut = true; // [24.12] she is out for it, like any other afternoon of her own, and comes back at the end of it
     b.day!.gigolo = true;
     ctx.emit("her:gigolo", { came: out.came });

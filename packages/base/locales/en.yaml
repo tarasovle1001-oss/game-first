@@ -3300,7 +3300,7 @@ ui.tone.3: "orders"
 "log.fin.body#3": "He pulls out at the last moment and comes on her skin."
 "log.fin.body#4": "Semen spreads over her belly. She looks down."
 "log.fin.body#5": "{name} comes on her belly and smears it with a finger."
-"log.moment.remembers_name#2": "{name} calls her by name on the first try. She smiles."
+"log.moment.remembers_name#2": "{name} calls her by name like an old acquaintance. She smiles."
 "log.moment.remembers_name#3": "He hasn't forgotten. She notices."
 "log.moment.remembers_name#4": "{name} says her name as if it mattered."
 "log.moment.remembers_name#5": "It is nice to be remembered. She answers more warmly than usual."
@@ -5837,3 +5837,6 @@ log.refuse.again: "{name} does not let it go and asks for the same again ({act})
 "log.refuse.again#3": "{name} leans closer and asks again ({act}). She moves his hand away and gives the same answer."
 
 log.drops.night.quiet: "She puts a few drops from her little bottle into her tea and drinks without looking up. Her cheeks go pink."
+
+log.strip.dressed: "The music ends. She picks her things up from the chair and dresses while he finishes his drink."
+"log.strip.dressed#2": "She gathers her clothes from the floor and does herself up on the way back to the bar."

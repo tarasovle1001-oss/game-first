@@ -762,7 +762,13 @@ export function registerHerPlay(api: ModApi) {
       const hint = b.usedHint;
       b.usedHint = undefined;
       const OWN_HINT: Record<string, string> = { night_sleep_cage_on: "log.morning.found.cage", night_sleep_mark: "log.morning.found.mark", night_sleep_left_hard: "log.morning.found.hard" };
-      if (hint && ctx.state.time.day - hint.day <= 1 && hint.kind !== "night_sleep_tie") ctx.log(OWN_HINT[hint.kind] ?? `log.morning.hint.used.${ctx.rng.int(1, 2)}`);
+      if (hint && ctx.state.time.day - hint.day <= 1 && hint.kind !== "night_sleep_tie") {
+        // [25.12] the two wordings take turns (the same morning line three days out of five)
+        const roll = ctx.rng.int(1, 2);
+        const bb = b as unknown as { hintUsed?: number };
+        const n = OWN_HINT[hint.kind] ? roll : (bb.hintUsed = bb.hintUsed === roll ? 3 - roll : roll);
+        ctx.log(OWN_HINT[hint.kind] ?? `log.morning.hint.used.${n}`);
+      }
       const lead = !flagOff(ctx.state, "her_lead");
       const who = [{ id: WIFE, role: "wife" }, { id: HUSBAND, role: "husband" }];
       // an open marriage, a guest yesterday: over breakfast she tells him how many times
