@@ -34,7 +34,7 @@ export function nakedKey(state: GameState, key: string): string {
 
 // [25.12] The lines a month of play reads most ("she is worn out", "he goes to the toilet", "you did not answer") took their wording by
 // chance, and chance gave the same one 20-27 times. For these the wordings go round in turn, each key on its own count.
-const TURN = /^log\.(refuse\.why\.|roam\.|ask\.unanswered|crowd\.gathers\.|take\.tried|approach\.|attend\.serve\.|hint\.tips|enc\.again\.|lodger\.|back\.hall)/;
+const TURN = /^log\.(refuse\.why\.|roam\.|ask\.unanswered|crowd\.gathers\.|crowd\.follow\.|take\.tried|approach\.|attend\.serve\.|hint\.tips|enc\.again\.|lodger\.|back\.hall)/;
 export function turnKey(state: GameState, key: string): string {
   if (key.includes("#") || key.includes("@") || !TURN.test(key)) return key;
   const b = bs(state) as unknown as { lineTurn?: Record<string, { n: number; at: string }> };

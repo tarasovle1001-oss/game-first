@@ -55,7 +55,9 @@ export function registerHole(api: ModApi) {
     const act = actById(ACT[how]);
     sawSize(ctx, p.size);
     p.memory.sizeKnown = true;
+    const logFrom = ctx.state.log.length;
     const out = resolveSized(ctx, act, { size: p.size, minutes: C.minutes }, p.name);
+    const early = ctx.state.log.splice(logFrom); // [25.12] her thought about how it went comes after the line that says what happened
     // too big to take that way: it ends with her mouth
     const done: How = how === "sex" && out.act.id !== "sex" ? "bj" : how;
     p.memory.tier = Math.max(p.memory.tier, actById(ACT[done]).tier);
@@ -73,6 +75,7 @@ export function registerHole(api: ModApi) {
     if (done === "bj") hole.mouth = true;
     // he reads it if he stands in her cabin; otherwise it is for the eyes that see everything
     ctx.log(`log.hole.${done}.${ctx.rng.int(1, done === "bj" ? 3 : 2)}`, { name: `@name:${p.name}` }, hole.watching ? undefined : ["unseen"]);
+    ctx.state.log.push(...early);
     if (hole.watching) changeHim(ctx, "arousal", C.watch.arousal, "hole");
     ctx.emit("hole:served", { patron: p.id, how: done, came: out.came });
   };

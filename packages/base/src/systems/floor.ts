@@ -112,7 +112,8 @@ export function registerFloor(api: ModApi) {
     const mk = `log.moment.${m.id}${m.good && m.bad ? `.${side}` : ""}`;
     const turn = ((sh as unknown as { momentTurn?: Record<string, number> }).momentTurn ??= {});
     const nth = (turn[mk] = (turn[mk] ?? ctx.state.time.day + p.name) + 1);
-    ctx.log(variantKey(mk, (n) => nth % n), { name: `@name:${p.name}`, tip }, seen ? undefined : ["unseen"]);
+    const worded = variantKey(mk, (n) => nth % n);
+    ctx.log(worded === mk ? `${mk}#1` : worded, { name: `@name:${p.name}`, tip }, seen ? undefined : ["unseen"]); // "#1": the first wording on purpose (text.ts wordedKey)
     // he showed her: from now on his size counts in what she agrees to (the "size" row of consent)
     if (m.reveals) {
       p.memory.sizeKnown = true;
