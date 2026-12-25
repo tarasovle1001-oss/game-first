@@ -371,7 +371,10 @@ function herMorning(ctx: Ctx) {
     .filter((p) => p.memory.hasNumber && p.memory.tier >= 7 && p.memory.affinity >= A.affinity)
     .sort((x, y) => y.memory.affinity - x.memory.affinity || x.id.localeCompare(y.id))[0];
   if (lover && h.traits.fidelity < A.fidelityBelow && !isDayOff(ctx.state) && b.sundayOut?.day !== ctx.state.time.day && ctx.rng.chance(A.chance)) { // (a Sunday out with him is its own thing: sunday.ts)
+    const logged = ctx.state.log.length;
     const out = resolveSized(ctx, actById("sex"), { size: lover.size, minutes: 40 });
+    // [25.12] decided in the morning, lived in the afternoon: her thought about how it went does not stand at nine, above "I am seeing him today"
+    for (let i = ctx.state.log.length - 1; i >= logged; i--) if (ctx.state.log[i]!.key.startsWith("thought.take.")) ctx.state.log.splice(i, 1);
     lover.memory.acts.sex = (lover.memory.acts.sex ?? 0) + 1;
     lover.memory.affinity = clamp(lover.memory.affinity + (out.came ? 6 : 2), -100, 100);
     if (out.came) lover.memory.orgasms += 1;

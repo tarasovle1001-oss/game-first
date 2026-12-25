@@ -307,6 +307,8 @@ export function registerTerms(api: ModApi) {
     const A = T.ask;
     if (b.ask || act.tier < A.fromTier || (b.asksToday ?? 0) >= A.perDay) return false;
     if ((b.askFree ?? []).includes(`${ctx.state.time.day}:${p.id}:${act.id}`)) return false; // he told her to decide herself
+    // [25.12] a woman who has been to the back room with a guest today does not come to ask leave for a hand on her waist
+    if (b.mode === "open" && act.tier <= 2 && verdict === "eager" && h.traits.openness >= 70) return false;
     // a decent wife who does not want it comes to him too - not to ask leave, to ask what to do about him
     const reluctant = verdict !== "eager" && h.traits.fidelity >= A.reluctant.fidelity && h.traits.honesty >= A.honesty;
     if (verdict === "refuse" && (!reluctant || act.tier > A.reluctant.upToTier || !ctx.rng.chance(A.reluctant.chance))) return false;

@@ -5860,3 +5860,9 @@ log.cat.basket.her: "\"A hundred and twenty for a basket and he sleeps in the bo
 
 log.owes.refused.soft: "\"It did not work, that happens. But you did not even try another way. That goes on your account too.\" You owe her: {n}."
 log.owes.refused.soft.thought: "\"It did not work, that happens. But he did not even try another way.\""
+
+# [25.12] lines of the late open game that came five nights running in the same words
+"log.approach.retro.told.sure#2": "She peels a stocking off without looking at you. \"It was {name} tonight: {told}. I am telling you so you know.\" The second stocking lands on the chair."
+"log.approach.retro.told.sure#3": "\"{name} tonight: {told}.\" She says it brushing her hair, in the voice she uses for the day's takings. \"Any questions?\""
+"log.morning.report#2": "She butters her bread and says without looking up: \"{n}. That many times yesterday, with {name}. I lost count at three and started over.\" She takes a bite. \"Do you want coffee?\""
+"thought.morning.report#2": "He needs to hear it. Otherwise he will decide nothing has changed."

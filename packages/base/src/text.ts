@@ -71,7 +71,9 @@ export function declineRu(text: string): string {
     .replace(NAME_AFTER, (m, pre: string, word: string, gap: string, name: string) => {
       if (!RU_NAMES.has(name)) return m;
       const c = PREP[word.toLowerCase()] ?? "gen";
-      return `${pre}${word}${gap}${declineName(name, c)}`;
+      // [25.12] "со Стефаном", "со Всеволодом": с + с/з/ш/ж/в and a consonant
+      const so = (word === "с" || word === "С") && /^[СЗШЖВ][бвгджзклмнпрстфхцчшщ]/.test(name) ? `${word}о` : word;
+      return `${pre}${so}${gap}${declineName(name, c)}`;
     })
     .replace(TOY_AFTER, (_m, pre: string, word: string, gap: string, adj: string, noun: string) => {
       const c = TOY_WORD[word.toLowerCase()]!;
