@@ -10,6 +10,7 @@ activities:           # each once a day; at: cafe = at home, or the one place in
   - { id: clean, energy: 14, minutes: 60, clean: 45, at: cafe, gradual: true } # gradual: every minute counts at once (0.75 a minute), can be dropped and taken up again
   - { id: her_chores, energy: 8, minutes: 60, withHer: true, at: cafe, gradual: true, her: { energy: 14, mood: 2, resent: -1 } } # five minutes of it is 5/60 of what it gives her
   - { id: flyers, energy: 10, minutes: 60, cost: 40, arrivals: 0.2, at: town.square }
+  - { id: musician, energy: 2, minutes: 20, cost: 250, arrivals: 0.15, at: town.square, her: { mood: 2 } } # [25.12] a man with a guitar for the evening: paid before, more people after
   - { id: side_job, energy: 32, minutes: 240, money: 70, at: town.square }
   - { id: ask_around, energy: 3, minutes: 60, cost: 15, gossip: true, at: town.square } # a beer with the men who drink at your place: what do they say
   - { id: date, energy: 5, minutes: 90, cost: 40, withHer: true, at: town.square, her: { mood: 6, desire: 3, resent: -2 } }
@@ -21,6 +22,7 @@ activities:           # each once a day; at: cafe = at home, or the one place in
   # [13.12 Alexey: "Sunday: a date as a rule"] the bigger dates, only on the day off; what happens on them - sunday.ts, play.yaml sunday
   - { id: date_cinema, energy: 4, minutes: 150, cost: 20, withHer: true, at: town.square, dayOff: true, her: { mood: 6, desire: 3, resent: -2 } }
   - { id: date_dinner, energy: 4, minutes: 120, cost: 70, withHer: true, at: town.square, dayOff: true, her: { mood: 8, desire: 4, resent: -3 } }
+  - { id: date_fine, energy: 4, minutes: 180, cost: 400, withHer: true, at: town.square, dayOff: true, her: { mood: 11, desire: 6, resent: -5 } } # [25.12] the dear one: a table by the river, a taxi both ways
   - { id: date_park, energy: 8, minutes: 90, withHer: true, at: town.square, dayOff: true, her: { mood: 5, desire: 2, resent: -2 } }
 herDay:               # her own afternoon: one task after another, each in its room
   walkToTown: 10      # minutes between the cafe and the square
@@ -101,6 +103,12 @@ upgrades:             # one-off, paid from the till (or on credit while the limi
   - { id: interior, cost: 900, tip: 0.1, reputation: 5 }
   - { id: sauna, cost: 800 }              # a sauna off the hall: companies book it, and nobody sees in
   - { id: soundproof, cost: 500 }         # the staff room door: nothing is heard from the kitchen any more
+  # [25.12 Alexey: "more to spend on"] by day 30 there were 16-46 thousand in the till and nothing to buy. Later, dearer, each after an earlier one
+  - { id: sign, cost: 1200, arrivals: 0.05, reputation: 2, fromDay: 7 }            # a lit sign over the door: a few more walk in, every evening
+  - { id: jukebox, cost: 1800, tip: 0.06, fromDay: 7 }                              # music in the hall
+  - { id: rooms_refit, cost: 3500, room: 25, fromDay: 10 }                          # new beds and a shower upstairs: a room costs more
+  - { id: kitchen, cost: 4000, bill: 0.12, after: coffee_machine, fromDay: 10 }     # a proper range and a hood
+  - { id: terrace, cost: 6000, arrivals: 0.1, reputation: 3, after: interior, fromDay: 14 } # tables outside under an awning
 
 rhythm:               # the day around the clock: sleep, his own state, the bathroom, money on the mind
   wake: [9, 10, 12]   # he may sleep till; the first is the default

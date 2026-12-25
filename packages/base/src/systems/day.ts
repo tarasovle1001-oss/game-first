@@ -556,7 +556,7 @@ export function registerDay(api: ModApi) {
       // (the clock was set for the morning a moment ago: the afternoon is what is left of it until opening)
       const ends = dayEndsAt(ctx.state);
       const left = ctx.state.time.day > 1 ? Math.max(60, ends - ctx.state.time.minute) : D.minutes;
-      b.day = { left, done: [], arrivals: 0 };
+      b.day = { left, done: [], arrivals: D.upgrades.filter((u) => u.arrivals && b.upgrades.includes(u.id)).reduce((s, u) => s + u.arrivals!, 0) }; // the sign, the terrace: every evening
       ctx.state.time.minute = Math.max(ctx.state.time.day > 1 ? ctx.state.time.minute : 0, ends - left);
       // asleep late, she is still in bed: nothing of her morning happens until she is up
       const lie = Math.round(b.herSleepsIn ?? 0);
@@ -752,7 +752,7 @@ export function registerDay(api: ModApi) {
       }
       for (const g of goodsToBuy(state)) out.push({ type: BUY, payload: { kind: "item", id: g.id, cost: g.price } }); // [12.12] the pharmacy counter and the shelf next to the toys (play.yaml)
       if (["town.shops", "town.square"].includes(state.where[HUSBAND] ?? "")) // not among the toys or at the market stalls
-        for (const u of D.upgrades) if (!b.upgrades.includes(u.id) && canPay(state, u.cost)) out.push({ type: BUY, payload: { kind: "upgrade", id: u.id, cost: u.cost } });
+        for (const u of D.upgrades) if (!b.upgrades.includes(u.id) && canPay(state, u.cost) && state.time.day >= (u.fromDay ?? 0) && (!u.after || b.upgrades.includes(u.after))) out.push({ type: BUY, payload: { kind: "upgrade", id: u.id, cost: u.cost } });
       return out;
     },
     apply(ctx, action) {

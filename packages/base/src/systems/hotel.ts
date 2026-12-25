@@ -374,9 +374,10 @@ export function registerHotel(api: ModApi) {
     const b = bs(ctx.state);
     const n = Object.keys(b.lodgers).length;
     if (n === 0) return;
-    b.today.income += n * H.roomPrice;
-    addMoney(ctx, n * H.roomPrice, "rooms");
-    ctx.log("log.hotel.paid", { money: n * H.roomPrice });
+    const price = H.roomPrice + content.day.upgrades.filter((u) => u.room && b.upgrades.includes(u.id)).reduce((s, u) => s + u.room!, 0);
+    b.today.income += n * price;
+    addMoney(ctx, n * price, "rooms");
+    ctx.log("log.hotel.paid", { money: n * price });
   });
   api.events.on(
     "day:end",

@@ -125,7 +125,7 @@ export function registerSunday(api: ModApi) {
       ...(bold ? [{ item: "look", weight: W.look ?? 0 }] : []),
       ...(g ? [{ item: "guest", weight: W.guest ?? 0 }] : []),
       ...(what === "date_cinema" ? [{ item: "row", weight: W.row ?? 0 }] : []),
-      ...(what === "date_dinner" && bold ? [{ item: "waiter", weight: W.waiter ?? 0 }] : []),
+      ...((what === "date_dinner" || what === "date_fine") && bold ? [{ item: "waiter", weight: W.waiter ?? 0 }] : []),
       ...(what === "date_park" && bold ? [{ item: "whistle", weight: W.whistle ?? 0 }] : []),
       { item: "sweet", weight: W.sweet ?? 0 },
     ];

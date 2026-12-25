@@ -562,7 +562,7 @@ export const daySchema = z
       })
       .strict(),
     leftHer: z.object({ mood: z.number(), resent: z.number() }).strict(),
-    upgrades: z.array(z.object({ id, cost: z.number().positive(), bill: z.number().optional(), tip: z.number().optional(), reputation: z.number().optional() }).strict()),
+    upgrades: z.array(z.object({ id, cost: z.number().positive(), bill: z.number().optional(), tip: z.number().optional(), reputation: z.number().optional(), arrivals: z.number().optional(), room: z.number().optional(), after: z.string().optional(), fromDay: z.number().int().optional() }).strict()),
     world: z
       .object({
         weekdays: z.array(z.number()).length(7),
